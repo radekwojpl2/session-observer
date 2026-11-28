@@ -41,6 +41,7 @@ TRANSLATIONS.zh = (() => {
       notRecorded: '不适用', notRecordedTitle: '此代理不记录这一项',
       live: '进行中', liveTitle: '仍在运行：数字还会变化', liveNote: '这里有会话仍在运行。它的数字还会变化，请等它结束后再下结论。',
       anyValue: '全部', filterFolder: '文件夹', filterAgent: '代理', filterModel: '模型', sameFolder: '与 A 相同的文件夹', otherFolders: '其他文件夹', noneMatch: '没有符合这些筛选条件的会话。',
+      showFullPrompts: '显示完整提示', showLessPrompts: '收起',
     },
     themes: { auto: '自动', dark: '深色', light: '浅色' },
 

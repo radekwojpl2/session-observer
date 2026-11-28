@@ -46,13 +46,17 @@ function compareColumnHtml(session, index) {
 
 // ---- Setup: each session's first prompt, model, permission mode, instruction files, skills and MCP servers; what
 // differs from the baseline's is marked. A list too long for its cell shows its first few, all of them on hover.
+// The first prompts show their start; "Show full prompts" opens all of them at once, with their own line breaks, to
+// be read side by side.
 const COMPARE_SETUP_SHOWN = 4;
 const COMPARE_PROMPT_MAX = 220;
+let compareFullPrompts = false;
 
-function compareSetupValueHtml(row, cell) {
+function compareSetupValueHtml(row, cell, measure) {
   const words = TEXT.compare;
   if (cell.missing) return `<span class="muted" title="${escapeHtml(words.notRecordedTitle)}">${escapeHtml(words.notRecorded)}</span>`;
   if (!cell.names.length) return compareMissingHtml();
+  if (row.id === 'prompt' && compareFullPrompts) return `<div class="cmp-setup-prompt full">${escapeHtml(stripTags(measure?.firstPrompt || cell.names[0]).trim())}</div>`;
   if (row.id === 'prompt') return `<span class="cmp-setup-prompt" title="${escapeHtml(cell.names[0])}">${escapeHtml(shorten(cell.names[0], COMPARE_PROMPT_MAX))}</span>`;
   const isPath = row.id === 'instructions', joiner = row.id === 'permission' ? ' → ' : '';
   const shown = cell.names.slice(0, COMPARE_SETUP_SHOWN).map(name => `<span class="${isPath ? 'mono ' : ''}cmp-chip">${escapeHtml(isPath ? truncateToColumns(name, 48) : name)}</span>`);
@@ -60,10 +64,18 @@ function compareSetupValueHtml(row, cell) {
   return `<span class="cmp-chips" title="${escapeHtml(cell.names.join('\n'))}">${shown.join(joiner)}${more > 0 ? `<span class="muted">${escapeHtml(TEXT.home.more(more))}</span>` : ''}</span>`;
 }
 
+// the first prompt's label, with the button that opens the prompts in full (when one of them is longer than shown)
+function comparePromptLabelHtml(measures) {
+  const words = TEXT.compare;
+  const isLong = measures.some(measure => measure && (measure.firstPrompt.length > COMPARE_PROMPT_MAX || /\n/.test(measure.firstPrompt.trim())));
+  if (!isLong) return compareLabelHtml(words.setupRows.prompt);
+  return `<div class="cmp-l cmp-l-prompt">${escapeHtml(words.setupRows.prompt)}<button type="button" class="cmp-mini" data-compare-full-prompts aria-expanded="${compareFullPrompts}">${escapeHtml(compareFullPrompts ? words.showLessPrompts : words.showFullPrompts)}</button></div>`;
+}
+
 function compareSetupHtml(sessions, measures) {
   const words = TEXT.compare;
-  const rows = COMPARE_SETUP_ROWS.map(row => compareLabelHtml(words.setupRows[row.id])
-    + compareSetupCells(row, sessions, measures).map(cell => compareValueHtml(compareSetupValueHtml(row, cell), cell.differs ? 'differs' : '')).join('')).join('');
+  const rows = COMPARE_SETUP_ROWS.map(row => (row.id === 'prompt' ? comparePromptLabelHtml(measures) : compareLabelHtml(words.setupRows[row.id]))
+    + compareSetupCells(row, sessions, measures).map((cell, index) => compareValueHtml(compareSetupValueHtml(row, cell, measures[index]), cell.differs ? 'differs' : '')).join('')).join('');
   return overviewCardHtml(escapeHtml(words.setup), escapeHtml(sessions.length > 1 ? words.setupHint : ''), compareGridHtml(sessions.length, rows), true);
 }
 

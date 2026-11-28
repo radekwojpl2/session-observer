@@ -41,6 +41,7 @@ TRANSLATIONS.ja = (() => {
       notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
       live: '実行中', liveTitle: 'まだ実行中: 数値は変わります', liveNote: 'まだ実行中のセッションがあります。数値は変わるので、結論を出すのは終わってからにしましょう。',
       anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',
+      showFullPrompts: 'プロンプト全体を表示', showLessPrompts: '折りたたむ',
     },
     themes: { auto: '自動', dark: 'ダーク', light: 'ライト' },
 

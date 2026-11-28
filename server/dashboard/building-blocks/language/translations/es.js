@@ -43,6 +43,7 @@ TRANSLATIONS.es = (() => {
       notRecorded: 'n/d', notRecordedTitle: 'Este agente no lo registra',
       live: 'en curso', liveTitle: 'Sigue en marcha: sus números cambiarán', liveNote: 'Una sesión de aquí sigue en marcha. Sus números cambiarán: espera a que termine antes de sacar conclusiones.',
       anyValue: 'cualquiera', filterFolder: 'Carpeta', filterAgent: 'Agente', filterModel: 'Modelo', sameFolder: 'Misma carpeta que A', otherFolders: 'Otras carpetas', noneMatch: 'Ninguna sesión coincide con estos filtros.',
+      showFullPrompts: 'Ver los prompts completos', showLessPrompts: 'Ver menos',
     },
     themes: { auto: 'auto', dark: 'oscuro', light: 'claro' },
 

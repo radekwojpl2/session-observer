@@ -44,6 +44,7 @@ TRANSLATIONS.en = (() => {
       notRecorded: 'n/a', notRecordedTitle: 'This agent does not record it',
       live: 'in progress', liveTitle: 'Still running: its numbers will change', liveNote: 'A session here is still running. Its numbers will change, so wait for it to finish before drawing conclusions.',
       anyValue: 'any', filterFolder: 'Folder', filterAgent: 'Agent', filterModel: 'Model', sameFolder: 'Same folder as A', otherFolders: 'Other folders', noneMatch: 'No session matches these filters.',
+      showFullPrompts: 'Show full prompts', showLessPrompts: 'Show less',
     },
     themes: { auto: 'auto', dark: 'dark', light: 'light' },
 

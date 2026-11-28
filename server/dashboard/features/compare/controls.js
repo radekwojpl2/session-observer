@@ -35,6 +35,10 @@ function toggleCompareWide() {
 function initCompareControls() {
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
+    if (event.target.closest('[data-compare-full-prompts]')) {
+      compareFullPrompts = !compareFullPrompts;
+      return markViewDirty();
+    }
     const remove = event.target.closest('[data-compare-remove]');
     if (remove) return uncompareSession(remove.dataset.compareRemove);
     const baseline = event.target.closest('[data-compare-baseline]');

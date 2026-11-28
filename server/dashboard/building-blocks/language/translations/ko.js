@@ -41,6 +41,7 @@ TRANSLATIONS.ko = (() => {
       notRecorded: '해당 없음', notRecordedTitle: '이 에이전트는 이것을 기록하지 않습니다',
       live: '진행 중', liveTitle: '아직 실행 중: 숫자가 바뀝니다', liveNote: '아직 실행 중인 세션이 있습니다. 숫자가 바뀌므로 끝난 뒤에 결론을 내리세요.',
       anyValue: '전체', filterFolder: '폴더', filterAgent: '에이전트', filterModel: '모델', sameFolder: 'A와 같은 폴더', otherFolders: '다른 폴더', noneMatch: '이 필터에 맞는 세션이 없습니다.',
+      showFullPrompts: '프롬프트 전체 보기', showLessPrompts: '접기',
     },
     themes: { auto: '자동', dark: '다크', light: '라이트' },
 

@@ -43,6 +43,7 @@ TRANSLATIONS.de = (() => {
       notRecorded: 'k. A.', notRecordedTitle: 'Dieser Agent zeichnet das nicht auf',
       live: 'läuft', liveTitle: 'Läuft noch: die Zahlen ändern sich noch', liveNote: 'Eine Sitzung hier läuft noch. Ihre Zahlen ändern sich noch: besser warten, bis sie fertig ist, bevor Schlüsse gezogen werden.',
       anyValue: 'alle', filterFolder: 'Ordner', filterAgent: 'Agent', filterModel: 'Modell', sameFolder: 'Gleicher Ordner wie A', otherFolders: 'Andere Ordner', noneMatch: 'Keine Sitzung passt zu diesen Filtern.',
+      showFullPrompts: 'Ganze Prompts zeigen', showLessPrompts: 'Weniger zeigen',
     },
     themes: { auto: 'auto', dark: 'dunkel', light: 'hell' },
 
