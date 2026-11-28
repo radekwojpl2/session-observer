@@ -29,6 +29,8 @@ function compareSandbox() {
     sessionCostOf: session => (session.cost?.priced ? session.cost.usd : null), isCostPartial: () => false,
     toolDisplayName: name => name, toolArgument: data => data.tool_input?.command || data.tool_input?.file_path || '',
     scheduleRender() {}, markViewDirty() {},
+    agentSends: (agent, event) => !(agent === 'codex' && event === 'InstructionsLoaded'),
+    sessionActivity: session => session.activity || 'ended',
   });
   const files = ['building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/events/model/tool-groups.js', 'features/events/model/turns.js', 'features/compare/model.js'];
   for (const file of files) {
@@ -160,4 +162,39 @@ test('up to three sessions are compared, and a session gone from the page gives 
   assert.deepEqual([...result.afterGone], ['c', 'b', 'd']);
   assert.deepEqual([...result.afterRemove], ['b', 'd']);
   assert.equal(result.saved, 'b,d');
+});
+
+test('the setup of each session: its instruction files, permission modes, skills; what differs from the baseline is marked', () => {
+  const sandbox = compareSandbox();
+  const base = eventsOf('a', [
+    ['InstructionsLoaded', { file_path: 'D:\\work\\app\\CLAUDE.md' }],
+    ['UserPromptSubmit', { prompt: 'fix   the bug', permission_mode: 'default' }],
+    ['UserPromptSubmit', { prompt: 'go on', permission_mode: 'acceptEdits' }],
+  ]);
+  const other = eventsOf('b', [
+    ['InstructionsLoaded', { file_path: 'D:\\work\\app-2\\CLAUDE.md' }],
+    ['InstructionsLoaded', { file_path: 'D:\\work\\app-2\\AGENTS.md' }],
+    ['UserPromptSubmit', { prompt: 'fix the bug', permission_mode: 'default' }],
+    ['UserPromptSubmit', { prompt: 'go on', permission_mode: 'acceptEdits' }],
+  ]);
+  const result = JSON.parse(vm.runInContext(`
+    const sessions = [
+      { id: 'a', agent: 'claude', model: 'opus', skills: { review: 1, plan: 3 }, mcp: {} },
+      { id: 'b', agent: 'claude', model: 'sonnet', skills: { plan: 1, review: 2 }, mcp: { github: 4 } },
+      { id: 'c', agent: 'codex', model: 'gpt', skills: {}, mcp: {} },
+    ];
+    const measures = [measureSessionEvents(${JSON.stringify(base)}, 'D:\\\\work\\\\app'), measureSessionEvents(${JSON.stringify(other)}, 'D:\\\\work\\\\app-2'), measureSessionEvents([], '')];
+    const rows = {};
+    for (const row of COMPARE_SETUP_ROWS) rows[row.id] = compareSetupCells(row, sessions, measures).map(cell => ({ names: [...cell.names], missing: cell.missing, differs: cell.differs }));
+    JSON.stringify(rows)`, sandbox));
+  assert.deepEqual(result.prompt.map(cell => cell.names), [['fix the bug'], ['fix the bug'], []]);
+  assert.deepEqual(result.permission.map(cell => cell.names), [['default', 'acceptEdits'], ['default', 'acceptEdits'], []]);
+  assert.equal(result.permission[1].differs, false);
+  assert.deepEqual(result.instructions.map(cell => cell.names), [['CLAUDE.md'], ['CLAUDE.md', 'AGENTS.md'], []]);
+  assert.deepEqual(result.instructions.map(cell => cell.differs), [false, true, false]);
+  assert.equal(result.instructions[2].missing, true, 'an agent that never sends InstructionsLoaded has n/a, not none');
+  assert.deepEqual(result.skills.map(cell => cell.names), [['plan', 'review'], ['review', 'plan'], []], 'most used first');
+  assert.equal(result.skills[1].differs, false, 'the same skills in another order are the same setup');
+  assert.deepEqual(result.model.map(cell => cell.differs), [false, true, true]);
+  assert.deepEqual(result.mcp.map(cell => cell.differs), [false, true, false]);
 });

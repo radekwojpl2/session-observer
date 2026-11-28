@@ -38,6 +38,11 @@ TRANSLATIONS.pt = (() => {
       fileEdited: 'editado', fileRead: 'lido', showAllFiles: n => `Mostrar os ${n} arquivos`,
       turnsTitle: 'Turno a turno', turnsHint: 'pontos = a rota do turno: ● chamada de ferramenta, ◇ passo do modelo, ■ subagente · clique em um turno para ver cada passo', openOnRoute: 'Abrir na Rota', expandAll: 'Abrir todos', collapseAll: 'Fechar todos', showAllTurns: n => `Mostrar os ${n} turnos`, inSubagent: 'em um subagente', turnN: n => `Turno ${n}`,
       metrics: { activeTime: 'Tempo de trabalho', cost: 'Custo (est.)', span: 'Do primeiro ao último evento', turns: 'Turnos', modelSteps: 'Passos do modelo', toolCalls: 'Chamadas de ferramentas', toolTime: 'Tempo em ferramentas', problems: 'Problemas', subagents: 'Subagentes', inputTokens: 'Tokens de entrada', outputTokens: 'Tokens de saída', context: 'Contexto usado', filesEdited: 'Arquivos editados', filesRead: 'Arquivos lidos', commands: 'Comandos de shell' },
+      setup: 'Configuração', setupHint: 'com o que cada sessão começou · âmbar = diferente de A',
+      setupRows: { prompt: 'Primeiro prompt', model: 'Modelo', permission: 'Modo de permissões', instructions: 'Ficheiros de instruções', skills: 'Skills usadas', mcp: 'Servidores MCP usados' },
+      notRecorded: 'n/d', notRecordedTitle: 'Este agente não o regista',
+      live: 'em curso', liveTitle: 'Ainda a correr: os números vão mudar', liveNote: 'Uma sessão aqui ainda está a correr. Os números vão mudar: espere que termine antes de tirar conclusões.',
+      anyValue: 'qualquer', filterFolder: 'Pasta', filterAgent: 'Agente', filterModel: 'Modelo', sameFolder: 'Mesma pasta que A', otherFolders: 'Outras pastas', noneMatch: 'Nenhuma sessão corresponde a estes filtros.',
     },
     themes: { auto: 'auto', dark: 'escuro', light: 'claro' },
 

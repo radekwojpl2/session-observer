@@ -39,6 +39,11 @@ TRANSLATIONS.en = (() => {
       fileEdited: 'edited', fileRead: 'read', showAllFiles: n => `Show all ${n} files`,
       turnsTitle: 'Turn by turn', turnsHint: 'dots = the turn\'s route: ● tool call, ◇ model step, ■ subagent · click a turn to see every step', openOnRoute: 'Open on the Route', expandAll: 'Open all', collapseAll: 'Close all', showAllTurns: n => `Show all ${n} turns`, inSubagent: 'in a subagent', turnN: n => `Turn ${n}`,
       metrics: { activeTime: 'Working time', cost: 'Cost (est.)', span: 'First to last event', turns: 'Turns', modelSteps: 'Model steps', toolCalls: 'Tool calls', toolTime: 'Time in tools', problems: 'Problems', subagents: 'Subagents', inputTokens: 'Input tokens', outputTokens: 'Output tokens', context: 'Context used', filesEdited: 'Files edited', filesRead: 'Files read', commands: 'Shell commands' },
+      setup: 'Setup', setupHint: 'what each session started with · amber = not the same as A',
+      setupRows: { prompt: 'First prompt', model: 'Model', permission: 'Permission mode', instructions: 'Instruction files', skills: 'Skills used', mcp: 'MCP servers used' },
+      notRecorded: 'n/a', notRecordedTitle: 'This agent does not record it',
+      live: 'in progress', liveTitle: 'Still running: its numbers will change', liveNote: 'A session here is still running. Its numbers will change, so wait for it to finish before drawing conclusions.',
+      anyValue: 'any', filterFolder: 'Folder', filterAgent: 'Agent', filterModel: 'Model', sameFolder: 'Same folder as A', otherFolders: 'Other folders', noneMatch: 'No session matches these filters.',
     },
     themes: { auto: 'auto', dark: 'dark', light: 'light' },
 

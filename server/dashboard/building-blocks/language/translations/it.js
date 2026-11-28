@@ -38,6 +38,11 @@ TRANSLATIONS.it = (() => {
       fileEdited: 'modificato', fileRead: 'letto', showAllFiles: n => `Mostra tutti i ${n} file`,
       turnsTitle: 'Turno per turno', turnsHint: 'punti = percorso del turno: ● chiamata a strumento, ◇ passo del modello, ■ subagente · clic su un turno per vedere ogni passo', openOnRoute: 'Apri nel Percorso', expandAll: 'Apri tutti', collapseAll: 'Chiudi tutti', showAllTurns: n => `Mostra tutti i ${n} turni`, inSubagent: 'in un subagente', turnN: n => `Turno ${n}`,
       metrics: { activeTime: 'Tempo di lavoro', cost: 'Costo (stima)', span: 'Dal primo all’ultimo evento', turns: 'Turni', modelSteps: 'Passi del modello', toolCalls: 'Chiamate agli strumenti', toolTime: 'Tempo negli strumenti', problems: 'Problemi', subagents: 'Subagenti', inputTokens: 'Token in ingresso', outputTokens: 'Token in uscita', context: 'Contesto usato', filesEdited: 'File modificati', filesRead: 'File letti', commands: 'Comandi shell' },
+      setup: 'Configurazione', setupHint: 'con cosa è partita ogni sessione · ambra = diverso da A',
+      setupRows: { prompt: 'Primo prompt', model: 'Modello', permission: 'Modalità permessi', instructions: 'File di istruzioni', skills: 'Skill usate', mcp: 'Server MCP usati' },
+      notRecorded: 'n/d', notRecordedTitle: 'Questo agente non lo registra',
+      live: 'in corso', liveTitle: 'Ancora in esecuzione: i suoi numeri cambieranno', liveNote: 'Una sessione qui è ancora in esecuzione. I suoi numeri cambieranno: meglio aspettare che finisca prima di trarre conclusioni.',
+      anyValue: 'qualsiasi', filterFolder: 'Cartella', filterAgent: 'Agente', filterModel: 'Modello', sameFolder: 'Stessa cartella di A', otherFolders: 'Altre cartelle', noneMatch: 'Nessuna sessione corrisponde a questi filtri.',
     },
     themes: { auto: 'auto', dark: 'scuro', light: 'chiaro' },
 

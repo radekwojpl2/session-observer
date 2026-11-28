@@ -43,6 +43,9 @@ const agentReportsContextWindow = agent => !!AGENTS.get(agentKey(agent))?.report
 const agentKeepsAutocompactBuffer = agent => AGENTS.get(agentKey(agent))?.autocompactBuffer !== false;
 // a note over the agent's Context view, in the chosen language (TEXT[key]), or null
 const agentContextNote = agent => { const key = AGENTS.get(agentKey(agent))?.contextNoteKey; return (key && TEXT[key]) || null; };
+// the agent sends this event (the contract's list, from /api/agents): a number made from an event it never sends is
+// n/a for it, not 0. An agent the server did not describe is taken to send everything.
+const agentSends = (agent, event) => { const events = AGENTS.get(agentKey(agent))?.events; return !Array.isArray(events) || events.includes(event); };
 const agentOfSession = sessionId => state.sessions.get(sessionId)?.agent || DEFAULT_AGENT;
 const agentOfEvent = event => event.agent || agentOfSession(event.session_id);
 // a class naming the agent an event comes from ("agent-codex"), for what is labelled or colored by agent

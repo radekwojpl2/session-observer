@@ -36,6 +36,11 @@ TRANSLATIONS.ja = (() => {
       fileEdited: '編集', fileRead: '読み取り', showAllFiles: n => `${n} 件すべてを表示`,
       turnsTitle: 'ターンごと', turnsHint: '点 = ターンのルート: ● ツール呼び出し、◇ モデルステップ、■ サブエージェント · ターンをクリックすると全ステップを表示', openOnRoute: 'ルートで開く', expandAll: 'すべて開く', collapseAll: 'すべて閉じる', showAllTurns: n => `${n} ターンすべてを表示`, inSubagent: 'サブエージェント内', turnN: n => `ターン ${n}`,
       metrics: { activeTime: '作業時間', cost: 'コスト (推定)', span: '最初から最後のイベントまで', turns: 'ターン', modelSteps: 'モデルステップ', toolCalls: 'ツール呼び出し', toolTime: 'ツール内の時間', problems: '問題', subagents: 'サブエージェント', inputTokens: '入力トークン', outputTokens: '出力トークン', context: '使用コンテキスト', filesEdited: '編集したファイル', filesRead: '読んだファイル', commands: 'シェルコマンド' },
+      setup: 'セットアップ', setupHint: '各セッションの開始時の設定 · 琥珀色 = A と異なる',
+      setupRows: { prompt: '最初のプロンプト', model: 'モデル', permission: '権限モード', instructions: '指示ファイル', skills: '使ったスキル', mcp: '使った MCP サーバー' },
+      notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
+      live: '実行中', liveTitle: 'まだ実行中: 数値は変わります', liveNote: 'まだ実行中のセッションがあります。数値は変わるので、結論を出すのは終わってからにしましょう。',
+      anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',
     },
     themes: { auto: '自動', dark: 'ダーク', light: 'ライト' },
 

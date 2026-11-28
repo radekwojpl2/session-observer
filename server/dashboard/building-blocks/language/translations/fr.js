@@ -38,6 +38,11 @@ TRANSLATIONS.fr = (() => {
       fileEdited: 'modifié', fileRead: 'lu', showAllFiles: n => `Afficher les ${n} fichiers`,
       turnsTitle: 'Tour par tour', turnsHint: 'points = parcours du tour : ● appel d’outil, ◇ étape du modèle, ■ sous-agent · cliquez sur un tour pour voir chaque étape', openOnRoute: 'Ouvrir dans le Parcours', expandAll: 'Tout ouvrir', collapseAll: 'Tout fermer', showAllTurns: n => `Afficher les ${n} tours`, inSubagent: 'dans un sous-agent', turnN: n => `Tour ${n}`,
       metrics: { activeTime: 'Temps de travail', cost: 'Coût (estim.)', span: 'Du premier au dernier événement', turns: 'Tours', modelSteps: 'Étapes du modèle', toolCalls: 'Appels d’outils', toolTime: 'Temps dans les outils', problems: 'Problèmes', subagents: 'Sous-agents', inputTokens: 'Tokens en entrée', outputTokens: 'Tokens en sortie', context: 'Contexte utilisé', filesEdited: 'Fichiers modifiés', filesRead: 'Fichiers lus', commands: 'Commandes shell' },
+      setup: 'Configuration', setupHint: 'ce avec quoi chaque session a commencé · ambre = différent de A',
+      setupRows: { prompt: 'Premier prompt', model: 'Modèle', permission: 'Mode de permissions', instructions: "Fichiers d'instructions", skills: 'Skills utilisés', mcp: 'Serveurs MCP utilisés' },
+      notRecorded: 'n/d', notRecordedTitle: "Cet agent ne l'enregistre pas",
+      live: 'en cours', liveTitle: 'Toujours en cours : ses chiffres vont changer', liveNote: 'Une session ici est toujours en cours. Ses chiffres vont changer : mieux vaut attendre la fin avant de conclure.',
+      anyValue: 'tous', filterFolder: 'Dossier', filterAgent: 'Agent', filterModel: 'Modèle', sameFolder: 'Même dossier que A', otherFolders: 'Autres dossiers', noneMatch: 'Aucune session ne correspond à ces filtres.',
     },
     themes: { auto: 'auto', dark: 'sombre', light: 'clair' },
 

@@ -74,6 +74,12 @@ function initCompareControls() {
     if (toggle) toggleComparedTurn(toggle);
   });
   viewBox().addEventListener('change', event => {
+    const filter = event.target.closest('[data-compare-filter]');
+    if (filter) {
+      comparePickerFilter[filter.dataset.compareFilter] = filter.value;
+      filter.blur(); // the view is not redrawn while its menu has the focus (app/views.js)
+      return markViewDirty();
+    }
     const picker = event.target.closest('[data-compare-add]');
     if (!picker?.value) return;
     toggleCompared(picker.value);

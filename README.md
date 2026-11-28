@@ -258,6 +258,8 @@ Run the same task again, or give it to another agent, then compare the runs. Cli
 
 Compare shows what each session cost (see [Cost estimates](#cost-estimates)), each session's first prompt and last reply, its tool calls by group, the files each one edited, and each turn's duration and cost side by side. Click a turn (or **Open all**) to list every step of it for each session in columns: each model step with what it cost, what the model wrote, and each tool call with its file or command, how long it took and whether it failed. File paths are read from each session's own folder, so runs in different worktrees line up. Your selection is kept in the page address (`?compare=`), so a reload or a bookmark keeps it.
 
+**Setup** shows what each session started with: its first prompt, model, permission mode, the instruction files it loaded (CLAUDE.md, AGENTS.md, rules), and the skills and MCP servers it used. A value that is not the same as A has an amber edge, because a different result often comes from a different setup. **n/a** means the agent does not record it (Codex reports no instruction files). A session that is still running is marked **in progress**: its numbers will still change. The add menu can be narrowed by folder, agent and model, and lists sessions in the baseline's folder first.
+
 ### Desktop notifications
 
 Choose **Notify** under **⚙ Settings** in the header to get a desktop notification when a session needs you (a permission, a question, an MCP server asking), and optionally when a turn finishes. The browser asks for permission the first time. Notifications appear only while the dashboard window is not focused. Click one to open that session.

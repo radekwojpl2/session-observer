@@ -38,6 +38,11 @@ TRANSLATIONS.de = (() => {
       fileEdited: 'bearbeitet', fileRead: 'gelesen', showAllFiles: n => `Alle ${n} Dateien zeigen`,
       turnsTitle: 'Runde für Runde', turnsHint: 'Punkte = Route der Runde: ● Tool-Aufruf, ◇ Modellschritt, ■ Subagent · Klick auf eine Runde zeigt jeden Schritt', openOnRoute: 'In der Route öffnen', expandAll: 'Alle öffnen', collapseAll: 'Alle schließen', showAllTurns: n => `Alle ${n} Runden zeigen`, inSubagent: 'in einem Subagenten', turnN: n => `Runde ${n}`,
       metrics: { activeTime: 'Arbeitszeit', cost: 'Kosten (geschätzt)', span: 'Erstes bis letztes Ereignis', turns: 'Runden', modelSteps: 'Modellschritte', toolCalls: 'Tool-Aufrufe', toolTime: 'Zeit in Tools', problems: 'Probleme', subagents: 'Subagenten', inputTokens: 'Eingabe-Tokens', outputTokens: 'Ausgabe-Tokens', context: 'Genutzter Kontext', filesEdited: 'Bearbeitete Dateien', filesRead: 'Gelesene Dateien', commands: 'Shell-Befehle' },
+      setup: 'Ausgangslage', setupHint: 'womit jede Sitzung begann · bernsteinfarben = anders als A',
+      setupRows: { prompt: 'Erster Prompt', model: 'Modell', permission: 'Berechtigungsmodus', instructions: 'Anweisungsdateien', skills: 'Genutzte Skills', mcp: 'Genutzte MCP-Server' },
+      notRecorded: 'k. A.', notRecordedTitle: 'Dieser Agent zeichnet das nicht auf',
+      live: 'läuft', liveTitle: 'Läuft noch: die Zahlen ändern sich noch', liveNote: 'Eine Sitzung hier läuft noch. Ihre Zahlen ändern sich noch: besser warten, bis sie fertig ist, bevor Schlüsse gezogen werden.',
+      anyValue: 'alle', filterFolder: 'Ordner', filterAgent: 'Agent', filterModel: 'Modell', sameFolder: 'Gleicher Ordner wie A', otherFolders: 'Andere Ordner', noneMatch: 'Keine Sitzung passt zu diesen Filtern.',
     },
     themes: { auto: 'auto', dark: 'dunkel', light: 'hell' },
 

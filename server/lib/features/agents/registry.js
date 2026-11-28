@@ -2,6 +2,7 @@
 // its recorded sessions. Other features look an agent up here instead of naming one; the dashboard gets the same
 // through /api/agents. Adding an agent: its folder, and one line in AGENT_IDS.
 'use strict';
+const { EVENTS } = require('../../building-blocks/event-contract');
 
 const AGENT_IDS = ['claude', 'codex', 'opencode']; // in the order the dashboard lists them
 const DEFAULT_AGENT = 'claude'; // events logged before the hook named its agent came from Claude Code
@@ -31,8 +32,12 @@ const allAgentServers = () => AGENT_IDS.map(agentServer).filter(Boolean);
 // tool names don't clash between agents, and an event's role shouldn't depend on guessing its agent
 const toolsWithRole = role => new Set(AGENTS.flatMap(agent => agent.tools.roles[role] || []));
 
-// what the dashboard gets: names, colours, tools, and how its context window and Context view differ
+// the contract's events an agent's sessions can have: its own, and those the server makes for every agent
+const eventsOf = id => Object.keys(EVENTS).filter(name => EVENTS[name].agents.includes(id) || EVENTS[name].agents.includes('server'));
+
+// what the dashboard gets: names, colours, tools, the events it sends (so a number it can't have shows as n/a, not 0),
+// and how its context window and Context view differ
 const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey }) =>
-  ({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey }));
+  ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey }));
 
 module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer, allAgentServers };

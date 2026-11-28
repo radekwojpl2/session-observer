@@ -22,6 +22,7 @@ function compareHeadingHtml(sessions, measures) {
       : samePrompt ? `<span class="cmp-same">✓ ${escapeHtml(words.samePrompt)}</span>` : `<span class="cmp-differ">≠ ${escapeHtml(words.differentPrompts)}</span>`;
     kind = `<div class="cmp-kind"><b>${escapeHtml(sameAgent ? words.sameAgent(agentName(sessions[0].agent)) : words.differentAgents)}</b>${prompts}</div>`;
   }
+  if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
   const wide = `<button type="button" class="cmp-wide" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
     + `${compareWide ? '⤡' : '⤢'} ${escapeHtml(compareWide ? words.exitFullWidth : words.fullWidth)}</button>`;
   return `<div class="home-heading"><h2>${escapeHtml(TEXT.views.compare)}</h2><span class="grow"></span>${wide}</div><p class="lead">${escapeHtml(words.lead)}</p>${kind}`;
@@ -39,7 +40,31 @@ function compareColumnHtml(session, index) {
       <button type="button" class="cmp-name" data-compare-open="${id}" title="${escapeHtml(TEXT.home.open)}">${escapeHtml(shorten(sessionName(session), COMPARE_NAME_MAX))}</button>
       <div class="cmp-meta">${agentBadgeHtml(session.agent, 'agent-tag')}${session.model ? `<span class="mono">${escapeHtml(session.model)}</span>` : ''}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
+      ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
     </div>`;
+}
+
+// ---- Setup: each session's first prompt, model, permission mode, instruction files, skills and MCP servers; what
+// differs from the baseline's is marked. A list too long for its cell shows its first few, all of them on hover.
+const COMPARE_SETUP_SHOWN = 4;
+const COMPARE_PROMPT_MAX = 220;
+
+function compareSetupValueHtml(row, cell) {
+  const words = TEXT.compare;
+  if (cell.missing) return `<span class="muted" title="${escapeHtml(words.notRecordedTitle)}">${escapeHtml(words.notRecorded)}</span>`;
+  if (!cell.names.length) return compareMissingHtml();
+  if (row.id === 'prompt') return `<span class="cmp-setup-prompt" title="${escapeHtml(cell.names[0])}">${escapeHtml(shorten(cell.names[0], COMPARE_PROMPT_MAX))}</span>`;
+  const isPath = row.id === 'instructions', joiner = row.id === 'permission' ? ' → ' : '';
+  const shown = cell.names.slice(0, COMPARE_SETUP_SHOWN).map(name => `<span class="${isPath ? 'mono ' : ''}cmp-chip">${escapeHtml(isPath ? truncateToColumns(name, 48) : name)}</span>`);
+  const more = cell.names.length - shown.length;
+  return `<span class="cmp-chips" title="${escapeHtml(cell.names.join('\n'))}">${shown.join(joiner)}${more > 0 ? `<span class="muted">${escapeHtml(TEXT.home.more(more))}</span>` : ''}</span>`;
+}
+
+function compareSetupHtml(sessions, measures) {
+  const words = TEXT.compare;
+  const rows = COMPARE_SETUP_ROWS.map(row => compareLabelHtml(words.setupRows[row.id])
+    + compareSetupCells(row, sessions, measures).map(cell => compareValueHtml(compareSetupValueHtml(row, cell), cell.differs ? 'differs' : '')).join('')).join('');
+  return overviewCardHtml(escapeHtml(words.setup), escapeHtml(sessions.length > 1 ? words.setupHint : ''), compareGridHtml(sessions.length, rows), true);
 }
 
 // how a value differs from the baseline's: −18%, ×12 from ten times as much, +3 when the baseline had none, = when the same
@@ -205,13 +230,33 @@ function compareTurnsHtml(sessions, measures) {
   return overviewCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows), true);
 }
 
-// a menu of the sessions in the list that are not compared yet
+// A menu of the sessions in the list that are not compared yet, narrowed by folder, agent and model (the sessions
+// list's range and search narrow it too). Sessions in the baseline's folder come first: the same task run again.
+function comparePickerFilterHtml(field, label, values, nameOf) {
+  if (values.length < 2 && !comparePickerFilter[field]) return '';
+  const options = values.map(value => `<option value="${escapeHtml(value)}"${comparePickerFilter[field] === value ? ' selected' : ''}>${escapeHtml(nameOf(value))}</option>`).join('');
+  return `<label class="cmp-filter">${escapeHtml(label)} <select data-compare-filter="${field}"><option value="">${escapeHtml(TEXT.compare.anyValue)}</option>${options}</select></label>`;
+}
+
 function comparePickerHtml() {
   const words = TEXT.compare;
-  const candidates = visibleSessions().filter(session => compareSlotOf(session.id) < 0);
-  if (!candidates.length) return '';
-  const options = candidates.map(session => `<option value="${escapeHtml(session.id)}">${escapeHtml(shorten(sessionName(session), 70))} · ${escapeHtml(agentShortName(session.agent))}${session.cwd ? ' · ' + escapeHtml(baseName(session.cwd)) : ''}</option>`).join('');
-  return `<label class="cmp-add">${iconSvg('compare')}<select data-compare-add aria-label="${escapeHtml(words.add)}"><option value="">${escapeHtml(words.add)}</option>${options}</select></label>`;
+  const all = visibleSessions().filter(session => compareSlotOf(session.id) < 0);
+  if (!all.length) return '';
+  const distinct = pick => [...new Set(all.map(pick).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));
+  const filters = comparePickerFilterHtml('cwd', words.filterFolder, distinct(session => session.cwd), baseName)
+    + comparePickerFilterHtml('agent', words.filterAgent, distinct(session => session.agent || DEFAULT_AGENT), agentName)
+    + comparePickerFilterHtml('model', words.filterModel, distinct(session => session.model), String);
+  const candidates = comparePickerCandidates(all);
+  const optionHtml = session => `<option value="${escapeHtml(session.id)}">${escapeHtml(shorten(sessionName(session), 70))} · ${escapeHtml(agentShortName(session.agent))}${session.model ? ' · ' + escapeHtml(session.model) : ''}${session.cwd ? ' · ' + escapeHtml(baseName(session.cwd)) : ''}</option>`;
+  const baseFolder = comparedSessions()[0]?.cwd;
+  const same = baseFolder ? candidates.filter(session => session.cwd === baseFolder) : [];
+  const options = same.length && same.length < candidates.length
+    ? `<optgroup label="${escapeHtml(words.sameFolder)}">${same.map(optionHtml).join('')}</optgroup><optgroup label="${escapeHtml(words.otherFolders)}">${candidates.filter(session => session.cwd !== baseFolder).map(optionHtml).join('')}</optgroup>`
+    : candidates.map(optionHtml).join('');
+  const menu = candidates.length
+    ? `<select data-compare-add aria-label="${escapeHtml(words.add)}"><option value="">${escapeHtml(words.add)}</option>${options}</select>`
+    : `<span class="muted">${escapeHtml(words.noneMatch)}</span>`;
+  return `<div class="cmp-add">${iconSvg('compare')}${menu}${filters}</div>`;
 }
 
 function compareViewHtml() {
@@ -224,6 +269,6 @@ function compareViewHtml() {
   const addAnother = sessions.length === 1 ? `<p class="muted">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
-      : compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareFilesHtml(sessions, measures);
+      : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareFilesHtml(sessions, measures);
   return `<div class="cmp">${heading}${picker}${columns}${addAnother}${compareTabsHtml()}<div class="cmp-cards">${shown}</div></div>`;
 }

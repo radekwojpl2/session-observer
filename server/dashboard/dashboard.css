@@ -738,8 +738,16 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-kind { display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; }
 .cmp-same { color: var(--ok); }
 .cmp-edited { color: var(--ok); font-weight: 600; } .cmp-read { color: var(--muted); } .cmp-differ { color: var(--warn); }
+.cmp-live { align-self: flex-start; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); font-size: 12px; font-weight: 600; }
+.cmp-live-note { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 6px 6px 0; background: var(--panel-2); color: var(--warn); font-size: 13.5px; }
+.cmp-v.differs { box-shadow: inset 3px 0 0 var(--warn); padding-left: 8px; }
+.cmp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.cmp-chip { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.cmp-setup-prompt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.cmp-filter { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.cmp-filter select { max-width: 200px; }
 .cmp-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
-.cmp-add { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--muted); }
+.cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; align-self: flex-start; color: var(--muted); }
 .cmp-add svg { width: 16px; height: 16px; }
 .cmp-add select { max-width: min(520px, 70vw); }
 .cmp-grid { display: grid; grid-template-columns: minmax(110px, 170px) repeat(var(--cmp-n), minmax(0, 1fr)); gap: 0 10px; align-items: start; }

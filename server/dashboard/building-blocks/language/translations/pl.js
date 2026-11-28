@@ -40,6 +40,11 @@ TRANSLATIONS.pl = (() => {
       fileEdited: 'zmieniony', fileRead: 'odczytany', showAllFiles: n => `Pokaż wszystkie pliki (${n})`,
       turnsTitle: 'Tura po turze', turnsHint: 'kropki = trasa tury: ● wywołanie narzędzia, ◇ krok modelu, ■ subagent · kliknij turę, aby zobaczyć każdy krok', openOnRoute: 'Otwórz na Trasie', expandAll: 'Otwórz wszystkie', collapseAll: 'Zamknij wszystkie', showAllTurns: n => `Pokaż wszystkie tury (${n})`, inSubagent: 'w subagencie', turnN: n => `Tura ${n}`,
       metrics: { activeTime: 'Czas pracy', cost: 'Koszt (szac.)', span: 'Od pierwszego do ostatniego zdarzenia', turns: 'Tury', modelSteps: 'Kroki modelu', toolCalls: 'Wywołania narzędzi', toolTime: 'Czas w narzędziach', problems: 'Problemy', subagents: 'Subagenci', inputTokens: 'Tokeny wejściowe', outputTokens: 'Tokeny wyjściowe', context: 'Użyty kontekst', filesEdited: 'Zmienione pliki', filesRead: 'Odczytane pliki', commands: 'Polecenia powłoki' },
+      setup: 'Konfiguracja', setupHint: 'z czym zaczęła każda sesja · bursztynowy = inaczej niż w A',
+      setupRows: { prompt: 'Pierwszy prompt', model: 'Model', permission: 'Tryb uprawnień', instructions: 'Pliki instrukcji', skills: 'Użyte skille', mcp: 'Użyte serwery MCP' },
+      notRecorded: 'n/d', notRecordedTitle: 'Ten agent tego nie zapisuje',
+      live: 'w toku', liveTitle: 'Nadal działa: jej liczby się zmienią', liveNote: 'Jedna z tych sesji nadal działa. Jej liczby się zmienią, więc lepiej poczekać na jej koniec, zanim wyciągnie się wnioski.',
+      anyValue: 'dowolny', filterFolder: 'Folder', filterAgent: 'Agent', filterModel: 'Model', sameFolder: 'Ten sam folder co A', otherFolders: 'Inne foldery', noneMatch: 'Żadna sesja nie pasuje do tych filtrów.',
     },
     themes: { auto: 'auto', dark: 'ciemny', light: 'jasny' },
 

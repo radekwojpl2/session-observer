@@ -36,6 +36,11 @@ TRANSLATIONS.ko = (() => {
       fileEdited: '편집', fileRead: '읽기', showAllFiles: n => `파일 ${n}개 모두 보기`,
       turnsTitle: '턴별 비교', turnsHint: '점 = 턴의 경로: ● 도구 호출, ◇ 모델 단계, ■ 하위 에이전트 · 턴을 클릭하면 모든 단계를 볼 수 있습니다', openOnRoute: '경로에서 열기', expandAll: '모두 열기', collapseAll: '모두 닫기', showAllTurns: n => `${n}개 턴 모두 보기`, inSubagent: '하위 에이전트 안', turnN: n => `${n}번째 턴`,
       metrics: { activeTime: '작업 시간', cost: '비용 (추정)', span: '첫 이벤트부터 마지막 이벤트까지', turns: '턴', modelSteps: '모델 단계', toolCalls: '도구 호출', toolTime: '도구 사용 시간', problems: '문제', subagents: '하위 에이전트', inputTokens: '입력 토큰', outputTokens: '출력 토큰', context: '사용한 컨텍스트', filesEdited: '편집한 파일', filesRead: '읽은 파일', commands: '셸 명령' },
+      setup: '설정', setupHint: '각 세션이 시작할 때의 설정 · 호박색 = A와 다름',
+      setupRows: { prompt: '첫 프롬프트', model: '모델', permission: '권한 모드', instructions: '지침 파일', skills: '사용한 스킬', mcp: '사용한 MCP 서버' },
+      notRecorded: '해당 없음', notRecordedTitle: '이 에이전트는 이것을 기록하지 않습니다',
+      live: '진행 중', liveTitle: '아직 실행 중: 숫자가 바뀝니다', liveNote: '아직 실행 중인 세션이 있습니다. 숫자가 바뀌므로 끝난 뒤에 결론을 내리세요.',
+      anyValue: '전체', filterFolder: '폴더', filterAgent: '에이전트', filterModel: '모델', sameFolder: 'A와 같은 폴더', otherFolders: '다른 폴더', noneMatch: '이 필터에 맞는 세션이 없습니다.',
     },
     themes: { auto: '자동', dark: '다크', light: '라이트' },
 

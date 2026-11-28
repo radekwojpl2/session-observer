@@ -36,6 +36,11 @@ TRANSLATIONS.zh = (() => {
       fileEdited: '已编辑', fileRead: '已读取', showAllFiles: n => `显示全部 ${n} 个文件`,
       turnsTitle: '逐轮对比', turnsHint: '圆点 = 这一轮的路线：● 工具调用，◇ 模型步骤，■ 子代理 · 点击某一轮查看每一步', openOnRoute: '在路线中打开', expandAll: '全部展开', collapseAll: '全部收起', showAllTurns: n => `显示全部 ${n} 轮`, inSubagent: '在子代理中', turnN: n => `第 ${n} 轮`,
       metrics: { activeTime: '工作时间', cost: '成本（估算）', span: '从第一个到最后一个事件', turns: '轮次', modelSteps: '模型步骤', toolCalls: '工具调用', toolTime: '工具耗时', problems: '问题', subagents: '子代理', inputTokens: '输入 token', outputTokens: '输出 token', context: '已用上下文', filesEdited: '编辑的文件', filesRead: '读取的文件', commands: 'Shell 命令' },
+      setup: '配置', setupHint: '每个会话开始时的配置 · 琥珀色 = 与 A 不同',
+      setupRows: { prompt: '第一个提示', model: '模型', permission: '权限模式', instructions: '指令文件', skills: '使用的技能', mcp: '使用的 MCP 服务器' },
+      notRecorded: '不适用', notRecordedTitle: '此代理不记录这一项',
+      live: '进行中', liveTitle: '仍在运行：数字还会变化', liveNote: '这里有会话仍在运行。它的数字还会变化，请等它结束后再下结论。',
+      anyValue: '全部', filterFolder: '文件夹', filterAgent: '代理', filterModel: '模型', sameFolder: '与 A 相同的文件夹', otherFolders: '其他文件夹', noneMatch: '没有符合这些筛选条件的会话。',
     },
     themes: { auto: '自动', dark: '深色', light: '浅色' },
 

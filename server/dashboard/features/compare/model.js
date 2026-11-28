@@ -66,6 +66,13 @@ function toggleCompared(id) {
 const uncompareSession = id => { if (compareIds.includes(id)) setCompareIds(compareIds.filter(other => other !== id)); };
 const makeCompareBaseline = id => setCompareIds([id, ...compareIds.filter(other => other !== id)]);
 
+// the add menu's filters: a folder, an agent, a model ('' = any)
+const comparePickerFilter = { cwd: '', agent: '', model: '' };
+const comparePickerCandidates = sessions => sessions.filter(session =>
+  (!comparePickerFilter.cwd || session.cwd === comparePickerFilter.cwd)
+  && (!comparePickerFilter.agent || (session.agent || DEFAULT_AGENT) === comparePickerFilter.agent)
+  && (!comparePickerFilter.model || session.model === comparePickerFilter.model));
+
 // ---- each compared session's events, loaded on their own (the page's events are the scope's)
 const byEventOrder = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
 
@@ -205,9 +212,12 @@ function measureSessionEvents(events, folder) {
   const pageTurnBySeq = turnBySeq; // buildTurns fills the page's turnBySeq: keep the page's own
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
   turnBySeq = pageTurnBySeq;
-  const edited = new Set(), read = new Set(), groups = {};
+  const edited = new Set(), read = new Set(), groups = {}, instructions = new Set(), permissionModes = [];
   let commands = 0;
   for (const event of events) {
+    const mode = event.data?.permission_mode;
+    if (mode && permissionModes[permissionModes.length - 1] !== mode) permissionModes.push(mode);
+    if (event.event === 'InstructionsLoaded' && event.data?.file_path) instructions.add(pathInFolder(event.data.file_path, folder));
     if (event.event !== 'PreToolUse') continue;
     const tool = event.data?.tool_name, group = toolGroupOfEvent(event) || 'other';
     groups[group] = (groups[group] || 0) + 1;
@@ -226,9 +236,39 @@ function measureSessionEvents(events, folder) {
   }));
   return {
     turns: turnRows, activeMs: turnRows.reduce((total, turn) => total + turn.ms, 0),
-    edited, read, groups, commands,
+    edited, read, groups, commands, instructions, permissionModes,
     firstPrompt: turns[0]?.prompt || '',
   };
+}
+
+// a compared session still at work: its numbers will change, so nothing should be read from them yet
+const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessionActivity(session));
+
+// ---- Setup: what each session started with. A different outcome often comes from a different setup.
+// Each row gives a session's names (what is shown); needs: the event they come from, so an agent that never sends it
+// shows n/a; keep: their order matters (permission modes switched one after another). namesByUse: a session's counts
+// by name ({ name: calls }), most used first.
+const namesByUse = counts => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+const sortedKey = names => [...names].sort().join('\n');
+const COMPARE_SETUP_ROWS = [
+  { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true },
+  // (Claude Code names a step it made up itself, such as an error, <synthetic>: not a model)
+  { id: 'model', names: session => [...new Set([session.model, ...Object.keys(session.usage?.models || {})].filter(name => name && !/^<.*>$/.test(name)))] },
+  { id: 'permission', names: (session, measure) => measure?.permissionModes || [], keep: true, needs: 'UserPromptSubmit' },
+  { id: 'instructions', names: (session, measure) => [...(measure?.instructions || [])], needs: 'InstructionsLoaded' },
+  { id: 'skills', names: session => namesByUse(session.skills) },
+  { id: 'mcp', names: session => namesByUse(session.mcp) },
+];
+
+// a row's cells: each session's names, whether its agent can't record them, and whether they differ from the baseline's
+// (keep: the order matters, as in permission modes switched one after another)
+function compareSetupCells(row, sessions, measures) {
+  const cells = sessions.map((session, index) => {
+    const names = row.names(session, measures[index]);
+    const missing = !names.length && !!row.needs && !agentSends(session.agent, row.needs);
+    return { names, missing, key: row.keep ? names.join('\n') : sortedKey(names) };
+  });
+  return cells.map((cell, index) => ({ ...cell, differs: index > 0 && !cell.missing && !cells[0].missing && cell.key !== cells[0].key }));
 }
 
 // ---- the rows of the comparison: a value per session, how it is written, and whether less of it is better
