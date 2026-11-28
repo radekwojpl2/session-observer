@@ -38,7 +38,7 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 *Context: what fills the context window, down to each record.*
 
-![Compare with Codex, Claude Code and OpenCode reviewing the same tests side by side](docs/compare.jpg)
+![Compare with Claude Code, OpenCode and Codex reviewing the same branch: the sessions pinned at the top, each one's setup, and its numbers against A](docs/compare.jpg)
 
 *Compare: up to three sessions side by side, each measured against the first.*
 
