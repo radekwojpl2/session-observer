@@ -45,6 +45,9 @@ TRANSLATIONS.ko = (() => {
       outcomes: { running: '실행 중', completed: '완료', failed: '실패', interrupted: '중단됨', abandoned: '방치됨' },
       differencesOnly: '차이만', showAllRows: '모든 행 표시', sameHidden: n => `같은 행 ${n}개 숨김`,
       toolsTitle: '도구', toolsHint: '도구별 호출 · ✕ 실패한 호출과 그 비율', failedTitle: '실패한 호출과 전체 대비 비율',
+      tokensIn: n => `입력 ${n}`, tokensOut: n => `출력 ${n}`, madeBy: '이 호출을 한 모델 응답:', madeByTitle: '이 호출을 한 모델 응답: 토큰 (입력은 캐시 포함), 비용, 모델',
+      failedStep: '실패', closeStep: '단계 닫기 (Esc)', noResultYet: '아직 결과가 없습니다.', stepInput: '입력', stepOutput: '출력', stepError: '오류',
+      showEdits: '각 세션의 수정 보기', filesInEvery: '모든 세션', filesInSome: '일부 세션', filesOnlyIn: letter => `${letter}에만`,
     },
     themes: { auto: '자동', dark: '다크', light: '라이트' },
 

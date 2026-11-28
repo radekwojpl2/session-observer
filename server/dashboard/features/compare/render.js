@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — Compare, the view: the sessions in columns (A, the baseline, then B and C), then one of
-// three tabs: Summary (their numbers against the baseline, what their tools worked with, the files they edited),
-// Answers (what the model replied to each turn) and Steps (turn by turn, every step).
+// three tabs: Summary (their setup, their numbers against the baseline, what their tools worked with, the files they
+// edited), Answers (what the model replied to each turn) and Steps (turn by turn, every step).
 const COMPARE_FILES_MAX = 20;
 const COMPARE_TURNS_MAX = 20;
 const COMPARE_NAME_MAX = 90;
@@ -189,20 +189,45 @@ function compareToolMixHtml(sessions, measures) {
   return overviewCardHtml(escapeHtml(words.toolMix), escapeHtml(words.toolMixHint), bars + `<div class="cmp-legend">${legend}</div>`, true);
 }
 
-// the files any of them read or edited, by path inside its session's folder (so runs in different worktrees line up),
-// and what each session did with it: edited, read (with a file tool or a shell command like cat), or nothing
+// The files any of them read or edited, by path inside its session's folder (so runs in different worktrees line up),
+// and what each session did with it: edited, read (with a file tool or a shell command like cat), or nothing. They are
+// grouped: shared by every session, by some, or only by one. A file someone edited opens to each session's edits to
+// it, side by side.
 let compareAllFilesShown = false;
+const compareOpenFiles = new Set(); // the paths opened to their edits
+const COMPARE_EDITS_MAX = 12;       // edits shown per session and file
+
+// one session's edits to a file, in order: each as a diff (an edit), the content written, or the patch
+function compareFileEditsHtml(measure, filePath) {
+  const edits = measure?.editsByFile?.get(filePath) || [];
+  if (!edits.length) return compareValueHtml(compareMissingHtml(), 'cmp-edits');
+  const shown = edits.slice(0, COMPARE_EDITS_MAX).map(one => `<div class="cmp-edit">${toolInputHtml(one.tool, one.input)}</div>`).join('');
+  const more = edits.length > COMPARE_EDITS_MAX ? `<div class="muted">${escapeHtml(TEXT.home.more(edits.length - COMPARE_EDITS_MAX))}</div>` : '';
+  return compareValueHtml(shown + more, 'cmp-edits');
+}
+
+function compareFileRowHtml(row, measures) {
+  const words = TEXT.compare;
+  const touchHtml = how => (how === 'edited' ? `<span class="cmp-edited">✎ ${escapeHtml(words.fileEdited)}</span>`
+    : how === 'read' ? `<span class="cmp-read">${escapeHtml(words.fileRead)}</span>` : compareMissingHtml());
+  const canOpen = row.by.includes('edited'), isOpen = canOpen && compareOpenFiles.has(row.path);
+  const name = canOpen
+    ? `<button type="button" class="cmp-l mono cmp-file" data-compare-file="${escapeHtml(row.path)}" aria-expanded="${isOpen}" title="${escapeHtml(words.showEdits + ': ' + row.path)}">${isOpen ? '▾' : '▸'} ${escapeHtml(truncateToColumns(row.path, 58))}</button>`
+    : `<div class="cmp-l mono" title="${escapeHtml(row.path)}">${escapeHtml(truncateToColumns(row.path, 60))}</div>`;
+  const edits = isOpen ? '<div class="cmp-l"></div>' + measures.map(measure => compareFileEditsHtml(measure, row.path)).join('') : '';
+  return name + row.by.map(how => compareValueHtml(touchHtml(how), 'cmp-c')).join('') + edits;
+}
 
 function compareFilesHtml(sessions, measures) {
   const words = TEXT.compare, rows = comparedFiles(measures);
   if (!rows.length) return overviewCardHtml(escapeHtml(words.files), '', noneHtml(words.noFiles), true);
   const edited = rows.filter(row => row.by.includes('edited')).length, inEvery = rows.filter(row => row.by.every(Boolean)).length;
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
-  const touchHtml = how => (how === 'edited' ? `<span class="cmp-edited">✎ ${escapeHtml(words.fileEdited)}</span>`
-    : how === 'read' ? `<span class="cmp-read">${escapeHtml(words.fileRead)}</span>` : compareMissingHtml());
   const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
-  const body = shown.map(row => `<div class="cmp-l mono" title="${escapeHtml(row.path)}">${escapeHtml(truncateToColumns(row.path, 60))}</div>`
-    + row.by.map(how => compareValueHtml(touchHtml(how), 'cmp-c')).join('')).join('');
+  const groups = sessions.length > 1 ? comparedFileGroups(shown, sessions.length) : [{ id: 'all', rows: shown }];
+  const groupTitle = group => (group.id === 'every' ? words.filesInEvery : group.id === 'some' ? words.filesInSome : group.id === 'only' ? words.filesOnlyIn(COMPARE_LETTERS[group.only]) : '');
+  const body = groups.map(group => (groupTitle(group) ? `<div class="cmp-group">${group.id === 'only' ? compareLetterHtml(group.only) + ' ' : ''}${escapeHtml(groupTitle(group))} · ${group.rows.length}</div>` : '')
+    + group.rows.map(row => compareFileRowHtml(row, measures)).join('')).join('');
   const more = rows.length > shown.length ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files>${escapeHtml(words.showAllFiles(rows.length))}</button>` : '';
   return overviewCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body), true);
 }
@@ -233,7 +258,7 @@ let compareAllTurnsShown = false;  // past COMPARE_TURNS_MAX turns
 // A step on one line, as a table row: its mark, the tool, its file or command (cut to the line; all of it on hover)
 // and how long it took. A model step is a thin divider between the model's rounds, with what it cost; what the
 // model wrote has an edge in the model's colour, its thinking is quieter.
-function compareStepHtml(stop) {
+function compareStepHtml(stop, sessionId) {
   const classes = `cmp-row k-${stop.kind}${stop.thinking ? ' thinking' : ''}${stop.sub ? ' sub' : ''}${stop.failed ? ' failed' : ''}`;
   if (stop.kind === 'step') {
     return `<div class="${classes}" title="${escapeHtml(TEXT.groups.model)}"><span class="cmp-rule"></span>${stop.cost === null ? '' : `<span class="cmp-time">${escapeHtml(formatUsd(stop.cost))}</span>`}</div>`;
@@ -241,7 +266,8 @@ function compareStepHtml(stop) {
   if (stop.kind === 'text') return `<div class="${classes}" title="${escapeHtml(stop.text)}"><span class="cmp-say">${escapeHtml(stop.text)}</span></div>`;
   const what = stop.kind === 'subagent' ? TEXT.groups.agents + (stop.tool ? ': ' + stop.tool : '') : stop.tool;
   const time = stop.failed ? '<span class="err">✕</span>' + (stop.ms != null ? ' ' + escapeHtml(formatDuration(stop.ms)) : '') : stop.ms != null ? escapeHtml(formatDuration(stop.ms)) : '';
-  return `<div class="${classes}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
+  // a click shows the step's details (step-details/render.js)
+  return `<div class="${classes} cmp-drillable" role="button" tabindex="0" data-drill="${escapeHtml(sessionId)}" data-seq="${stop.seq}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
     + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="mono cmp-arg">${escapeHtml(stop.argument)}</span><span class="cmp-time">${time}</span></div>`;
 }
 
@@ -250,7 +276,7 @@ function compareOpenTurnHtml(turnIndex, sessions, measures) {
     const turn = measure?.turns[turnIndex];
     if (!turn) return compareValueHtml(compareMissingHtml(), 'cmp-steps');
     const open = `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(sessions[index].id)}">${escapeHtml(TEXT.compare.openOnRoute)}</button>`;
-    return compareValueHtml(`<div class="cmp-prompt">${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}</div>${turn.stops.map(compareStepHtml).join('')}${open}`, 'cmp-steps');
+    return compareValueHtml(`<div class="cmp-prompt">${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}</div>${turn.stops.map(stop => compareStepHtml(stop, sessions[index].id)).join('')}${open}`, 'cmp-steps');
   };
   return '<div class="cmp-l"></div>' + measures.map(column).join('');
 }
@@ -321,5 +347,5 @@ function compareViewHtml() {
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
       : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
-  return `<div class="cmp">${heading}${picker}${columns}${addAnother}${compareTabsHtml()}<div class="cmp-cards">${shown}</div></div>`;
+  return `<div class="cmp">${heading}${picker}${columns}${addAnother}${compareTabsHtml()}<div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
 }

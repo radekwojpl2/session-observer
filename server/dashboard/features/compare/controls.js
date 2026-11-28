@@ -32,11 +32,30 @@ function toggleCompareWide() {
   setView('compare', 'none');
 }
 
+// a step's details, under the comparison; the same step again closes them
+function openCompareDrill(sessionId, seq) {
+  compareDrill = compareDrill?.sessionId === sessionId && compareDrill.seq === seq ? null : { sessionId, seq };
+  markViewDirty();
+  // once drawn, the step stays in view above the details (its scroll-margin keeps it clear of them)
+  if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
+}
+
 function initCompareControls() {
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
     if (event.target.closest('[data-compare-full-prompts]')) {
       compareFullPrompts = !compareFullPrompts;
+      return markViewDirty();
+    }
+    const drill = event.target.closest('[data-drill]');
+    if (drill) return openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
+    if (event.target.closest('[data-compare-drill-close]')) {
+      compareDrill = null;
+      return markViewDirty();
+    }
+    const file = event.target.closest('[data-compare-file]');
+    if (file) {
+      if (!compareOpenFiles.delete(file.dataset.compareFile)) compareOpenFiles.add(file.dataset.compareFile);
       return markViewDirty();
     }
     const remove = event.target.closest('[data-compare-remove]');
@@ -80,6 +99,12 @@ function initCompareControls() {
   viewBox().addEventListener('keydown', event => {
     const toggle = event.key === 'Enter' && event.target.closest('[data-compare-toggle-turn]');
     if (toggle) toggleComparedTurn(toggle);
+    const drill = event.key === 'Enter' && event.target.closest('[data-drill]');
+    if (drill) openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
+    if (event.key === 'Escape' && compareDrill && event.target.closest('.cmp')) {
+      compareDrill = null;
+      markViewDirty();
+    }
   });
   viewBox().addEventListener('change', event => {
     const filter = event.target.closest('[data-compare-filter]');

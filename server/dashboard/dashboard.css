@@ -752,6 +752,21 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-outcome.o-completed { color: var(--ok); } .cmp-outcome.o-failed { color: var(--err); }
 .cmp-outcome.o-interrupted, .cmp-outcome.o-abandoned, .cmp-outcome.o-running { color: var(--warn); }
 .cmp-mini[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* Compare: a step's details, kept in view at the bottom */
+.cmp-drill { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; padding: 10px 14px 14px; border: 1px solid var(--line); border-top: 3px solid var(--cmp); border-radius: 8px; background: var(--panel); box-shadow: 0 -6px 18px rgba(0, 0, 0, .18); }
+.cmp-drill-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cmp-drill-meta { color: var(--muted); font-size: 13px; }
+.cmp-drill-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cmp-drill-body .k { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.cmp-drill-body pre.code { max-height: 30vh; overflow: auto; }
+.cmp-drillable { cursor: pointer; }
+.cmp-drillable { scroll-margin-bottom: calc(40vh + 24px); }
+.cmp-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.cmp-grid > .cmp-file { padding: 6px 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.cmp-grid > .cmp-file:hover { color: var(--accent); }
+.cmp-grid > .cmp-v.cmp-edits { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 6px; border-top: 0; background: var(--panel-2); border-radius: 0 0 4px 4px; }
+.cmp-edit { min-width: 0; overflow: auto; font-size: 12.5px; }
+.cmp-edit pre.code { max-height: 260px; overflow: auto; margin: 4px 0 0; }
 .cmp-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; align-self: flex-start; color: var(--muted); }
 .cmp-add svg { width: 16px; height: 16px; }

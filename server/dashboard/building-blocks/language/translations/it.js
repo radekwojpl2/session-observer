@@ -47,6 +47,9 @@ TRANSLATIONS.it = (() => {
       outcomes: { running: 'ancora in corso', completed: 'completata', failed: 'fallita', interrupted: 'interrotta', abandoned: 'abbandonata' },
       differencesOnly: 'Solo differenze', showAllRows: 'Mostra tutte le righe', sameHidden: n => `${n} uguali, nascoste`,
       toolsTitle: 'Strumenti', toolsHint: 'chiamate per strumento · ✕ fallite e la loro quota', failedTitle: 'Chiamate fallite e la loro quota sul totale',
+      tokensIn: n => `${n} in ingresso`, tokensOut: n => `${n} in uscita`, madeBy: 'Chiamata fatta da una risposta del modello:', madeByTitle: 'La risposta del modello che ha fatto questa chiamata: i suoi token (l’ingresso include la cache), costo e modello',
+      failedStep: 'fallita', closeStep: 'Chiudi il passo (Esc)', noResultYet: 'Ancora nessun risultato.', stepInput: 'Input', stepOutput: 'Output', stepError: 'Errore',
+      showEdits: 'Mostra le modifiche di ogni sessione', filesInEvery: 'In tutte le sessioni', filesInSome: 'In alcune sessioni', filesOnlyIn: letter => `Solo in ${letter}`,
     },
     themes: { auto: 'auto', dark: 'scuro', light: 'chiaro' },
 

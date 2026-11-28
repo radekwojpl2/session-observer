@@ -47,6 +47,9 @@ TRANSLATIONS.fr = (() => {
       outcomes: { running: 'toujours en cours', completed: 'terminée', failed: 'échouée', interrupted: 'interrompue', abandoned: 'abandonnée' },
       differencesOnly: 'Seulement les différences', showAllRows: 'Toutes les lignes', sameHidden: n => `${n} identiques, masquées`,
       toolsTitle: 'Outils', toolsHint: 'appels par outil · ✕ échoués et leur part', failedTitle: 'Appels échoués et leur part du total',
+      tokensIn: n => `${n} en entrée`, tokensOut: n => `${n} en sortie`, madeBy: 'Appel fait par une réponse du modèle :', madeByTitle: 'La réponse du modèle qui a fait cet appel : ses jetons (l’entrée inclut le cache), son coût et le modèle',
+      failedStep: 'échoué', closeStep: 'Fermer l’étape (Échap)', noResultYet: 'Pas encore de résultat.', stepInput: 'Entrée', stepOutput: 'Sortie', stepError: 'Erreur',
+      showEdits: 'Voir les modifications de chaque session', filesInEvery: 'Dans toutes les sessions', filesInSome: 'Dans certaines sessions', filesOnlyIn: letter => `Seulement dans ${letter}`,
     },
     themes: { auto: 'auto', dark: 'sombre', light: 'clair' },
 

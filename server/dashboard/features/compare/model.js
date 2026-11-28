@@ -10,7 +10,8 @@ let compareIds = [];               // the compared session ids, the baseline fir
 let compareWide = false;           // Compare takes the whole window: the sessions list and filters are hidden
 const COMPARE_TABS = ['summary', 'answers', 'steps'];
 let compareTab = 'summary';        // what Compare shows under the sessions: the numbers, the answers, or the steps
-const compareData = new Map();     // session id → { measure, loading, stale, timer, loadedAt }
+const compareData = new Map();     // session id → { measure, events, loading, stale, timer, loadedAt }
+let compareDrill = null;           // the step whose details show under the comparison: { sessionId, seq }
 
 // ---- which sessions are compared: kept in the address (?compare=a,b) and in the browser, so a reload keeps them
 function loadCompareSelection() {
@@ -53,6 +54,7 @@ function setCompareIds(ids) {
     clearTimeout(entry.timer);
     compareData.delete(id);
   }
+  if (compareDrill && !compareIds.includes(compareDrill.sessionId)) compareDrill = null;
   scheduleRender('sessions');
   markViewDirty();
 }
@@ -93,7 +95,11 @@ async function loadCompareEvents(id, entry) {
   entry.stale = false;
   try {
     const response = await fetch(`/api/events?session=${encodeURIComponent(id)}`);
-    if (response.ok) entry.measure = measureSessionEvents((await response.json()).sort(byEventOrder), state.sessions.get(id)?.cwd);
+    if (response.ok) {
+      // secrets in commands, outputs and prompts are hidden before anything is measured or shown (building-blocks/redact.js)
+      entry.events = redactValue((await response.json()).sort(byEventOrder));
+      entry.measure = measureSessionEvents(entry.events, state.sessions.get(id)?.cwd);
+    }
   } catch { /* server down: the last measure stays */ }
   entry.loading = false;
   entry.loadedAt = Date.now();
@@ -239,6 +245,11 @@ function linesOfCall(tool, input) {
   return null;
 }
 
+// a time it waited on you, from start to end (ms)
+function addWait(work, start, end) {
+  if (end > start) work.waitMs += end - start;
+}
+
 function measureWork(events) {
   const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, compactions: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
   const questionsAsked = new Map(), failedToolByAgent = new Map();
@@ -250,7 +261,7 @@ function measureWork(events) {
       work.interventions++;
       // it waits until the agent that asked does anything next
       const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event));
-      if (next) work.waitMs += Math.max(0, eventMs(next) - eventMs(event));
+      if (next) addWait(work, eventMs(event), eventMs(next));
     } else if (event.event === 'PreToolUse' && tool) {
       toolStats(toolDisplayName(tool)).calls++;
       if (failedToolByAgent.get(agentOfStep(event)) === tool) work.retries++;
@@ -262,7 +273,7 @@ function measureWork(events) {
       const lines = EDIT_TOOLS.has(tool) || isPatchTool(tool) ? linesOfCall(tool, data.tool_input) : null;
       if (lines) { work.linesAdded += lines.added; work.linesRemoved += lines.removed; }
     } else if (event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') {
-      if (questionsAsked.has(data.tool_use_id)) work.waitMs += Math.max(0, eventMs(event) - questionsAsked.get(data.tool_use_id));
+      if (questionsAsked.has(data.tool_use_id)) addWait(work, questionsAsked.get(data.tool_use_id), eventMs(event));
       questionsAsked.delete(data.tool_use_id);
       if (event.event === 'PostToolUseFailure' && !data.is_interrupt) {
         work.failedCalls++;
@@ -281,6 +292,7 @@ function measureSessionEvents(events, folder) {
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
   turnBySeq = pageTurnBySeq;
   const edited = new Set(), read = new Set(), groups = {}, instructions = new Set(), permissionModes = [];
+  const editsByFile = new Map(); // a file's path from the folder → the calls that changed it: [{ tool, input, seq, failed }]
   let commands = 0;
   for (const event of events) {
     const mode = event.data?.permission_mode;
@@ -296,6 +308,12 @@ function measureSessionEvents(events, folder) {
     }
     const files = READ_TOOLS.has(tool) ? read : EDIT_TOOLS.has(tool) ? edited : null;
     if (files) for (const filePath of filesOfToolCall(tool, input)) files.add(pathInFolder(filePath, folder));
+    if (files === edited) {
+      for (const filePath of filesOfToolCall(tool, input).map(one => pathInFolder(one, folder))) {
+        if (!editsByFile.has(filePath)) editsByFile.set(filePath, []);
+        editsByFile.get(filePath).push({ tool, input, seq: event.seq });
+      }
+    }
   }
   for (const filePath of edited) read.delete(filePath); // a file read and edited counts as edited
   const turnRows = turns.map(turn => ({
@@ -306,7 +324,7 @@ function measureSessionEvents(events, folder) {
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
   return {
     ...work, turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
-    edited, read, groups, commands, instructions, permissionModes,
+    edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
 }
@@ -316,16 +334,17 @@ const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessio
 
 // ---- Setup: what each session started with. A different outcome often comes from a different setup.
 // Each row gives a session's names (what is shown); needs: the event they come from, so an agent that never sends it
-// shows n/a; keep: their order matters (permission modes switched one after another). namesByUse: a session's counts
-// by name ({ name: calls }), most used first.
+// shows n/a; keep: their order matters (permission modes switched one after another); unknownWhenEmpty: none means it
+// was not recorded (an agent that sends no permission mode), which says nothing about a difference, while no skills is
+// a setup of its own. namesByUse: a session's counts by name ({ name: calls }), most used first.
 const namesByUse = counts => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
 const sortedKey = names => [...names].sort().join('\n');
 const COMPARE_SETUP_ROWS = [
-  { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true },
+  { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true, unknownWhenEmpty: true },
   // (Claude Code names a step it made up itself, such as an error, <synthetic>: not a model)
   { id: 'model', names: session => [...new Set([session.model, ...Object.keys(session.usage?.models || {})].filter(name => name && !/^<.*>$/.test(name)))] },
-  { id: 'permission', names: (session, measure) => measure?.permissionModes || [], keep: true, needs: 'UserPromptSubmit' },
-  { id: 'instructions', names: (session, measure) => [...(measure?.instructions || [])], needs: 'InstructionsLoaded' },
+  { id: 'permission', names: (session, measure) => measure?.permissionModes || [], keep: true, needs: 'UserPromptSubmit', unknownWhenEmpty: true },
+  { id: 'instructions', names: (session, measure) => [...(measure?.instructions || [])], needs: 'InstructionsLoaded', unknownWhenEmpty: true },
   { id: 'skills', names: session => namesByUse(session.skills) },
   { id: 'mcp', names: session => namesByUse(session.mcp) },
 ];
@@ -338,7 +357,7 @@ function compareSetupCells(row, sessions, measures) {
     const missing = !names.length && !!row.needs && !agentSends(session.agent, row.needs);
     return { names, missing, key: row.keep ? names.join('\n') : sortedKey(names) };
   });
-  return cells.map((cell, index) => ({ ...cell, differs: index > 0 && !cell.missing && !cells[0].missing && cell.key !== cells[0].key }));
+  return cells.map((cell, index) => ({ ...cell, differs: index > 0 && !(row.unknownWhenEmpty && (!cell.names.length || !cells[0].names.length)) && cell.key !== cells[0].key }));
 }
 
 // How a session ended: still running, its last turn completed, failed (an error ended it), interrupted (you
@@ -439,4 +458,14 @@ function comparedFiles(measures) {
   const rows = [...paths].map(filePath => ({ path: filePath, by: measures.map(measure => touch(measure, filePath)) }));
   const edits = row => row.by.filter(how => how === 'edited').length, touches = row => row.by.filter(Boolean).length;
   return rows.sort((a, b) => edits(b) - edits(a) || touches(b) - touches(a) || a.path.localeCompare(b.path));
+}
+
+// The files split by who touched them: shared by every session, by some of them (with three), or only by one.
+// [{ id: 'every' | 'some' | 'only', only: the session's index for 'only', rows }], the empty groups left out.
+function comparedFileGroups(rows, sessionCount) {
+  const touches = row => row.by.filter(Boolean).length;
+  const groups = [{ id: 'every', rows: rows.filter(row => touches(row) === sessionCount) }];
+  if (sessionCount > 2) groups.push({ id: 'some', rows: rows.filter(row => touches(row) > 1 && touches(row) < sessionCount) });
+  for (let index = 0; index < sessionCount; index++) groups.push({ id: 'only', only: index, rows: rows.filter(row => touches(row) === 1 && row.by[index]) });
+  return groups.filter(group => group.rows.length);
 }

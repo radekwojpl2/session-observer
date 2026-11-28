@@ -262,6 +262,10 @@ Compare shows what each session cost (see [Cost estimates](#cost-estimates)), ea
 
 **Numbers** has a row per measure: how each session ended (completed, failed, interrupted, abandoned, still running), its working time and the time it waited for you, cost, turns, model steps, tool calls, failed calls and retries (a failed call followed by another call to the same tool), the times it needed you (permissions, questions, MCP servers asking), subagents, context compactions, input, cache and output tokens, files and lines changed. A time shows its change from A as an amount (−3m 05s), other numbers as a share. **Only differences** hides the rows where every session is the same. **Tools** lists each tool's calls per session, with how many failed.
 
+Click a step (a row of an open turn in Steps) to see its details at the bottom of Compare without leaving it: its input, its output or error, how long it took, and the model response that made the call with its tokens and cost. **Esc** or **×** closes them. **Files** is split into the files every session touched, those some touched, and those only one did. Click a file someone edited to see each session's edits to it side by side.
+
+Compare hides secrets before it shows anything: API keys and tokens (Anthropic, OpenAI, GitHub, AWS, Slack, Google, npm), JWTs, private keys, passwords in URLs, Authorization headers, and the values of variables and fields named like a secret (`API_KEY=…`, `"client_secret": …`). Their values show as •••, and what they were stays readable.
+
 ### Desktop notifications
 
 Choose **Notify** under **⚙ Settings** in the header to get a desktop notification when a session needs you (a permission, a question, an MCP server asking), and optionally when a turn finishes. The browser asks for permission the first time. Notifications appear only while the dashboard window is not focused. Click one to open that session.

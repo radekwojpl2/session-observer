@@ -45,6 +45,9 @@ TRANSLATIONS.zh = (() => {
       outcomes: { running: '仍在运行', completed: '已完成', failed: '失败', interrupted: '已中断', abandoned: '已放弃' },
       differencesOnly: '只看差异', showAllRows: '显示所有行', sameHidden: n => `已隐藏 ${n} 行相同项`,
       toolsTitle: '工具', toolsHint: '每个工具的调用 · ✕ 失败的调用及其占比', failedTitle: '失败的调用及其占全部调用的比例',
+      tokensIn: n => `输入 ${n}`, tokensOut: n => `输出 ${n}`, madeBy: '发起此调用的模型响应：', madeByTitle: '发起此调用的模型响应：其令牌（输入含缓存）、成本和模型',
+      failedStep: '失败', closeStep: '关闭此步骤 (Esc)', noResultYet: '尚无结果。', stepInput: '输入', stepOutput: '输出', stepError: '错误',
+      showEdits: '显示每个会话的修改', filesInEvery: '所有会话都有', filesInSome: '部分会话有', filesOnlyIn: letter => `仅 ${letter} 有`,
     },
     themes: { auto: '自动', dark: '深色', light: '浅色' },
 

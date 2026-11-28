@@ -48,6 +48,9 @@ TRANSLATIONS.en = (() => {
       outcomes: { running: 'still running', completed: 'completed', failed: 'failed', interrupted: 'interrupted', abandoned: 'abandoned' },
       differencesOnly: 'Only differences', showAllRows: 'Show all rows', sameHidden: n => `${n} the same, hidden`,
       toolsTitle: 'Tools', toolsHint: 'calls per tool · ✕ failed calls and their share', failedTitle: 'Failed calls, and their share of the calls',
+      tokensIn: n => `${n} in`, tokensOut: n => `${n} out`, madeBy: 'Called by a model response:', madeByTitle: 'The model response that made this call: its tokens (in includes cache), cost and model',
+      failedStep: 'failed', closeStep: 'Close the step (Esc)', noResultYet: 'No result yet.', stepInput: 'Input', stepOutput: 'Output', stepError: 'Error',
+      showEdits: 'Show each session\'s edits', filesInEvery: 'In every session', filesInSome: 'In some sessions', filesOnlyIn: letter => `Only in ${letter}`,
     },
     themes: { auto: 'auto', dark: 'dark', light: 'light' },
 

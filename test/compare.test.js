@@ -239,3 +239,20 @@ test('a number an agent cannot have is n/a, the outcome says how it ended, and r
   assert.deepEqual(result.outcome.map(cell => [cell.value, cell.differs]), [['completed', false], ['running', true]]);
   assert.equal(result.sameRetries, true);
 });
+
+test('the files split into shared by all, by some, and only by one; each file keeps every session\'s edits to it', () => {
+  const sandbox = compareSandbox();
+  const touch = (id, calls) => eventsOf(id, [['UserPromptSubmit', { prompt: 'go' }], ...calls.map(([tool, file]) => ['PreToolUse', { tool_name: tool, tool_input: { file_path: '/r/' + file, old_string: 'a', new_string: 'b' } }])]);
+  const result = JSON.parse(vm.runInContext(`
+    const ms = [
+      measureSessionEvents(${JSON.stringify(touch('a', [['Edit', 'x.js'], ['Edit', 'x.js'], ['Read', 'y.js'], ['Read', 'only-a.js']]))}, '/r'),
+      measureSessionEvents(${JSON.stringify(touch('b', [['Edit', 'x.js'], ['Read', 'y.js']]))}, '/r'),
+      measureSessionEvents(${JSON.stringify(touch('c', [['Read', 'x.js'], ['Edit', 'only-c.js']]))}, '/r'),
+    ];
+    JSON.stringify({
+      groups: comparedFileGroups(comparedFiles(ms), 3).map(group => [group.id, group.only ?? null, group.rows.map(row => row.path)]),
+      edits: ms[0].editsByFile.get('x.js').map(one => one.tool),
+    })`, sandbox));
+  assert.deepEqual(result.groups, [['every', null, ['x.js']], ['some', null, ['y.js']], ['only', 0, ['only-a.js']], ['only', 2, ['only-c.js']]]);
+  assert.deepEqual(result.edits, ['Edit', 'Edit']);
+});

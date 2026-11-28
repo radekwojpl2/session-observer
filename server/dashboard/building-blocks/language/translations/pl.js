@@ -49,6 +49,9 @@ TRANSLATIONS.pl = (() => {
       outcomes: { running: 'nadal działa', completed: 'ukończona', failed: 'nieudana', interrupted: 'przerwana', abandoned: 'porzucona' },
       differencesOnly: 'Tylko różnice', showAllRows: 'Pokaż wszystkie wiersze', sameHidden: n => `ukryte takie same: ${n}`,
       toolsTitle: 'Narzędzia', toolsHint: 'wywołania na narzędzie · ✕ nieudane i ich udział', failedTitle: 'Nieudane wywołania i ich udział we wszystkich',
+      tokensIn: n => `${n} wej.`, tokensOut: n => `${n} wyj.`, madeBy: 'Wywołane przez odpowiedź modelu:', madeByTitle: 'Odpowiedź modelu, która wykonała to wywołanie: jej tokeny (wejście z cache), koszt i model',
+      failedStep: 'nieudane', closeStep: 'Zamknij krok (Esc)', noResultYet: 'Jeszcze bez wyniku.', stepInput: 'Wejście', stepOutput: 'Wynik', stepError: 'Błąd',
+      showEdits: 'Pokaż zmiany każdej sesji', filesInEvery: 'We wszystkich sesjach', filesInSome: 'W niektórych sesjach', filesOnlyIn: letter => `Tylko w ${letter}`,
     },
     themes: { auto: 'auto', dark: 'ciemny', light: 'jasny' },
 

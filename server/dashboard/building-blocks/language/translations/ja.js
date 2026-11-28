@@ -45,6 +45,9 @@ TRANSLATIONS.ja = (() => {
       outcomes: { running: '実行中', completed: '完了', failed: '失敗', interrupted: '中断', abandoned: '放棄' },
       differencesOnly: '差分のみ', showAllRows: 'すべての行を表示', sameHidden: n => `同じ ${n} 行を非表示`,
       toolsTitle: 'ツール', toolsHint: 'ツールごとの呼び出し · ✕ 失敗した呼び出しとその割合', failedTitle: '失敗した呼び出しと全体に占める割合',
+      tokensIn: n => `入力 ${n}`, tokensOut: n => `出力 ${n}`, madeBy: 'この呼び出しをしたモデル応答:', madeByTitle: 'この呼び出しをしたモデル応答: トークン (入力はキャッシュを含む)、コスト、モデル',
+      failedStep: '失敗', closeStep: 'ステップを閉じる (Esc)', noResultYet: 'まだ結果はありません。', stepInput: '入力', stepOutput: '出力', stepError: 'エラー',
+      showEdits: '各セッションの変更を表示', filesInEvery: 'すべてのセッション', filesInSome: '一部のセッション', filesOnlyIn: letter => `${letter} のみ`,
     },
     themes: { auto: '自動', dark: 'ダーク', light: 'ライト' },
 
