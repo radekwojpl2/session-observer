@@ -292,7 +292,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 body.resizing iframe, body.resizing #center { pointer-events: none; }
 .drail, .srail { display: none; flex: 1; writing-mode: vertical-rl; padding: 10px 0; border-radius: 8px; color: var(--muted); font-size: 12.5px; }
 .drail:hover, .srail:hover { color: var(--text); border-color: var(--accent); }
-.panels[data-detail="hidden"] { grid-template-columns: var(--sessions-col) minmax(0, 1fr) 30px; }
+/* (not in a view without Details: its rail's column would stay as empty space on the right) */
+.panels[data-detail="hidden"]:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr) 30px; }
 .panels[data-detail="hidden"] #detail, .panels[data-detail="hidden"] .dsplit, .panels[data-detail="wide"] .dsplit { display: none; }
 .panels[data-detail="hidden"] .drail { display: block; }
 .panels[data-detail="wide"]:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr); }

@@ -35,6 +35,8 @@ function handleShortcutKey(event) {
   else if (event.key === '*') toggleSelectedSessionPin();
   else if (event.key === 'c' && state.sessions.has(state.scope)) toggleCompared(state.scope);
   else if (event.key === 's') toggleSessionsHidden();
+  // Details: not in a view that has none (Home, Compare), where it would change nothing but the setting
+  else if ((event.key === 'd' || event.key === 'w') && elementById('panels').hasAttribute('data-no-details')) return;
   else if (event.key === 'd') toggleDetailSize('hidden');
   else if (event.key === 'w') toggleDetailSize('wide');
   else if (event.key === 'f' && state.view === 'compare') toggleCompareWide();
