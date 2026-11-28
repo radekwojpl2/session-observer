@@ -69,8 +69,9 @@ function sessionCompareHtml(session) {
   return `<button class="session-compare ${slot >= 0 ? 'cmp-' + slot : ''}" type="button" data-compare-session="${escapeHtml(session.id)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(TEXT.compare.addThis)}" aria-pressed="${slot >= 0}"${full ? ' aria-disabled="true"' : ''}>${slot >= 0 ? COMPARE_LETTERS[slot] : iconSvg('compare')}</button>`;
 }
 
-// The list shows the state dot, the title, and under it when and where; the rest is in a card that floats beside it on hover.
-// The agent badge shows only when the list has sessions of more than one agent.
+// The list shows the state dot and the title, and under it when, where and the agent; the rest is in a card that floats
+// beside it on hover. The agent badge shows only when the list has sessions of more than one agent.
+// The buttons only hover shows (add to Compare, delete) float over the row's end, so they take no room from the title.
 function sessionCardHtml(session, showAgent) {
   const [status, dotClass] = sessionStatus(session);
   const outputTokens = session.usage ? session.usage.output : 0;
@@ -81,9 +82,11 @@ function sessionCardHtml(session, showAgent) {
   const where = [session.last ? formatAgo(session.last) : '', baseName(session.cwd || '')].filter(Boolean).join(' · ');
   const meta = `${session.last ? escapeHtml(formatAgo(session.last)) : ''} · ${escapeHtml(countOf(session.turns || 0, 'turn'))} · ${escapeHtml(countOf(session.toolCalls || 0, 'tool'))}`
     + (outputTokens ? ` · ${escapeHtml(TEXT.outX(formatCompactNumber(outputTokens)))}` : '');
+  const compared = compareSlotOf(session.id) >= 0;
+  const deleteButton = `<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">×</button>`;
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}" data-id="${escapeHtml(session.id)}">
-        <div class="row1">${sessionPinHtml(session, 'sidebar-session-pin')}${sessionCompareHtml(session)}<span class="${dotClass}" title="${status}"></span><span class="name">${name}</span>${agentTag}<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">×</button></div>
-        ${where ? `<div class="sline">${escapeHtml(where)}</div>` : ''}
+        <div class="row1">${sessionPinHtml(session, 'sidebar-session-pin')}${compared ? sessionCompareHtml(session) : ''}<span class="${dotClass}" title="${status}"></span><span class="name">${name}</span><span class="sacts">${compared ? '' : sessionCompareHtml(session)}${deleteButton}</span></div>
+        ${where || agentTag ? `<div class="sline"><span class="where">${escapeHtml(where)}</span>${agentTag}</div>` : ''}
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
         <div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>
