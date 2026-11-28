@@ -347,5 +347,7 @@ function compareViewHtml() {
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
       : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
-  return `<div class="cmp">${heading}${picker}${columns}${addAnother}${compareTabsHtml()}<div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
+  // the sessions' columns and the tabs stay at the top while the rest scrolls under them, so every value can be told
+  // whose it is, and the other tabs are a click away
+  return `<div class="cmp">${heading}${picker}<div class="cmp-pinned">${columns}${addAnother}${compareTabsHtml()}</div><div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
 }

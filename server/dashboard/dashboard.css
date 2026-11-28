@@ -839,6 +839,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 /* Compare's tabs, and the Answers tab: each turn's reply as formatted text, side by side */
 .cmp > * { flex-shrink: 0; } /* Compare scrolls as a whole: nothing in it is squashed to fit */
 .cmp-tabs { margin-top: 2px; }
+.cmp-pinned { position: sticky; top: -12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; margin: 0 -20px; padding: 12px 20px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .cmp-tabs button { padding: 6px 18px; font-size: 14px; }
 .cmp-grid > .cmp-v.cmp-answer { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 12px 4px 16px; }
 .cmp-grid > .cmp-v.cmp-answer-head { gap: 8px; border-top: 0; }
@@ -873,6 +874,7 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .session-compare:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 @media (max-width: 760px) {
   .cmp { padding: 10px 8px 18px; }
+  .cmp-pinned { top: -10px; margin: 0 -8px; padding: 10px 8px 8px; }
   /* the views take a row of their own under the name, and scroll sideways when they don't fit */
   .topbar .layouts { order: 10; display: flex; flex-basis: 100%; margin-left: 0; overflow-x: auto; }
   .topbar .layouts button { flex: 1 0 auto; }
