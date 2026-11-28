@@ -72,6 +72,8 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .topbar h1 a.ver[href]:hover { color: var(--accent); text-decoration: underline; }
 .topbar .grow { flex: 1; }
 .topbar h1 { margin-right: 4px; }
+.topbar .layouts { align-self: center; margin-left: 10px; }
+.topbar .layouts button { padding: 5px 14px; font-size: 13px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; flex-shrink: 0; }
 .dot.on { background: var(--ok); } .dot.busy { background: var(--ok); animation: blink 1.2s infinite; } .dot.bad { background: var(--err); }
@@ -842,5 +844,8 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .session-compare:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 @media (max-width: 760px) {
   .cmp { padding: 10px 8px 18px; }
+  /* the views take a row of their own under the name, and scroll sideways when they don't fit */
+  .topbar .layouts { order: 10; display: flex; flex-basis: 100%; margin-left: 0; overflow-x: auto; }
+  .topbar .layouts button { flex: 1 0 auto; }
   .cmp-grid { grid-template-columns: 90px repeat(var(--cmp-n), minmax(0, 1fr)); gap: 0 6px; }
 }
