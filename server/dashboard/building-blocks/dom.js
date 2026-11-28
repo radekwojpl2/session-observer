@@ -16,7 +16,7 @@ const SETTING_KEYS = {
   agent: 'so.agent', contextRange: 'so.ctxMode', contextOrder: 'so.ctxOrder', contextBookkeeping: 'so.ctxMeta',
   alerts: 'so.notify', sessionOrder: 'so.sessOrder', detailWidth: 'so.detailW', detailSize: 'so.detailSize',
   sessionsWidth: 'so.sessionsW', sessionsHidden: 'so.sessionsHidden',
-  compare: 'so.compare', compareWide: 'so.compareWide', compareTab: 'so.compareTab',
+  compare: 'so.compare', compareWide: 'so.compareWide', compareTab: 'so.compareTab', compareDiffOnly: 'so.compareDiffOnly',
 };
 
 // CSS animations restart when their element is re-rendered: this placeholder becomes a negative delay that keeps

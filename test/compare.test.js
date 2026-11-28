@@ -22,14 +22,14 @@ function compareSandbox() {
     DEFAULT_AGENT: 'claude',
     FILE_TOOLS: new Set(['Read', 'Edit', 'Write', 'Grep']), COMMAND_TOOLS: new Set(['Bash']), PATCH_TOOLS: new Set(), PATH_FIELDS: ['file_path', 'path'],
     READ_TOOLS: new Set(['Read']), EDIT_TOOLS: new Set(['Edit', 'Write']), // (Grep searches: neither)
-    SUBAGENT_CALL_TOOLS: new Set(),
+    SUBAGENT_CALL_TOOLS: new Set(), QUESTION_TOOLS: new Set(['AskUserQuestion']),
     toolGroupOfEvent: event => (event.data?.tool_name === 'Bash' ? 'shell' : event.data?.tool_name ? 'files' : null),
     isProblemEvent: event => event.event === 'PostToolUseFailure',
     formatDuration: String, formatCompactNumber: String, formatUsd: String,
     sessionCostOf: session => (session.cost?.priced ? session.cost.usd : null), isCostPartial: () => false,
     toolDisplayName: name => name, toolArgument: data => data.tool_input?.command || data.tool_input?.file_path || '',
     scheduleRender() {}, markViewDirty() {},
-    agentSends: (agent, event) => !(agent === 'codex' && event === 'InstructionsLoaded'),
+    agentSends: (agent, event) => !(agent === 'codex' && ['InstructionsLoaded', 'PostToolUseFailure'].includes(event)),
     sessionActivity: session => session.activity || 'ended',
   });
   const files = ['building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/events/model/tool-groups.js', 'features/events/model/turns.js', 'features/compare/model.js'];
@@ -197,4 +197,45 @@ test('the setup of each session: its instruction files, permission modes, skills
   assert.equal(result.skills[1].differs, false, 'the same skills in another order are the same setup');
   assert.deepEqual(result.model.map(cell => cell.differs), [false, true, true]);
   assert.deepEqual(result.mcp.map(cell => cell.differs), [false, true, false]);
+});
+
+test('how the work went: waiting on you, the times it needed you, failed calls, retries, compactions, lines changed', () => {
+  const sandbox = compareSandbox();
+  const events = eventsOf('s', [
+    ['UserPromptSubmit', { prompt: 'go' }],                                                        // 0s
+    ['PreToolUse', { tool_name: 'Bash', tool_use_id: 'b1', tool_input: { command: 'npm test' } }], // 1s
+    ['PostToolUseFailure', { tool_name: 'Bash', tool_use_id: 'b1', error: 'exit 1' }],              // 2s
+    ['PreToolUse', { tool_name: 'Bash', tool_use_id: 'b2', tool_input: { command: 'npm test' } }], // 3s: a retry
+    ['PermissionRequest', { tool_name: 'Bash' }],                                                   // 4s: waits…
+    ['PostToolUse', { tool_name: 'Bash', tool_use_id: 'b2' }],                                      // 5s: …1s
+    ['PreToolUse', { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} }],             // 6s: asks…
+    ['PostToolUse', { tool_name: 'AskUserQuestion', tool_use_id: 'q' }],                            // 7s: …1s
+    ['PreToolUse', { tool_name: 'Edit', tool_use_id: 'e', tool_input: { file_path: 'a.js', old_string: 'a\nb\nc', new_string: 'a\nB\nB2\nc' } }],
+    ['PreToolUse', { tool_name: 'Write', tool_use_id: 'w', tool_input: { file_path: 'b.js', content: 'x\ny' } }],
+    ['PreCompact', { trigger: 'auto' }],
+    ['PostCompact', { trigger: 'auto' }],
+    ['Stop', {}],
+  ]);
+  const measure = JSON.parse(vm.runInContext(`JSON.stringify(measureSessionEvents(${JSON.stringify(events)}, ''))`, sandbox));
+  assert.equal(measure.waitMs, 2000);
+  assert.equal(measure.activeMs, 12000 - 2000, 'working time leaves the waits out');
+  assert.equal(measure.interventions, 2);
+  assert.deepEqual([measure.failedCalls, measure.retries, measure.compactions], [1, 1, 1]);
+  assert.deepEqual([measure.linesAdded, measure.linesRemoved], [2 + 2, 1], 'only the lines that differ count');
+  assert.deepEqual(measure.tools.Bash, { calls: 2, failed: 1 });
+});
+
+test('a number an agent cannot have is n/a, the outcome says how it ended, and rows all the same can be hidden', () => {
+  const sandbox = compareSandbox();
+  const result = JSON.parse(vm.runInContext(`
+    TEXT.compare = { outcomes: {} };
+    const sessions = [{ id: 'a', agent: 'claude', activity: 'ended' }, { id: 'b', agent: 'codex', activity: 'working' }];
+    const measures = [{ failedCalls: 2, retries: 0, turns: [{ done: true, failed: false }] }, { failedCalls: 0, retries: 0, turns: [{ done: false }] }];
+    const metric = id => COMPARE_METRICS.find(one => one.id === id);
+    const failed = compareCells(metric('failedCalls'), sessions, measures);
+    const outcome = compareCells(metric('outcome'), sessions, measures);
+    JSON.stringify({ failed, outcome, sameRetries: isRowAllSame(compareCells(metric('retries'), sessions.slice(0, 1).concat(sessions.slice(0, 1)), measures)) })`, sandbox));
+  assert.deepEqual(result.failed.map(cell => [cell.value, cell.na]), [[2, false], [null, true]]);
+  assert.deepEqual(result.outcome.map(cell => [cell.value, cell.differs]), [['completed', false], ['running', true]]);
+  assert.equal(result.sameRetries, true);
 });

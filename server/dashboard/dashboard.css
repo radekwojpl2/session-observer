@@ -749,6 +749,9 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-grid > .cmp-l.cmp-l-prompt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; white-space: normal; }
 .cmp-filter { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
 .cmp-filter select { max-width: 200px; }
+.cmp-outcome.o-completed { color: var(--ok); } .cmp-outcome.o-failed { color: var(--err); }
+.cmp-outcome.o-interrupted, .cmp-outcome.o-abandoned, .cmp-outcome.o-running { color: var(--warn); }
+.cmp-mini[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .cmp-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; align-self: flex-start; color: var(--muted); }
 .cmp-add svg { width: 16px; height: 16px; }

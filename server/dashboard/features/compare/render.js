@@ -79,26 +79,65 @@ function compareSetupHtml(sessions, measures) {
   return overviewCardHtml(escapeHtml(words.setup), escapeHtml(sessions.length > 1 ? words.setupHint : ''), compareGridHtml(sessions.length, rows), true);
 }
 
-// how a value differs from the baseline's: −18%, ×12 from ten times as much, +3 when the baseline had none, = when the same
+// How a value differs from the baseline's: −18%, ×12 from ten times as much, +3 when the baseline had none, = when the
+// same. A time is written as the amount (−3m 05s), with the share on hover.
 const COMPARE_TIMES_FROM = 9; // a change of +900% and more is written as how many times the baseline it is
-function compareChangeHtml(cell, metric) {
-  if (cell.change === null) return '';
-  const text = cell.change === 0 ? '='
+function compareShareText(cell, metric) {
+  return cell.change === 0 ? '='
     : cell.change === Infinity ? '+' + metric.format(cell.value)
       : cell.change >= COMPARE_TIMES_FROM ? '×' + Math.round(cell.change + 1)
       : (cell.change > 0 ? '+' : '−') + Math.round(Math.abs(cell.change) * 100) + '%';
-  return `<span class="cmp-d ${cell.verdict}">${escapeHtml(text)}</span>`;
+}
+
+function compareChangeHtml(cell, metric) {
+  if (cell.change === null) return '';
+  const share = compareShareText(cell, metric);
+  if (!metric.absolute || !cell.diff) return `<span class="cmp-d ${cell.verdict}">${escapeHtml(share)}</span>`;
+  return `<span class="cmp-d ${cell.verdict}" title="${escapeHtml(share)}">${cell.diff > 0 ? '+' : '−'}${escapeHtml(metric.format(Math.abs(cell.diff)))}</span>`;
+}
+
+const compareNaHtml = () => `<span class="muted" title="${escapeHtml(TEXT.compare.notRecordedTitle)}">${escapeHtml(TEXT.compare.notRecorded)}</span>`;
+
+function compareMetricValueHtml(metric, cell, session) {
+  if (cell.na) return compareNaHtml();
+  if (cell.value === null) return compareMissingHtml();
+  if (metric.text) return `<b class="cmp-outcome o-${escapeHtml(cell.value)}">${escapeHtml(metric.format(cell.value))}</b>`;
+  // a value that leaves something out (a cost with unpriced steps) is marked *
+  const partial = metric.partial?.(session) ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '';
+  return `<b>${escapeHtml(metric.format(cell.value))}</b>${partial}${compareChangeHtml(cell, metric)}`;
 }
 
 function compareNumbersHtml(sessions, measures) {
   const words = TEXT.compare;
-  // a value that leaves something out (a cost with unpriced steps) is marked *
-  const partialHtml = (metric, session) => (metric.partial?.(session) ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '');
-  const rows = COMPARE_METRICS.map(metric => compareLabelHtml(words.metrics[metric.id])
-    + compareCells(metric, sessions, measures).map((cell, index) => compareValueHtml(
-      (cell.value === null ? compareMissingHtml() : `<b>${escapeHtml(metric.format(cell.value))}</b>${partialHtml(metric, sessions[index])}`) + compareChangeHtml(cell, metric),
-      cell.best ? 'best' : '')).join('')).join('');
-  return overviewCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length > 1 ? words.numbersHint : ''), compareGridHtml(sessions.length, rows), true);
+  const rows = COMPARE_METRICS.map(metric => ({ metric, cells: compareCells(metric, sessions, measures) }));
+  const shown = compareDifferencesOnly ? rows.filter(row => !isRowAllSame(row.cells)) : rows;
+  const body = shown.map(({ metric, cells }) => compareLabelHtml(words.metrics[metric.id])
+    + cells.map((cell, index) => compareValueHtml(compareMetricValueHtml(metric, cell, sessions[index]),
+      cell.best ? 'best' : metric.text && cell.differs ? 'differs' : '')).join('')).join('');
+  const hidden = rows.length - shown.length;
+  const toggle = sessions.length > 1
+    ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}<button type="button" class="cmp-mini" data-compare-diff-only aria-pressed="${compareDifferencesOnly}">${escapeHtml(compareDifferencesOnly ? words.showAllRows : words.differencesOnly)}</button>`
+    : '';
+  return overviewCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length > 1 ? words.numbersHint : '') + toggle, compareGridHtml(sessions.length, body), true);
+}
+
+// each tool's calls per session, and how many of them failed (n/a for an agent that does not report failed calls)
+const COMPARE_TOOLS_MAX = 12;
+function compareToolsHtml(sessions, measures) {
+  const words = TEXT.compare;
+  if (measures.some(measure => !measure)) return '';
+  const rows = comparedTools(measures);
+  if (!rows.length) return '';
+  const reportsFailures = sessions.map(session => agentSends(session.agent, 'PostToolUseFailure'));
+  const cellHtml = (stats, index) => {
+    if (!stats.calls) return compareValueHtml(compareMissingHtml(), 'cmp-c');
+    const failed = !reportsFailures[index] ? '' : stats.failed
+      ? ` <span class="err" title="${escapeHtml(words.failedTitle)}">✕ ${stats.failed} · ${Math.round(100 * stats.failed / stats.calls)}%</span>` : '';
+    return compareValueHtml(`<b>${stats.calls}</b>${failed}`, 'cmp-c');
+  };
+  const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
+  const body = rows.slice(0, COMPARE_TOOLS_MAX).map(row => compareLabelHtml(row.tool) + row.by.map(cellHtml).join('')).join('');
+  return overviewCardHtml(escapeHtml(words.toolsTitle), escapeHtml(words.toolsHint), compareGridHtml(sessions.length, head + body), true);
 }
 
 // ---- Answers: what the model replied to each turn, side by side and lined up by turn, as formatted text. A reply the
@@ -281,6 +320,6 @@ function compareViewHtml() {
   const addAnother = sessions.length === 1 ? `<p class="muted">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
-      : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareFilesHtml(sessions, measures);
+      : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
   return `<div class="cmp">${heading}${picker}${columns}${addAnother}${compareTabsHtml()}<div class="cmp-cards">${shown}</div></div>`;
 }

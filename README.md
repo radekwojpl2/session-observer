@@ -260,6 +260,8 @@ Compare shows what each session cost (see [Cost estimates](#cost-estimates)), ea
 
 **Setup** shows what each session started with: its first prompt, model, permission mode, the instruction files it loaded (CLAUDE.md, AGENTS.md, rules), and the skills and MCP servers it used. A value that is not the same as A has an amber edge, because a different result often comes from a different setup. **n/a** means the agent does not record it (Codex reports no instruction files). A session that is still running is marked **in progress**: its numbers will still change. The add menu can be narrowed by folder, agent and model, and lists sessions in the baseline's folder first.
 
+**Numbers** has a row per measure: how each session ended (completed, failed, interrupted, abandoned, still running), its working time and the time it waited for you, cost, turns, model steps, tool calls, failed calls and retries (a failed call followed by another call to the same tool), the times it needed you (permissions, questions, MCP servers asking), subagents, context compactions, input, cache and output tokens, files and lines changed. A time shows its change from A as an amount (−3m 05s), other numbers as a share. **Only differences** hides the rows where every session is the same. **Tools** lists each tool's calls per session, with how many failed.
+
 ### Desktop notifications
 
 Choose **Notify** under **⚙ Settings** in the header to get a desktop notification when a session needs you (a permission, a question, an MCP server asking), and optionally when a turn finishes. The browser asks for permission the first time. Notifications appear only while the dashboard window is not focused. Click one to open that session.

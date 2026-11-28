@@ -49,6 +49,10 @@ function initCompareControls() {
     if (toggle) return toggleComparedTurn(toggle);
     const openAll = event.target.closest('[data-compare-open-all]');
     if (openAll) return openAllComparedTurns(openAll);
+    if (event.target.closest('[data-compare-diff-only]')) {
+      setCompareDifferencesOnly(!compareDifferencesOnly);
+      return markViewDirty();
+    }
     if (event.target.closest('[data-compare-all-files]')) {
       compareAllFilesShown = true;
       return markViewDirty();
