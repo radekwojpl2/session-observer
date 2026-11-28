@@ -123,6 +123,12 @@ function selectAdjacentTurn(direction) {
   selectTurn(turns[next].key);
 }
 
+// the first (-1) or last (+1) turn among those matching the filters
+function selectEdgeTurn(direction) {
+  const turns = allTurns.filter(turnMatchesFilters);
+  if (turns.length) selectTurn(turns[direction > 0 ? turns.length - 1 : 0].key);
+}
+
 // the turn a clicked event row / chip / stop belongs to, opened at that event
 function selectTurnOfSeq(seq) {
   const turn = turnBySeq.get(seq);

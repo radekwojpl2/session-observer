@@ -1,6 +1,6 @@
 'use strict';
-// Session Observer dashboard — keyboard shortcuts: j / k step through the turns, J / K through the sessions, 0 goes
-// to All activity, u to a session waiting on you, / to the search, 1 – 6 switch the view, ? opens the list of shortcuts. ([, ] and Esc are in features/details/controls.js.)
+// Session Observer dashboard — keyboard shortcuts, as listed in features/shortcuts/model.js: the turns, the sessions,
+// the views and panels, and ? for the list itself.
 // Keys typed into a field, or held with Ctrl, Alt or Cmd, are left alone.
 const isTypingIn = target => !!target.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]');
 
@@ -23,12 +23,22 @@ function handleShortcutKey(event) {
     return;
   }
   const viewIndex = '123456'.indexOf(event.key);
-  if (event.key === 'j') selectAdjacentTurn(1);
-  else if (event.key === 'k') selectAdjacentTurn(-1);
+  if (event.key === 'j' || event.key === ']') selectAdjacentTurn(1);
+  else if (event.key === 'k' || event.key === '[') selectAdjacentTurn(-1);
+  else if (event.key === 'g') selectEdgeTurn(-1);
+  else if (event.key === 'G') selectEdgeTurn(1);
+  else if (event.key === 'Escape') closeSelectedTurn();
   else if (event.key === 'J') selectAdjacentSession(1);
   else if (event.key === 'K') selectAdjacentSession(-1);
   else if (event.key === '0') selectSessionFromKeyboard(ALL_SESSIONS);
   else if (event.key === 'u') selectNextSessionNeedingYou();
+  else if (event.key === '*') toggleSelectedSessionPin();
+  else if (event.key === 'c' && state.sessions.has(state.scope)) toggleCompared(state.scope);
+  else if (event.key === 's') toggleSessionsHidden();
+  else if (event.key === 'd') toggleDetailSize('hidden');
+  else if (event.key === 'w') toggleDetailSize('wide');
+  else if (event.key === 'f' && state.view === 'compare') toggleCompareWide();
+  else if (event.key === 'p') toggleFrozen();
   else if (viewIndex >= 0 && VIEWS[viewIndex]) setView(VIEWS[viewIndex].id);
   else if (event.key === '/') {
     elementById('q').focus();

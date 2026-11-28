@@ -53,6 +53,9 @@ TRANSLATIONS.ko = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: '키보드 단축키', buttonTitle: '키보드 단축키 (?)', close: '닫기', or: '또는', dashboard: '대시보드',
+      turnsGroup: '턴', sessionsGroup: '세션', panelsGroup: '보기와 패널', otherGroup: '기타',
+      firstTurn: '첫 턴', lastTurn: '마지막 턴', pinSession: '선택한 세션 고정/해제', compareSession: '선택한 세션을 비교에 추가/제거',
+      toggleSessions: '세션 목록 숨기기/표시', toggleDetails: '세부 정보 숨기기/표시', widenDetails: '세부 정보를 보기 전체로 넓히기/되돌리기', compareWide: '비교: 전체 너비/되돌리기', freeze: '실시간 업데이트 멈추기/재개',
       nextSession: '다음 세션', prevSession: '이전 세션', allSessions: '모든 활동', needsYouSession: '응답을 기다리는 다음 세션',
       nextTurn: '다음 턴', prevTurn: '이전 턴', closeTurn: '턴 닫기 또는 검색 나가기', search: '검색', views: '보기 전환', help: '이 목록 표시 / 숨기기',
       claudeCode: 'Claude Code',
@@ -163,6 +166,8 @@ TRANSLATIONS.ko = (() => {
     backToLatest: '최신으로 ⟳', showingLatest: '최신 턴 표시 중 · 실시간 업데이트',
 
     details: '세부 정보',
+
+    sessionsResize: '세션 크기 조절', sessionsResizeTitle: '드래그해 세션 너비 조절. 더블클릭: 기본 너비. 키: ← / →', sessionsShowTitle: '세션 표시', sessionsHideTitle: '세션 숨기기',
 
     detailResize: '세부 정보 크기 조절', detailResizeTitle: '드래그해 세부 정보 너비 조절. 더블클릭: 기본 너비. 키: ← / →', detailShowTitle: '세부 정보 표시', detailHideTitle: '세부 정보 숨기기', detailWideTitle: '세부 정보를 보기 전체로 넓히기', detailNarrowTitle: '세부 정보를 옆으로 되돌리기',
     pickTurn: '턴을 고르세요: 개요의 턴 차트 막대, 경로의 정류장, 또는 채팅의 메시지. 키: <b>[</b> / <b>]</b> 이전 / 다음 턴, <b>Esc</b> 닫기.',

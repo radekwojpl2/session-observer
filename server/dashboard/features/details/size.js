@@ -7,7 +7,7 @@ let detailSize = 'side';
 
 // the widest Details can be beside the view: the view keeps at least VIEW_WIDTH_MIN
 function clampDetailWidth(width) {
-  const panels = elementById('panels'), sessions = elementById('sessions');
+  const panels = elementById('panels'), sessions = elementById('sessionsWrap');
   const max = panels.clientWidth - sessions.offsetWidth - VIEW_WIDTH_MIN - 2 * parseFloat(getComputedStyle(panels).columnGap || 0);
   return Math.round(Math.max(DETAIL_WIDTH_MIN, Math.min(width, max)));
 }
@@ -30,6 +30,9 @@ function detailSizeButtonsHtml() {
   return `<span class="dsize"><button id="detailWide" title="${escapeHtml(wide ? TEXT.detailNarrowTitle : TEXT.detailWideTitle)}" aria-pressed="${wide}">${wide ? '⇥' : '⇤'}</button>`
     + ` <button id="detailHide" title="${escapeHtml(TEXT.detailHideTitle)}">»</button></span>`;
 }
+
+// d and w (features/shortcuts): hide or show Details, widen it over the view or put it back
+const toggleDetailSize = size => setDetailSize(detailSize === size ? 'side' : size);
 
 function setDetailSize(size) {
   detailSize = DETAIL_SIZES.includes(size) ? size : 'side';

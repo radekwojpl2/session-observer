@@ -55,6 +55,9 @@ TRANSLATIONS.it = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Scorciatoie da tastiera', buttonTitle: 'Scorciatoie da tastiera (?)', close: 'Chiudi', or: 'o', dashboard: 'Dashboard',
+      turnsGroup: 'Turni', sessionsGroup: 'Sessioni', panelsGroup: 'Viste e pannelli', otherGroup: 'Altro',
+      firstTurn: 'Primo turno', lastTurn: 'Ultimo turno', pinSession: 'Fissa o sblocca la sessione scelta', compareSession: 'Aggiungi la sessione scelta a Confronta, o toglila',
+      toggleSessions: 'Nascondi o mostra l\'elenco delle sessioni', toggleDetails: 'Nascondi o mostra Dettagli', widenDetails: 'Allarga i Dettagli sulla vista, o riportali', compareWide: 'Confronta: tutta larghezza, o indietro', freeze: 'Blocca gli aggiornamenti dal vivo, o riprendili',
       nextSession: 'Sessione successiva', prevSession: 'Sessione precedente', allSessions: 'Tutta l’attività', needsYouSession: 'Prossima sessione che richiede il tuo intervento',
       nextTurn: 'Turno successivo', prevTurn: 'Turno precedente', closeTurn: 'Chiudi il turno o esci dalla ricerca', search: 'Cerca', views: 'Cambia vista', help: 'Mostra o nascondi questo elenco',
       claudeCode: 'Claude Code',
@@ -165,6 +168,8 @@ TRANSLATIONS.it = (() => {
     backToLatest: 'Torna all\'ultimo ⟳', showingLatest: 'mostra l\'ultimo turno · si aggiorna in diretta',
 
     details: 'Dettagli',
+
+    sessionsResize: 'Ridimensiona Sessioni', sessionsResizeTitle: 'Trascina per cambiare la larghezza delle Sessioni. Doppio clic: larghezza predefinita. Tasti: ← / →', sessionsShowTitle: 'Mostra Sessioni', sessionsHideTitle: 'Nascondi Sessioni',
 
     detailResize: 'Ridimensiona Dettagli', detailResizeTitle: 'Trascina per cambiare la larghezza dei Dettagli. Doppio clic: larghezza predefinita. Tasti: ← / →', detailShowTitle: 'Mostra Dettagli', detailHideTitle: 'Nascondi Dettagli', detailWideTitle: 'Allarga i Dettagli sulla vista', detailNarrowTitle: 'Riporta i Dettagli di lato',
     pickTurn: 'Scegli un turno: una barra nel grafico dei Turni della Panoramica, una fermata sul Percorso o un messaggio nella Chat. Tasti: <b>[</b> / <b>]</b> turno precedente / successivo, <b>Esc</b> chiudi.',

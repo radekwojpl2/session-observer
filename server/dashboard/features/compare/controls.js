@@ -26,6 +26,12 @@ function openAllComparedTurns(button) {
   markViewDirty();
 }
 
+// Compare over the whole window, or back beside the sessions list (its button, or f while Compare shows)
+function toggleCompareWide() {
+  setCompareWide(!compareWide);
+  setView('compare', 'none');
+}
+
 function initCompareControls() {
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
@@ -57,10 +63,7 @@ function initCompareControls() {
       setView('context');
       return void selectScope(context.dataset.compareContext);
     }
-    if (event.target.closest('[data-compare-wide]')) {
-      setCompareWide(!compareWide);
-      return setView('compare', 'none');
-    }
+    if (event.target.closest('[data-compare-wide]')) return toggleCompareWide();
     const open = event.target.closest('[data-compare-open]');
     if (!open) return;
     setView('overview');

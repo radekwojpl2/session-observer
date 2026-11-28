@@ -53,6 +53,9 @@ TRANSLATIONS.ja = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'キーボードショートカット', buttonTitle: 'キーボードショートカット (?)', close: '閉じる', or: 'または', dashboard: 'ダッシュボード',
+      turnsGroup: 'ターン', sessionsGroup: 'セッション', panelsGroup: 'ビューとパネル', otherGroup: 'その他',
+      firstTurn: '最初のターン', lastTurn: '最後のターン', pinSession: '選択中のセッションをピン留め/解除', compareSession: '選択中のセッションを比較に追加/削除',
+      toggleSessions: 'セッション一覧を隠す/表示', toggleDetails: '詳細を隠す/表示', widenDetails: '詳細をビュー全体に広げる/戻す', compareWide: '比較: 全幅/戻す', freeze: 'ライブ更新を止める/再開',
       nextSession: '次のセッション', prevSession: '前のセッション', allSessions: 'すべてのアクティビティ', needsYouSession: '対応を待っている次のセッション',
       nextTurn: '次のターン', prevTurn: '前のターン', closeTurn: 'ターンを閉じる / 検索から抜ける', search: '検索', views: 'ビューを切り替え', help: 'この一覧の表示 / 非表示',
       claudeCode: 'Claude Code',
@@ -163,6 +166,8 @@ TRANSLATIONS.ja = (() => {
     backToLatest: '最新に戻る ⟳', showingLatest: '最新のターンを表示中 · ライブ更新',
 
     details: '詳細',
+
+    sessionsResize: 'セッションのサイズ変更', sessionsResizeTitle: 'ドラッグでセッションの幅を変更。ダブルクリック: 既定の幅。キー: ← / →', sessionsShowTitle: 'セッションを表示', sessionsHideTitle: 'セッションを隠す',
 
     detailResize: '詳細のサイズ変更', detailResizeTitle: 'ドラッグで詳細の幅を変更。ダブルクリック: 既定の幅。キー: ← / →', detailShowTitle: '詳細を表示', detailHideTitle: '詳細を隠す', detailWideTitle: '詳細をビュー全体に広げる', detailNarrowTitle: '詳細を横に戻す',
     pickTurn: 'ターンを選んでください: 概要のターングラフの棒、ルートの停留所、またはチャットのメッセージ。キー: <b>[</b> / <b>]</b> 前 / 次のターン、<b>Esc</b> 閉じる。',

@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Details, the controls: opening rows, hover links, remembered sections, Prev / Next /
-// Close, and the keys Esc, [ and ].
+// Close. (Their keys are in features/shortcuts/controls.js.)
 function toggleEventRow(seq, callSeq) {
   if (state.openEventSeqs.has(seq) || state.openEventSeqs.has(callSeq)) {
     state.openEventSeqs.delete(seq);
@@ -49,18 +49,7 @@ function initDetailsPanel() {
   };
 }
 
-// Esc closes the turn; [ and ] step through the turns
-function initKeyboard() {
-  document.addEventListener('keydown', event => {
-    if (event.target.matches('input, select, textarea') || elementById('shortcuts').open) return;
-    if (event.key === 'Escape') closeSelectedTurn();
-    else if (event.key === '[') selectAdjacentTurn(-1);
-    else if (event.key === ']') selectAdjacentTurn(1);
-  });
-}
-
 function initDetailsControls() {
   initDetailsPanel();
   initDetailSizeControls();
-  initKeyboard();
 }

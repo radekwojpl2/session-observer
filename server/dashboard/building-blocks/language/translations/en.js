@@ -57,6 +57,9 @@ TRANSLATIONS.en = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Keyboard shortcuts', buttonTitle: 'Keyboard shortcuts (?)', close: 'Close', or: 'or', dashboard: 'Dashboard',
+      turnsGroup: 'Turns', sessionsGroup: 'Sessions', panelsGroup: 'Views and panels', otherGroup: 'Other',
+      firstTurn: 'First turn', lastTurn: 'Last turn', pinSession: 'Pin or unpin the selected session', compareSession: 'Add the selected session to Compare, or take it out',
+      toggleSessions: 'Hide or show the sessions list', toggleDetails: 'Hide or show Details', widenDetails: 'Widen Details over the view, or put it back', compareWide: 'Compare: full width, or back', freeze: 'Freeze live updates, or let them in',
       nextSession: 'Next session', prevSession: 'Previous session', allSessions: 'All activity', needsYouSession: 'Next session that needs you',
       nextTurn: 'Next turn', prevTurn: 'Previous turn', closeTurn: 'Close the turn, or leave the search', search: 'Search', views: 'Switch view', help: 'Show or hide this list',
       claudeCode: 'Claude Code',
@@ -175,6 +178,7 @@ TRANSLATIONS.en = (() => {
 
     // details panel
     details: 'Details',
+    sessionsResize: 'Resize Sessions', sessionsResizeTitle: 'Drag to resize Sessions. Double-click: default width. Keys: ← / →', sessionsShowTitle: 'Show Sessions', sessionsHideTitle: 'Hide Sessions',
     detailResize: 'Resize Details', detailResizeTitle: 'Drag to resize Details. Double-click: default width. Keys: ← / →', detailShowTitle: 'Show Details', detailHideTitle: 'Hide Details', detailWideTitle: 'Widen Details over the view', detailNarrowTitle: 'Put Details back at the side',
     pickTurn: 'Pick a turn: a bar on the Overview\'s Turns chart, a stop on the Route, or a message in the Chat. Keys: <b>[</b> / <b>]</b> previous / next turn, <b>Esc</b> close.',
     prevTitle: 'Previous turn ([)', prev: '‹ Prev', nextTitle: 'Next turn (])', next: 'Next ›', closeTitle: 'Close (Esc)', close: 'Close',

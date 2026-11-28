@@ -55,6 +55,9 @@ TRANSLATIONS.es = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Atajos de teclado', buttonTitle: 'Atajos de teclado (?)', close: 'Cerrar', or: 'o', dashboard: 'Panel',
+      turnsGroup: 'Turnos', sessionsGroup: 'Sesiones', panelsGroup: 'Vistas y paneles', otherGroup: 'Otros',
+      firstTurn: 'Primer turno', lastTurn: 'Último turno', pinSession: 'Fijar o desfijar la sesión elegida', compareSession: 'Añadir la sesión elegida a Comparar, o quitarla',
+      toggleSessions: 'Ocultar o mostrar la lista de sesiones', toggleDetails: 'Ocultar o mostrar Detalles', widenDetails: 'Ensanchar Detalles sobre la vista, o devolverlo', compareWide: 'Comparar: ancho completo, o volver', freeze: 'Congelar las actualizaciones en vivo, o reanudarlas',
       nextSession: 'Sesión siguiente', prevSession: 'Sesión anterior', allSessions: 'Toda la actividad', needsYouSession: 'Siguiente sesión que te necesita',
       nextTurn: 'Turno siguiente', prevTurn: 'Turno anterior', closeTurn: 'Cerrar el turno o salir de la búsqueda', search: 'Buscar', views: 'Cambiar de vista', help: 'Mostrar u ocultar esta lista',
       claudeCode: 'Claude Code',
@@ -165,6 +168,8 @@ TRANSLATIONS.es = (() => {
     backToLatest: 'Volver al último ⟳', showingLatest: 'mostrando el último turno · se actualiza en directo',
 
     details: 'Detalles',
+
+    sessionsResize: 'Cambiar tamaño de Sesiones', sessionsResizeTitle: 'Arrastra para cambiar el ancho de Sesiones. Doble clic: ancho por defecto. Teclas: ← / →', sessionsShowTitle: 'Mostrar Sesiones', sessionsHideTitle: 'Ocultar Sesiones',
 
     detailResize: 'Cambiar tamaño de Detalles', detailResizeTitle: 'Arrastra para cambiar el ancho de Detalles. Doble clic: ancho por defecto. Teclas: ← / →', detailShowTitle: 'Mostrar Detalles', detailHideTitle: 'Ocultar Detalles', detailWideTitle: 'Ensanchar Detalles sobre la vista', detailNarrowTitle: 'Devolver Detalles al lateral',
     pickTurn: 'Elige un turno: una barra en el gráfico de Turnos del Resumen, una parada en la Ruta o un mensaje en el Chat. Teclas: <b>[</b> / <b>]</b> turno anterior / siguiente, <b>Esc</b> cerrar.',

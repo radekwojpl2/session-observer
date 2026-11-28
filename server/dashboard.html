@@ -68,7 +68,11 @@
 </section>
 
 <section class="panels" id="panels">
-  <aside class="panel" id="sessions"></aside>
+  <div class="swrap" id="sessionsWrap">
+    <button class="srail" id="sessionsShow" data-t-title="sessionsShowTitle"><span>»</span> <span data-t="sessions">Sessions</span></button>
+    <aside class="panel" id="sessions"></aside>
+    <div class="ssplit" id="sessionsSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="sessionsResizeTitle" data-t-aria="sessionsResize"></div>
+  </div>
   <main class="panel stage" id="center">
     <div class="layouts" id="layouts" role="tablist" aria-label="View" data-t-aria="view"></div>
     <div class="map-wrap"><div id="mid"></div><div id="alt"></div></div>
@@ -122,6 +126,7 @@
 <script src="dashboard/features/sessions/render.js"></script>
 <script src="dashboard/features/sessions/links.js"></script>
 <script src="dashboard/features/sessions/controls.js"></script>
+<script src="dashboard/features/sessions/size.js"></script>
 <script src="dashboard/features/filters/render.js"></script>
 <script src="dashboard/features/filters/controls.js"></script>
 <script src="dashboard/features/overview/render/page.js"></script>

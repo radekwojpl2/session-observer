@@ -53,6 +53,9 @@ TRANSLATIONS.zh = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: '键盘快捷键', buttonTitle: '键盘快捷键（?）', close: '关闭', or: '或', dashboard: '仪表板',
+      turnsGroup: '轮次', sessionsGroup: '会话', panelsGroup: '视图和面板', otherGroup: '其他',
+      firstTurn: '第一轮', lastTurn: '最后一轮', pinSession: '置顶或取消置顶所选会话', compareSession: '将所选会话加入比较，或移出',
+      toggleSessions: '隐藏或显示会话列表', toggleDetails: '隐藏或显示详情', widenDetails: '将详情扩展到整个视图，或放回', compareWide: '比较：全宽，或返回', freeze: '冻结实时更新，或恢复',
       nextSession: '下一个会话', prevSession: '上一个会话', allSessions: '全部活动', needsYouSession: '下一个需要你处理的会话',
       nextTurn: '下一轮', prevTurn: '上一轮', closeTurn: '关闭这一轮，或退出搜索', search: '搜索', views: '切换视图', help: '显示或隐藏此列表',
       claudeCode: 'Claude Code',
@@ -163,6 +166,8 @@ TRANSLATIONS.zh = (() => {
     backToLatest: '回到最新 ⟳', showingLatest: '显示最新一轮 · 实时更新',
 
     details: '详情',
+
+    sessionsResize: '调整会话大小', sessionsResizeTitle: '拖动以调整会话宽度。双击：默认宽度。按键：← / →', sessionsShowTitle: '显示会话', sessionsHideTitle: '隐藏会话',
 
     detailResize: '调整详情大小', detailResizeTitle: '拖动以调整详情宽度。双击：默认宽度。按键：← / →', detailShowTitle: '显示详情', detailHideTitle: '隐藏详情', detailWideTitle: '将详情扩展到整个视图', detailNarrowTitle: '将详情放回侧边',
     pickTurn: '选择一轮：概览中轮次图表的一根柱子、路线上的一个站点，或对话中的一条消息。按键：<b>[</b> / <b>]</b> 上一轮 / 下一轮，<b>Esc</b> 关闭。',

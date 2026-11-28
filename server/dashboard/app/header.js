@@ -48,6 +48,16 @@ function initLanguageMenu() {
   menu.onchange = event => { storage.set(LANGUAGE_STORAGE_KEY, event.target.value); location.reload(); };
 }
 
+// Freeze holds the live updates back; again lets them in (the button, or p)
+function toggleFrozen() {
+  state.frozen = !state.frozen;
+  if (!state.frozen) {
+    applyFrozenEvents();
+    scheduleRender('sessions', 'mid');
+  }
+  scheduleRender('header');
+}
+
 function initHeaderButtons() {
   elementById('repoLink').href = REPO_URL;
   elementById('reportIssue').href = REPO_URL + '/issues/new';
@@ -56,14 +66,7 @@ function initHeaderButtons() {
     storage.set(SETTING_KEYS.theme, state.theme);
     applyTheme();
   };
-  elementById('pause').onclick = () => {
-    state.frozen = !state.frozen;
-    if (!state.frozen) {
-      applyFrozenEvents();
-      scheduleRender('sessions', 'mid');
-    }
-    scheduleRender('header');
-  };
+  elementById('pause').onclick = toggleFrozen;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)
   const menus = [...document.querySelectorAll('details.hmenu')];
