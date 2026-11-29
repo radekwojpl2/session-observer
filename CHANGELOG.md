@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/radekwojpl2/session-observer/compare/v0.21.0...v0.22.0) (2026-11-29)
+
+
+### Features
+
+* show the thinking level and the model as badges for Claude Code, Codex and OpenCode ([#140](https://github.com/radekwojpl2/session-observer/issues/140)) ([17ed8f2](https://github.com/radekwojpl2/session-observer/commit/17ed8f26fd4ca5ee408efb67f3797afc3f3404e5))
+
 ## [0.21.0](https://github.com/radekwojpl2/session-observer/compare/v0.20.0...v0.21.0) (2026-11-29)
 
 
