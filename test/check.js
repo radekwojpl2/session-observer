@@ -160,16 +160,20 @@ if (title && !/^(feat|fix|perf|refactor|revert|docs|test|ci|chore|build|style)(\
   fail(`PR title "${title}" is not a Conventional Commit, e.g. "feat: …", "fix: …", "refactor: …", "docs: …" (add "!" for a breaking change)`);
 }
 
-// 8. In CI on a pull request: the description links an issue (CONTRIBUTING.md). Bots and release-please's release
-//    PRs don't use the template, so they are skipped. (Proofs are asked for in the template, not checked here.)
+// 8. In CI on a pull request that changes what users get (feat, fix, perf, revert, or any breaking "!" change): the
+//    description links an issue (CONTRIBUTING.md). Docs, tests, CI, chores and refactors need none. Bots and
+//    release-please's release PRs don't use the template, so they are skipped. (Proofs are asked for in the
+//    template, not checked here.)
 const author = process.env.PR_AUTHOR || '';
 const headRef = process.env.PR_HEAD_REF || '';
-if (process.env.GITHUB_EVENT_NAME === 'pull_request' && !author.endsWith('[bot]') && !headRef.startsWith('release-please--')) {
+const titleType = /^(\w+)(\([^)]+\))?(!)?:/.exec(title || '');
+const needsIssue = !titleType || ['feat', 'fix', 'perf', 'revert'].includes(titleType[1]) || titleType[3] === '!';
+if (process.env.GITHUB_EVENT_NAME === 'pull_request' && needsIssue && !author.endsWith('[bot]') && !headRef.startsWith('release-please--')) {
   // Drop template comments; repeat until stable so a nested "<!<!---->--" can't leave one behind.
   let body = process.env.PR_BODY || '';
   for (let prev; prev !== body;) { prev = body; body = body.replace(/<!--[\s\S]*?(-->|$)/g, ''); }
   if (!/\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+(([\w.-]+\/[\w.-]+)?#\d+|https:\/\/github\.com\/\S+\/issues\/\d+)/i.test(body)) {
-    fail('PR description links no issue: add "Closes #123" (CONTRIBUTING.md, "Opening the pull request")');
+    fail(`PR description links no issue: a "${titleType ? titleType[1] + (titleType[3] || '') : 'feat or fix'}" pull request needs "Closes #123" (CONTRIBUTING.md, "Opening the pull request")`);
   }
 }
 

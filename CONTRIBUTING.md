@@ -71,10 +71,12 @@ release-please reads that title to pick the next version and write the changelog
 
 ## Opening the pull request
 
-The [pull request template](.github/pull_request_template.md) asks for three things. CI checks that the first one
-is there; proofs are for the reviewer, not checked by CI.
+The [pull request template](.github/pull_request_template.md) asks for three things. CI checks the first one;
+proofs are for the reviewer, not checked by CI.
 
-1. **A linked issue:** `Closes #123` (or `Fixes #123`), so the issue closes on merge.
+1. **A linked issue:** `Closes #123` (or `Fixes #123`), so the issue closes on merge. CI requires one only when the
+   change reaches users: titles starting `feat`, `fix`, `perf` or `revert`, and any breaking change (`!`).
+   `docs`, `test`, `ci`, `chore`, `build`, `style` and `refactor` pull requests may leave it out.
 2. **Proofs with annotations**, described below, or `N/A: <reason>` when nothing changes for users.
 3. **What changed**, in a few bullets.
 
