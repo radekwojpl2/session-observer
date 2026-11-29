@@ -2,6 +2,8 @@
 
 ## Linked issue
 
+<!-- Required for feat, fix, perf, revert and breaking (!) changes. Others: link one if it exists, or delete this section. -->
+
 Closes #
 
 ## What changed
