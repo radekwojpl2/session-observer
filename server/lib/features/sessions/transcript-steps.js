@@ -121,7 +121,10 @@ function readerFor(session, fresh) {
     ingestEvent,
     ingestAll: events => ingestAll(events, fresh),
     rememberStep,
-    stepOf: messageId => stepByMessageId.get(messageId),
+    // (the remembered steps are the newest of every session: at start-up other sessions' files, read first, can push
+    // this one's out, so its own events are looked through then)
+    stepOf: messageId => stepByMessageId.get(messageId)
+      || session.events.findLast(event => event.event === 'ModelStep' && event.data?.msg_id === messageId),
     addLateToolCalls: (messageId, toolCalls) => addLateToolCalls(messageId, toolCalls, fresh),
   };
 }
@@ -132,8 +135,9 @@ function noteFileTime(session, row) {
   if (writtenAt > (fileWrittenAt.get(session.id) || 0)) fileWrittenAt.set(session.id, writtenAt);
 }
 
-// what a read can change in a session without making an event: its waits, and the subagent calls waiting
-const summaryShape = session => JSON.stringify([session.needsYou, session.busy, session.subagentDescriptionsWaiting.length]);
+// what a read can change in a session without making an event: its waits, the subagent calls waiting, and the
+// thinking level (Codex's is only in its rollout)
+const summaryShape = session => JSON.stringify([session.needsYou, session.busy, session.subagentDescriptionsWaiting.length, session.efforts.join()]);
 
 function readTranscripts(session) {
   const hooks = sessionFileHooks(session);

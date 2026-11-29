@@ -41,8 +41,11 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const subagents = model.branches.length;
   const counts = `${escapeHtml(countOf(model.stepCount, 'step'))} · ${escapeHtml(countOf(model.toolCount, 'tool'))}${subagents ? ` · ${escapeHtml(countOf(subagents, 'subagent'))}` : ''}`;
   const problems = model.problemCount ? `·<span class="err">${escapeHtml(countOf(model.problemCount, 'problem'))}</span>` : '';
+  // the turn's model and thinking level, as badges
+  const runAs = modelBadgeHtml(turnModel(turn) || state.sessions.get(turn.sessionId)?.model) + effortBadgeHtml(turnEffort(turn));
+  const effort = runAs ? `·<span class="effs">${runAs}</span>` : '';
   return `<div class="lhead${isLive ? ' live' : ''}"><div class="lp">${prompt}</div>
-    <div class="lm"><span class="state">${routeStateHtml(isLive, model.endEvent)}</span>·<span>${escapeHtml(baseName(state.sessions.get(turn.sessionId)?.cwd))}</span>·<span>${formatTime(turn.start)}</span>·<span>${counts}</span>${contextBadgeHtml(turnContextInfo(sessionTurns, turn))}${problems}
+    <div class="lm"><span class="state">${routeStateHtml(isLive, model.endEvent)}</span>·<span>${escapeHtml(baseName(state.sessions.get(turn.sessionId)?.cwd))}</span>·<span>${formatTime(turn.start)}</span>${effort}·<span>${counts}</span>${contextBadgeHtml(turnContextInfo(sessionTurns, turn))}${problems}
 </div>${isLive ? routeNowHtml(model) : ''}</div>`;
 }
 

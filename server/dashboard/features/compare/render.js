@@ -38,7 +38,7 @@ function compareColumnHtml(session, index) {
   return `<div class="cmp-col cmp-${index}">
       <div class="cmp-top">${compareLetterHtml(index)}${role}<span class="grow"></span><button type="button" class="cmp-x" data-compare-remove="${id}" title="${escapeHtml(words.remove)}" aria-label="${escapeHtml(words.remove)}">×</button></div>
       <button type="button" class="cmp-name" data-compare-open="${id}" title="${escapeHtml(TEXT.home.open)}">${escapeHtml(shorten(sessionName(session), COMPARE_NAME_MAX))}</button>
-      <div class="cmp-meta">${agentBadgeHtml(session.agent, 'agent-tag')}${session.model ? `<span class="mono">${escapeHtml(session.model)}</span>` : ''}</div>
+      <div class="cmp-meta">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
       ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
     </div>`;
@@ -58,6 +58,8 @@ function compareSetupValueHtml(row, cell, measure) {
   if (!cell.names.length) return compareMissingHtml();
   if (row.id === 'prompt' && compareFullPrompts) return `<div class="cmp-setup-prompt full">${escapeHtml(stripTags(measure?.firstPrompt || cell.names[0]).trim())}</div>`;
   if (row.id === 'prompt') return `<span class="cmp-setup-prompt" title="${escapeHtml(cell.names[0])}">${escapeHtml(shorten(cell.names[0], COMPARE_PROMPT_MAX))}</span>`;
+  if (row.id === 'effort') return effortBadgesHtml(cell.names);
+  if (row.id === 'model') return `<span class="effs">${cell.names.map(modelBadgeHtml).join('')}</span>`;
   const isPath = row.id === 'instructions', joiner = row.id === 'permission' ? ' → ' : '';
   const shown = cell.names.slice(0, COMPARE_SETUP_SHOWN).map(name => `<span class="${isPath ? 'mono ' : ''}cmp-chip">${escapeHtml(isPath ? truncateToColumns(name, 48) : name)}</span>`);
   const more = cell.names.length - shown.length;

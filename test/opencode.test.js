@@ -67,6 +67,22 @@ test('a model step carries its tokens, the window from chat.params and the calls
   assert.deepEqual(eventProblems(steps[0]), []);
 });
 
+test('the model variant you picked is the thinking level of the prompt and of its model steps', () => {
+  const { translate, events } = translator();
+  translate.chatMessage({ sessionID: 's1', agent: 'build', model: { modelID: 'gpt' }, variant: 'high' }, { message: {}, parts: [{ type: 'text', text: 'think' }] });
+  translate.chatMessage({ sessionID: 's2', agent: 'build', model: { modelID: 'gpt' } }, { message: { model: { modelID: 'gpt', variant: 'max' } }, parts: [{ type: 'text', text: 'v2 message' }] });
+  translate.chatMessage({ sessionID: 's3', agent: 'build', model: { modelID: 'gpt' } }, { message: {}, parts: [{ type: 'text', text: 'no variant' }] });
+  translate.chatParams({ sessionID: 's1', agent: 'build', model: { id: 'gpt', limit: { context: 64000 } }, message: { model: { variant: 'high' } } }, { options: {} });
+  translate.event(part({ id: 'p1', type: 'step-finish', tokens: { input: 10, output: 1 } }));
+  translate.chatParams({ sessionID: 's2', agent: 'build', model: { id: 'gpt', limit: { context: 64000 } }, message: {} }, { options: { reasoningEffort: 'low' } });
+  translate.event(part({ id: 'p2', sessionID: 's2', type: 'step-finish', tokens: { input: 10, output: 1 } }));
+  const prompts = events.filter(event => event.event === 'UserPromptSubmit');
+  assert.deepEqual(prompts.map(event => event.data.effort), ['high', 'max', undefined]);
+  const steps = events.filter(event => event.event === 'ModelStep');
+  assert.deepEqual(steps.map(event => event.data.effort), ['high', 'low'], "from the variant, or the provider's reasoningEffort option");
+  for (const event of events) assert.deepEqual(eventProblems(event), [], event.event);
+});
+
 test('a failed tool part is a failure, unless its result already came', () => {
   const { translate, events } = translator();
   translate.event(part({ id: 'p1', type: 'tool', tool: 'read', callID: 'c1', state: { status: 'error', input: { filePath: 'x' }, error: 'File not found' } }));

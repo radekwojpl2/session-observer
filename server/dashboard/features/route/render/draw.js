@@ -16,6 +16,7 @@ const DIVIDER = {
   lineTop: 6, sideInset: 6, toggleTop: 6, toggleSize: 18, toggleRadius: 5, labelX: 32, labelBaseline: 20,
   // the prompt in the label gets the columns left after the badge and the "Turn n · time ·" prefix
   badgeSpace: 260, charWidth: 8, prefixColumns: 30, minPromptColumns: 20, promptColumnsWithoutBadge: 90,
+  badgeGap: 8, // between the thinking level badge and the context badge
 };
 const ROUTE_MIN_BOX = { width: 120, height: 160 }; // a smaller view box draws nothing
 
@@ -213,15 +214,20 @@ function turnDividerSvg(row, drawing) {
   const summary = row.collapsed && model
     ? ` · ${countOf(model.stepCount, 'step')} · ${countOf(model.toolCount, 'tool')}${model.problemCount ? ` · ✕${model.problemCount}` : ''}` : '';
   const context = turnContextInfo(sessionTurns, turn);
-  const promptColumns = context
-    ? Math.max(DIVIDER.minPromptColumns, Math.floor((usableWidth - DIVIDER.badgeSpace) / DIVIDER.charWidth) - DIVIDER.prefixColumns)
-    : DIVIDER.promptColumnsWithoutBadge;
+  // the turn's thinking level as a badge left of the context badge, so turns run at different levels tell apart; the
+  // prompt gives up its room
+  const baseline = y + DIVIDER.labelBaseline, rightX = fullWidth - DIVIDER.sideInset;
+  const effort = effortBadgeSvg(turnEffort(turn), rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0), baseline);
+  const effortColumns = effort.width ? Math.ceil((effort.width + DIVIDER.badgeGap) / DIVIDER.charWidth) : 0;
+  const promptColumns = Math.max(DIVIDER.minPromptColumns, (context
+    ? Math.floor((usableWidth - DIVIDER.badgeSpace) / DIVIDER.charWidth) - DIVIDER.prefixColumns
+    : DIVIDER.promptColumnsWithoutBadge) - effortColumns);
   const label = `${TEXT.turnN(number)} · ${formatTime(turn.start)} · ${truncateToColumns(stripTags(turn.prompt ?? TEXT.sessionStart), promptColumns)}${summary}`;
   const chevron = row.collapsed ? `M13 ${y + 11}l4 4l-4 4` : `M11 ${y + 13}l4 4l4 -4`;
   // the chevron toggles the turn open / collapsed; the rest of the divider selects the turn
   return `<g class="tdiv ${isFocused ? 'cur' : ''}${pinned && !isFocused ? ' dim' : ''}" data-key="${escapeHtml(turn.key)}"><line x1="${DIVIDER.sideInset}" y1="${y}" x2="${fullWidth - DIVIDER.sideInset}" y2="${y}"/>`
     + `<g class="ttog" data-tog="${escapeHtml(turn.key)}" data-open="${row.collapsed ? 0 : 1}"><rect x="${DIVIDER.sideInset}" y="${y + DIVIDER.toggleTop}" width="${DIVIDER.toggleSize}" height="${DIVIDER.toggleSize}" rx="${DIVIDER.toggleRadius}"/><path d="${chevron}"/><title>${escapeHtml(row.collapsed ? TEXT.expandTurn : TEXT.collapseTurn)}</title></g>`
-    + `<text x="${DIVIDER.labelX}" y="${y + DIVIDER.labelBaseline}">${escapeHtml(label)}</text>${contextBadgeSvg(context, fullWidth - DIVIDER.sideInset, y + DIVIDER.labelBaseline)}<title>${escapeHtml(shorten(turn.prompt ?? TEXT.sessionStart, 300))}</title></g>`;
+    + `<text x="${DIVIDER.labelX}" y="${baseline}">${escapeHtml(label)}</text>${effort.svg}${contextBadgeSvg(context, rightX, baseline)}<title>${escapeHtml(shorten(turn.prompt ?? TEXT.sessionStart, 300))}</title></g>`;
 }
 
 // Draw order: subagent lanes, then the forks / merges (over a background-coloured halo, so where one has to cross

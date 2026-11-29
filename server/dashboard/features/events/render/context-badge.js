@@ -20,11 +20,17 @@ const BADGE = {
   valueRoom: 12, changeRoom: 16,                    // added to each text's width
 };
 
+const contextBadgeValueText = size => `${formatCompactNumber(size.tokens)} · ${percentOf(size)}%`;
+// how wide the SVG badge is (0: none), so what sits to its left can make room
+function contextBadgeWidth(size) {
+  if (!size) return 0;
+  const changeWidth = size.changeText ? size.changeText.length * BADGE.charWidth + BADGE.changeRoom : 0;
+  return BADGE.padding + BADGE.barWidth + BADGE.barGap + contextBadgeValueText(size).length * BADGE.charWidth + BADGE.valueRoom + changeWidth;
+}
 function contextBadgeSvg(size, rightX, y) {
   if (!size) return '';
-  const changeWidth = size.changeText ? size.changeText.length * BADGE.charWidth + BADGE.changeRoom : 0;
-  const valueText = `${formatCompactNumber(size.tokens)} · ${percentOf(size)}%`, valueWidth = valueText.length * BADGE.charWidth + BADGE.valueRoom;
-  const width = BADGE.padding + BADGE.barWidth + BADGE.barGap + valueWidth + changeWidth, left = rightX - width;
+  const valueText = contextBadgeValueText(size);
+  const width = contextBadgeWidth(size), left = rightX - width;
   const barX = left + BADGE.padding, barY = y - BADGE.barTop, barRadius = BADGE.barHeight / 2;
   return `<g class="ctxs"><title>${escapeHtml(contextBadgeTooltip(size))}</title><rect class="cbg" x="${left}" y="${y - BADGE.top}" width="${width}" height="${BADGE.height}" rx="${BADGE.height / 2}"/>`
     + `<rect class="ctrk" x="${barX}" y="${barY}" width="${BADGE.barWidth}" height="${BADGE.barHeight}" rx="${barRadius}"/>`

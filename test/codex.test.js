@@ -134,6 +134,7 @@ test("what a Codex model wrote comes from Codex's session file, with its step's 
   hook('UserPromptSubmit', { turn_id: 't1', prompt: 'look around' });
   const now = () => new Date(Date.now() + 1000).toISOString();
   const rows = [
+    { type: 'turn_context', payload: { model: 'gpt-5-codex', effort: 'high', collaboration_mode: { settings: { reasoning_effort: 'high' } } } },
     { type: 'response_item', payload: { type: 'reasoning', summary: [{ type: 'summary_text', text: 'Check the folder first.' }], encrypted_content: 'x' } },
     { type: 'response_item', payload: { type: 'reasoning', summary: [], encrypted_content: 'y' } },
     { type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Listing the files.' }] } },
@@ -151,6 +152,25 @@ test("what a Codex model wrote comes from Codex's session file, with its step's 
   assert.ok(texts.every(event => event.data.msg_id === 'resp-1' && event.agent === 'codex'));
   const step = (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'ModelStep');
   assert.equal(step.data.msg_id, 'resp-1');
+  const session = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+  assert.equal(session.effort, 'high', "the thinking level comes from the rollout's turn_context, which no hook sends");
+  assert.equal(step.data.effort, 'high', "the step takes its turn's level");
+
+  // a second turn at another level: the session keeps both, in order, and each step its own
+  hook('UserPromptSubmit', { turn_id: 't2', prompt: 'think harder' });
+  fs.appendFileSync(rollout, [
+    { type: 'turn_context', payload: { turn_id: 't2', model: 'gpt-5-codex', effort: 'xhigh' } },
+    { type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Done.' }] } },
+    { type: 'token_usage_record', payload: { response_id: 'resp-2', usage: { input_tokens: 950, output_tokens: 5 } } },
+  ].map(row => JSON.stringify({ timestamp: now(), ...row }) + '\n').join(''));
+  hook('PostModelRequest', { turn_id: 't2', response_id: 'resp-2', status: 'completed', token_usage: { input_tokens: 950, output_tokens: 5 } });
+  const levels = await waitFor(async () => {
+    const steps = (await getJson(`/api/events?session=${id}`)).filter(event => event.event === 'ModelStep');
+    return steps.length === 2 && steps[1].data.effort && steps.map(event => event.data.effort);
+  });
+  assert.deepEqual(levels, ['high', 'xhigh']);
+  const later = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+  assert.deepEqual([later.effort, later.efforts], ['xhigh', ['high', 'xhigh']]);
 });
 
 // ---- the Context view, from Codex's session file (the "rollout" transcript_path points to)

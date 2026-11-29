@@ -30,7 +30,9 @@ function chatSessionHeader(sessionId) {
 
 function chatTurnHeader(turn) {
   const classes = [state.selectedTurnKey === turn.key && 'sel', anyFilterActive() && !turnMatchesFilters(turn) && 'dim'].filter(Boolean).join(' ');
-  const summary = `${formatTime(turn.start)}${turn.toolCount ? ' · ' + escapeHtml(countOf(turn.toolCount, 'tool')) : ''}${turn.problemCount ? ' · ✕' + turn.problemCount : ''}`;
+  // the turn's model and thinking level, as badges
+  const runAs = modelBadgeHtml(turnModel(turn)) + effortBadgeHtml(turnEffort(turn));
+  const summary = `${formatTime(turn.start)}${runAs ? ` <span class="effs">${runAs}</span>` : ''}${turn.toolCount ? ' · ' + escapeHtml(countOf(turn.toolCount, 'tool')) : ''}${turn.problemCount ? ' · ✕' + turn.problemCount : ''}`;
   return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}">${summary}</div>`;
 }
 

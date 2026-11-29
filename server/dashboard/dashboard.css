@@ -202,6 +202,22 @@ svg.metro { display: block; }
 .metro .ctxs text { font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .metro .ctxs .cv { fill: var(--text); font-weight: 600; }
 .metro .tdiv .ctxs text.cd { font-weight: 700; }
+/* the model: its chip icon and name, bold, beside the thinking level */
+.modb { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 999px; font: 600 12px/1.45 var(--mono); white-space: nowrap; vertical-align: middle;
+  color: var(--text); border: 1px solid var(--line); background: var(--panel-2); }
+.modb .ic { width: 13px; height: 13px; color: var(--s-model); vertical-align: 0; }
+/* the thinking level: rising bars filled up to the level, and its name, in the model's colour; the top levels stronger */
+.effb { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.45; white-space: nowrap; vertical-align: middle;
+  color: var(--s-model); border: 1px solid color-mix(in srgb, var(--s-model) 55%, transparent); background: color-mix(in srgb, var(--s-model) 13%, transparent); }
+.effb.lv-4, .effb.lv-5 { background: color-mix(in srgb, var(--s-model) 24%, transparent); border-color: var(--s-model); }
+.effb svg { width: 14px; height: 11px; flex: none; }
+.effb rect, .effsv rect:not(.ebg) { fill: color-mix(in srgb, var(--s-model) 28%, transparent); }
+.effb rect.lit, .effsv rect.lit { fill: var(--s-model); }
+.effs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.effs .to { color: var(--faint); font-size: 12px; }
+.metro .effsv .ebg { fill: color-mix(in srgb, var(--s-model) 13%, var(--panel)); stroke: color-mix(in srgb, var(--s-model) 55%, transparent); }
+.metro .effsv.lv-4 .ebg, .metro .effsv.lv-5 .ebg { fill: color-mix(in srgb, var(--s-model) 24%, var(--panel)); stroke: var(--s-model); }
+.metro .tdiv .effsv text { fill: var(--s-model); font-size: 12.5px; font-weight: 600; }
 .metro .ctxs .cd.up { fill: var(--accent); } .metro .ctxs .cd.big { fill: var(--warn, #d97706); } .metro .ctxs .cd.down { fill: var(--ok); }
 .ctxb { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-variant-numeric: tabular-nums; color: var(--text); }
 .ctxb .cbar { width: 46px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -337,8 +353,7 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 /* when, where and the agent, under the title (lined up with it, past the dot) */
 .sess-list .card .sline { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; margin: 3px 0 0 14px; }
 .sess-list .card .sline .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sess-list .card .sline .agent-tag { font-size: 10px; padding: 0 5px; }
-/* the buttons only hover shows float over the end of the title row, so they take no room from the title;
+.sess-list .card .sline .agent-tag { font-size: 10px; padding: 0 5px; }/* the buttons only hover shows float over the end of the title row, so they take no room from the title;
    they stay in the tab order (opacity, not display), and keyboard focus shows them */
 .sess-list .card .sacts { position: absolute; top: 4px; right: 6px; display: flex; gap: 2px; padding-left: 18px; background: linear-gradient(to right, transparent, var(--panel-2) 18px);
   opacity: 0; pointer-events: none; }

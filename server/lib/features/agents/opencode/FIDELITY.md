@@ -11,13 +11,13 @@ Checked against OpenCode 1.17.8 (`opencode run`, Windows). The types come from `
 | Contract event | From OpenCode |
 | --- | --- |
 | `SessionStart` | event `session.created`; `info.parentID` becomes `parents`, with the parent's last `task` call id |
-| `UserPromptSubmit` | hook `chat.message` (the text parts) |
+| `UserPromptSubmit` | hook `chat.message` (the text parts); the model variant you picked (`--variant`, the variant menu) as `effort`, the thinking level |
 | `InstructionsLoaded` | hook `experimental.chat.system.transform`, recorded at the next `chat.params` when the prompt or the tools changed. It holds the whole system prompt (in 7000-character parts, so the log keeps it whole), the tools as sent to the model (hook `tool.definition`), the skills it lists (`<available_skills>`), and the subagent types the `task` tool lists. Each instruction file in the prompt (`Instructions from: <path>` blocks: AGENTS.md, CLAUDE.md, config instructions) is recorded on its own, with its content |
 | `PreToolUse` | hook `tool.execute.before` |
 | `PostToolUse` | hook `tool.execute.after`; a `task` call's `metadata.sessionId` is kept as `child_session_id` |
 | `PostToolUseFailure` | event `message.part.updated`, a tool part in state `error`, when no result came |
 | `PermissionRequest` | hook `permission.ask` |
-| `ModelStep` | event `message.part.updated`, a `step-finish` part. Tokens come from the part, the window from `chat.params`, the tool calls from the step's tool parts. It is placed at its `step-start`, before its calls |
+| `ModelStep` | event `message.part.updated`, a `step-finish` part. Tokens come from the part, the window and the thinking level (`effort`: the message's variant, or the provider's `reasoningEffort` option) from `chat.params`, the tool calls from the step's tool parts. It is placed at its `step-start`, before its calls |
 | `ModelText` | hook `experimental.text.complete` (replies); a `reasoning` part once it ends (thinking) |
 | `PreCompact` / `PostCompact` | hook `experimental.session.compacting` / event `session.compacted` |
 | `Stop` | event `session.idle` |

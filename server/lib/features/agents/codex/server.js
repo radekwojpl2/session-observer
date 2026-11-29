@@ -1,9 +1,11 @@
 // What the server does differently for Codex. Its model steps come from its PostModelRequest hook events
-// (model-steps.js), what the model wrote from its session file, the "rollout" (rollout-texts.js), and its Context
-// view from the same file (context.js). The generic code calls these hooks (features/agents/registry.js, agentServer).
+// (model-steps.js), what the model wrote and the thinking level from its session file, the "rollout"
+// (rollout-texts.js, rollout-effort.js), and its Context view from the same file (context.js). The generic code calls
+// these hooks (features/agents/registry.js, agentServer).
 'use strict';
 const { isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, resetCodexSteps, clearCodexSession } = require('./model-steps');
 const { codexRolloutTexts, resetCodexRolloutTexts, clearCodexSession: clearCodexRolloutSession } = require('./rollout-texts');
+const { readCodexEffort, resetCodexEfforts, clearCodexSession: clearCodexEffortSession } = require('./rollout-effort');
 const { codexSessionContext } = require('./context');
 
 module.exports = {
@@ -19,17 +21,21 @@ module.exports = {
   addStepUsage: addCodexUsage,
   // its session file only: Codex keeps each subagent in a session file of its own
   sessionFiles: session => [{ file: session.transcript_path, isSubagent: false }],
-  // what one line of its session file adds: what the model wrote, linked to the step that wrote it
+  // what one line of its session file adds: the thinking level of the turn and its steps, and what the model wrote,
+  // linked to the step that wrote it
   readSessionFileRow(session, row, isSubagentFile, read) {
+    readCodexEffort(session, row, read);
     read.ingestAll(codexRolloutTexts(session, row, read.stepOf));
   },
   sessionContext: codexSessionContext,
   reset() {
     resetCodexSteps();
     resetCodexRolloutTexts();
+    resetCodexEfforts();
   },
   clearSession(sessionId) {
     clearCodexSession(sessionId);
     clearCodexRolloutSession(sessionId);
+    clearCodexEffortSession(sessionId);
   },
 };

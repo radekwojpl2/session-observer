@@ -343,6 +343,9 @@ const COMPARE_SETUP_ROWS = [
   { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true, unknownWhenEmpty: true },
   // (Claude Code names a step it made up itself, such as an error, <synthetic>: not a model)
   { id: 'model', names: session => [...new Set([session.model, ...Object.keys(session.usage?.models || {})].filter(name => name && !/^<.*>$/.test(name)))] },
+  // the thinking levels in the order it ran at them (none: the agent didn't say, or ran at its model's default; that
+  // says nothing about a difference)
+  { id: 'effort', names: session => session.efforts || (session.effort ? [session.effort] : []), keep: true, unknownWhenEmpty: true },
   { id: 'permission', names: (session, measure) => measure?.permissionModes || [], keep: true, needs: 'UserPromptSubmit', unknownWhenEmpty: true },
   { id: 'instructions', names: (session, measure) => [...(measure?.instructions || [])], needs: 'InstructionsLoaded', unknownWhenEmpty: true },
   { id: 'skills', names: session => namesByUse(session.skills) },
