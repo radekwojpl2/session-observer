@@ -15,6 +15,7 @@
           "Bash": 2
         },
         "subagents": 1,
+        "effort": "medium",
         "failures": 0,
         "ended": true,
         "busy": false

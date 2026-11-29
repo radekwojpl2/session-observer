@@ -73,9 +73,16 @@ function digestOf(text) {
   return (hash >>> 0).toString(16) + ':' + text.length;
 }
 
+// the thinking level a prompt runs at: the model variant you picked (`high`, `max`, …), which OpenCode names on the
+// chat.message input, on your message (`variant`, or its model's since the v2 messages) or on chat.params' message
+const variantOf = holder => {
+  const variant = holder?.variant ?? holder?.model?.variant;
+  return typeof variant === 'string' && variant ? variant : null;
+};
+
 // `databasePath`: where this OpenCode keeps its sessions (opencode.db), recorded so the Context view can read them
 function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePath = null }) {
-  const windows = new Map();       // session id → { window, model }, from chat.params
+  const windows = new Map();       // session id → { window, model, effort }, from chat.params
   const systemPrompts = new Map(); // session id → the system prompt last sent (experimental.chat.system.transform)
   const recordedPrompts = new Map(); // session id → digest of the system prompt last recorded
   const stepCalls = new Map();     // message id → { tools, ids }: the tool calls a step asked for
@@ -128,6 +135,8 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     const count = value => (Number.isFinite(value) ? value : 0);
     send('ModelStep', part.sessionID, {
       model: known.model || null,
+      // (when its chat.params came: null for a call with no variant and no reasoningEffort, the model's default)
+      ...('effort' in known && { effort: known.effort }),
       stop_reason: part.reason || null,
       subagent: false, // a subagent is a session of its own
       agent_id: null,
@@ -188,16 +197,18 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     // your prompt (a child session's comes from the task call that started it)
     chatMessage(input, output) {
       const prompt = textOfParts(output?.parts);
-      send('UserPromptSubmit', input?.sessionID, { prompt, model: input?.model?.modelID || null, opencode_agent: input?.agent || null },
+      const effort = variantOf(input) || variantOf(output?.message);
+      send('UserPromptSubmit', input?.sessionID, { prompt, model: input?.model?.modelID || null, opencode_agent: input?.agent || null, ...(effort && { effort }) },
         { native: { event: 'chat.message', data: { input, output: { message: output?.message } } } });
     },
 
-    // the model and window of the call about to be made; its system prompt, recorded when it changes. The title
-    // generator's call (agent "title") is OpenCode's own housekeeping and is left out.
-    chatParams(input) {
+    // the model, window and thinking level of the call about to be made; its system prompt, recorded when it changes.
+    // The title generator's call (agent "title") is OpenCode's own housekeeping and is left out.
+    chatParams(input, output) {
       if (!input?.sessionID || input.agent === 'title') return;
       const limit = input.model?.limit?.context;
-      windows.set(input.sessionID, { window: Number.isFinite(limit) && limit > 0 ? limit : null, model: input.model?.id || null });
+      const effort = variantOf(input.message) || (typeof output?.options?.reasoningEffort === 'string' ? output.options.reasoningEffort : null);
+      windows.set(input.sessionID, { window: Number.isFinite(limit) && limit > 0 ? limit : null, model: input.model?.id || null, effort: effort || null });
       const system = systemPrompts.get(input.sessionID);
       if (!system) return;
       const tools = [...toolDefinitions.values()];

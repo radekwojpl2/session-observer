@@ -27,7 +27,7 @@ function createOpencodePlugin() {
     return {
       event: quietly(({ event }) => translator.event(event)),
       'chat.message': quietly((input, output) => translator.chatMessage(input, output)),
-      'chat.params': quietly(input => translator.chatParams(input)),
+      'chat.params': quietly((input, output) => translator.chatParams(input, output)),
       'experimental.chat.system.transform': quietly((input, output) => translator.systemTransform(input, output)),
       'tool.definition': quietly((input, output) => translator.toolDefinition(input, output)),
       'tool.execute.before': quietly((input, output) => translator.toolBefore(input, output)),

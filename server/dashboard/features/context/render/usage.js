@@ -62,7 +62,9 @@ function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
     + (bufferTokens ? `<div>${usageCell('buf cu-buf')} ${escapeHtml(TEXT.autocompact)}: <b>${formatTokenCount(bufferTokens)}</b> ${tokensWord} ${share(bufferTokens)}</div>` : '');
 }
 
-function contextUsageHtml(data, idPrefix) {
+// `efforts`: the session's thinking levels, shown as badges beside the model ([] when unknown)
+function contextUsageHtml(data, idPrefix, efforts = []) {
+  const effortHtml = efforts.length ? ' ' + effortBadgesHtml(efforts) : '';
   const lastStep = data.items.filter(item => item.kind === 'step').at(-1);
   if (!lastStep) return '';
   const window = contextSizeInfo(lastStep.ctx, null).window, usedTokens = lastStep.ctx;
@@ -74,10 +76,10 @@ function contextUsageHtml(data, idPrefix) {
   const tokensWord = escapeHtml(TEXT.tokens), usedPercent = Math.round(usedTokens / window * 100);
 
   const summary = `<div class="cu-top"><div class="cu-grid" title="${escapeHtml(TEXT.cellsTitle)}">${usageGridCells(categories, window, bufferTokens).join('')}</div><div class="cu-side">
-    <div><b>${escapeHtml(data.model || TEXT.modelUnknown)}</b></div>
+    <div>${data.model ? modelBadgeHtml(data.model) : `<b>${escapeHtml(TEXT.modelUnknown)}</b>`}${effortHtml}</div>
     <div><b>${formatTokenCount(usedTokens)}</b>/${formatTokenCount(window)} ${tokensWord} <span class="muted">(${usedPercent}%)</span>${lastStep.ts ? ` <span class="muted">· ${formatTime(lastStep.ts)}</span>` : ''}</div>
     <div class="cu-h">${escapeHtml(TEXT.usageByCat)}</div>${usageLegendHtml(categories, window, freeTokens, bufferTokens)}</div></div>`;
   const note = contextNoteHtml(TEXT.cuNote(data.measured?.cpt ? localizeDecimal(data.measured.cpt.toFixed(1)) : null, data.system != null));
-  const header = `${iconSvg('context')} <b>${escapeHtml(TEXT.ctxUsage)}</b> <span class="muted">${escapeHtml(data.model || '')}</span><span class="grow"></span><span class="sz">${formatTokenCount(usedTokens)}/${formatTokenCount(window)} ${tokensWord} (${usedPercent}%)</span>`;
+  const header = `${iconSvg('context')} <b>${escapeHtml(TEXT.ctxUsage)}</b> ${modelBadgeHtml(data.model)}${effortHtml}<span class="grow"></span><span class="sz">${formatTokenCount(usedTokens)}/${formatTokenCount(window)} ${tokensWord} (${usedPercent}%)</span>`;
   return contextCardHtml(idPrefix + 'usage', 'sys usage', header, summary + note, true);
 }

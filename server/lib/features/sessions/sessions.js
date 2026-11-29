@@ -8,6 +8,7 @@ const { trackSubagents } = require('./subagent-list');
 const { trackParents, parentOf } = require('./session-links');
 const { contextUsage } = require('./observed-context');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
+const { effortLevel } = require('../../building-blocks/event-contract');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
@@ -18,6 +19,8 @@ function newSession(id) {
   return {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
     model: null, permission_mode: null, transcript_path: null, source: null,
+    // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
+    effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
@@ -68,6 +71,34 @@ function updateSessionFields(session, event, data) {
   // a subagent's model request names the subagent's model, not the session's
   if (data.model && data.agent_id == null) session.model = typeof data.model === 'string' ? data.model : (data.model.id || data.model.display_name || session.model);
   if (data.to_model) session.model = data.to_model;
+  // the thinking level the main agent runs at (a subagent can run at its own)
+  // (effort: null says it runs at the model's default; no effort at all says nothing)
+  if (data.agent_id == null && !data.subagent) {
+    if (data.effort === null) noteDefaultEffort(session);
+    else noteEffort(session, effortLevel(data.effort));
+  }
+}
+
+const EFFORTS_KEPT = 20; // thinking levels a session remembers switching between
+// a thinking level the session runs at: the current one, and a new entry in its list when it changed
+function noteEffort(session, level) {
+  if (!level) return;
+  session.effort = level;
+  if (session.efforts[session.efforts.length - 1] === level) return;
+  pushEffort(session, level);
+}
+
+// back to the model's default level, which the agent doesn't name: a null entry after a named level (a session that
+// starts at the default and never names one keeps an empty list)
+function noteDefaultEffort(session) {
+  session.effort = null;
+  if (!session.efforts.length || session.efforts[session.efforts.length - 1] === null) return;
+  pushEffort(session, null);
+}
+
+function pushEffort(session, level) {
+  session.efforts.push(level);
+  if (session.efforts.length > EFFORTS_KEPT) session.efforts.shift();
 }
 
 function updateLifecycle(session, event, data) {
@@ -170,4 +201,4 @@ function eventsOfAllSessions(since) {
   return events.length > MAX_ALL_EVENTS ? events.slice(events.length - MAX_ALL_EVENTS) : events;
 }
 
-module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions };
+module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions, noteEffort, noteDefaultEffort };

@@ -10,6 +10,9 @@ const CONTRACT_VERSION = 1;
 // has it, and what it holds
 const field = (type, about, required = false) => ({ type, required, about });
 
+// a thinking level as the agents send it (a name, or Claude Code's `{ level }`) → its name, or null
+const effortLevel = effort => (typeof effort === 'string' ? effort || null : typeof effort?.level === 'string' ? effort.level || null : null);
+
 // the line the log holds for one event
 const ENVELOPE = {
   ts: field('string', 'When it happened, ISO 8601 UTC.', true),
@@ -29,6 +32,7 @@ const COMMON = {
   transcript_path: field('string', "The agent's own session file (Claude Code's transcript, Codex's rollout)."),
   permission_mode: field('string', 'The permission mode the agent runs in.'),
   model: field('any', 'The model: a name, or `{ id, display_name }`.'),
+  effort: field('any', "The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code)."),
   agent_id: field('string', 'Set when a subagent sent it: the subagent.'),
   agent_type: field('string', "The subagent's type."),
 };
@@ -49,7 +53,7 @@ const EVENTS = {
   Setup: { category: 'lifecycle', agents: CLAUDE, about: 'The agent sets itself up before a session.', fields: {} },
   UserPromptSubmit: {
     category: 'prompt', agents: ALL, about: 'You send a prompt.',
-    fields: { prompt: field('string', 'What you wrote.', true), permission_mode: COMMON.permission_mode },
+    fields: { prompt: field('string', 'What you wrote.', true), permission_mode: COMMON.permission_mode, effort: COMMON.effort },
   },
   UserPromptExpansion: {
     category: 'prompt', agents: CLAUDE, about: 'A slash command or reference expands your prompt.',
@@ -62,6 +66,7 @@ const EVENTS = {
       tool_input: field('any', "The call's arguments."),
       tool_use_id: field('string', 'The call id; pairs the call with its result.'),
       agent_id: COMMON.agent_id,
+      effort: COMMON.effort,
     },
   },
   PostToolUse: {
@@ -119,7 +124,7 @@ const EVENTS = {
   },
   Stop: {
     category: 'lifecycle', agents: ALL, about: 'The agent finishes its turn.',
-    fields: { last_assistant_message: field('string', 'Its last reply.'), stop_hook_active: field('boolean', 'A Stop hook made it continue.') },
+    fields: { last_assistant_message: field('string', 'Its last reply.'), stop_hook_active: field('boolean', 'A Stop hook made it continue.'), effort: COMMON.effort },
   },
   StopFailure: { category: 'error', agents: ['claude', 'opencode'], about: 'The turn ends with an error.', fields: { error: field('any', 'Why.') } },
   Interrupt: { category: 'lifecycle', agents: [...BOTH, 'server'], about: 'You stop the agent mid-turn.', fields: {} },
@@ -142,6 +147,7 @@ const EVENTS = {
       tokens: field('object', '`{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour.', true),
       cost: field('number', 'What it cost in USD, when the agent says (OpenCode). Otherwise the server estimates it from the tokens.'),
       model: field('string', 'The model.'),
+      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
       stop_reason: field('string', 'Why the response ended.'),
       tools: field('array', 'The tools it called.'),
       tool_ids: field('array', 'Their call ids, in the same order.'),
@@ -193,4 +199,4 @@ function eventProblems(event) {
   return problems;
 }
 
-module.exports = { CONTRACT_VERSION, ENVELOPE, COMMON, EVENTS, eventProblems };
+module.exports = { CONTRACT_VERSION, ENVELOPE, COMMON, EVENTS, eventProblems, effortLevel };

@@ -22,11 +22,12 @@ function contextToolbarHtml(data, items, compacted) {
     <button data-cxx="open">${escapeHtml(TEXT.expandAll)}</button><button data-cxx="close">${escapeHtml(TEXT.collapseAll)}</button><button data-cxx="copy" title="${escapeHtml(TEXT.copyTitle)}">${escapeHtml(TEXT.copy)}</button></div>`;
 }
 
-function contextBodyHtml(data, searchText) {
+// `efforts`: the session's thinking levels, shown beside its model
+function contextBodyHtml(data, searchText, efforts = []) {
   const { items, compacted } = itemsInRange(data);
   const conversation = contextMessagesHtml(items, 'i', searchText);
   const searchNote = searchText ? contextNoteHtml(TEXT.showingMatches(searchText)) : '';
-  return `<div class="ctxv">${contextToolbarHtml(data, items, compacted)}<div class="cxs">${contextUsageHtml(data, '')}${contextPreludeHtml(data, '', true)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div></div>`;
+  return `<div class="ctxv">${contextToolbarHtml(data, items, compacted)}<div class="cxs">${contextUsageHtml(data, '', efforts)}${contextPreludeHtml(data, '', true)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div></div>`;
 }
 
 const contextMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
@@ -40,11 +41,12 @@ function contextViewHtml() {
   if (contextView.sessionId !== sessionId || isStale) fetchContext(sessionId, version);
   if (contextView.sessionId !== sessionId) return contextMessage(TEXT.readingTranscript);
   if (!contextView.data) return contextMessage(TEXT.cantRead(contextView.error));
-  const renderKey = [contextView.fetchedAt, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
+  const effort = sessionEffortText(session);
+  const renderKey = [contextView.fetchedAt, effort, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
     [...openContextCards].join(','), [...collapsedContextTurns].join(',')].join('|');
   if (renderKey !== contextView.renderKey) {
     contextView.renderKey = renderKey;
-    contextView.html = contextBodyHtml(contextView.data, state.searchText);
+    contextView.html = contextBodyHtml(contextView.data, state.searchText, sessionEfforts(session));
   }
   return contextView.html;
 }

@@ -68,6 +68,28 @@
           "bash": 1
         }
       }
+    },
+    {
+      "file": "variant.jsonl",
+      "recorded": "2026-11-29",
+      "what": "opencode run --variant high on Windows (OpenCode 1.19.6, opencode/deepseek-v4.1-flash-free): one bash call and a reply; the system prompt line is left out",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 1,
+        "modelSteps": 2,
+        "effort": "high",
+        "usage": {
+          "input": 11606,
+          "output": 43,
+          "cache_read": 15104
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "bash": 1
+        }
+      }
     }
   ]
 }

@@ -27,7 +27,7 @@ const fieldsShownElsewhere = (...fields) => new Set([...COMMON_HOOK_FIELDS, ...f
 function eventCardHtml(event, body, footer) {
   const data = event.data || {};
   const agent = data.agent_type ? `${TEXT.subagentLc} ${data.agent_type}` : data.subagent ? TEXT.subagentLc : TEXT.mainAgentLc;
-  const meta = [formatTime(event.ts), agent, data.effort?.level && TEXT.effortX(data.effort.level), data.permission_mode && TEXT.modeX(data.permission_mode), `#${event.seq}`];
+  const meta = [formatTime(event.ts), agent, effortOfEvent(event) && TEXT.effortX(effortOfEvent(event)), data.permission_mode && TEXT.modeX(data.permission_mode), `#${event.seq}`];
   const raw = footer ?? `<details><summary>${escapeHtml(TEXT.rawPayload)}</summary>${rawPayloadHtml(event)}</details>`;
   // a call that ran another agent (codex exec, claude -p) links to the session it started
   return `<div class="evx">${body}${startedSessionsHtml(data.tool_use_id)}<div class="meta">${meta.filter(Boolean).map(escapeHtml).join(' · ')}</div>${raw}</div>`;

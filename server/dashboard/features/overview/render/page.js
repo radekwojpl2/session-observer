@@ -43,7 +43,9 @@ function allActivityHtml(filterNote) {
 
 function sessionLeadHtml(session) {
   const [status, dotClass] = sessionStatus(session);
-  return `<span class="state"><span class="${dotClass}"></span>${status}</span> · <span class="mono">${escapeHtml(session.cwd || '')}</span> · ${escapeHtml(session.model || '')}`
+  return `<span class="state"><span class="${dotClass}"></span>${status}</span> · <span class="mono">${escapeHtml(session.cwd || '')}</span>`
+    // the model and its thinking levels, as badges
+    + (session.model || sessionEfforts(session).length ? ` · <span class="effs">${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</span>` : '')
     + (session.permission_mode ? ' · ' + escapeHtml(session.permission_mode) : '')
     + ` · <span class="mono">${escapeHtml(session.id.slice(0, 8))}</span>`
     + (session.ended && session.endReason ? ' · ' + escapeHtml(TEXT.endedX(session.endReason)) : '');
