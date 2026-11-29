@@ -32,9 +32,32 @@ function toggleCompareWide() {
   setView('compare', 'none');
 }
 
+// a step's details, under the comparison; the same step again closes them
+function openCompareDrill(sessionId, seq) {
+  compareDrill = compareDrill?.sessionId === sessionId && compareDrill.seq === seq ? null : { sessionId, seq };
+  markViewDirty();
+  // once drawn, the step stays in view above the details (its scroll-margin keeps it clear of them)
+  if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
+}
+
 function initCompareControls() {
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
+    if (event.target.closest('[data-compare-full-prompts]')) {
+      compareFullPrompts = !compareFullPrompts;
+      return markViewDirty();
+    }
+    const drill = event.target.closest('[data-drill]');
+    if (drill) return openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
+    if (event.target.closest('[data-compare-drill-close]')) {
+      compareDrill = null;
+      return markViewDirty();
+    }
+    const file = event.target.closest('[data-compare-file]');
+    if (file) {
+      if (!compareOpenFiles.delete(file.dataset.compareFile)) compareOpenFiles.add(file.dataset.compareFile);
+      return markViewDirty();
+    }
     const remove = event.target.closest('[data-compare-remove]');
     if (remove) return uncompareSession(remove.dataset.compareRemove);
     const baseline = event.target.closest('[data-compare-baseline]');
@@ -45,6 +68,10 @@ function initCompareControls() {
     if (toggle) return toggleComparedTurn(toggle);
     const openAll = event.target.closest('[data-compare-open-all]');
     if (openAll) return openAllComparedTurns(openAll);
+    if (event.target.closest('[data-compare-diff-only]')) {
+      setCompareDifferencesOnly(!compareDifferencesOnly);
+      return markViewDirty();
+    }
     if (event.target.closest('[data-compare-all-files]')) {
       compareAllFilesShown = true;
       return markViewDirty();
@@ -72,8 +99,20 @@ function initCompareControls() {
   viewBox().addEventListener('keydown', event => {
     const toggle = event.key === 'Enter' && event.target.closest('[data-compare-toggle-turn]');
     if (toggle) toggleComparedTurn(toggle);
+    const drill = event.key === 'Enter' && event.target.closest('[data-drill]');
+    if (drill) openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
+    if (event.key === 'Escape' && compareDrill && event.target.closest('.cmp')) {
+      compareDrill = null;
+      markViewDirty();
+    }
   });
   viewBox().addEventListener('change', event => {
+    const filter = event.target.closest('[data-compare-filter]');
+    if (filter) {
+      comparePickerFilter[filter.dataset.compareFilter] = filter.value;
+      filter.blur(); // the view is not redrawn while its menu has the focus (app/views.js)
+      return markViewDirty();
+    }
     const picker = event.target.closest('[data-compare-add]');
     if (!picker?.value) return;
     toggleCompared(picker.value);

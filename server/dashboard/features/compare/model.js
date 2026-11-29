@@ -10,7 +10,8 @@ let compareIds = [];               // the compared session ids, the baseline fir
 let compareWide = false;           // Compare takes the whole window: the sessions list and filters are hidden
 const COMPARE_TABS = ['summary', 'answers', 'steps'];
 let compareTab = 'summary';        // what Compare shows under the sessions: the numbers, the answers, or the steps
-const compareData = new Map();     // session id → { measure, loading, stale, timer, loadedAt }
+const compareData = new Map();     // session id → { measure, events, loading, stale, timer, loadedAt }
+let compareDrill = null;           // the step whose details show under the comparison: { sessionId, seq }
 
 // ---- which sessions are compared: kept in the address (?compare=a,b) and in the browser, so a reload keeps them
 function loadCompareSelection() {
@@ -18,6 +19,7 @@ function loadCompareSelection() {
   const saved = fromAddress ?? storage.get(SETTING_KEYS.compare, '');
   compareIds = [...new Set(String(saved).split(',').filter(Boolean))].slice(0, COMPARE_MAX);
   compareWide = storage.get(SETTING_KEYS.compareWide, '') === '1';
+  compareDifferencesOnly = storage.get(SETTING_KEYS.compareDiffOnly, '') === '1';
   const tab = storage.get(SETTING_KEYS.compareTab, 'summary');
   compareTab = COMPARE_TABS.includes(tab) ? tab : 'summary';
 }
@@ -52,6 +54,7 @@ function setCompareIds(ids) {
     clearTimeout(entry.timer);
     compareData.delete(id);
   }
+  if (compareDrill && !compareIds.includes(compareDrill.sessionId)) compareDrill = null;
   scheduleRender('sessions');
   markViewDirty();
 }
@@ -65,6 +68,13 @@ function toggleCompared(id) {
 
 const uncompareSession = id => { if (compareIds.includes(id)) setCompareIds(compareIds.filter(other => other !== id)); };
 const makeCompareBaseline = id => setCompareIds([id, ...compareIds.filter(other => other !== id)]);
+
+// the add menu's filters: a folder, an agent, a model ('' = any)
+const comparePickerFilter = { cwd: '', agent: '', model: '' };
+const comparePickerCandidates = sessions => sessions.filter(session =>
+  (!comparePickerFilter.cwd || session.cwd === comparePickerFilter.cwd)
+  && (!comparePickerFilter.agent || (session.agent || DEFAULT_AGENT) === comparePickerFilter.agent)
+  && (!comparePickerFilter.model || session.model === comparePickerFilter.model));
 
 // ---- each compared session's events, loaded on their own (the page's events are the scope's)
 const byEventOrder = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
@@ -85,7 +95,11 @@ async function loadCompareEvents(id, entry) {
   entry.stale = false;
   try {
     const response = await fetch(`/api/events?session=${encodeURIComponent(id)}`);
-    if (response.ok) entry.measure = measureSessionEvents((await response.json()).sort(byEventOrder), state.sessions.get(id)?.cwd);
+    if (response.ok) {
+      // secrets in commands, outputs and prompts are hidden before anything is measured or shown (building-blocks/redact.js)
+      entry.events = redactValue((await response.json()).sort(byEventOrder));
+      entry.measure = measureSessionEvents(entry.events, state.sessions.get(id)?.cwd);
+    }
   } catch { /* server down: the last measure stays */ }
   entry.loading = false;
   entry.loadedAt = Date.now();
@@ -200,14 +214,90 @@ function filesReadByCommand(command) {
   return files;
 }
 
+// ---- how a session's work went, from its events: the time it waited on you and how often it asked (permissions,
+// questions, MCP servers asking), failed calls and retries (a failed call followed by another call to the same tool,
+// from the same agent), compactions, the lines its edits added and removed, and each tool's calls and failures.
+const eventMs = event => Date.parse(event.ts);
+const agentOfStep = event => event.data?.agent_id ?? '';
+
+// the lines an edit adds and removes: the lines that differ once the lines both texts start and end with are left out
+function changedLines(before, after) {
+  const old = before ? String(before).split('\n') : [], now = after ? String(after).split('\n') : [];
+  let start = 0;
+  while (start < old.length && start < now.length && old[start] === now[start]) start++;
+  let end = 0;
+  while (end < old.length - start && end < now.length - start && old[old.length - 1 - end] === now[now.length - 1 - end]) end++;
+  return { added: now.length - start - end, removed: old.length - start - end };
+}
+
+// the lines a file tool's call adds and removes (Write: every line it writes; a patch: its + and − lines), or null
+function linesOfCall(tool, input) {
+  if (!input) return null;
+  if (isPatchTool(tool)) {
+    const lines = patchTextOf(input).split('\n');
+    return { added: lines.filter(line => /^\+(?!\+\+ )/.test(line)).length, removed: lines.filter(line => /^-(?!-- )/.test(line)).length };
+  }
+  if (Array.isArray(input.edits)) {
+    return input.edits.map(one => changedLines(one?.old_string, one?.new_string)).reduce((sum, one) => ({ added: sum.added + one.added, removed: sum.removed + one.removed }), { added: 0, removed: 0 });
+  }
+  if (input.old_string != null || input.new_string != null) return changedLines(input.old_string, input.new_string);
+  if (EDIT_TOOLS.has(tool) && input.content != null) return { added: String(input.content).split('\n').length, removed: 0 };
+  return null;
+}
+
+// a time it waited on you, from start to end (ms)
+function addWait(work, start, end) {
+  if (end > start) work.waitMs += end - start;
+}
+
+function measureWork(events) {
+  const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, compactions: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
+  const questionsAsked = new Map(), failedToolByAgent = new Map();
+  let preCompacts = 0, postCompacts = 0;
+  const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
+  events.forEach((event, index) => {
+    const data = event.data || {}, tool = data.tool_name;
+    if (event.event === 'PermissionRequest' || event.event === 'Elicitation') {
+      work.interventions++;
+      // it waits until the agent that asked does anything next
+      const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event));
+      if (next) addWait(work, eventMs(event), eventMs(next));
+    } else if (event.event === 'PreToolUse' && tool) {
+      toolStats(toolDisplayName(tool)).calls++;
+      if (failedToolByAgent.get(agentOfStep(event)) === tool) work.retries++;
+      failedToolByAgent.delete(agentOfStep(event));
+      if (QUESTION_TOOLS.has(tool)) {
+        work.interventions++;
+        if (data.tool_use_id) questionsAsked.set(data.tool_use_id, eventMs(event));
+      }
+      const lines = EDIT_TOOLS.has(tool) || isPatchTool(tool) ? linesOfCall(tool, data.tool_input) : null;
+      if (lines) { work.linesAdded += lines.added; work.linesRemoved += lines.removed; }
+    } else if (event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') {
+      if (questionsAsked.has(data.tool_use_id)) addWait(work, questionsAsked.get(data.tool_use_id), eventMs(event));
+      questionsAsked.delete(data.tool_use_id);
+      if (event.event === 'PostToolUseFailure' && !data.is_interrupt) {
+        work.failedCalls++;
+        if (tool) { toolStats(toolDisplayName(tool)).failed++; failedToolByAgent.set(agentOfStep(event), tool); }
+      }
+    } else if (event.event === 'PreCompact') preCompacts++;
+    else if (event.event === 'PostCompact') postCompacts++;
+  });
+  work.compactions = preCompacts || postCompacts; // an agent may send only one of the two
+  return work;
+}
+
 // ---- what is measured from a session's events (the server's summary has the rest); file paths are from its folder
 function measureSessionEvents(events, folder) {
   const pageTurnBySeq = turnBySeq; // buildTurns fills the page's turnBySeq: keep the page's own
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
   turnBySeq = pageTurnBySeq;
-  const edited = new Set(), read = new Set(), groups = {};
+  const edited = new Set(), read = new Set(), groups = {}, instructions = new Set(), permissionModes = [];
+  const editsByFile = new Map(); // a file's path from the folder → the calls that changed it: [{ tool, input, seq, failed }]
   let commands = 0;
   for (const event of events) {
+    const mode = event.data?.permission_mode;
+    if (mode && permissionModes[permissionModes.length - 1] !== mode) permissionModes.push(mode);
+    if (event.event === 'InstructionsLoaded' && event.data?.file_path) instructions.add(pathInFolder(event.data.file_path, folder));
     if (event.event !== 'PreToolUse') continue;
     const tool = event.data?.tool_name, group = toolGroupOfEvent(event) || 'other';
     groups[group] = (groups[group] || 0) + 1;
@@ -218,44 +308,111 @@ function measureSessionEvents(events, folder) {
     }
     const files = READ_TOOLS.has(tool) ? read : EDIT_TOOLS.has(tool) ? edited : null;
     if (files) for (const filePath of filesOfToolCall(tool, input)) files.add(pathInFolder(filePath, folder));
+    if (files === edited) {
+      for (const filePath of filesOfToolCall(tool, input).map(one => pathInFolder(one, folder))) {
+        if (!editsByFile.has(filePath)) editsByFile.set(filePath, []);
+        editsByFile.get(filePath).push({ tool, input, seq: event.seq });
+      }
+    }
   }
   for (const filePath of edited) read.delete(filePath); // a file read and edited counts as edited
   const turnRows = turns.map(turn => ({
     key: turn.key, prompt: turn.prompt, ms: Math.max(0, Date.parse(turn.end) - Date.parse(turn.start)),
-    tools: turn.toolCount, problems: turn.problemCount, done: turn.done, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder),
+    tools: turn.toolCount, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder),
   }));
+  const work = measureWork(events);
+  const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
   return {
-    turns: turnRows, activeMs: turnRows.reduce((total, turn) => total + turn.ms, 0),
-    edited, read, groups, commands,
+    ...work, turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
+    edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
 }
 
-// ---- the rows of the comparison: a value per session, how it is written, and whether less of it is better
+// a compared session still at work: its numbers will change, so nothing should be read from them yet
+const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessionActivity(session));
+
+// ---- Setup: what each session started with. A different outcome often comes from a different setup.
+// Each row gives a session's names (what is shown); needs: the event they come from, so an agent that never sends it
+// shows n/a; keep: their order matters (permission modes switched one after another); unknownWhenEmpty: none means it
+// was not recorded (an agent that sends no permission mode), which says nothing about a difference, while no skills is
+// a setup of its own. namesByUse: a session's counts by name ({ name: calls }), most used first.
+const namesByUse = counts => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+const sortedKey = names => [...names].sort().join('\n');
+const COMPARE_SETUP_ROWS = [
+  { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true, unknownWhenEmpty: true },
+  // (Claude Code names a step it made up itself, such as an error, <synthetic>: not a model)
+  { id: 'model', names: session => [...new Set([session.model, ...Object.keys(session.usage?.models || {})].filter(name => name && !/^<.*>$/.test(name)))] },
+  { id: 'permission', names: (session, measure) => measure?.permissionModes || [], keep: true, needs: 'UserPromptSubmit', unknownWhenEmpty: true },
+  { id: 'instructions', names: (session, measure) => [...(measure?.instructions || [])], needs: 'InstructionsLoaded', unknownWhenEmpty: true },
+  { id: 'skills', names: session => namesByUse(session.skills) },
+  { id: 'mcp', names: session => namesByUse(session.mcp) },
+];
+
+// a row's cells: each session's names, whether its agent can't record them, and whether they differ from the baseline's
+// (keep: the order matters, as in permission modes switched one after another)
+function compareSetupCells(row, sessions, measures) {
+  const cells = sessions.map((session, index) => {
+    const names = row.names(session, measures[index]);
+    const missing = !names.length && !!row.needs && !agentSends(session.agent, row.needs);
+    return { names, missing, key: row.keep ? names.join('\n') : sortedKey(names) };
+  });
+  return cells.map((cell, index) => ({ ...cell, differs: index > 0 && !(row.unknownWhenEmpty && (!cell.names.length || !cells[0].names.length)) && cell.key !== cells[0].key }));
+}
+
+// How a session ended: still running, its last turn completed, failed (an error ended it), interrupted (you
+// stopped it), or abandoned (left without a reply: the session closed, or went quiet, mid-turn). null while loading.
+const COMPARE_OUTCOMES = ['running', 'completed', 'failed', 'interrupted', 'abandoned'];
+function compareOutcome(session, measure) {
+  if (isComparedSessionLive(session)) return 'running';
+  const last = measure?.turns[measure.turns.length - 1];
+  if (!last) return measure ? 'abandoned' : null;
+  return last.failed ? 'failed' : last.interrupted ? 'interrupted' : last.done ? 'completed' : 'abandoned';
+}
+
+// ---- the rows of the comparison: a value per session, how it is written, and whether less of it is better.
+// absolute: its change from the baseline is written as an amount (−3m 05s), not a share; needs: the event it is made
+// from, so it is n/a (not 0) for an agent that never sends it; text: a word, not a number (compared, not measured).
 const totalInputTokens = usage => (usage?.input || 0) + (usage?.cache_read || 0) + (usage?.cache_write || 0);
 const COMPARE_METRICS = [
-  { id: 'activeTime', value: (session, measure) => measure?.activeMs, format: formatDuration, lessIsBetter: true },
+  { id: 'outcome', text: true, value: compareOutcome, format: outcome => TEXT.compare.outcomes[outcome] },
+  { id: 'activeTime', value: (session, measure) => measure?.activeMs, format: formatDuration, lessIsBetter: true, absolute: true },
+  { id: 'waitTime', value: (session, measure) => measure?.waitMs, format: formatDuration, lessIsBetter: false, absolute: true },
   { id: 'cost', value: session => sessionCostOf(session) ?? undefined, format: formatUsd, lessIsBetter: true, partial: isCostPartial },
-  { id: 'span', value: session => Date.parse(session.last) - Date.parse(session.started), format: formatDuration, lessIsBetter: false },
+  { id: 'span', value: session => Date.parse(session.last) - Date.parse(session.started), format: formatDuration, lessIsBetter: false, absolute: true },
   { id: 'turns', value: session => session.turns || 0, format: String, lessIsBetter: false },
   { id: 'modelSteps', value: session => session.modelSteps || 0, format: String, lessIsBetter: true },
   { id: 'toolCalls', value: session => session.toolCalls || 0, format: String, lessIsBetter: true },
-  { id: 'toolTime', value: session => session.toolMs || 0, format: formatDuration, lessIsBetter: true },
+  { id: 'failedCalls', value: (session, measure) => measure?.failedCalls, format: String, lessIsBetter: true, needs: 'PostToolUseFailure' },
+  { id: 'retries', value: (session, measure) => measure?.retries, format: String, lessIsBetter: true, needs: 'PostToolUseFailure' },
+  { id: 'toolTime', value: session => session.toolMs || 0, format: formatDuration, lessIsBetter: true, absolute: true },
   { id: 'problems', value: session => session.failures || 0, format: String, lessIsBetter: true },
+  { id: 'interventions', value: (session, measure) => measure?.interventions, format: String, lessIsBetter: true },
   { id: 'subagents', value: session => session.subagents || 0, format: String, lessIsBetter: false },
+  { id: 'compactions', value: (session, measure) => measure?.compactions, format: String, lessIsBetter: true },
   { id: 'inputTokens', value: session => totalInputTokens(session.usage), format: formatCompactNumber, lessIsBetter: true },
+  { id: 'cacheRead', value: session => session.usage?.cache_read || 0, format: formatCompactNumber, lessIsBetter: false },
+  { id: 'cacheWrite', value: session => session.usage?.cache_write || 0, format: formatCompactNumber, lessIsBetter: false },
   { id: 'outputTokens', value: session => session.usage?.output || 0, format: formatCompactNumber, lessIsBetter: true },
   { id: 'context', value: session => session.context?.pct, format: pct => Math.round(pct * 100) + '%', lessIsBetter: true },
   { id: 'filesEdited', value: (session, measure) => measure?.edited.size, format: String, lessIsBetter: false },
+  { id: 'linesAdded', value: (session, measure) => measure?.linesAdded, format: String, lessIsBetter: false },
+  { id: 'linesRemoved', value: (session, measure) => measure?.linesRemoved, format: String, lessIsBetter: false },
   { id: 'filesRead', value: (session, measure) => measure?.read.size, format: String, lessIsBetter: false },
   { id: 'commands', value: (session, measure) => measure?.commands, format: String, lessIsBetter: false },
 ];
 
-// One row's cells: each session's value, whether it is the best of them, and how it differs from the baseline's
-// (change: a fraction, Infinity when the baseline had none; verdict: better, worse, or '' when equal or neither).
+// One row's cells: each session's value, whether its agent can't have it (na), whether it is the best of them, and how
+// it differs from the baseline's (change: a fraction, Infinity when the baseline had none; diff: the amount;
+// verdict: better, worse, or '' when equal or neither). A text row only says whether it differs from the baseline's.
 function compareCells(metric, sessions, measures) {
+  const na = sessions.map(session => !!metric.needs && !agentSends(session.agent, metric.needs));
+  if (metric.text) {
+    const texts = sessions.map((session, index) => metric.value(session, measures[index]) ?? null);
+    return texts.map((value, index) => ({ value, na: false, best: false, change: null, diff: null, verdict: '', differs: index > 0 && value !== null && texts[0] !== null && value !== texts[0] }));
+  }
   const values = sessions.map((session, index) => {
-    const value = metric.value(session, measures[index]);
+    const value = na[index] ? null : metric.value(session, measures[index]);
     return Number.isFinite(value) ? value : null;
   });
   const known = values.filter(value => value !== null);
@@ -265,8 +422,24 @@ function compareCells(metric, sessions, measures) {
     const compared = index > 0 && value !== null && baseline !== null;
     const change = !compared ? null : baseline ? (value - baseline) / baseline : value ? Infinity : 0;
     const verdict = !compared || !metric.lessIsBetter || value === baseline ? '' : value < baseline ? 'better' : 'worse';
-    return { value, best: best !== null && value === best, change, verdict };
+    return { value, na: na[index], best: best !== null && value === best, change, diff: compared ? value - baseline : null, verdict, differs: compared && value !== baseline };
   });
+}
+
+// a row where every session has the same (or no) value: hidden when only the differences are shown
+const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.value))).size === 1;
+let compareDifferencesOnly = false;
+function setCompareDifferencesOnly(isOn) {
+  compareDifferencesOnly = isOn;
+  storage.set(SETTING_KEYS.compareDiffOnly, isOn ? '1' : '');
+}
+
+// each tool's calls and failed calls per session, the most used (by all of them) first: [{ tool, by: [{ calls, failed }] }]
+function comparedTools(measures) {
+  const names = new Set(measures.flatMap(measure => Object.keys(measure?.tools || {})));
+  const total = name => measures.reduce((sum, measure) => sum + (measure?.tools[name]?.calls || 0), 0);
+  return [...names].sort((a, b) => total(b) - total(a) || a.localeCompare(b))
+    .map(tool => ({ tool, by: measures.map(measure => measure?.tools[tool] || { calls: 0, failed: 0 }) }));
 }
 
 // how the sessions relate: one agent run again, or different agents; and whether they started from the same prompt
@@ -285,4 +458,14 @@ function comparedFiles(measures) {
   const rows = [...paths].map(filePath => ({ path: filePath, by: measures.map(measure => touch(measure, filePath)) }));
   const edits = row => row.by.filter(how => how === 'edited').length, touches = row => row.by.filter(Boolean).length;
   return rows.sort((a, b) => edits(b) - edits(a) || touches(b) - touches(a) || a.path.localeCompare(b.path));
+}
+
+// The files split by who touched them: shared by every session, by some of them (with three), or only by one.
+// [{ id: 'every' | 'some' | 'only', only: the session's index for 'only', rows }], the empty groups left out.
+function comparedFileGroups(rows, sessionCount) {
+  const touches = row => row.by.filter(Boolean).length;
+  const groups = [{ id: 'every', rows: rows.filter(row => touches(row) === sessionCount) }];
+  if (sessionCount > 2) groups.push({ id: 'some', rows: rows.filter(row => touches(row) > 1 && touches(row) < sessionCount) });
+  for (let index = 0; index < sessionCount; index++) groups.push({ id: 'only', only: index, rows: rows.filter(row => touches(row) === 1 && row.by[index]) });
+  return groups.filter(group => group.rows.length);
 }

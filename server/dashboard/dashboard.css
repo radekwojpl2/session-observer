@@ -738,8 +738,37 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-kind { display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; }
 .cmp-same { color: var(--ok); }
 .cmp-edited { color: var(--ok); font-weight: 600; } .cmp-read { color: var(--muted); } .cmp-differ { color: var(--warn); }
+.cmp-live { align-self: flex-start; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); font-size: 12px; font-weight: 600; }
+.cmp-live-note { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 6px 6px 0; background: var(--panel-2); color: var(--warn); font-size: 13.5px; }
+/* (.cmp-grid > to win over the grid cells' own padding, else the edge touches the text) */
+.cmp-grid > .cmp-v.differs { box-shadow: inset 3px 0 0 var(--warn); padding-left: 10px; }
+.cmp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.cmp-chip { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.cmp-setup-prompt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.cmp-setup-prompt.full { max-height: 60vh; overflow: auto; padding: 8px 10px; border-radius: 6px; background: var(--panel-2); line-height: 1.5; }
+.cmp-grid > .cmp-l.cmp-l-prompt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; white-space: normal; }
+.cmp-filter { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.cmp-filter select { max-width: 200px; }
+.cmp-outcome.o-completed { color: var(--ok); } .cmp-outcome.o-failed { color: var(--err); }
+.cmp-outcome.o-interrupted, .cmp-outcome.o-abandoned, .cmp-outcome.o-running { color: var(--warn); }
+.cmp-mini[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* Compare: a step's details, kept in view at the bottom */
+.cmp-drill { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; padding: 10px 14px 14px; border: 1px solid var(--line); border-top: 3px solid var(--cmp); border-radius: 8px; background: var(--panel); box-shadow: 0 -6px 18px rgba(0, 0, 0, .18); }
+.cmp-drill-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cmp-drill-meta { color: var(--muted); font-size: 13px; }
+.cmp-drill-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cmp-drill-body .k { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.cmp-drill-body pre.code { max-height: 30vh; overflow: auto; }
+.cmp-drillable { cursor: pointer; }
+.cmp-drillable { scroll-margin-bottom: calc(40vh + 24px); }
+.cmp-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.cmp-grid > .cmp-file { padding: 6px 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.cmp-grid > .cmp-file:hover { color: var(--accent); }
+.cmp-grid > .cmp-v.cmp-edits { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 6px; border-top: 0; background: var(--panel-2); border-radius: 0 0 4px 4px; }
+.cmp-edit { min-width: 0; overflow: auto; font-size: 12.5px; }
+.cmp-edit pre.code { max-height: 260px; overflow: auto; margin: 4px 0 0; }
 .cmp-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
-.cmp-add { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--muted); }
+.cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; align-self: flex-start; color: var(--muted); }
 .cmp-add svg { width: 16px; height: 16px; }
 .cmp-add select { max-width: min(520px, 70vw); }
 .cmp-grid { display: grid; grid-template-columns: minmax(110px, 170px) repeat(var(--cmp-n), minmax(0, 1fr)); gap: 0 10px; align-items: start; }
@@ -810,6 +839,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 /* Compare's tabs, and the Answers tab: each turn's reply as formatted text, side by side */
 .cmp > * { flex-shrink: 0; } /* Compare scrolls as a whole: nothing in it is squashed to fit */
 .cmp-tabs { margin-top: 2px; }
+.cmp-pinned { position: sticky; top: -12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; margin: 0 -20px; padding: 12px 20px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .cmp-tabs button { padding: 6px 18px; font-size: 14px; }
 .cmp-grid > .cmp-v.cmp-answer { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 12px 4px 16px; }
 .cmp-grid > .cmp-v.cmp-answer-head { gap: 8px; border-top: 0; }
@@ -844,6 +874,7 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .session-compare:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 @media (max-width: 760px) {
   .cmp { padding: 10px 8px 18px; }
+  .cmp-pinned { top: -10px; margin: 0 -8px; padding: 10px 8px 8px; }
   /* the views take a row of their own under the name, and scroll sideways when they don't fit */
   .topbar .layouts { order: 10; display: flex; flex-basis: 100%; margin-left: 0; overflow-x: auto; }
   .topbar .layouts button { flex: 1 0 auto; }

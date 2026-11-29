@@ -38,7 +38,7 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 *Context: what fills the context window, down to each record.*
 
-![Compare with Codex, Claude Code and OpenCode reviewing the same tests side by side](docs/compare.jpg)
+![Compare with Claude Code, OpenCode and Codex reviewing the same branch: the sessions pinned at the top, each one's setup, and its numbers against A](docs/compare.jpg)
 
 *Compare: up to three sessions side by side, each measured against the first.*
 
@@ -254,9 +254,7 @@ The demo opens at http://localhost:4800.
 
 ### Compare sessions
 
-Run the same task again, or give it to another agent, then compare the runs. Click the compare button beside a session in the left list (it shows on hover), or open **Compare** and add sessions from its menu. You can compare up to three sessions. The first one, **A**, is the baseline. Every other value shows its change from A: green when it is lower (less time, fewer tokens, fewer problems), red when it is higher. Click **make baseline** on another session to measure against it instead.
-
-Compare shows what each session cost (see [Cost estimates](#cost-estimates)), each session's first prompt and last reply, its tool calls by group, the files each one edited, and each turn's duration and cost side by side. Click a turn (or **Open all**) to list every step of it for each session in columns: each model step with what it cost, what the model wrote, and each tool call with its file or command, how long it took and whether it failed. File paths are read from each session's own folder, so runs in different worktrees line up. Your selection is kept in the page address (`?compare=`), so a reload or a bookmark keeps it.
+Put up to three sessions side by side: the same task run again, or done by another agent. The first one, **A**, is the baseline; every other number shows its change from A. Click the compare button beside a session (on hover), or open **Compare** and add sessions from its menu. Compare shows each session's setup, numbers, tools, files, answers and every step, and hides secrets as •••.
 
 ### Desktop notifications
 

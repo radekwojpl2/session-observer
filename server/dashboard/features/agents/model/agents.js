@@ -13,11 +13,12 @@ const SUBAGENT_CALL_TOOLS = new Set(); // start a subagent
 const PATCH_TOOLS = new Set();         // edit files with a patch in their input (Codex's apply_patch)
 const READ_TOOLS = new Set();          // read the file they name
 const EDIT_TOOLS = new Set();          // change the file they name (the other file tools search: Glob, Grep, LS…)
+const QUESTION_TOOLS = new Set();      // ask you something and wait for your answer
 const PATH_FIELDS = [];                // where a file tool's input names its file
 
 function setAgents(list) {
   AGENTS = new Map((Array.isArray(list) ? list : []).map(agent => [agent.id, agent]));
-  for (const set of [FILE_TOOLS, SHELL_TOOLS, COMMAND_TOOLS, SUBAGENT_CALL_TOOLS, PATCH_TOOLS, READ_TOOLS, EDIT_TOOLS]) set.clear();
+  for (const set of [FILE_TOOLS, SHELL_TOOLS, COMMAND_TOOLS, SUBAGENT_CALL_TOOLS, PATCH_TOOLS, READ_TOOLS, EDIT_TOOLS, QUESTION_TOOLS]) set.clear();
   PATH_FIELDS.length = 0;
   for (const { tools } of AGENTS.values()) {
     const add = (set, names) => (names || []).forEach(name => set.add(name));
@@ -28,6 +29,8 @@ function setAgents(list) {
     add(PATCH_TOOLS, tools?.roles?.patch);
     add(READ_TOOLS, tools?.roles?.read);
     add(EDIT_TOOLS, tools?.roles?.edit);
+    add(QUESTION_TOOLS, tools?.roles?.question);
+    add(QUESTION_TOOLS, tools?.roles?.asyncQuestion);
     for (const field of tools?.pathFields || []) if (!PATH_FIELDS.includes(field)) PATH_FIELDS.push(field);
   }
 }
@@ -43,6 +46,9 @@ const agentReportsContextWindow = agent => !!AGENTS.get(agentKey(agent))?.report
 const agentKeepsAutocompactBuffer = agent => AGENTS.get(agentKey(agent))?.autocompactBuffer !== false;
 // a note over the agent's Context view, in the chosen language (TEXT[key]), or null
 const agentContextNote = agent => { const key = AGENTS.get(agentKey(agent))?.contextNoteKey; return (key && TEXT[key]) || null; };
+// the agent sends this event (the contract's list, from /api/agents): a number made from an event it never sends is
+// n/a for it, not 0. An agent the server did not describe is taken to send everything.
+const agentSends = (agent, event) => { const events = AGENTS.get(agentKey(agent))?.events; return !Array.isArray(events) || events.includes(event); };
 const agentOfSession = sessionId => state.sessions.get(sessionId)?.agent || DEFAULT_AGENT;
 const agentOfEvent = event => event.agent || agentOfSession(event.session_id);
 // a class naming the agent an event comes from ("agent-codex"), for what is labelled or colored by agent
