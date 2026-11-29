@@ -18,8 +18,8 @@ const { DEFAULT_AGENT } = require('../agents/registry');
 function newSession(id) {
   return {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
-    model: null, permission_mode: null,
-    effort: null, efforts: [], // the thinking level now, and each one it ran at, in order (one entry per change) transcript_path: null, source: null,
+    model: null, permission_mode: null, transcript_path: null, source: null,
+    effort: null, efforts: [], // the thinking level now, and each one it ran at, in order (one entry per change)
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,

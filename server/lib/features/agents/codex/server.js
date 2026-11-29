@@ -5,7 +5,7 @@
 'use strict';
 const { isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, resetCodexSteps, clearCodexSession } = require('./model-steps');
 const { codexRolloutTexts, resetCodexRolloutTexts, clearCodexSession: clearCodexRolloutSession } = require('./rollout-texts');
-const { readCodexEffort, resetCodexEfforts, clearCodexSession: clearCodexEffortSession } = require('./rollout-effort');
+const { readCodexEffort, takeEarlyEffort, resetCodexEfforts, clearCodexSession: clearCodexEffortSession } = require('./rollout-effort');
 const { codexSessionContext } = require('./context');
 
 module.exports = {
@@ -15,6 +15,7 @@ module.exports = {
   modelStepFrom(event) {
     if (!isCodexModelRequest(event)) return false;
     toCodexModelStep(event);
+    takeEarlyEffort(event);
     return true;
   },
   // adds a step's tokens to its session's totals and context window use

@@ -171,6 +171,44 @@ test("what a Codex model wrote comes from Codex's session file, with its step's 
   assert.deepEqual(levels, ['high', 'xhigh']);
   const later = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
   assert.deepEqual([later.effort, later.efforts], ['xhigh', ['high', 'xhigh']]);
+  assert.ok('source' in later && later.source === null && 'transcript_path' in later, 'a session without a SessionStart still sends source: null');
+});
+
+test("a step whose token_usage_record was read before the step arrived still takes its turn's level", async () => {
+  const id = 'codex-early-row', rollout = path.join(DATA_DIR, 'early-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  // Codex writes the row first; the read the prompt schedules takes it in before the PostModelRequest hook comes
+  const now = new Date(Date.now() + 1000).toISOString();
+  fs.writeFileSync(rollout, [
+    { type: 'turn_context', payload: { turn_id: 't1', model: 'gpt-5-codex', effort: 'low' } },
+    { type: 'token_usage_record', payload: { response_id: 'resp-early', usage: { input_tokens: 100, output_tokens: 5 } } },
+  ].map(row => JSON.stringify({ timestamp: now, ...row }) + '\n').join(''));
+  hook('UserPromptSubmit', { turn_id: 't1', prompt: 'go' });
+  await waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === id)?.effort === 'low');
+  hook('PostModelRequest', { turn_id: 't1', response_id: 'resp-early', status: 'completed', token_usage: { input_tokens: 100, output_tokens: 5 } });
+  const step = await waitFor(async () => (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'ModelStep'));
+  assert.equal(step.data.effort, 'low');
+});
+
+test('thinking levels from before the logged part stay out, but the one the session ran at when it begins counts', async () => {
+  const id = 'codex-old-turns', rollout = path.join(DATA_DIR, 'old-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  // what "Clear log" leaves: the rollout still has the turns before it (as a session's first turn_context also comes
+  // a little before its first hook event)
+  const ago = ms => new Date(Date.now() - ms).toISOString();
+  fs.writeFileSync(rollout, [
+    { timestamp: ago(3600000), type: 'turn_context', payload: { turn_id: 't1', model: 'gpt-5-codex', effort: 'high' } },
+    { timestamp: ago(300), type: 'turn_context', payload: { turn_id: 't2', model: 'gpt-5-codex', effort: 'xhigh' } },
+    { timestamp: ago(-1000), type: 'turn_context', payload: { turn_id: 't3', model: 'gpt-5-codex', effort: 'low' } },
+  ].map(row => JSON.stringify(row) + '\n').join(''));
+  hook('UserPromptSubmit', { turn_id: 't3', prompt: 'carry on' });
+  const session = await waitFor(async () => {
+    const found = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+    return found?.effort === 'low' && found;
+  });
+  assert.deepEqual(session.efforts, ['xhigh', 'low']);
 });
 
 // ---- the Context view, from Codex's session file (the "rollout" transcript_path points to)

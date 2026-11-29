@@ -219,9 +219,10 @@ function turnDividerSvg(row, drawing) {
   const baseline = y + DIVIDER.labelBaseline, rightX = fullWidth - DIVIDER.sideInset;
   const effort = effortBadgeSvg(turnEffort(turn), rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0), baseline);
   const effortColumns = effort.width ? Math.ceil((effort.width + DIVIDER.badgeGap) / DIVIDER.charWidth) : 0;
-  const promptColumns = Math.max(DIVIDER.minPromptColumns, (context
-    ? Math.floor((usableWidth - DIVIDER.badgeSpace) / DIVIDER.charWidth) - DIVIDER.prefixColumns
-    : DIVIDER.promptColumnsWithoutBadge) - effortColumns);
+  // (without a context badge the prompt keeps its fixed columns, unless the thinking level badge needs some of the room)
+  const roomColumns = Math.floor((usableWidth - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns;
+  const promptColumns = Math.max(DIVIDER.minPromptColumns, context ? roomColumns
+    : effort.width ? Math.min(DIVIDER.promptColumnsWithoutBadge - effortColumns, roomColumns) : DIVIDER.promptColumnsWithoutBadge);
   const label = `${TEXT.turnN(number)} · ${formatTime(turn.start)} · ${truncateToColumns(stripTags(turn.prompt ?? TEXT.sessionStart), promptColumns)}${summary}`;
   const chevron = row.collapsed ? `M13 ${y + 11}l4 4l-4 4` : `M11 ${y + 13}l4 4l4 -4`;
   // the chevron toggles the turn open / collapsed; the rest of the divider selects the turn
