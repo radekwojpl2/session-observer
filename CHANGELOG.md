@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.0](https://github.com/radekwojpl2/session-observer/compare/v0.20.0...v0.21.0) (2026-11-29)
+
+
+### Features
+
+* compare up to three sessions side by side ([#129](https://github.com/radekwojpl2/session-observer/issues/129)) ([8b9d0b3](https://github.com/radekwojpl2/session-observer/commit/8b9d0b3598ad131cdbf886990c74f283c9f90eac))
+* **compare:** setup, more numbers with n/a, step details, files shared or unique, secrets hidden ([#134](https://github.com/radekwojpl2/session-observer/issues/134)) ([f92e111](https://github.com/radekwojpl2/session-observer/commit/f92e111c8fd3ea656fdadb58eaeecabe3304fa28))
+* more keyboard shortcuts, a resizable sessions list, and the views in the header ([#133](https://github.com/radekwojpl2/session-observer/issues/133)) ([7e863a1](https://github.com/radekwojpl2/session-observer/commit/7e863a11b76328b8e0baa2b976d9e4e5df816036))
+
 ## [0.20.0](https://github.com/radekwojpl2/session-observer/compare/v0.19.0...v0.20.0) (2026-11-27)
 
 
