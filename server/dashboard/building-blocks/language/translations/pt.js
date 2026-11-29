@@ -55,6 +55,9 @@ TRANSLATIONS.pt = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Atalhos de teclado', buttonTitle: 'Atalhos de teclado (?)', close: 'Fechar', or: 'ou', dashboard: 'Painel',
+      turnsGroup: 'Turnos', sessionsGroup: 'Sessões', panelsGroup: 'Visualizações e painéis', otherGroup: 'Outros',
+      firstTurn: 'Primeiro turno', lastTurn: 'Último turno', pinSession: 'Fixar ou desafixar a sessão escolhida', compareSession: 'Adicionar a sessão escolhida a Comparar, ou retirá-la',
+      toggleSessions: 'Ocultar ou mostrar a lista de sessões', toggleDetails: 'Ocultar ou mostrar Detalhes', widenDetails: 'Alargar Detalhes sobre a visualização, ou devolvê-lo', compareWide: 'Comparar: largura total, ou voltar', freeze: 'Congelar as atualizações ao vivo, ou retomá-las',
       nextSession: 'Próxima sessão', prevSession: 'Sessão anterior', allSessions: 'Toda a atividade', needsYouSession: 'Próxima sessão que precisa de você',
       nextTurn: 'Próximo turno', prevTurn: 'Turno anterior', closeTurn: 'Fechar o turno ou sair da busca', search: 'Buscar', views: 'Trocar de visão', help: 'Mostrar ou ocultar esta lista',
       claudeCode: 'Claude Code',
@@ -165,6 +168,8 @@ TRANSLATIONS.pt = (() => {
     backToLatest: 'Voltar ao último ⟳', showingLatest: 'mostrando o último turno · atualiza ao vivo',
 
     details: 'Detalhes',
+
+    sessionsResize: 'Redimensionar Sessões', sessionsResizeTitle: 'Arraste para mudar a largura das Sessões. Clique duplo: largura padrão. Teclas: ← / →', sessionsShowTitle: 'Mostrar Sessões', sessionsHideTitle: 'Ocultar Sessões',
 
     detailResize: 'Redimensionar Detalhes', detailResizeTitle: 'Arraste para mudar a largura dos Detalhes. Clique duplo: largura padrão. Teclas: ← / →', detailShowTitle: 'Mostrar Detalhes', detailHideTitle: 'Ocultar Detalhes', detailWideTitle: 'Alargar Detalhes sobre a visualização', detailNarrowTitle: 'Voltar Detalhes para a lateral',
     pickTurn: 'Escolha um turno: uma barra no gráfico de Turnos da Visão geral, uma parada na Rota ou uma mensagem no Chat. Teclas: <b>[</b> / <b>]</b> turno anterior / próximo, <b>Esc</b> fechar.',

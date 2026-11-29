@@ -57,6 +57,9 @@ TRANSLATIONS.pl = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Skróty klawiszowe', buttonTitle: 'Skróty klawiszowe (?)', close: 'Zamknij', or: 'lub', dashboard: 'Panel',
+      turnsGroup: 'Tury', sessionsGroup: 'Sesje', panelsGroup: 'Widoki i panele', otherGroup: 'Inne',
+      firstTurn: 'Pierwsza tura', lastTurn: 'Ostatnia tura', pinSession: 'Przypnij lub odepnij wybraną sesję', compareSession: 'Dodaj wybraną sesję do porównania lub ją usuń',
+      toggleSessions: 'Ukryj lub pokaż listę sesji', toggleDetails: 'Ukryj lub pokaż Szczegóły', widenDetails: 'Rozszerz Szczegóły na widok lub przywróć', compareWide: 'Porównanie: pełna szerokość lub powrót', freeze: 'Wstrzymaj aktualizacje na żywo lub je wznów',
       nextSession: 'Następna sesja', prevSession: 'Poprzednia sesja', allSessions: 'Cała aktywność', needsYouSession: 'Następna sesja, która czeka na Ciebie',
       nextTurn: 'Następna tura', prevTurn: 'Poprzednia tura', closeTurn: 'Zamknij turę lub wyjdź z wyszukiwania', search: 'Szukaj', views: 'Zmień widok', help: 'Pokaż lub ukryj tę listę',
       claudeCode: 'Claude Code',
@@ -167,6 +170,8 @@ TRANSLATIONS.pl = (() => {
     backToLatest: 'Wróć do najnowszej ⟳', showingLatest: 'najnowsza tura · aktualizuje się na żywo',
 
     details: 'Szczegóły',
+
+    sessionsResize: 'Zmień rozmiar Sesji', sessionsResizeTitle: 'Przeciągnij, by zmienić szerokość Sesji. Dwuklik: domyślna szerokość. Klawisze: ← / →', sessionsShowTitle: 'Pokaż Sesje', sessionsHideTitle: 'Ukryj Sesje',
 
     detailResize: 'Zmień rozmiar Szczegółów', detailResizeTitle: 'Przeciągnij, by zmienić szerokość Szczegółów. Dwuklik: domyślna szerokość. Klawisze: ← / →', detailShowTitle: 'Pokaż Szczegóły', detailHideTitle: 'Ukryj Szczegóły', detailWideTitle: 'Rozszerz Szczegóły na cały widok', detailNarrowTitle: 'Przywróć Szczegóły z boku',
     pickTurn: 'Wybierz turę: słupek na wykresie Tur w Przeglądzie, przystanek na Trasie lub wiadomość w Czacie. Klawisze: <b>[</b> / <b>]</b> poprzednia / następna tura, <b>Esc</b> zamknij.',

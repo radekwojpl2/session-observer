@@ -11,7 +11,7 @@ const shortcutText = row => (row.what === 'views' ? `${TEXT.shortcuts.views}: ${
 
 function shortcutSectionHtml(section) {
   const note = TEXT.shortcuts[section.id + 'Note'];
-  const rows = section.rows.map(row => `<tr><td class="kkeys">${keyHtml(row.keys)}</td><td>${escapeHtml(shortcutText(row))}</td></tr>`).join('');
+  const rows = section.rows.map(row => row.group ? `<tr class="kgrp"><th colspan="2">${escapeHtml(TEXT.shortcuts[row.group])}</th></tr>` : `<tr><td class="kkeys">${keyHtml(row.keys)}</td><td>${escapeHtml(shortcutText(row))}</td></tr>`).join('');
   const docs = section.docs ? ` <a href="${escapeHtml(section.docs)}" target="_blank" rel="noopener noreferrer">${escapeHtml(TEXT.shortcuts.fullList)}</a>` : '';
   return (note || docs ? `<p class="muted knote">${escapeHtml(note || '')}${docs}</p>` : '') + `<table class="ktable"><tbody>${rows}</tbody></table>`;
 }

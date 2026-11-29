@@ -55,6 +55,9 @@ TRANSLATIONS.de = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Tastenkürzel', buttonTitle: 'Tastenkürzel (?)', close: 'Schließen', or: 'oder', dashboard: 'Dashboard',
+      turnsGroup: 'Runden', sessionsGroup: 'Sitzungen', panelsGroup: 'Ansichten und Bereiche', otherGroup: 'Sonstiges',
+      firstTurn: 'Erste Runde', lastTurn: 'Letzte Runde', pinSession: 'Gewählte Sitzung anpinnen oder lösen', compareSession: 'Gewählte Sitzung zum Vergleich hinzufügen oder entfernen',
+      toggleSessions: 'Sitzungsliste aus- oder einblenden', toggleDetails: 'Details aus- oder einblenden', widenDetails: 'Details über die Ansicht verbreitern oder zurück', compareWide: 'Vergleich: volle Breite oder zurück', freeze: 'Live-Updates anhalten oder fortsetzen',
       nextSession: 'Nächste Sitzung', prevSession: 'Vorherige Sitzung', allSessions: 'Alle Aktivitäten', needsYouSession: 'Nächste Sitzung, die dich braucht',
       nextTurn: 'Nächste Runde', prevTurn: 'Vorherige Runde', closeTurn: 'Runde schließen oder die Suche verlassen', search: 'Suche', views: 'Ansicht wechseln', help: 'Diese Liste ein- oder ausblenden',
       claudeCode: 'Claude Code',
@@ -165,6 +168,8 @@ TRANSLATIONS.de = (() => {
     backToLatest: 'Zur neuesten ⟳', showingLatest: 'zeigt die neueste Runde · aktualisiert live',
 
     details: 'Details',
+
+    sessionsResize: 'Größe der Sitzungen ändern', sessionsResizeTitle: 'Ziehen, um die Breite der Sitzungen zu ändern. Doppelklick: Standardbreite. Tasten: ← / →', sessionsShowTitle: 'Sitzungen anzeigen', sessionsHideTitle: 'Sitzungen ausblenden',
 
     detailResize: 'Größe der Details ändern', detailResizeTitle: 'Ziehen, um die Breite der Details zu ändern. Doppelklick: Standardbreite. Tasten: ← / →', detailShowTitle: 'Details anzeigen', detailHideTitle: 'Details ausblenden', detailWideTitle: 'Details über die Ansicht verbreitern', detailNarrowTitle: 'Details wieder an die Seite',
     pickTurn: 'Wähle eine Runde: einen Balken im Runden-Diagramm der Übersicht, einen Halt auf der Route oder eine Nachricht im Chat. Tasten: <b>[</b> / <b>]</b> vorherige / nächste Runde, <b>Esc</b> schließen.',

@@ -16,21 +16,21 @@
 
 ## Screenshots
 
-The Home and Overview screenshots use example sessions. The remaining screenshots come from real Claude Code and Codex sessions. The numbered labels were added for this README; the dashboard doesn't show them.
+The screenshots come from real Claude Code, Codex and OpenCode sessions. The numbered labels were added for this README; the dashboard doesn't show them.
 
-![Home showing a pinned session above the sessions grouped by project](docs/home.jpg)
+![Home with the sessions grouped by project folder, what each one is doing, and the views in the header](docs/home.jpg)
 
 *Home: pinned sessions above the project tree. Click a session's star on Home or in the left session list to pin or unpin it. Pinned sessions stay above other sessions in their group and remain visible outside the selected date range.*
 
-![Overview with a starred session in the left sidebar, the Turns chart in the center and a selected turn in the compact Details panel](docs/overview.jpg)
+![Overview of a session: its totals and cost, one bar per turn, context use and activity by group, with the open turn in Details](docs/overview.jpg)
 
 *Overview: totals, one bar per turn, context use and activity. Click a bar to open the turn.*
 
-![Route of one turn with three parallel subagents and an open tool call](docs/route.jpg)
+![Route of one turn with two parallel subagents and an open tool call](docs/route.jpg)
 
 *Route: follow a turn through tool calls and parallel subagents. Click a stop to see its input and output.*
 
-![Chat with a prompt, model thinking, failed agent calls and a reply](docs/chat.jpg)
+![Chat with a prompt, a tool call chip and the formatted reply](docs/chat.jpg)
 
 *Chat: prompts, thinking, tool chips and replies in order.*
 
@@ -264,7 +264,14 @@ Choose **Notify** under **⚙ Settings** in the header to get a desktop notifica
 
 ### Keyboard shortcuts
 
-Press **?** (or the **?** button in the header) for the list. **j** / **k** (or **]** / **[**) step through the turns, **Shift+J** / **Shift+K** through the sessions, **0** goes to All activity, **u** to the next session that needs you, **Esc** closes the turn, **/** goes to the search, and **1**–**6** switch between Home, Overview, Route, Chat, Context and Compare. The same dialog has a tab with common Claude Code keys, linked to its docs.
+Press **?** (or the **?** button in the header) for the list.
+
+- **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
+- **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
+- **Views and panels:** **1**–**6** switch between Home, Overview, Route, Chat, Context and Compare (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Other:** **/** goes to the search, **p** freezes the live updates.
+
+The same dialog has a tab with common Claude Code keys, linked to its docs.
 
 ### Dashboard languages
 

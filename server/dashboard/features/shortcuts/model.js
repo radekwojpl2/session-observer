@@ -1,22 +1,35 @@
 'use strict';
 // Session Observer dashboard — keyboard shortcuts: the list the shortcuts dialog shows, one section per tab.
-// A row's keys: each entry is one way to do it ("or" between entries); "+" joins keys pressed together, a space keys
+// A { group } entry heads the rows under it (TEXT.shortcuts[group]). A row's keys: each entry is one way to do it ("or" between entries); "+" joins keys pressed together, a space keys
 // pressed one after the other. `what` is the TEXT.shortcuts key that says what they do.
-// The dashboard's own keys are handled in features/shortcuts/controls.js and features/details/controls.js. The Claude
+// The dashboard's own keys are handled in features/shortcuts/controls.js. The Claude
 // Code keys are the common ones from its docs (`docs`); Claude Code can change them, so the dialog links there.
 const SHORTCUT_SECTIONS = [
   {
     id: 'dashboard',
     rows: [
+      { group: 'turnsGroup' },
       { keys: ['j', ']'], what: 'nextTurn' },
       { keys: ['k', '['], what: 'prevTurn' },
+      { keys: ['g'], what: 'firstTurn' },
+      { keys: ['Shift+G'], what: 'lastTurn' },
       { keys: ['Esc'], what: 'closeTurn' },
+      { group: 'sessionsGroup' },
       { keys: ['Shift+J'], what: 'nextSession' },
       { keys: ['Shift+K'], what: 'prevSession' },
       { keys: ['0'], what: 'allSessions' },
       { keys: ['u'], what: 'needsYouSession' },
-      { keys: ['/'], what: 'search' },
+      { keys: ['*'], what: 'pinSession' },
+      { keys: ['c'], what: 'compareSession' },
+      { group: 'panelsGroup' },
       { keys: ['1–6'], what: 'views' },
+      { keys: ['s'], what: 'toggleSessions' },
+      { keys: ['d'], what: 'toggleDetails' },
+      { keys: ['w'], what: 'widenDetails' },
+      { keys: ['f'], what: 'compareWide' },
+      { group: 'otherGroup' },
+      { keys: ['/'], what: 'search' },
+      { keys: ['p'], what: 'freeze' },
       { keys: ['?'], what: 'help' },
     ],
   },

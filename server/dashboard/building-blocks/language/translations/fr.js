@@ -55,6 +55,9 @@ TRANSLATIONS.fr = (() => {
     // the keyboard shortcuts dialog (? in the header)
     shortcuts: {
       title: 'Raccourcis clavier', buttonTitle: 'Raccourcis clavier (?)', close: 'Fermer', or: 'ou', dashboard: 'Tableau de bord',
+      turnsGroup: 'Tours', sessionsGroup: 'Sessions', panelsGroup: 'Vues et panneaux', otherGroup: 'Autres',
+      firstTurn: 'Premier tour', lastTurn: 'Dernier tour', pinSession: 'Épingler ou désépingler la session choisie', compareSession: 'Ajouter la session choisie à Comparer, ou l’en retirer',
+      toggleSessions: 'Masquer ou afficher la liste des sessions', toggleDetails: 'Masquer ou afficher les Détails', widenDetails: 'Élargir les Détails sur la vue, ou les remettre', compareWide: 'Comparer : pleine largeur, ou retour', freeze: 'Geler les mises à jour en direct, ou les reprendre',
       nextSession: 'Session suivante', prevSession: 'Session précédente', allSessions: 'Toute l’activité', needsYouSession: 'Session suivante qui a besoin de vous',
       nextTurn: 'Tour suivant', prevTurn: 'Tour précédent', closeTurn: 'Fermer le tour, ou quitter la recherche', search: 'Rechercher', views: 'Changer de vue', help: 'Afficher ou masquer cette liste',
       claudeCode: 'Claude Code',
@@ -165,6 +168,8 @@ TRANSLATIONS.fr = (() => {
     backToLatest: 'Revenir au dernier ⟳', showingLatest: 'affiche le dernier tour · mis à jour en direct',
 
     details: 'Détails',
+
+    sessionsResize: 'Redimensionner les Sessions', sessionsResizeTitle: 'Faites glisser pour changer la largeur des Sessions. Double-clic : largeur par défaut. Touches : ← / →', sessionsShowTitle: 'Afficher les Sessions', sessionsHideTitle: 'Masquer les Sessions',
 
     detailResize: 'Redimensionner les Détails', detailResizeTitle: 'Faites glisser pour changer la largeur des Détails. Double-clic : largeur par défaut. Touches : ← / →', detailShowTitle: 'Afficher les Détails', detailHideTitle: 'Masquer les Détails', detailWideTitle: 'Élargir les Détails sur la vue', detailNarrowTitle: 'Remettre les Détails sur le côté',
     pickTurn: 'Choisissez un tour : une barre du graphique des Tours dans la Vue d’ensemble, un arrêt sur le Parcours ou un message dans le Chat. Touches : <b>[</b> / <b>]</b> tour précédent / suivant, <b>Échap</b> fermer.',
