@@ -189,7 +189,7 @@ TRANSLATIONS.de = (() => {
     reply: 'Antwort', events: 'Ereignisse', newestFirst: 'neueste zuerst', noPrompt: 'Sitzungsbeginn (kein Prompt)',
     eventsCtxHint: '▸ klappt eine Zeile auf, ein Klick auf die Zeile zeigt sie im Kontext', eventsHint: 'Zeile anklicken für Details',
     langsInTurn: 'Sprachen und Tools in dieser Runde', colourKey: 'Farblegende', failedDenied: 'fehlgeschlagen / abgelehnt', modelReply: 'Modellantwort',
-    thinkingLevel: 'Denkstufe',
+    thinkingLevel: 'Denkstufe', defaultLevel: 'Standard',
     effortX: x => `Aufwand ${x}`, modeX: x => `Modus ${x}`, rawPayload: 'Rohdaten',
     hookEvents: 'Hook-Ereignisse', notReceived: 'nicht empfangen', notYet: 'noch nicht (läuft noch)', askedByModel: t => `vom Modell angefordert um ${t}`,
     wrote: 'schrieb', sentPrompt: 'hat einen Prompt gesendet', promptExpanded: 'Prompt erweitert', typed: 'Eingegeben', expandedTo: 'Erweitert zu',

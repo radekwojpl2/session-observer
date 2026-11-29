@@ -147,7 +147,7 @@ const EVENTS = {
       tokens: field('object', '`{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour.', true),
       cost: field('number', 'What it cost in USD, when the agent says (OpenCode). Otherwise the server estimates it from the tokens.'),
       model: field('string', 'The model.'),
-      effort: field('string', 'The thinking level it ran at, when the agent says (OpenCode).'),
+      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
       stop_reason: field('string', 'Why the response ended.'),
       tools: field('array', 'The tools it called.'),
       tool_ids: field('array', 'Their call ids, in the same order.'),

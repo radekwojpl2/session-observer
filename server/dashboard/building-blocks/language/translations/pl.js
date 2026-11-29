@@ -191,7 +191,7 @@ TRANSLATIONS.pl = (() => {
     reply: 'Odpowiedź', events: 'Zdarzenia', newestFirst: 'najnowsze najpierw', noPrompt: 'Początek sesji (bez promptu)',
     eventsCtxHint: '▸ rozwija wiersz, kliknięcie wiersza pokazuje go w Kontekście', eventsHint: 'kliknij wiersz, aby zobaczyć szczegóły',
     langsInTurn: 'Języki i narzędzia w tej turze', colourKey: 'Legenda kolorów', failedDenied: 'nieudane / odrzucone', modelReply: 'odpowiedź modelu',
-    thinkingLevel: 'Poziom myślenia',
+    thinkingLevel: 'Poziom myślenia', defaultLevel: 'domyślny',
     effortX: x => `wysiłek ${x}`, modeX: x => `tryb ${x}`, rawPayload: 'Surowe dane',
     hookEvents: 'Zdarzenia hooków', notReceived: 'nie odebrano', notYet: 'jeszcze nie (wciąż w toku)', askedByModel: t => `zlecone przez model o ${t}`,
     wrote: 'napisał', sentPrompt: 'wysłano prompt', promptExpanded: 'Prompt rozwinięty', typed: 'Wpisano', expandedTo: 'Rozwinięto do',

@@ -187,7 +187,7 @@ TRANSLATIONS.ko = (() => {
     reply: '응답', events: '이벤트', newestFirst: '최신순', noPrompt: '세션 시작 (프롬프트 없음)',
     eventsCtxHint: '▸ 행 펼치기, 행을 클릭하면 컨텍스트에 표시', eventsHint: '행을 클릭해 세부 정보 보기',
     langsInTurn: '이 턴의 언어와 도구', colourKey: '색상 범례', failedDenied: '실패 / 거부', modelReply: '모델 응답',
-    thinkingLevel: '추론 강도',
+    thinkingLevel: '추론 강도', defaultLevel: '기본값',
     effortX: x => `추론 강도 ${x}`, modeX: x => `모드 ${x}`, rawPayload: '원시 데이터',
     hookEvents: '훅 이벤트', notReceived: '받지 못함', notYet: '아직 없음 (실행 중)', askedByModel: t => `${t}에 모델이 요청`,
     wrote: '작성함', sentPrompt: '프롬프트를 보냄', promptExpanded: '프롬프트 확장됨', typed: '입력한 내용', expandedTo: '확장 결과',

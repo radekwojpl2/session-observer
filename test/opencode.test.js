@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createOpencodeTranslator } = require('../server/lib/features/agents/opencode/translate');
 const { eventProblems } = require('../server/lib/building-blocks/event-contract');
+const { ingest, sessionSummary } = require('../server/lib/features/sessions/sessions');
 const { createOpencodePlugin } = require('../server/lib/features/agents/opencode/capture/plugin');
 
 const SETUP = path.join(__dirname, '..', 'scripts', 'setup-opencode.js');
@@ -81,6 +82,34 @@ test('the model variant you picked is the thinking level of the prompt and of it
   const steps = events.filter(event => event.event === 'ModelStep');
   assert.deepEqual(steps.map(event => event.data.effort), ['high', 'low'], "from the variant, or the provider's reasoningEffort option");
   for (const event of events) assert.deepEqual(eventProblems(event), [], event.event);
+});
+
+test("a step with no variant runs at the model's default: the session goes back to it, and a prompt without one says nothing", () => {
+  const { translate, events } = translator();
+  const params = variant => translate.chatParams({ sessionID: 's1', agent: 'build', model: { id: 'gpt', limit: { context: 64000 } }, message: { model: { variant } } }, { options: {} });
+  const prompt = variant => translate.chatMessage({ sessionID: 's1', agent: 'build', model: { modelID: 'gpt' }, ...(variant && { variant }) }, { message: {}, parts: [{ type: 'text', text: 'go' }] });
+  prompt('high');
+  params('high');
+  translate.event(part({ id: 'p1', messageID: 'm1', type: 'step-finish', tokens: { input: 10, output: 1 } }));
+  prompt();
+  params();
+  translate.event(part({ id: 'p2', messageID: 'm2', type: 'step-finish', tokens: { input: 10, output: 1 } }));
+  const steps = events.filter(event => event.event === 'ModelStep');
+  assert.deepEqual(steps.map(event => event.data.effort), ['high', null], "the step says it ran at the default");
+  for (const event of events) assert.deepEqual(eventProblems(event), [], event.event);
+
+  let second = 0;
+  const ts = () => new Date(Date.parse('2026-11-29T10:00:00Z') + 1000 * second++).toISOString();
+  const take = event => ingest({ ...event, session_id: 'oc-default', ts: ts(), data: { ...event.data, session_id: 'oc-default' } });
+  for (const event of events) take(event);
+  const session = sessionSummary(take({ event: 'Stop', agent: 'opencode', data: {} }));
+  assert.deepEqual([session.effort, session.efforts], [null, ['high', null]]);
+
+  // Claude Code names its level on its tool calls and Stop, never on a prompt: a prompt without one changes nothing
+  const claude = data => ingest({ ts: ts(), event: data.event, session_id: 'cc-level', agent: 'claude', data });
+  claude({ event: 'PreToolUse', tool_name: 'Read', effort: { level: 'high' } });
+  const after = sessionSummary(claude({ event: 'UserPromptSubmit', prompt: 'next' }));
+  assert.deepEqual([after.effort, after.efforts], ['high', ['high']]);
 });
 
 test('a failed tool part is a failure, unless its result already came', () => {

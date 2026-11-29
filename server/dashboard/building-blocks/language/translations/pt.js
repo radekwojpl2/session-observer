@@ -189,7 +189,7 @@ TRANSLATIONS.pt = (() => {
     reply: 'Resposta', events: 'Eventos', newestFirst: 'mais recentes primeiro', noPrompt: 'Início da sessão (sem prompt)',
     eventsCtxHint: '▸ abre uma linha, um clique na linha a mostra no Contexto', eventsHint: 'clique numa linha para ver os detalhes',
     langsInTurn: 'Linguagens e ferramentas neste turno', colourKey: 'Legenda de cores', failedDenied: 'falhou / negado', modelReply: 'resposta do modelo',
-    thinkingLevel: 'Nível de raciocínio',
+    thinkingLevel: 'Nível de raciocínio', defaultLevel: 'padrão',
     effortX: x => `esforço ${x}`, modeX: x => `modo ${x}`, rawPayload: 'Dados brutos',
     hookEvents: 'Eventos de hooks', notReceived: 'não recebido', notYet: 'ainda não (ainda em execução)', askedByModel: t => `pedido pelo modelo às ${t}`,
     wrote: 'escreveu', sentPrompt: 'enviou um prompt', promptExpanded: 'Prompt expandido', typed: 'Digitado', expandedTo: 'Expandido para',

@@ -36,6 +36,10 @@ function turnEffort(turn) {
   return '';
 }
 
-// a session's thinking levels in the order it ran at them ([] when none is known), and as one label ("high → xhigh")
+// a level's name as shown: null (back to the model's default, which the agent doesn't name) reads "default"
+const effortLevelName = level => (level === null ? TEXT.defaultLevel : String(level));
+
+// a session's thinking levels in the order it ran at them ([] when none is known; null: back to the model's default),
+// and as one label ("high → xhigh")
 const sessionEfforts = session => (session?.efforts?.length ? session.efforts : session?.effort ? [session.effort] : []);
-const sessionEffortText = session => sessionEfforts(session).join(' → ');
+const sessionEffortText = session => sessionEfforts(session).map(effortLevelName).join(' → ');

@@ -256,3 +256,17 @@ test('the files split into shared by all, by some, and only by one; each file ke
   assert.deepEqual(result.groups, [['every', null, ['x.js']], ['some', null, ['y.js']], ['only', 0, ['only-a.js']], ['only', 2, ['only-c.js']]]);
   assert.deepEqual(result.edits, ['Edit', 'Edit']);
 });
+
+test("a session that went back to its model's default level shows it as a default badge, after the level before it", () => {
+  const context = vm.createContext({
+    TEXT: { thinkingLevel: 'Thinking level', defaultLevel: 'default' }, escapeHtml: text => String(text), iconSvg: () => '',
+    session: { effort: null, efforts: ['high', null] },
+  });
+  for (const file of ['features/events/model/model-settings.js', 'features/events/render/model-badges.js']) {
+    vm.runInContext(fs.readFileSync(path.join(DASHBOARD, file), 'utf8'), context, { filename: file });
+  }
+  const { text, html } = vm.runInContext('({ text: sessionEffortText(session), html: effortBadgesHtml(sessionEfforts(session)) })', context);
+  assert.equal(text, 'high → default');
+  const badges = [...html.matchAll(/<span class="effb lv-(\d)" title="([^"]*)">.*?<\/svg>([^<]*)<\/span>/g)].map(match => match.slice(1));
+  assert.deepEqual(badges, [['3', 'Thinking level: high', 'high'], ['0', 'Thinking level: default', 'default']]);
+});

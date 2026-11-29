@@ -14,11 +14,11 @@ const effortBadgeTitle = level => `${TEXT.thinkingLevel}: ${level}`;
 const effortBarsSvg = (rank, x = 0, bottom = 11) => EFFORT_BAR_HEIGHTS
   .map((height, index) => `<rect x="${x + index * 3}" y="${bottom - height}" width="2" height="${height}" rx=".6"${index < rank ? ' class="lit"' : ''}/>`).join('');
 
-// one level as an HTML badge ('' for none)
+// one level as an HTML badge ('' for none; null: back to the model's default, which has no name and no bars)
 function effortBadgeHtml(level) {
-  if (!level) return '';
-  const rank = effortRank(level);
-  return `<span class="effb lv-${rank}" title="${escapeHtml(effortBadgeTitle(level))}"><svg viewBox="0 0 14 11" aria-hidden="true">${effortBarsSvg(rank)}</svg>${escapeHtml(level)}</span>`;
+  if (level !== null && !level) return '';
+  const rank = level === null ? 0 : effortRank(level), name = effortLevelName(level);
+  return `<span class="effb lv-${rank}" title="${escapeHtml(effortBadgeTitle(name))}"><svg viewBox="0 0 14 11" aria-hidden="true">${effortBarsSvg(rank)}</svg>${escapeHtml(name)}</span>`;
 }
 
 // levels in the order they were used, as badges joined by → ('' for none)

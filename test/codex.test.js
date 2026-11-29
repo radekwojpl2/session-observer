@@ -191,6 +191,29 @@ test("a step whose token_usage_record was read before the step arrived still tak
   assert.equal(step.data.effort, 'low');
 });
 
+test("a turn that names no level runs at the model's default: the session says so, after the level before it", async () => {
+  const id = 'codex-default', rollout = path.join(DATA_DIR, 'default-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  const later = () => new Date(Date.now() + 1000).toISOString();
+  const turn = (turnId, effort) => JSON.stringify({ timestamp: later(), type: 'turn_context', payload: { turn_id: turnId, model: 'gpt-5-codex', ...(effort && { effort }) } }) + '\n';
+  const sessionOnce = check => waitFor(async () => {
+    const found = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+    return found && check(found) && found;
+  });
+  // a session that starts at the default names no level at all
+  fs.writeFileSync(rollout, turn('t1'));
+  hook('UserPromptSubmit', { turn_id: 't1', prompt: 'one' });
+  await sessionOnce(found => found.eventCount >= 1);
+  fs.appendFileSync(rollout, turn('t2', 'high'));
+  hook('UserPromptSubmit', { turn_id: 't2', prompt: 'two' });
+  await sessionOnce(found => found.effort === 'high');
+  fs.appendFileSync(rollout, turn('t3'));
+  hook('UserPromptSubmit', { turn_id: 't3', prompt: 'three' });
+  const back = await sessionOnce(found => found.efforts.length === 2);
+  assert.deepEqual([back.effort, back.efforts], [null, ['high', null]]);
+});
+
 test('thinking levels from before the logged part stay out, but the one the session ran at when it begins counts', async () => {
   const id = 'codex-old-turns', rollout = path.join(DATA_DIR, 'old-rollout.jsonl');
   const hook = (eventName, fields) => runHook(eventName,

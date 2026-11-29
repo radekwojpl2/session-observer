@@ -187,7 +187,7 @@ TRANSLATIONS.ja = (() => {
     reply: '返答', events: 'イベント', newestFirst: '新しい順', noPrompt: 'セッション開始（プロンプトなし）',
     eventsCtxHint: '▸ で行を展開、行をクリックするとコンテキストに表示', eventsHint: '行をクリックすると詳細を表示',
     langsInTurn: 'このターンの言語とツール', colourKey: '色の凡例', failedDenied: '失敗 / 拒否', modelReply: 'モデルの返答',
-    thinkingLevel: '思考レベル',
+    thinkingLevel: '思考レベル', defaultLevel: '既定',
     effortX: x => `エフォート ${x}`, modeX: x => `モード ${x}`, rawPayload: '生データ',
     hookEvents: 'フックイベント', notReceived: '未受信', notYet: 'まだ（実行中）', askedByModel: t => `${t} にモデルが要求`,
     wrote: '書いた内容', sentPrompt: 'プロンプトを送信', promptExpanded: 'プロンプト展開', typed: '入力内容', expandedTo: '展開後',

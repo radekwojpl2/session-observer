@@ -197,7 +197,7 @@ TRANSLATIONS.en = (() => {
     reply: 'Reply', events: 'Events', newestFirst: 'newest first', noPrompt: 'Session start (no prompt)',
     eventsCtxHint: '▸ opens a row, a click on the row shows it in Context', eventsHint: 'click a row for its details',
     langsInTurn: 'Languages and tools in this turn', colourKey: 'Colour key', failedDenied: 'failed / denied', modelReply: 'model reply',
-    thinkingLevel: 'Thinking level',
+    thinkingLevel: 'Thinking level', defaultLevel: 'default',
     effortX: x => `effort ${x}`, modeX: x => `mode ${x}`, rawPayload: 'Raw payload',
     hookEvents: 'Hook events', notReceived: 'not received', notYet: 'not yet (still running)', askedByModel: t => `asked for by the model at ${t}`,
     wrote: 'wrote', sentPrompt: 'sent a prompt', promptExpanded: 'Prompt expanded', typed: 'Typed', expandedTo: 'Expanded to',

@@ -135,7 +135,8 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     const count = value => (Number.isFinite(value) ? value : 0);
     send('ModelStep', part.sessionID, {
       model: known.model || null,
-      ...(known.effort && { effort: known.effort }),
+      // (when its chat.params came: null for a call with no variant and no reasoningEffort, the model's default)
+      ...('effort' in known && { effort: known.effort }),
       stop_reason: part.reason || null,
       subagent: false, // a subagent is a session of its own
       agent_id: null,

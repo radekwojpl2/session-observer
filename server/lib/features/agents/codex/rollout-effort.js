@@ -3,7 +3,7 @@
 // the file doesn't name. The session takes each level it runs at; each model step, its turn's, once the step's
 // token_usage_record (whose response_id is the step's msg_id) is read, or as the step arrives when the row came first.
 'use strict';
-const { noteEffort } = require('../../sessions/sessions');
+const { noteEffort, noteDefaultEffort } = require('../../sessions/sessions');
 
 const turnEfforts = new Map(); // session id → the thinking level of its current turn (null: the model's default)
 // Codex writes a response's token_usage_record about 200 ms before it sends that response's PostModelRequest hook, so
@@ -31,7 +31,9 @@ function readCodexEffort(session, row, read) {
       session.efforts.length = 0;
       session.effort = null;
     }
-    noteEffort(session, effort);
+    // (a turn that names no level runs at the model's default)
+    if (effort) noteEffort(session, effort);
+    else noteDefaultEffort(session);
     return;
   }
   if (row?.type !== 'token_usage_record' || !payload.response_id) return;

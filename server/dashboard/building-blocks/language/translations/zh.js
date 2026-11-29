@@ -187,7 +187,7 @@ TRANSLATIONS.zh = (() => {
     reply: '回复', events: '事件', newestFirst: '最新在前', noPrompt: '会话开始（无提示词）',
     eventsCtxHint: '▸ 展开一行，点击该行会在上下文中显示', eventsHint: '点击一行查看详情',
     langsInTurn: '本轮涉及的语言和工具', colourKey: '颜色说明', failedDenied: '失败 / 被拒绝', modelReply: '模型回复',
-    thinkingLevel: '推理强度',
+    thinkingLevel: '推理强度', defaultLevel: '默认',
     effortX: x => `推理强度 ${x}`, modeX: x => `模式 ${x}`, rawPayload: '原始数据',
     hookEvents: '钩子事件', notReceived: '未收到', notYet: '尚未（仍在运行）', askedByModel: t => `模型于 ${t} 请求`,
     wrote: '写下', sentPrompt: '发送了提示词', promptExpanded: '提示词已展开', typed: '输入内容', expandedTo: '展开为',
