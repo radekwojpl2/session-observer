@@ -289,13 +289,19 @@ ssh -N -L <b>4777</b>:127.0.0.1:<b>4777</b> my-server
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/setup-codex.js', 'keeps your existing hooks · --remove to undo'],
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/setup-opencode.js', 'adds a plugin to ~/.config/opencode/plugin · restart OpenCode · --remove to undo'],
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/setup-pi.js', 'adds an extension to ~/.pi and ~/.omp · restart pi / omp · --remove to undo'],
-    ['ssh -N -L 4777:127.0.0.1:4777 my-server', 'install it on my-server first · then open http://127.0.0.1:4777 · see "On a remote machine"'],
+    ['ssh -N -L 4777:127.0.0.1:4777 my-server', 'install on my-server first · open http://127.0.0.1:4777 · see ', ['On a remote machine', '#remote']],
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/demo.js', 'synthetic demo on localhost:4800 · your real log is untouched']
   ];
   var cmd = document.getElementById('cmd'), note = document.getElementById('cmd-note');
   var itabs = document.querySelectorAll('.install [role="tab"]');
+  // each entry: [command, note, optional [link text, href] put after the note]
   function showCmd(i) {
     cmd.textContent = cmds[i][0]; note.textContent = cmds[i][1];
+    if (cmds[i][2]) {
+      var link = document.createElement('a');
+      link.textContent = cmds[i][2][0]; link.href = cmds[i][2][1];
+      note.appendChild(link);
+    }
     itabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.cmd === String(i) ? 'true' : 'false'); });
   }
   itabs.forEach(function (t) { t.addEventListener('click', function () { showCmd(+t.dataset.cmd); }); });
