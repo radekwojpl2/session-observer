@@ -140,6 +140,11 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
   let currentApi = api;                 // the API of the session the event being handled came from
   const openTaskCalls = new Map();      // omp: session id → its task call still running, which a new subagent came from
   const taskCallByName = new Map();     // omp: "<session id>/<subagent name>" → the task call that started it
+  const sessionByFile = new Map();      // omp: a session's file → its id, from its session_start
+
+  // the session a file belongs to: as its session_start named it (an omp subagent's file is named after its task, not
+  // its id), else as a main session's file name says
+  const sessionOfFile = file => sessionByFile.get(path.resolve(file)) || idFromSessionFile(file);
 
   // the thinking level the agent runs at now ('off', 'low', 'high', …), or undefined when it can't say
   function effortNow() {
@@ -166,7 +171,7 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     const header = call(ctx?.sessionManager, 'getHeader');
     const parentFile = typeof header?.parentSession === 'string' ? header.parentSession : '';
     const folder = path.basename(path.dirname(file));
-    return parentFile && folder === path.basename(parentFile, '.jsonl') ? { parent: idFromSessionFile(parentFile), name } : null;
+    return parentFile && folder === path.basename(parentFile, '.jsonl') ? { parent: sessionOfFile(parentFile), name } : null;
   }
 
   // writes one contract event for the session in `ctx`; `native`: pi's own event as { event, data }
@@ -184,6 +189,8 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
   function sessionStart(event, ctx) {
     const subagent = subagentOf(ctx);
     const sessionId = sessionOf(ctx);
+    const file = call(ctx?.sessionManager, 'getSessionFile');
+    if (file) sessionByFile.set(path.resolve(String(file)), sessionId); // a subagent it starts names this file as its parent
     if (!subagent) {
       if (isOmp) rootSession = sessionId; // a new main session (/new, /resume) takes over
       // what this session runs (claude, codex, another pi) names it as its parent; the session that started this
@@ -194,7 +201,7 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     send('SessionStart', ctx, {
       source: event?.reason || 'startup',
       model: modelName(ctx?.model) || null,
-      transcript_path: call(ctx?.sessionManager, 'getSessionFile') || null,
+      transcript_path: file || null,
       agent_type: subagent?.name || null,
     }, { event: 'session_start', data: event });
     onSessionStart();

@@ -32,6 +32,9 @@ function newSession(id) {
     subagentList: [], // [{ id, type, callId, description, background, started, ended }]
     parentCandidates: null, // the agent sessions it may have been started from: [{ agent, id, callId }] (session-links.js)
     events: [],
+    // its newest InstructionsLoaded, which outlives the older events trimmed away: pi and omp record the system prompt
+    // there only when it changes, often once, at the start
+    latestInstructions: null,
     pendingToolStarts: new Map(), // tool_use_id → when the call started (ms), until its result arrives
     subagentDescriptionsWaiting: [], // what each subagent call asked, and whether it runs in the background, until its SubagentStart
   };
@@ -177,6 +180,7 @@ function ingest(event) {
   trackNeedsYou(session, event, data);
   trackSubagents(session, event, data);
   trackParents(session, event);
+  if (event.event === 'InstructionsLoaded' && !(session.latestInstructions?.ts > event.ts)) session.latestInstructions = event;
 
   insertByTime(session.events, event);
   if (session.events.length > MAX_EVENTS_PER_SESSION) session.events.splice(0, session.events.length - MAX_EVENTS_PER_SESSION);
@@ -185,7 +189,7 @@ function ingest(event) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, ...fields } = session;
+  const { events, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, ...fields } = session;
   return { ...fields, pinned: isPinned(session.id), context: contextUsage(session), parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size };
 }
 

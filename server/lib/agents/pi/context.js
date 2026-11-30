@@ -119,21 +119,18 @@ const skillsInPrompt = system => {
 
 // What the extension recorded with the latest system prompt (InstructionsLoaded): the prompt itself, in its parts
 // (omp's main session file keeps only a digest of it), the tools as the agent's API listed them (omp's file names
-// them only), pi's skills and the MCP servers. Fields it didn't record are null.
+// them only), pi's skills and the MCP servers. Fields it didn't record are null. The session keeps that event apart
+// from its other events, which are trimmed in a long session.
 function recordedPrompt(session) {
-  const events = session?.events || [];
-  for (let index = events.length - 1; index >= 0; index--) {
-    const data = events[index].event === 'InstructionsLoaded' && events[index].data;
-    if (!data || !Array.isArray(data.system_prompt_parts)) continue;
-    const list = value => (Array.isArray(value) ? value : null);
-    return {
-      system: data.system_prompt_parts.join(''),
-      tools: list(data.tools)?.map(tool => ({ name: String(tool.name), description: clipText(String(tool.description || '')), schema: tool.schema ?? null })) || null,
-      skills: list(data.skills)?.map(skill => ({ name: String(skill.name), description: clipText(String(skill.description || '')) })) || null,
-      mcp: list(data.mcp_servers)?.map(server => ({ name: String(server.name), description: (server.tools || []).join(', ') })) || null,
-    };
-  }
-  return { system: null, tools: null, skills: null, mcp: null };
+  const data = session?.latestInstructions?.data;
+  if (!data || !Array.isArray(data.system_prompt_parts)) return { system: null, tools: null, skills: null, mcp: null };
+  const list = value => (Array.isArray(value) ? value : null);
+  return {
+    system: data.system_prompt_parts.join(''),
+    tools: list(data.tools)?.map(tool => ({ name: String(tool.name), description: clipText(String(tool.description || '')), schema: tool.schema ?? null })) || null,
+    skills: list(data.skills)?.map(skill => ({ name: String(skill.name), description: clipText(String(skill.description || '')) })) || null,
+    mcp: list(data.mcp_servers)?.map(server => ({ name: String(server.name), description: (server.tools || []).join(', ') })) || null,
+  };
 }
 
 // the prelude as the view takes it: the prompt clipped for the page, the instruction files and skills found in it,

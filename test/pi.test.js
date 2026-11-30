@@ -418,6 +418,50 @@ test('after /new, an omp subagent without a session file nests under the new ses
   assert.deepEqual(omp.eventsOf('omp-tmp-sub', 'SessionStart')[0].parents, [{ agent: 'omp', session_id: 'omp-second', tool_call_id: 'task-2' }]);
 });
 
+test('an omp subagent started by another subagent nests under that subagent and its task call', () => {
+  // omp names a subagent's file after its task, not its session id: <parent file without .jsonl>/<task name>.jsonl
+  const omp = recordedTranslator('omp', {});
+  const mainFile = '/sessions/2026-11-30T09-00-00-000Z_omp-nest-main.jsonl';
+  const childFile = '/sessions/2026-11-30T09-00-00-000Z_omp-nest-main/Orca.jsonl';
+  const mainCtx = ctxOf('omp-nest-main', { file: mainFile });
+  const childCtx = ctxOf('omp-nest-child', { file: childFile, header: { type: 'session', id: 'omp-nest-child', parentSession: mainFile } });
+  const grandchildCtx = ctxOf('omp-nest-grandchild', {
+    file: '/sessions/2026-11-30T09-00-00-000Z_omp-nest-main/Orca/Heron.jsonl',
+    header: { type: 'session', id: 'omp-nest-grandchild', parentSession: childFile },
+  });
+  omp.fire('session_start', {}, mainCtx);
+  omp.fire('tool_execution_start', { toolCallId: 'task-main', toolName: 'task', args: { tasks: [{ name: 'Orca', task: 'look' }] } }, mainCtx);
+  omp.fire('session_start', {}, childCtx);
+  omp.fire('tool_execution_start', { toolCallId: 'task-child', toolName: 'task', args: { tasks: [{ name: 'Heron', task: 'look closer' }] } }, childCtx);
+  omp.fire('session_start', {}, grandchildCtx);
+  assert.deepEqual(omp.eventsOf('omp-nest-child', 'SessionStart')[0].parents, [{ agent: 'omp', session_id: 'omp-nest-main', tool_call_id: 'task-main' }]);
+  // (the main session, which the environment names too, started first: the server takes the subagent as the direct parent)
+  assert.deepEqual(omp.eventsOf('omp-nest-grandchild', 'SessionStart')[0].parents.at(-1), { agent: 'omp', session_id: 'omp-nest-child', tool_call_id: 'task-child' });
+});
+
+test('in a long omp session, the system prompt recorded once at the start outlives the older events the server trims', () => {
+  const { ingest, sessions } = require(path.join(ROOT, 'server', 'lib', 'features', 'sessions', 'sessions.js'));
+  const { MAX_EVENTS_PER_SESSION } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'config.js'));
+  const { piSessionContext } = require(path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'context.js'));
+  const file = path.join(DATA_DIR, 'omp-agent', 'sessions', '-proj', '2026-11-24T12-00-00-000Z_omp-long.jsonl');
+  writeJsonl(file, [
+    { type: 'session', version: 3, id: 'omp-long', timestamp: '2026-11-24T12:00:00.000Z', cwd: '/proj' },
+    entry('u1', null, { type: 'message', message: { role: 'user', content: [{ type: 'text', text: 'go' }] } }),
+    entry('x1', 'u1', { type: 'custom', customType: 'system-prompt-digest', data: 'c39a34b9' }),
+    entry('a1', 'x1', { type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], model: 'm', usage: usage(9000, 4) } }),
+  ]);
+  let clock = Date.parse('2026-11-24T12:00:00.000Z');
+  const send = (name, data) => ingest({ ts: new Date((clock += 1000)).toISOString(), event: name, session_id: 'omp-long', agent: 'omp', data: { hook_event_name: name, cwd: '/proj', ...data } });
+  send('SessionStart', { transcript_path: file });
+  send('InstructionsLoaded', { file_path: 'system prompt', system_prompt_parts: ['You are ', 'omp.'], tools: [{ name: 'read', description: 'Reads a file.' }] });
+  for (let index = 0; index <= MAX_EVENTS_PER_SESSION; index++) send('ModelText', { kind: 'text', text: `step ${index}` });
+  const session = sessions.get('omp-long');
+  assert.ok(!session.events.some(event => event.event === 'InstructionsLoaded'), 'trimmed from its events');
+  const context = piSessionContext(session);
+  assert.equal(context.system, 'You are omp.');
+  assert.deepEqual(context.tools.map(tool => [tool.name, tool.description]), [['read', 'Reads a file.']]);
+});
+
 test("a missing session file says so instead of failing", async () => {
   const context = await getJson('/api/context?session=pi-sess-1'); // its fake file doesn't exist
   assert.match(context.error, /pi session file not found/);
