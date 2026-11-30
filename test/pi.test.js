@@ -61,6 +61,22 @@ function asModuleUrl(file) {
   fs.copyFileSync(file, copy);
   return pathToFileURL(copy).href;
 }
+// a translator writing through a recorder that reads `env`, as the extension's writes through one that reads
+// process.env: what each session's events end up with, parents included
+function recordedTranslator(agent, env) {
+  const { createPiTranslator } = require(path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'translate.js'));
+  const { createRecorder } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'event-recorder.js'));
+  const events = [];
+  const recorder = createRecorder({ agent, logDir: 'unused', env, append: (dir, id, ts, line) => events.push(JSON.parse(line)) });
+  const handlers = createPiTranslator({
+    agent, env,
+    emit: (name, sessionId, data, { native, parents }) => recorder.record(name, { ...data, session_id: sessionId, hook_event_name: name }, { sessionId, native, parents }),
+  });
+  return {
+    fire: (name, event, ctx) => handlers[name]({ type: name, ...event }, ctx),
+    eventsOf: (sessionId, name) => events.filter(event => event.session_id === sessionId && (!name || event.event === name)),
+  };
+}
 const getJson = async apiPath => (await fetch(`http://127.0.0.1:${port}${apiPath}`)).json();
 const sessionById = async id => waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === id));
 
@@ -89,7 +105,7 @@ before(async () => {
   // an omp session that runs a subagent (omp's task tool, in the same process, with a session of its own)
   const omp = fakeHarness('omp');
   const mainCtx = ctxOf('omp-main');
-  const subCtx = ctxOf('omp-sub', { file: '/sessions/omp-main/Explorer.jsonl', header: { type: 'session', id: 'omp-sub', parentSession: '/sessions/2026-11-24_omp-main.jsonl' } });
+  const subCtx = ctxOf('omp-sub', { file: '/sessions/2026-11-24_omp-main/Explorer.jsonl', header: { type: 'session', id: 'omp-sub', parentSession: '/sessions/2026-11-24_omp-main.jsonl' } });
   omp.fire('session_start', {}, mainCtx);
   omp.fire('before_agent_start', { reason: 'prompt', prompt: 'map the repo', systemPrompt: [] }, mainCtx);
   omp.fire('tool_execution_start', { toolCallId: 'task-1', toolName: 'task', args: { agent: 'Explorer' } }, mainCtx);
@@ -357,6 +373,51 @@ test('an omp subagent is linked to the task call that started it, though the cal
   assert.deepEqual([subagent.parent?.id, subagent.parent?.callId], ['omp-async-main', 'task-async']);
 });
 
+test('a pi or omp session started from another agent stays linked to it, though it names itself for what it runs', () => {
+  const env = { OBSERVER_PARENT_AGENT: 'opencode', OBSERVER_PARENT_SESSION: 'oc-1' }; // as OpenCode's bash tool passes them
+  const pi = recordedTranslator('pi', env);
+  pi.fire('session_start', { reason: 'startup' }, ctxOf('pi-child'));
+  pi.fire('before_agent_start', { prompt: 'hi' }, ctxOf('pi-child'));
+  assert.deepEqual([env.OBSERVER_PARENT_AGENT, env.OBSERVER_PARENT_SESSION], ['pi', 'pi-child'], 'what it runs is linked to it');
+  for (const event of pi.eventsOf('pi-child')) assert.deepEqual(event.parents, [{ agent: 'opencode', session_id: 'oc-1' }], event.event);
+  pi.fire('session_start', { reason: 'new' }, ctxOf('pi-child-2')); // /new: the same process, still started from OpenCode
+  assert.deepEqual(pi.eventsOf('pi-child-2', 'SessionStart')[0].parents, [{ agent: 'opencode', session_id: 'oc-1' }]);
+});
+
+test('a step pi reports as free costs 0, and only one with no cost is left to be estimated', () => {
+  const pi = recordedTranslator('pi', {});
+  pi.fire('session_start', {}, ctxOf('pi-free'));
+  pi.fire('message_end', { message: reply({ responseId: 'free', usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: { total: 0 } } }) }, ctxOf('pi-free'));
+  pi.fire('message_end', { message: reply({ responseId: 'unpriced', usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 } }) }, ctxOf('pi-free'));
+  assert.deepEqual(pi.eventsOf('pi-free', 'ModelStep').map(step => step.data.cost), [0, null]);
+});
+
+test('an omp /fork is a session of its own, not a subagent of the session it was forked from', () => {
+  const omp = recordedTranslator('omp', {});
+  const forkCtx = ctxOf('omp-fork', {
+    file: '/sessions/2026-11-30T10-00-00-000Z_omp-fork.jsonl',
+    header: { type: 'session', id: 'omp-fork', parentSession: '/sessions/2026-11-30T09-00-00-000Z_omp-orig.jsonl' },
+  });
+  omp.fire('session_start', { reason: 'fork' }, forkCtx);
+  omp.fire('before_agent_start', { prompt: 'go on', systemPrompt: [] }, forkCtx);
+  omp.fire('agent_end', { messages: [], willContinue: false }, forkCtx);
+  omp.fire('session_stop', { messages: [] }, forkCtx);
+  const [start] = omp.eventsOf('omp-fork', 'SessionStart');
+  assert.equal(start.data.agent_type, null);
+  assert.equal(start.parents, undefined);
+  assert.equal(omp.eventsOf('omp-fork', 'Stop').length, 1, 'one Stop per turn: session_stop, as for any main session');
+});
+
+test('after /new, an omp subagent without a session file nests under the new session and its task call', () => {
+  const omp = recordedTranslator('omp', {});
+  omp.fire('session_start', {}, ctxOf('omp-first'));
+  omp.fire('session_start', { reason: 'new' }, ctxOf('omp-second'));
+  omp.fire('tool_execution_start', { toolCallId: 'task-2', toolName: 'task', args: { tasks: [{ name: 'Worker', task: 'ls' }] } }, ctxOf('omp-second'));
+  const subCtx = ctxOf('omp-tmp-sub', { file: '/tmp/omp-task-abc/Worker.jsonl', header: { type: 'session', id: 'omp-tmp-sub' } });
+  omp.fire('session_start', {}, subCtx);
+  assert.deepEqual(omp.eventsOf('omp-tmp-sub', 'SessionStart')[0].parents, [{ agent: 'omp', session_id: 'omp-second', tool_call_id: 'task-2' }]);
+});
+
 test("a missing session file says so instead of failing", async () => {
   const context = await getJson('/api/context?session=pi-sess-1'); // its fake file doesn't exist
   assert.match(context.error, /pi session file not found/);
@@ -389,6 +450,16 @@ test('setup-pi.js installs a one-line loader for pi and omp, and removes only it
   assert.equal(run('--remove', 'pi').status, 1);
   assert.equal(fs.readFileSync(piFile, 'utf8'), 'module.exports = () => {};\n');
   assert.equal(run('nope').status, 1);
+});
+
+test('a loader whose copy of Session Observer has gone loads as an extension that does nothing', async () => {
+  const { loaderSource } = require(path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'setup.js'));
+  const file = path.join(AGENT_HOME, 'moved', 'session-observer.js');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, loaderSource('omp', null, 'test', path.join(AGENT_HOME, 'gone', 'extension.js')));
+  const loaded = await import(asModuleUrl(file)); // an update deleted the folder it names: no import error
+  assert.equal(typeof loaded.default, 'function');
+  assert.doesNotThrow(() => loaded.default({ on: () => { throw new Error('subscribed'); } }));
 });
 
 test('setup-pi.js --data-dir makes the extension log there, unless OBSERVER_DATA_DIR says otherwise', () => {

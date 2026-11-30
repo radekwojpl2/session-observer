@@ -28,6 +28,8 @@ const call = (object, method) => {
 };
 const clip = (text, max) => (text.length > max ? text.slice(0, max) + '…' : text);
 const count = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
+// a number the agent reported, 0 included, or null when it reported none
+const reported = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 // "provider/id", or '' when there is none yet (pi names its model "unknown" until one is picked)
 const modelName = model => (model && typeof model === 'object' && model.id && model.id !== 'unknown' ? [model.provider, model.id].filter(Boolean).join('/') : '');
 
@@ -40,6 +42,17 @@ function textOf(value, max = SUMMARY_MAX) {
   if (!Array.isArray(content)) return '';
   const parts = content.map(block => (block?.type === 'text' ? String(block.text ?? '') : block?.type === 'image' ? '[image]' : ''));
   return clip(parts.filter(Boolean).join('\n'), max);
+}
+
+// The session that started this process (OpenCode, another pi or omp, by OBSERVER_PARENT_*), as the environment named
+// it before a session here named itself there: read once per environment, by the first translator that sees it.
+const startedFrom = new WeakMap();
+function inheritedParentOf(env) {
+  if (!startedFrom.has(env)) {
+    const agent = env.OBSERVER_PARENT_AGENT, sessionId = env.OBSERVER_PARENT_SESSION;
+    startedFrom.set(env, agent && sessionId ? { agent: String(agent), session_id: String(sessionId) } : null);
+  }
+  return startedFrom.get(env);
 }
 
 // "<time>_<id>.jsonl" → "<id>"
@@ -119,7 +132,8 @@ const messageSummary = message => ({
 // `env`: where a main session names itself for what it runs (OBSERVER_PARENT_*)
 function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}, env = process.env }) {
   const isOmp = agent === 'omp';
-  let rootSession = '';                 // omp: the first main session in this process, a subagent's fallback parent
+  const inherited = inheritedParentOf(env); // what started this process: each main session's parent
+  let rootSession = '';                 // omp: the latest main session in this process, a subagent's fallback parent
   const toolInputs = new Map();         // tool call id → its input, until its result
   const lastReplies = new Map();        // session id → the main agent's last reply, for its Stop
   const promptDigests = new Map();      // session id → the digest of the system prompt last recorded
@@ -140,14 +154,19 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
   }
 
   // an omp subagent (its task tool runs them in this process, each in its own session): the session it was started
-  // from, and its name. pi has no subagents (a pi header's parentSession is a /fork).
+  // from, and its name. Its file sits in a folder named after its parent's file (<parent>/<name>.jsonl), or under
+  // /tmp/omp-task-*/ when it has none. A header's parentSession alone is no subagent: omp also sets it on a /fork, a
+  // branch, or a session continued in a new file. pi has no subagents.
   function subagentOf(ctx) {
     if (!isOmp) return null;
-    const header = call(ctx?.sessionManager, 'getHeader');
     const file = String(call(ctx?.sessionManager, 'getSessionFile') || '');
+    if (!file) return null;
+    const name = path.basename(file, '.jsonl');
+    if (TASK_FILE.test(file)) return { parent: rootSession, name };
+    const header = call(ctx?.sessionManager, 'getHeader');
     const parentFile = typeof header?.parentSession === 'string' ? header.parentSession : '';
-    if (!parentFile && !TASK_FILE.test(file)) return null;
-    return { parent: parentFile ? idFromSessionFile(parentFile) : rootSession, name: file ? path.basename(file, '.jsonl') : '' };
+    const folder = path.basename(path.dirname(file));
+    return parentFile && folder === path.basename(parentFile, '.jsonl') ? { parent: idFromSessionFile(parentFile), name } : null;
   }
 
   // writes one contract event for the session in `ctx`; `native`: pi's own event as { event, data }
@@ -156,7 +175,8 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     const cwd = typeof ctx?.cwd === 'string' && ctx.cwd ? ctx.cwd : process.cwd();
     const subagent = subagentOf(ctx);
     const taskCall = subagent?.parent && (taskCallByName.get(`${subagent.parent}/${subagent.name}`) || openTaskCalls.get(subagent.parent));
-    const parents = subagent?.parent ? [taskCall ? { agent, session_id: subagent.parent, tool_call_id: taskCall } : { agent, session_id: subagent.parent }] : [];
+    const parents = subagent?.parent ? [taskCall ? { agent, session_id: subagent.parent, tool_call_id: taskCall } : { agent, session_id: subagent.parent }]
+      : inherited ? [inherited] : [];
     emit(eventName, sessionId, { cwd, ...fields }, { native, parents });
     return sessionId;
   }
@@ -165,8 +185,9 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     const subagent = subagentOf(ctx);
     const sessionId = sessionOf(ctx);
     if (!subagent) {
-      if (isOmp && !rootSession) rootSession = sessionId;
-      // what this session runs (claude, codex, another pi) names it as its parent
+      if (isOmp) rootSession = sessionId; // a new main session (/new, /resume) takes over
+      // what this session runs (claude, codex, another pi) names it as its parent; the session that started this
+      // process was read before (inherited), so it stays this session's parent
       env.OBSERVER_PARENT_AGENT = agent;
       env.OBSERVER_PARENT_SESSION = sessionId;
     }
@@ -252,7 +273,7 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
       model: message.model || modelName(ctx?.model) || null, provider: message.provider || null,
       stop_reason: message.stopReason || null, subagent: false, agent_id: null, msg_id: msgId,
       tools: calls.map(block => String(block.name || '?')), tool_ids: calls.map(block => block.id || null),
-      tokens, model_context_window: count(ctx?.model?.contextWindow) || null, cost: count(usage.cost?.total) || null,
+      tokens, model_context_window: count(ctx?.model?.contextWindow) || null, cost: reported(usage.cost?.total),
       error: message.errorMessage || null,
     }), native);
     for (const block of blocks) {

@@ -25,7 +25,9 @@ real model (1.7.0 / 19.3.0). The extension API it asks (`getAllTools`, `getActiv
 | `SessionEnd` | `session_shutdown` |
 
 The extension also sets `OBSERVER_PARENT_AGENT` / `OBSERVER_PARENT_SESSION` in the agent's process, so a session
-started from one of its shell calls (`claude -p`, `codex exec`, another pi) is linked to it.
+started from one of its shell calls (`claude -p`, `codex exec`, another pi) is linked to it. What those variables named when
+the extension loaded (the OpenCode, pi or omp session that started this process) is read first, and stays each main
+session's parent.
 
 ## Passed through as `AgentEvent`
 

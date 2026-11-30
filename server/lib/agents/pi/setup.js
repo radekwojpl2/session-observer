@@ -24,13 +24,19 @@ function agentDirs(env = process.env) {
 }
 
 // An ES module: omp (Bun) takes an ES module's default export as the extension, pi (jiti) takes either. It loads the
-// extension itself, a CommonJS file like the rest of this plugin, with require.
+// extension itself, a CommonJS file like the rest of this plugin, with require. If this copy has moved or gone (a
+// plugin update deletes the old folder), the loader exports an extension that does nothing, so the agent still starts.
 // `dataDir`: the log folder it sets before the extension loads, unless OBSERVER_DATA_DIR is set already.
-const loaderSource = (agent, dataDir = null, writer = 'scripts/setup-pi.js') =>
-  `${MARK} ${writer}.\r\n// Run it again after moving this copy of Session Observer, or with --remove to take this out.\r\n` +
-  "import { createRequire } from 'node:module';\r\n" +
-  (dataDir ? `process.env.OBSERVER_DATA_DIR ||= ${JSON.stringify(dataDir)};\r\n` : '') +
-  `export default createRequire(import.meta.url)(${JSON.stringify(EXTENSION)}).forAgent(${JSON.stringify(agent)});\r\n`;
+const loaderSource = (agent, dataDir = null, writer = 'scripts/setup-pi.js', extension = EXTENSION) => [
+  `${MARK} ${writer}.`,
+  '// Run it again after moving this copy of Session Observer, or with --remove to take this out.',
+  "import { createRequire } from 'node:module';",
+  ...(dataDir ? [`process.env.OBSERVER_DATA_DIR ||= ${JSON.stringify(dataDir)};`] : []),
+  'let sessionObserver = () => {};',
+  `try { sessionObserver = createRequire(import.meta.url)(${JSON.stringify(extension)}).forAgent(${JSON.stringify(agent)}); } catch {}`,
+  'export default sessionObserver;',
+  '',
+].join('\r\n');
 
 const isOurs = text => text.startsWith(MARK);
 const targetOf = agent => path.join(agent.dir, 'extensions', FILE_NAME);
