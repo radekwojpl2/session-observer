@@ -28,6 +28,7 @@ TRANSLATIONS.pl = (() => {
       tabs: { summary: 'Podsumowanie', answers: 'Odpowiedzi', steps: 'Kroki' },
       answersTitle: 'Odpowiedzi', answersHint: 'co model odpowiedział na każdy prompt, obok siebie', noReply: 'Brak odpowiedzi w tej turze.',
       stillWorking: 'Nadal pracuje…', cutShort: 'Log przechowuje odpowiedź tylko do tego miejsca.', readFull: 'Przeczytaj całość w Kontekście',
+      clearAll: 'Wyczyść wszystkie', clearAllTitle: 'Usuń wszystkie sesje z porównania: A, B i C naraz',
       fullWidth: 'Pełna szerokość', exitFullWidth: 'Wyjdź z pełnej szerokości', fullWidthTitle: 'Ukryj listę sesji i filtry, aby Porównanie zajęło całe okno',
       lead: 'Do 3 sesji obok siebie: to samo zadanie uruchomione ponownie albo wykonane przez różnych agentów. A to punkt odniesienia dla pozostałych.', empty: 'Nie ma jeszcze czego porównać. Użyj przycisku porównania przy sesji na liście albo dodaj sesje tutaj.', addAnother: 'Dodaj kolejną sesję, aby porównać ją z tą.',
       add: 'Dodaj sesję do porównania…', addThis: 'Porównaj tę sesję', remove: 'Usuń z porównania',

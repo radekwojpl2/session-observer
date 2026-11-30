@@ -24,6 +24,7 @@ TRANSLATIONS.ko = (() => {
       tabs: { summary: '요약', answers: '답변', steps: '단계' },
       answersTitle: '답변', answersHint: '각 프롬프트에 대한 모델의 답변을 나란히 표시', noReply: '이 턴에는 답변이 없습니다.',
       stillWorking: '아직 작업 중…', cutShort: '로그에는 답변이 여기까지만 저장됩니다.', readFull: '컨텍스트에서 전체 읽기',
+      clearAll: '모두 지우기', clearAllTitle: '모든 세션을 비교에서 뺍니다: A, B, C를 한 번에',
       fullWidth: '전체 너비', exitFullWidth: '전체 너비 끄기', fullWidthTitle: '세션 목록과 필터를 숨겨 비교가 창 전체를 쓰게 합니다',
       lead: '최대 3개의 세션을 나란히 봅니다. 같은 작업을 다시 실행했거나 다른 에이전트가 같은 작업을 한 경우를 비교합니다. A가 기준이며 나머지는 A와 비교합니다.', empty: '아직 비교할 것이 없습니다. 목록에서 세션 옆의 비교 버튼을 누르거나 여기서 세션을 추가하세요.', addAnother: '이 세션과 비교할 세션을 하나 더 추가하세요.',
       add: '비교할 세션 추가…', addThis: '이 세션 비교', remove: '비교에서 빼기',

@@ -10,7 +10,7 @@ const COMPARE_NAME_MAX = 90;
 const compareGridHtml = (sessionCount, cells) => `<div class="cmp-grid" style="--cmp-n:${sessionCount}">${cells}</div>`;
 const compareLabelHtml = (text, title) => `<div class="cmp-l"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</div>`;
 const compareValueHtml = (html, className = '') => `<div class="cmp-v ${className}">${html}</div>`;
-const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}">${COMPARE_LETTERS[index]}</span>`;
+const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}"><span class="cap">${COMPARE_LETTERS[index]}</span></span>`;
 const compareMissingHtml = () => '<span class="muted">–</span>';
 
 function compareHeadingHtml(sessions, measures) {
@@ -25,7 +25,10 @@ function compareHeadingHtml(sessions, measures) {
   if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
   const wide = `<button type="button" class="cmp-wide" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
     + `${compareWide ? '⤡' : '⤢'} ${escapeHtml(compareWide ? words.exitFullWidth : words.fullWidth)}</button>`;
-  return `<div class="home-heading"><h2>${escapeHtml(TEXT.views.compare)}</h2><span class="grow"></span>${wide}</div><p class="lead">${escapeHtml(words.lead)}</p>${kind}`;
+  // every chosen session out in one go (one still loading counts too)
+  const clear = compareIds.length
+    ? `<button type="button" class="cmp-clear" data-compare-clear title="${escapeHtml(words.clearAllTitle)}">× ${escapeHtml(words.clearAll)}</button>` : '';
+  return `<div class="home-heading"><h2>${escapeHtml(TEXT.views.compare)}</h2><span class="grow"></span>${clear}${wide}</div><p class="lead">${escapeHtml(words.lead)}</p>${kind}`;
 }
 
 // a session's column head: its letter, baseline or the button that makes it one, what it is, and ×

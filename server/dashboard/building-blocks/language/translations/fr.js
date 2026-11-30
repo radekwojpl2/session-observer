@@ -26,6 +26,7 @@ TRANSLATIONS.fr = (() => {
       tabs: { summary: 'Résumé', answers: 'Réponses', steps: 'Étapes' },
       answersTitle: 'Réponses', answersHint: 'ce que le modèle a répondu à chaque prompt, côte à côte', noReply: 'Pas de réponse dans ce tour.',
       stillWorking: 'Toujours en cours…', cutShort: 'Le journal ne garde la réponse que jusqu’ici.', readFull: 'La lire en entier dans Contexte',
+      clearAll: 'Tout retirer', clearAllTitle: 'Retirer toutes les sessions de la comparaison : A, B et C d’un coup',
       fullWidth: 'Pleine largeur', exitFullWidth: 'Quitter la pleine largeur', fullWidthTitle: 'Masquer la liste des sessions et les filtres pour que Comparer occupe toute la fenêtre',
       lead: 'Jusqu’à 3 sessions côte à côte : la même tâche relancée, ou faite par des agents différents. A est la référence à laquelle les autres sont mesurées.', empty: 'Rien à comparer pour l’instant. Utilisez le bouton de comparaison à côté d’une session dans la liste, ou ajoutez des sessions ici.', addAnother: 'Ajoutez une autre session pour la comparer à celle-ci.',
       add: 'Ajouter une session à comparer…', addThis: 'Comparer cette session', remove: 'Retirer de la comparaison',

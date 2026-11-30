@@ -68,6 +68,8 @@ function toggleCompared(id) {
 
 const uncompareSession = id => { if (compareIds.includes(id)) setCompareIds(compareIds.filter(other => other !== id)); };
 const makeCompareBaseline = id => setCompareIds([id, ...compareIds.filter(other => other !== id)]);
+// every session out at once, a chosen one not loaded yet too
+const clearCompared = () => setCompareIds([]);
 
 // the add menu's filters: a folder, an agent, a model ('' = any)
 const comparePickerFilter = { cwd: '', agent: '', model: '' };
