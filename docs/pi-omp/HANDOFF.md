@@ -1,6 +1,21 @@
 # Handoff: pi and omp support (branch `feat/pi-omp`)
 
-State on 2026-11-24. How the integration works: [README.md](README.md).
+State on 2026-11-24, with main 0.22.0 merged in on 2026-11-30. How the integration works: [README.md](README.md).
+
+## Main 0.22.0 merged in (2026-11-30)
+
+Main moved every agent into a folder of its own (`server/lib/features/agents/<id>/`). pi and omp now follow it:
+
+- `pi-extension/session-observer.js` became `agents/pi/translate.js` (the mapping) and `agents/pi/capture/extension.js`
+  (the in-process part). **An installed loader still points at the old path: run `node scripts/setup-pi.js` again after
+  pulling** (on the agent seat too).
+- `pi-context.js` became `agents/pi/context.js`; `reported-model-steps.js` and the dashboard's own agent list are gone
+  (main has `sessions/reported-steps.js` and `/api/agents`).
+- The session file is recorded as `transcript_path` (older logs' `session_file` is still read); `model_select` is an
+  `AgentEvent`; an omp subagent's parent names the running `task` call, so the call links to its session.
+- **The fixtures (`agents/pi/fixtures/`, `agents/omp/fixtures/`) are generated, not recorded**: the extension fed
+  pi- and omp-shaped events, as no pi or omp was installed where the merge was done. Re-record them with real runs
+  (`docs/adding-an-agent.md`, step 3).
 
 ## Done
 

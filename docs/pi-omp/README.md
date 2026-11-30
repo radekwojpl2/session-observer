@@ -22,7 +22,7 @@ Node, so `node` must be on your PATH there too.
    node scripts/setup-pi.js omp      # or name one: pi, omp, or both
    ```
    This writes `extensions/session-observer.js` into `~/.pi/agent` and/or `~/.omp/agent`: one line that loads
-   `pi-extension/session-observer.js` from this clone. Keep the clone where it is; after moving it, run the script
+   `server/lib/features/agents/pi/capture/extension.js` from this clone. Keep the clone where it is; after moving it, run the script
    again.
 3. Restart pi or omp (or run `/reload` in it). The first session starts the dashboard: open http://127.0.0.1:4777.
    Sessions show with a **pi** or **omp** badge, next to Claude Code's and Codex's.
@@ -82,33 +82,31 @@ A sandboxed agent can read the log folder and reach the dashboard on loopback: s
 
 | File | What it does |
 |---|---|
-| `pi-extension/session-observer.js` | The extension (CommonJS). `forAgent('pi' \| 'omp')` returns the factory pi and omp call with their extension API. It subscribes to their events and writes hook-shaped events with `recordEvent` from `scripts/hook.js`, in process. Every handler swallows errors and returns nothing: it never blocks a tool or changes a result. |
+| `server/lib/features/agents/pi/` | pi's agent folder (`docs/adding-an-agent.md`): `manifest.js`, `tools.js`, `translate.js` (pi / omp events → contract events, no I/O), `capture/extension.js` (the extension: `forAgent('pi' | 'omp')` subscribes the translator and writes through `recordEvent` from `scripts/hook.js`, in process; every handler swallows errors and returns nothing), `setup.js`, `server.js` (reported model steps, the Context view), `context.js` (reads the agent's own session file, `transcript_path` from SessionStart), `FIDELITY.md`, `fixtures/`. |
+| `server/lib/features/agents/omp/` | omp's agent folder: its manifest and tools (pi's, plus `task` as the subagent call); its translation and server hooks are pi's. |
 | `scripts/setup-pi.js` | Installs or removes a one-line ES module loader, `extensions/session-observer.js`, in `~/.pi/agent` and/or `~/.omp/agent`. omp (Bun) takes only an ES module's default export, which is why the loader is ESM and the extension is required through `createRequire`. `--data-dir <folder>` writes the log folder into the loader (it sets `OBSERVER_DATA_DIR` unless that is set already). |
-| `scripts/hook.js` | `recordEvent(payload, eventName, agent, extraParents)` and `ensureServer(node)` are exported for the extension. `AGENTS` includes `pi` and `omp`. `OBSERVER_PARENT_AGENT` / `OBSERVER_PARENT_SESSION` name a pi / omp session as the parent of what it runs. |
-| `server/lib/features/sessions/reported-model-steps.js` | Adds tokens and context use for ModelStep events an agent reports itself (Codex's, and pi's / omp's). |
-| `server/lib/features/context/pi/pi-context.js` | The Context view for pi / omp: reads the agent's own session file (`session_file` from SessionStart). |
-| `test/pi.test.js` | Fake pi / omp harnesses drive the extension; the server is checked through its HTTP API. |
+| `test/pi.test.js` | Fake pi / omp harnesses drive the extension; the server is checked through its HTTP API. `test/agents.test.js` runs the fixtures of both folders. |
 
 ## Event mapping
 
 | pi / omp event | Logged as |
 |---|---|
-| `session_start` | `SessionStart` (`source`, `model`, `session_file`, `agent_type` for an omp subagent); starts the dashboard server if none runs |
+| `session_start` | `SessionStart` (`source`, `model`, `transcript_path` = the session file, `agent_type` for an omp subagent); starts the dashboard server if none runs |
 | `before_agent_start` | `InstructionsLoaded` when the system prompt changed (the prompt in 7000-char `system_prompt_parts`, `files` = instruction files found in it), then `UserPromptSubmit` |
 | `tool_execution_start` / `tool_execution_end` | `PreToolUse` / `PostToolUse` or `PostToolUseFailure` (blocked and refused calls end here too, with the blocker's reason) |
 | `message_end` (assistant) | `ModelStep` (tokens, tool calls, `model_context_window`) and one `ModelText` per text / thinking block |
 | pi `agent_settled`; omp `session_stop` (main) and `agent_end` without `willContinue` (subagent) | `Stop` |
 | `session_before_compact` / `session_compact` | `PreCompact` / `PostCompact` |
-| `model_select` | `ModelChange` |
+| `model_select` | `AgentEvent` (`native_event: model_select`, `to_model`) |
 | `session_shutdown` | `SessionEnd` |
 
 omp subagents (its `task` tool) run in the same process, each in a session of its own. The extension tells them
 apart by the session header's `parentSession` (or omp's `/omp-task-*/` folder) and names the parent in `parents`,
-so the dashboard nests them under the session that ran them.
+so the dashboard nests them under the session that ran them, linked to the `task` call still running there.
 
 ## The Context view
 
-`pi-context.js` reads the session file's entry tree along the active branch (from the last entry back to the root,
+`agents/pi/context.js` reads the session file's entry tree along the active branch (from the last entry back to the root,
 so branches abandoned with `/tree` stay out):
 
 - `message`: user, assistant (text, thinking, toolCall, usage → a step), toolResult; pi's `system` messages set and

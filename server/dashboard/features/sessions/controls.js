@@ -5,12 +5,19 @@ const pendingSessionPins = new Set();
 // why a request failed: the server's error message, or the HTTP status when the reply is not JSON
 const failureOfResponse = async response => (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
 
-async function toggleSessionPin(button) {
-  const id = button.dataset.pinSession;
+// a pin button's click, or * for the selected session (features/shortcuts), which has no button to press
+const toggleSessionPin = button => setSessionPin(button.dataset.pinSession, button.getAttribute('aria-pressed') !== 'true', button);
+
+function toggleSelectedSessionPin() {
+  const session = state.sessions.get(state.scope);
+  if (session) void setSessionPin(session.id, !session.pinned);
+}
+
+async function setSessionPin(id, pin, button) {
   if (pendingSessionPins.has(id)) return;
   pendingSessionPins.add(id);
-  button.setAttribute('aria-disabled', 'true');
-  const method = button.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'PUT';
+  button?.setAttribute('aria-disabled', 'true');
+  const method = pin ? 'PUT' : 'DELETE';
   try {
     const response = await fetch(`/api/sessions/${encodeURIComponent(id)}/pin`, { method });
     if (!response.ok) {
@@ -25,7 +32,7 @@ async function toggleSessionPin(button) {
     alert(TEXT.home.pinFailed(error.message));
   } finally {
     pendingSessionPins.delete(id);
-    button.removeAttribute('aria-disabled');
+    button?.removeAttribute('aria-disabled');
   }
 }
 
@@ -93,6 +100,8 @@ function initSessionsControls() {
   elementById('sessions').onclick = event => {
     const pinButton = event.target.closest('[data-pin-session]');
     if (pinButton) return toggleSessionPin(pinButton);
+    const compareButton = event.target.closest('[data-compare-session]');
+    if (compareButton) return toggleCompared(compareButton.dataset.compareSession);
     const deleteButton = event.target.closest('[data-delete-session]');
     if (deleteButton) {
       event.preventDefault();
@@ -104,6 +113,7 @@ function initSessionsControls() {
     const card = event.target.closest('.card');
     if (card) void selectScope(card.dataset.id);
   };
+  initSessionsSizeControls();
   elementById('sessions').addEventListener('mouseover', event => hoverSession(event.target.closest('.sess-list .card')?.dataset.id ?? null));
   elementById('sessions').addEventListener('mouseleave', () => hoverSession(null));
   elementById('sessions').addEventListener('scroll', () => { if (hoveredSessionId) hoverSession(null); });

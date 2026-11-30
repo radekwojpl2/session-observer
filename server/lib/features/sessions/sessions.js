@@ -7,20 +7,25 @@ const { trackNeedsYou } = require('./needs-you');
 const { trackSubagents } = require('./subagent-list');
 const { trackParents, parentOf } = require('./session-links');
 const { contextUsage } = require('./observed-context');
+const { newSessionCost, addStepCost } = require('../cost/step-cost');
+const { effortLevel } = require('../../building-blocks/event-contract');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
-const DEFAULT_AGENT = 'claude'; // events logged before the hook named its agent came from Claude Code
+const { DEFAULT_AGENT } = require('../agents/registry');
 
 function newSession(id) {
   return {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
-    model: null, permission_mode: null, transcript_path: null, session_file: null, source: null,
+    model: null, permission_mode: null, transcript_path: null, source: null,
+    // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
+    effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
     usage: { input: 0, output: 0, cache_read: 0, cache_write: 0, turns: 0, models: {} },
+    cost: newSessionCost(), // what its model steps cost: { usd, priced, unpriced, reported } (features/cost)
     context: null, observedContext: null,
     contextCrossings: [], // each time the context filled past a threshold: [{ threshold, tokens, window, pct, change, seq, ts }]
     needsYou: [],     // what it waits on you for: [{ kind: permission | question | mcp, tool, text, since, agentId }]
@@ -63,10 +68,37 @@ function updateSessionFields(session, event, data) {
   // a subagent's events carry the main transcript too: it is taken only while the session has none
   if (data.transcript_path && (!data.agent_transcript_path || !session.transcript_path)) session.transcript_path = data.transcript_path;
   if (data.permission_mode) session.permission_mode = data.permission_mode;
-  if (data.session_file && typeof data.session_file === 'string') session.session_file = data.session_file; // pi / omp's own file
   // a subagent's model request names the subagent's model, not the session's
   if (data.model && data.agent_id == null) session.model = typeof data.model === 'string' ? data.model : (data.model.id || data.model.display_name || session.model);
   if (data.to_model) session.model = data.to_model;
+  // the thinking level the main agent runs at (a subagent can run at its own)
+  // (effort: null says it runs at the model's default; no effort at all says nothing)
+  if (data.agent_id == null && !data.subagent) {
+    if (data.effort === null) noteDefaultEffort(session);
+    else noteEffort(session, effortLevel(data.effort));
+  }
+}
+
+const EFFORTS_KEPT = 20; // thinking levels a session remembers switching between
+// a thinking level the session runs at: the current one, and a new entry in its list when it changed
+function noteEffort(session, level) {
+  if (!level) return;
+  session.effort = level;
+  if (session.efforts[session.efforts.length - 1] === level) return;
+  pushEffort(session, level);
+}
+
+// back to the model's default level, which the agent doesn't name: a null entry after a named level (a session that
+// starts at the default and never names one keeps an empty list)
+function noteDefaultEffort(session) {
+  session.effort = null;
+  if (!session.efforts.length || session.efforts[session.efforts.length - 1] === null) return;
+  pushEffort(session, null);
+}
+
+function pushEffort(session, level) {
+  session.efforts.push(level);
+  if (session.efforts.length > EFFORTS_KEPT) session.efforts.shift();
 }
 
 function updateLifecycle(session, event, data) {
@@ -138,6 +170,7 @@ function ingest(event) {
   updateSessionFields(session, event, data);
   increment(session.counts, event.category);
   updateLifecycle(session, event, data);
+  if (event.event === 'ModelStep') addStepCost(session, event);
   if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data);
   if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data);
   if (event.category === 'error') session.failures++;
@@ -168,4 +201,4 @@ function eventsOfAllSessions(since) {
   return events.length > MAX_ALL_EVENTS ? events.slice(events.length - MAX_ALL_EVENTS) : events;
 }
 
-module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions };
+module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions, noteEffort, noteDefaultEffort };

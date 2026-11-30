@@ -1,0 +1,52 @@
+{
+  "agentVersion": "omp 19.1.1 (event shapes)",
+  "fixtures": [
+    {
+      "file": "task-parent.jsonl",
+      "recorded": "2026-11-30",
+      "what": "generated, not recorded: the extension fed omp-shaped events (as test/pi.test.js does), because omp was not installed where this was made. Re-record with a real run (docs/adding-an-agent.md). A task call runs a subagent, then a reply",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 1,
+        "modelSteps": 2,
+        "usage": {
+          "input": 2030,
+          "output": 52,
+          "cache_read": 2040
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "task": 1
+        }
+      }
+    },
+    {
+      "file": "task-child.jsonl",
+      "recorded": "2026-11-30",
+      "what": "the subagent's own session: a bash call and a reply, nested under the parent",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 1,
+        "modelSteps": 2,
+        "usage": {
+          "input": 920,
+          "output": 18,
+          "cache_read": 900
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "bash": 1
+        },
+        "parent": {
+          "id": "019acd10-0000-7000-8000-00000000b001",
+          "agent": "omp",
+          "callId": "call-task"
+        }
+      }
+    }
+  ]
+}

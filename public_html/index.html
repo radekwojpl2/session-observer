@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Session Observer</title>
-<meta name="description" content="One local dashboard for Claude Code and Codex sessions.">
+<meta name="description" content="One local dashboard for Claude Code, Codex and OpenCode sessions.">
 <link rel="icon" type="image/svg+xml" href="assets/icon-eye.svg">
 <link rel="apple-touch-icon" href="assets/icon-eye-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,7 +123,7 @@
 <div class="page">
   <header class="top">
     <a class="logo" href="#"><img src="assets/icon-eye-64.png" alt="">session-observer</a>
-    <nav><a href="#features">features</a><a href="#use-cases">use cases</a><a href="#faq">faq</a></nav>
+    <nav><a href="#features">features</a><a href="#compare">compare</a><a href="#use-cases">use cases</a><a href="#faq">faq</a></nav>
     <a class="gh" href="https://github.com/radekwojpl2/session-observer" title="Session Observer on GitHub" aria-label="Session Observer on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <button class="theme" type="button" id="theme">theme</button>
   </header>
@@ -131,14 +131,15 @@
   <section class="sec hero">
     <div class="badge"><b>●</b> live · local · zero deps · MIT</div>
     <h1>The dashboard for what your coding agent actually did.</h1>
-    <p class="lead">Prompts, tool calls, model steps, subagents, context use and failures from Claude Code and Codex, streamed live to one page on localhost.</p>
+    <p class="lead">Prompts, tool calls, model steps, subagents, context use and failures from Claude Code, Codex and OpenCode, streamed live to one page on localhost.</p>
 
     <div class="install" data-group="hero">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-cmd="0">claude code</button>
         <button role="tab" aria-selected="false" data-cmd="1">codex</button>
         <button role="tab" aria-selected="false" data-cmd="2">codex cli</button>
-        <button role="tab" aria-selected="false" data-cmd="3">demo</button>
+        <button role="tab" aria-selected="false" data-cmd="3">opencode</button>
+        <button role="tab" aria-selected="false" data-cmd="4">demo</button>
       </div>
       <div class="cmd"><pre class="multi" id="cmd"></pre><button class="copy" type="button" data-copy="#cmd">copy</button></div>
       <div class="note" id="cmd-note"></div>
@@ -147,18 +148,19 @@
 
   <section class="sec">
     <div class="frame"><img src="assets/screenshots/overview.jpg" alt="Overview with session totals, a chart with one bar per turn, context over time and the open turn"></div>
-    <p class="cap">fig. 1: Overview of a real Claude Code session, 35 turns, 310 tool calls. Numbered labels added for this page.</p>
+    <p class="cap">fig. 1: Overview of a real Claude Code session with two parallel subagents, 28 tool calls. Numbered labels added for this page.</p>
   </section>
 
   <section class="sec" id="features">
     <h2>What is Session Observer?</h2>
-    <p class="muted" style="max-width:680px;margin-bottom:28px">A Claude Code and Codex plugin. A hook writes every event to a local JSONL file; a small Node server tails those files and serves a live dashboard.</p>
+    <p class="muted" style="max-width:680px;margin-bottom:28px">A plugin for Claude Code, Codex and OpenCode. A hook, or in OpenCode a plugin, writes every event to a local JSONL file; a small Node server tails those files and serves a live dashboard.</p>
     <ul class="feat">
       <li><div><b>Live sessions</b> <span>see which agents are working, idle or waiting on you, across every project</span></div></li>
       <li><div><b>Context breakdown</b> <span>a /context-style grid with estimated tokens for system prompt, tools, MCP, memory, skills and messages</span></div></li>
       <li><div><b>Route view</b> <span>each turn drawn as a map of tool calls and parallel subagents; click any stop for input and output</span></div></li>
       <li><div><b>Chat view</b> <span>prompts, thinking, tool chips and replies in order</span></div></li>
       <li><div><b>Totals and charts</b> <span>turns, tools, model steps, problems, duration, context, tokens in and out</span></div></li>
+      <li><div><b>Compare</b> <span>up to three runs side by side: setup, numbers, tools, files, answers and steps</span></div></li>
       <li><div><b>Problems filter</b> <span>failed tools, errors and denied permissions, one checkbox away</span></div></li>
       <li><div><b>Notifications</b> <span>a desktop ping when a session needs a permission or an answer</span></div></li>
       <li><div><b>Linked agents</b> <span>Claude Code running Codex (and back) nests under its parent</span></div></li>
@@ -175,6 +177,7 @@
         <button role="tab" aria-selected="false" data-pane="2"><kbd>3</kbd>route</button>
         <button role="tab" aria-selected="false" data-pane="3"><kbd>4</kbd>chat</button>
         <button role="tab" aria-selected="false" data-pane="4"><kbd>5</kbd>context</button>
+        <button role="tab" aria-selected="false" data-pane="5"><kbd>6</kbd>compare</button>
       </div>
       <div>
         <div class="pane on"><img src="assets/screenshots/home.jpg" alt="Home with sessions grouped by project" loading="lazy"><p>Every session by project, with its agent, status and subagents.</p></div>
@@ -182,8 +185,23 @@
         <div class="pane"><img src="assets/screenshots/route.jpg" alt="Route with parallel subagents" loading="lazy"><p>Follow a turn through tool calls and parallel subagents.</p></div>
         <div class="pane"><img src="assets/screenshots/chat.jpg" alt="Chat with thinking and tool calls" loading="lazy"><p>Prompts, thinking, tool chips and replies in order.</p></div>
         <div class="pane"><img src="assets/screenshots/context.jpg" alt="Context window grid by category" loading="lazy"><p>What fills the context window, down to each record.</p></div>
+        <div class="pane"><img src="assets/screenshots/compare.jpg" alt="Compare with three agents side by side" loading="lazy"><p>Up to three sessions side by side, each measured against the first.</p></div>
       </div>
     </div>
+  </section>
+
+  <section class="sec" id="compare">
+    <h2>Compare sessions</h2>
+    <p class="muted" style="max-width:680px;margin-bottom:28px">Run the same task again, or give it to another agent, then put the runs side by side. A is the baseline: every other number shows its change from A, green when lower, red when higher.</p>
+    <div class="frame"><img src="assets/screenshots/compare.jpg" alt="Compare with Claude Code, OpenCode and Codex reviewing the same branch" loading="lazy"></div>
+    <p class="cap">fig. 2: Claude Code, OpenCode and Codex given the same review prompt. Numbered labels added for this page.</p>
+    <ul class="feat" style="margin-top:28px">
+      <li><div><b>Setup</b> <span>first prompt, model, permission mode, instruction files, skills and MCP servers; differences from A get an amber edge</span></div></li>
+      <li><div><b>Numbers</b> <span>outcome, working and waiting time, cost, tokens, tool calls, failures, retries, compactions, lines changed; only differences on one click</span></div></li>
+      <li><div><b>Tools and files</b> <span>each tool's calls per session; files shared by all, some, or only one, with each session's edits side by side</span></div></li>
+      <li><div><b>Answers and steps</b> <span>each turn's reply side by side; open a turn for every step, click a step for its input, output and cost</span></div></li>
+      <li><div><b>Secrets hidden</b> <span>API keys, tokens, JWTs, private keys and secret-named values show as •••</span></div></li>
+    </ul>
   </section>
 
   <section class="sec" id="use-cases">
@@ -194,13 +212,13 @@
       <div><h3><em>03</em>Debugging runs</h3><p>Filter to <code>only problems</code>, open the turn marked ×, read the exact command and output that failed.</p></div>
       <div><h3><em>04</em>Subagent fan-out</h3><p>Each parallel subagent gets its own line in Route, nested under the turn that started it.</p></div>
       <div><h3><em>05</em>Many sessions at once</h3><p>Desktop notifications and <code>u</code> jump to the next session waiting on a permission or a question.</p></div>
-      <div><h3><em>06</em>Learning and review</h3><p>Read how the model reasons, which skills fire, and how Claude Code and Codex solve the same task.</p></div>
+      <div><h3><em>06</em>Learning and review</h3><p>Read how the model reasons, which skills fire, and how Claude Code, Codex and OpenCode solve the same task.</p></div>
     </div>
   </section>
 
   <section class="sec">
     <h2>How it works</h2>
-<pre class="log"><b>claude code</b> / <b>codex</b>          <span class="ok"># both agents, one log</span>
+<pre class="log"><b>claude code</b> / <b>codex</b> / <b>opencode</b>  <span class="ok"># every agent, one log</span>
   └─ hook event ─▶ <span class="ac">scripts/hook.js</span>          <span class="ok"># exits 0, never blocks</span>
        └─ append ─▶ sessions/<b>2026-11-26</b>/<b>3fa9…c1</b>.jsonl
             └─ tail every 400 ms ─▶ <span class="ac">server/server.js</span>
@@ -225,8 +243,8 @@
     <dl class="faq">
       <dt>Does it slow my agent down?</dt><dd>No. The hook appends one line and exits 0; errors are swallowed.</dd>
       <dt>Is the token split exact?</dt><dd>The total is measured at the latest model step; categories are estimates from their text.</dd>
-      <dt>Where is my data?</dt><dd>Events from Claude Code and Codex: plain JSONL in ~/.claude/session-observer (OBSERVER_DATA_DIR to move it). Codex rollouts are read in place from ~/.codex/sessions. The server binds to 127.0.0.1.</dd>
-      <dt>What do I need?</dt><dd>Node.js 18+. No npm install, no build step.</dd>
+      <dt>Where is my data?</dt><dd>Events from Claude Code, Codex and OpenCode: plain JSONL in ~/.claude/session-observer (OBSERVER_DATA_DIR to move it). Codex rollouts are read in place from ~/.codex/sessions, and OpenCode's opencode.db read-only. The server binds to 127.0.0.1.</dd>
+      <dt>What do I need?</dt><dd>Node.js 18+ (22.5+ for OpenCode's Context view). No npm install, no build step.</dd>
       <dt>Port 4777 is busy?</dt><dd>Set OBSERVER_PORT=4778.</dd>
     </dl>
   </section>
@@ -244,6 +262,7 @@
     ['/plugin marketplace add radekwojpl2/session-observer\n/plugin install session-observer@session-observer-marketplace', 'inside Claude Code · restart afterwards · dashboard on localhost:4777'],
     ['codex plugin marketplace add radekwojpl2/session-observer', 'then install Session Observer in the Codex desktop app · trust hooks in /hooks'],
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/setup-codex.js', 'keeps your existing hooks · --remove to undo'],
+    ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/setup-opencode.js', 'adds a plugin to ~/.config/opencode/plugin · restart OpenCode · --remove to undo'],
     ['git clone https://github.com/radekwojpl2/session-observer\nnode session-observer/scripts/demo.js', 'synthetic demo on localhost:4800 · your real log is untouched']
   ];
   var cmd = document.getElementById('cmd'), note = document.getElementById('cmd-note');

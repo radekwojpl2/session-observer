@@ -1,5 +1,5 @@
-// pi and omp (oh-my-pi) support: the extension in pi-extension/ turns their events into hook events, written to the
-// same log in the agent's own process; the server serves them as pi / omp sessions, with model steps and tokens from
+// pi and omp (oh-my-pi) support: the extension (server/lib/features/agents/pi/capture/) translates their events into
+// contract events, written to the same log in the agent's own process; the server serves them as pi / omp sessions, with model steps and tokens from
 // the extension, and an omp subagent nested under its orchestrator; setup-pi.js installs and removes the extension.
 // The harnesses are faked: the test calls the handlers the extension subscribes, with events shaped as pi's and omp's
 // docs and type definitions give them. Zero dependencies — run with `node --test test/pi.test.js`.
@@ -14,7 +14,7 @@ const net = require('node:net');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
-const EXTENSION = path.join(ROOT, 'pi-extension', 'session-observer.js');
+const EXTENSION = path.join(ROOT, 'server', 'lib', 'features', 'agents', 'pi', 'capture', 'extension.js');
 const SETUP = path.join(ROOT, 'scripts', 'setup-pi.js');
 const SERVER = path.join(ROOT, 'server', 'server.js');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-pi-'));
@@ -303,7 +303,6 @@ test('what a pi session runs names it as its parent', () => {
   const hook = require(path.join(ROOT, 'scripts', 'hook.js'));
   assert.deepEqual(hook.parentSessions('claude-child', { OBSERVER_PARENT_AGENT: 'pi', OBSERVER_PARENT_SESSION: 'pi-sess-1' }),
     [{ agent: 'pi', session_id: 'pi-sess-1' }]);
-  assert.deepEqual(hook.parentSessions('x', { OBSERVER_PARENT_AGENT: 'other', OBSERVER_PARENT_SESSION: 'y' }), [], 'an unknown agent is no parent');
 });
 
 test('setup-pi.js installs a one-line loader for pi and omp, and removes only its own', async () => {

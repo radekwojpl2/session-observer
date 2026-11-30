@@ -134,6 +134,7 @@ test("what a Codex model wrote comes from Codex's session file, with its step's 
   hook('UserPromptSubmit', { turn_id: 't1', prompt: 'look around' });
   const now = () => new Date(Date.now() + 1000).toISOString();
   const rows = [
+    { type: 'turn_context', payload: { model: 'gpt-5-codex', effort: 'high', collaboration_mode: { settings: { reasoning_effort: 'high' } } } },
     { type: 'response_item', payload: { type: 'reasoning', summary: [{ type: 'summary_text', text: 'Check the folder first.' }], encrypted_content: 'x' } },
     { type: 'response_item', payload: { type: 'reasoning', summary: [], encrypted_content: 'y' } },
     { type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Listing the files.' }] } },
@@ -151,6 +152,86 @@ test("what a Codex model wrote comes from Codex's session file, with its step's 
   assert.ok(texts.every(event => event.data.msg_id === 'resp-1' && event.agent === 'codex'));
   const step = (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'ModelStep');
   assert.equal(step.data.msg_id, 'resp-1');
+  const session = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+  assert.equal(session.effort, 'high', "the thinking level comes from the rollout's turn_context, which no hook sends");
+  assert.equal(step.data.effort, 'high', "the step takes its turn's level");
+
+  // a second turn at another level: the session keeps both, in order, and each step its own
+  hook('UserPromptSubmit', { turn_id: 't2', prompt: 'think harder' });
+  fs.appendFileSync(rollout, [
+    { type: 'turn_context', payload: { turn_id: 't2', model: 'gpt-5-codex', effort: 'xhigh' } },
+    { type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Done.' }] } },
+    { type: 'token_usage_record', payload: { response_id: 'resp-2', usage: { input_tokens: 950, output_tokens: 5 } } },
+  ].map(row => JSON.stringify({ timestamp: now(), ...row }) + '\n').join(''));
+  hook('PostModelRequest', { turn_id: 't2', response_id: 'resp-2', status: 'completed', token_usage: { input_tokens: 950, output_tokens: 5 } });
+  const levels = await waitFor(async () => {
+    const steps = (await getJson(`/api/events?session=${id}`)).filter(event => event.event === 'ModelStep');
+    return steps.length === 2 && steps[1].data.effort && steps.map(event => event.data.effort);
+  });
+  assert.deepEqual(levels, ['high', 'xhigh']);
+  const later = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+  assert.deepEqual([later.effort, later.efforts], ['xhigh', ['high', 'xhigh']]);
+  assert.ok('source' in later && later.source === null && 'transcript_path' in later, 'a session without a SessionStart still sends source: null');
+});
+
+test("a step whose token_usage_record was read before the step arrived still takes its turn's level", async () => {
+  const id = 'codex-early-row', rollout = path.join(DATA_DIR, 'early-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  // Codex writes the row first; the read the prompt schedules takes it in before the PostModelRequest hook comes
+  const now = new Date(Date.now() + 1000).toISOString();
+  fs.writeFileSync(rollout, [
+    { type: 'turn_context', payload: { turn_id: 't1', model: 'gpt-5-codex', effort: 'low' } },
+    { type: 'token_usage_record', payload: { response_id: 'resp-early', usage: { input_tokens: 100, output_tokens: 5 } } },
+  ].map(row => JSON.stringify({ timestamp: now, ...row }) + '\n').join(''));
+  hook('UserPromptSubmit', { turn_id: 't1', prompt: 'go' });
+  await waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === id)?.effort === 'low');
+  hook('PostModelRequest', { turn_id: 't1', response_id: 'resp-early', status: 'completed', token_usage: { input_tokens: 100, output_tokens: 5 } });
+  const step = await waitFor(async () => (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'ModelStep'));
+  assert.equal(step.data.effort, 'low');
+});
+
+test("a turn that names no level runs at the model's default: the session says so, after the level before it", async () => {
+  const id = 'codex-default', rollout = path.join(DATA_DIR, 'default-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  const later = () => new Date(Date.now() + 1000).toISOString();
+  const turn = (turnId, effort) => JSON.stringify({ timestamp: later(), type: 'turn_context', payload: { turn_id: turnId, model: 'gpt-5-codex', ...(effort && { effort }) } }) + '\n';
+  const sessionOnce = check => waitFor(async () => {
+    const found = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+    return found && check(found) && found;
+  });
+  // a session that starts at the default names no level at all
+  fs.writeFileSync(rollout, turn('t1'));
+  hook('UserPromptSubmit', { turn_id: 't1', prompt: 'one' });
+  await sessionOnce(found => found.eventCount >= 1);
+  fs.appendFileSync(rollout, turn('t2', 'high'));
+  hook('UserPromptSubmit', { turn_id: 't2', prompt: 'two' });
+  await sessionOnce(found => found.effort === 'high');
+  fs.appendFileSync(rollout, turn('t3'));
+  hook('UserPromptSubmit', { turn_id: 't3', prompt: 'three' });
+  const back = await sessionOnce(found => found.efforts.length === 2);
+  assert.deepEqual([back.effort, back.efforts], [null, ['high', null]]);
+});
+
+test('thinking levels from before the logged part stay out, but the one the session ran at when it begins counts', async () => {
+  const id = 'codex-old-turns', rollout = path.join(DATA_DIR, 'old-rollout.jsonl');
+  const hook = (eventName, fields) => runHook(eventName,
+    { hook_event_name: eventName, session_id: id, cwd: '/work/app', model: 'gpt-5-codex', transcript_path: rollout, ...fields }, '--agent', 'codex');
+  // what "Clear log" leaves: the rollout still has the turns before it (as a session's first turn_context also comes
+  // a little before its first hook event)
+  const ago = ms => new Date(Date.now() - ms).toISOString();
+  fs.writeFileSync(rollout, [
+    { timestamp: ago(3600000), type: 'turn_context', payload: { turn_id: 't1', model: 'gpt-5-codex', effort: 'high' } },
+    { timestamp: ago(300), type: 'turn_context', payload: { turn_id: 't2', model: 'gpt-5-codex', effort: 'xhigh' } },
+    { timestamp: ago(-1000), type: 'turn_context', payload: { turn_id: 't3', model: 'gpt-5-codex', effort: 'low' } },
+  ].map(row => JSON.stringify(row) + '\n').join(''));
+  hook('UserPromptSubmit', { turn_id: 't3', prompt: 'carry on' });
+  const session = await waitFor(async () => {
+    const found = (await getJson('/api/sessions')).find(candidate => candidate.id === id);
+    return found?.effort === 'low' && found;
+  });
+  assert.deepEqual(session.efforts, ['xhigh', 'low']);
 });
 
 // ---- the Context view, from Codex's session file (the "rollout" transcript_path points to)
@@ -250,10 +331,13 @@ test('setup-codex leaves a broken hooks file alone', () => {
 const source = file => fs.readFileSync(path.join(ROOT, 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/events/model/tool-groups.js', 'features/events/model/tool-techs.js',
+  'building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/agents/model/agents.js', 'features/events/model/tool-groups.js', 'features/events/model/tool-techs.js',
   'features/events/model/meaning.js',
 ];
-const dashboard = new Function(SCRIPTS.map(source).join('\n') + '\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall };')();
+// the agents as the server lists them (/api/agents)
+const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n')
+  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall };')(
+  require('../server/lib/features/agents/registry').publicAgents());
 
 test("the dashboard reads Codex's tools: patches edit files, exec_command runs commands, spawn_agent starts a subagent", () => {
   const input = { command: PATCH };

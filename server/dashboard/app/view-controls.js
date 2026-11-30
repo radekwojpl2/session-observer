@@ -26,7 +26,10 @@ function initViewHover() {
 function initViewClicks() {
   elementById('layouts').onclick = event => {
     const tab = event.target.closest('[data-layout]');
-    if (tab) setView(tab.dataset.layout);
+    if (!tab) return;
+    // the views are in the header, so they show while a widened Details covers the view: choosing one brings it back
+    if (detailSize === 'wide') setDetailSize('side');
+    setView(tab.dataset.layout);
   };
   addEventListener('popstate', () => {
     const sessionId = sessionFromAddress();

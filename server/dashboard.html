@@ -12,6 +12,8 @@
 <header class="topbar">
   <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2d4d"/><stop offset="1" stop-color="#0e0f11"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#logoGrad)"/><path d="M7 32C14 20 22 15 32 15s18 5 25 17c-7 12-15 17-25 17S14 44 7 32z" fill="none" stroke="#e6e7ea" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="none" stroke="#2d3036" stroke-width="4.5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="40 62.8" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4" fill="#fb923c"/></svg>Session Observer<a class="ver" id="ver" target="_blank" rel="noopener noreferrer" data-t-title="verTitle" title="Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server."></a></h1>
   <span class="pill" data-t-title="connTitle" title="Live connection to the local server"><span class="dot" id="conn"></span><span id="connTxt" data-t="connecting">connecting…</span></span>
+  <!-- the views (Home, Overview, Route, Chat, Context, Compare): they switch the whole page, so they sit in the header -->
+  <div class="layouts" id="layouts" role="tablist" aria-label="View" data-t-aria="view"></div>
   <span class="grow"></span>
   <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
   <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
@@ -58,7 +60,7 @@
     <div class="hmenu-box panel">
       <label id="groupFilter" data-t-title="groupTitle" title="Which part of the map: Files, Shell, Git, MCP…"><span data-t="group">Tool group</span><select id="station"></select></label>
       <label id="agentFilter" style="display:none" data-t-title="agentTitle" title="Show sessions from one agent, or from all of them"><span data-t="agent">Agent</span>
-        <select id="agent"><option value="" data-t="allAgents">all agents</option><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="pi">pi</option><option value="omp">omp</option></select>
+        <select id="agent"><option value="" data-t="allAgents">all agents</option></select>
       </label>
       <label class="check" id="problemsFilter"><input type="checkbox" id="problems"> <span data-t="onlyProblems">only problems</span></label>
       <hr>
@@ -68,9 +70,12 @@
 </section>
 
 <section class="panels" id="panels">
-  <aside class="panel" id="sessions"></aside>
+  <div class="swrap" id="sessionsWrap">
+    <button class="srail" id="sessionsShow" data-t-title="sessionsShowTitle"><span>»</span> <span data-t="sessions">Sessions</span></button>
+    <aside class="panel" id="sessions"></aside>
+    <div class="ssplit" id="sessionsSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="sessionsResizeTitle" data-t-aria="sessionsResize"></div>
+  </div>
   <main class="panel stage" id="center">
-    <div class="layouts" id="layouts" role="tablist" aria-label="View" data-t-aria="view"></div>
     <div class="map-wrap"><div id="mid"></div><div id="alt"></div></div>
     <div class="cats" id="cats"></div>
   </main>
@@ -101,24 +106,31 @@
 <script src="dashboard/building-blocks/dom.js"></script>
 <script src="dashboard/building-blocks/icons.js"></script>
 <script src="dashboard/building-blocks/format.js"></script>
+<script src="dashboard/building-blocks/redact.js"></script>
 <script src="dashboard/building-blocks/tech-badges.js"></script>
 <script src="dashboard/building-blocks/code-highlight.js"></script>
 <script src="dashboard/building-blocks/json-view.js"></script>
+<script src="dashboard/building-blocks/markdown.js"></script>
 <script src="dashboard/building-blocks/card-parts.js"></script>
+<script src="dashboard/features/agents/model/agents.js"></script>
+<script src="dashboard/features/agents/render/agents.js"></script>
 <script src="dashboard/features/events/model/tool-groups.js"></script>
 <script src="dashboard/features/events/model/tool-techs.js"></script>
 <script src="dashboard/features/events/model/meaning.js"></script>
 <script src="dashboard/features/events/model/state.js"></script>
-<script src="dashboard/features/events/model/agents.js"></script>
 <script src="dashboard/features/events/model/session-activity.js"></script>
 <script src="dashboard/features/events/model/turns.js"></script>
+<script src="dashboard/features/events/model/model-settings.js"></script>
 <script src="dashboard/features/events/model/activity.js"></script>
 <script src="dashboard/features/events/model/context-window.js"></script>
 <script src="dashboard/features/events/render/tool-io.js"></script>
 <script src="dashboard/features/events/render/context-badge.js"></script>
+<script src="dashboard/features/events/render/model-badges.js"></script>
+<script src="dashboard/features/compare/model.js"></script>
 <script src="dashboard/features/sessions/render.js"></script>
 <script src="dashboard/features/sessions/links.js"></script>
 <script src="dashboard/features/sessions/controls.js"></script>
+<script src="dashboard/features/sessions/size.js"></script>
 <script src="dashboard/features/filters/render.js"></script>
 <script src="dashboard/features/filters/controls.js"></script>
 <script src="dashboard/features/overview/render/page.js"></script>
@@ -146,6 +158,9 @@
 <script src="dashboard/features/home/model.js"></script>
 <script src="dashboard/features/home/render.js"></script>
 <script src="dashboard/features/home/controls.js"></script>
+<script src="dashboard/features/compare/render.js"></script>
+<script src="dashboard/features/compare/step-details/render.js"></script>
+<script src="dashboard/features/compare/controls.js"></script>
 <script src="dashboard/features/alerts/model.js"></script>
 <script src="dashboard/features/alerts/controls.js"></script>
 <script src="dashboard/features/shortcuts/model.js"></script>
