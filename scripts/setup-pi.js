@@ -6,10 +6,10 @@
 //   node scripts/setup-pi.js pi omp     install for these, set up or not
 //   node scripts/setup-pi.js --remove   take it out again (of both, unless named)
 //   node scripts/setup-pi.js omp --data-dir ~/.omp/session-observer
-//                                       log to this folder instead of ~/.claude/session-observer, however the agent
-//                                       starts (a sandbox that hides ~/.claude, a scheduled run without your shell's
-//                                       variables). OBSERVER_DATA_DIR still wins when it is set. Give the dashboard
-//                                       server the same folder.
+//                                       log to this folder instead of ~/.claude/session-observer.
+//
+// --data-dir holds however the agent starts: in a sandbox that hides ~/.claude, or in a scheduled run without your
+// shell's variables. OBSERVER_DATA_DIR still wins when it is set. Give the dashboard server the same folder.
 //
 // The file points at this copy: run this again after moving it. Restart pi / omp, or run /reload, to load it.
 'use strict';

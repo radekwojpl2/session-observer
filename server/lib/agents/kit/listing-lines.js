@@ -7,10 +7,10 @@
 function readListingLines(lines, descriptionByName) {
   let lastName = null;
   for (const line of lines) {
-    const entry = /^- (.+?): ([\s\S]*)$/.exec(line);
+    const entry = /^- (?<name>.+?): (?<description>[\s\S]*)$/.exec(line)?.groups;
     if (entry) {
-      lastName = entry[1];
-      descriptionByName.set(lastName, entry[2]);
+      lastName = entry.name;
+      descriptionByName.set(lastName, entry.description);
     } else if (/^- /.test(line)) {
       lastName = line.slice(2).trim();
       descriptionByName.set(lastName, '');

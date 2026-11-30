@@ -12,7 +12,7 @@ const TEXT_MAX = 2000;     // characters kept of one reply or thinking block (as
 const SUMMARY_MAX = 4000;  // characters kept of a tool's output or the last reply
 const PROMPT_PART = 7000;  // characters per part of a recorded system prompt (the recorder cuts any field at 8000)
 // the instruction files inside a system prompt: pi wraps each in <project_instructions path=…>, omp in <file path=…>
-const INSTRUCTION_FILE = /<(project_instructions|file) path="([^"]+)">/g;
+const INSTRUCTION_FILE = /<(?:project_instructions|file) path="(?<path>[^"]+)">/g;
 // omp keeps a subagent started without a session file under /tmp/omp-task-*/ (no header names its parent)
 const TASK_FILE = /[\\/]omp-task-[^\\/]+[\\/][^\\/]+\.jsonl$/;
 
@@ -126,7 +126,7 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     const digest = digestOf(text);
     if (promptDigests.get(sessionId) === digest) return;
     promptDigests.set(sessionId, digest);
-    const files = [...new Set([...text.matchAll(INSTRUCTION_FILE)].map(match => match[2]))];
+    const files = [...new Set([...text.matchAll(INSTRUCTION_FILE)].map(match => match.groups.path))];
     const parts = [];
     for (let start = 0; start < text.length; start += PROMPT_PART) parts.push(text.slice(start, start + PROMPT_PART));
     send('InstructionsLoaded', ctx, {

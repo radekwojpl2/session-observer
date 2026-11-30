@@ -18,7 +18,7 @@ const KIND = {
 // parts sent along the way (the time, the environment), not instructions
 const isSentAlongTheWay = kind => kind === KIND.environment || kind.startsWith('additional_content.');
 // AGENTS.md reaches the model as a user message: "# AGENTS.md instructions for <folder>"
-const AGENTS_FILE = /^# (AGENTS(?:\.override)?\.md) instructions for (.+)$/m;
+const AGENTS_FILE = /^# (?<file>AGENTS(?:\.override)?\.md) instructions for (?<folder>.+)$/m;
 
 const payloadOf = row => (row && typeof row.payload === 'object' && row.payload) || {};
 const isMessage = row => row.type === 'response_item' && payloadOf(row).type === 'message';
@@ -32,7 +32,7 @@ function partText(part) {
 }
 
 // every part of a message with what it is: [{ kind, text }]. A user part with no label is the prompt; an
-// assistant's are its reply.
+// assistant part is its reply.
 function messageParts(payload) {
   const parts = Array.isArray(payload.content) ? payload.content : [];
   const kinds = payload.internal_chat_message_metadata_passthrough?.content_item_kinds || [];
@@ -136,10 +136,10 @@ function codexPreludeOf(rows) {
         case 'skills': readSkills(text, skills); break;
         case 'deferred': deferred = deferredToolsOf(text); break;
         case 'instructions': {
-          const agentsFile = AGENTS_FILE.exec(text);
-          const folder = agentsFile?.[2].trim();
+          const agentsFile = AGENTS_FILE.exec(text)?.groups;
+          const folder = agentsFile?.folder.trim();
           const separator = folder?.includes('\\') ? '\\' : '/'; // the folder's own: a Windows path keeps backslashes
-          const path = agentsFile ? `${folder.replace(/[\\/]$/, '')}${separator}${agentsFile[1]}` : kindLabel(kind);
+          const path = agentsFile ? `${folder.replace(/[\\/]$/, '')}${separator}${agentsFile.file}` : kindLabel(kind);
           instructions.set(path, { path, type: agentsFile ? 'Project' : 'Codex', content: clipText(text) });
           break;
         }

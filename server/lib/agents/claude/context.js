@@ -12,7 +12,7 @@ const { conversationItems, measuredSize, reportedContextWindow } = require('./co
 const { contextUsage } = require('../kit/sessions');
 const { subagentDirOf } = require('./transcript-events');
 
-const SUBAGENT_TRANSCRIPT = /^agent-([\w-]+)\.jsonl$/;
+const SUBAGENT_TRANSCRIPT = /^agent-(?<agentId>[\w-]+)\.jsonl$/;
 
 function readSubagentMeta(subagentDir, agentId) {
   try {
@@ -30,7 +30,7 @@ function subagentContexts(mainTranscript) {
   try { files = fs.readdirSync(subagentDir).filter(name => SUBAGENT_TRANSCRIPT.test(name)); } catch { /* none */ }
   const subagents = {};
   for (const file of files) {
-    const agentId = SUBAGENT_TRANSCRIPT.exec(file)[1];
+    const { agentId } = SUBAGENT_TRANSCRIPT.exec(file).groups;
     const rows = readTranscriptRows(path.join(subagentDir, file)) || [];
     const meta = readSubagentMeta(subagentDir, agentId);
     subagents[agentId] = {

@@ -101,9 +101,9 @@ function preludeOf(branch) {
 
 // The instruction files inside a system prompt (AGENTS.md…): pi wraps each in <project_instructions path=…>, omp in
 // <file path=…>. They stay in the prompt too, as the model got them.
-const INSTRUCTION_FILE = /<(project_instructions|file) path="([^"]+)">\n?([\s\S]*?)\n?<\/\1>/g;
+const INSTRUCTION_FILE = /<(?<tag>project_instructions|file) path="(?<path>[^"]+)">\n?(?<content>[\s\S]*?)\n?<\/\k<tag>>/g;
 const instructionFilesOf = system => [...String(system || '').matchAll(INSTRUCTION_FILE)]
-  .map(match => ({ path: match[2], type: null, content: clipText(match[3]) }));
+  .map(({ groups }) => ({ path: groups.path, type: null, content: clipText(groups.content) }));
 
 // The system prompt the extension recorded (InstructionsLoaded), for a session whose file doesn't keep it (omp's main
 // session): the latest one, in its parts.

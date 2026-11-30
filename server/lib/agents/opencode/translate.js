@@ -26,7 +26,7 @@ const textOfParts = parts => (Array.isArray(parts) ? parts : [])
 // next block or by the skills
 // listing. Recorded one by one, so each keeps its own field limit and the Context view can list them.
 const INSTRUCTIONS_FROM = 'Instructions from: ';
-const AFTER_INSTRUCTIONS = /^(Instructions from: |Skills provide specialized instructions|<available_skills>)/;
+const AFTER_INSTRUCTIONS = /^(?:Instructions from: |Skills provide specialized instructions|<available_skills>)/;
 function instructionFilesOf(system) {
   const files = [];
   let current = null;
@@ -46,20 +46,20 @@ function instructionFilesOf(system) {
 // the skills OpenCode lists in a system prompt: <available_skills><skill><name>…</name><description>…</description>
 // <location>…</location></skill>…</available_skills>
 function skillsOf(system) {
-  const listing = /<available_skills>([\s\S]*?)<\/available_skills>/.exec(system);
+  const listing = /<available_skills>(?<skills>[\s\S]*?)<\/available_skills>/.exec(system);
   if (!listing) return [];
-  const field = (block, name) => (new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(block)?.[1] || '').trim();
-  return [...listing[1].matchAll(/<skill>([\s\S]*?)<\/skill>/g)]
-    .map(match => ({ name: field(match[1], 'name'), description: field(match[1], 'description'), location: field(match[1], 'location') || null }))
+  const field = (block, name) => (new RegExp(`<${name}>(?<value>[\\s\\S]*?)</${name}>`).exec(block)?.groups.value || '').trim();
+  return [...listing.groups.skills.matchAll(/<skill>(?<skill>[\s\S]*?)<\/skill>/g)]
+    .map(({ groups: { skill } }) => ({ name: field(skill, 'name'), description: field(skill, 'description'), location: field(skill, 'location') || null }))
     .filter(skill => skill.name);
 }
 
 // the subagent types the task tool offers: its description lists "- <name>: <what it does>" lines
 function agentTypesOf(taskDescription) {
   return String(taskDescription || '').split(/\r?\n/)
-    .map(line => /^- ([\w.-]+): (.+)$/.exec(line.trim()))
+    .map(line => /^- (?<name>[\w.-]+): (?<description>.+)$/.exec(line.trim())?.groups)
     .filter(Boolean)
-    .map(([, name, description]) => ({ name, description: description.trim() }));
+    .map(({ name, description }) => ({ name, description: description.trim() }));
 }
 
 // a long text in parts the log keeps whole (the recorder cuts any one field at OBSERVER_MAX_FIELD, 8000 by default)

@@ -153,7 +153,7 @@ if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out 
   }
 }
 
-// 6d. The server's layers depend one way. building-blocks/ use nothing else of server/lib. An agent's folder uses its
+// 6d. Each of the server's layers depends only on the ones below it. building-blocks/ use nothing else of server/lib. An agent's folder uses its
 //     own files, building-blocks/, agents/kit/ and the agent it builds on (omp on pi), never a feature: what it may use
 //     of the features is listed in agents/kit/. A feature reaches the agents only through agents/registry.js.
 {
@@ -174,8 +174,8 @@ if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out 
   };
   for (const file of walk(lib)) {
     const from = rel(file);
-    for (const match of fs.readFileSync(file, 'utf8').matchAll(/require\((['"])(\.{1,2}\/[^'"]+)\1\)/g)) {
-      let target = path.resolve(path.dirname(file), match[2]);
+    for (const match of fs.readFileSync(file, 'utf8').matchAll(/require\((?<quote>['"])(?<path>\.{1,2}\/[^'"]+)\k<quote>\)/g)) {
+      let target = path.resolve(path.dirname(file), match.groups.path);
       if (!target.endsWith('.js')) target += '.js';
       const to = rel(target);
       if (!allowed(from, to)) fail(`server/lib/${from}: requires ${to}, across the layers (agents use agents/kit/; features use agents/registry.js)`);

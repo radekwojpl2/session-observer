@@ -2,13 +2,14 @@
 // ($XDG_CONFIG_HOME/opencode/plugin, else ~/.config/opencode/plugin) that loads capture/plugin.js from this copy.
 // CLI: scripts/setup-opencode.js.
 'use strict';
-const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { writeOwnFile, removeOwnFile } = require('../kit/own-file');
 
 const PLUGIN_FILE = 'session-observer.js';
 const MARKER = 'session-observer: OpenCode plugin loader';
 const PLUGIN_MODULE = path.join(__dirname, 'capture', 'plugin.js');
+const isOurs = text => text.includes(MARKER);
 
 const pluginDir = (env = process.env) => path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode', 'plugin');
 
@@ -29,44 +30,16 @@ const loaderSource = (modulePath = PLUGIN_MODULE) => [
 ].join('\n');
 
 function install(env = process.env) {
-  const dir = pluginDir(env);
-  const file = path.join(dir, PLUGIN_FILE);
-  fs.mkdirSync(dir, { recursive: true });
-  // one open, no check-then-write: create the file, or else open the existing one and replace it only if it is ours
-  let fd;
-  try {
-    fd = fs.openSync(file, 'wx');
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-    fd = fs.openSync(file, 'r+');
-    try {
-      if (!fs.readFileSync(fd, 'utf8').includes(MARKER)) throw new Error(`${file} exists and was not written by Session Observer: not replacing it`);
-      fs.ftruncateSync(fd, 0);
-    } catch (readError) {
-      fs.closeSync(fd);
-      throw readError;
-    }
-  }
-  try {
-    fs.writeSync(fd, loaderSource(), 0);
-  } finally {
-    fs.closeSync(fd);
-  }
+  const file = path.join(pluginDir(env), PLUGIN_FILE);
+  if (!writeOwnFile(file, loaderSource(), isOurs)) throw new Error(`${file} exists and was not written by Session Observer: not replacing it`);
   return file;
-}
-
-// the file's text, or null when there is none
-function readIfThere(file) {
-  try { return fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 
 function remove(env = process.env) {
   const file = path.join(pluginDir(env), PLUGIN_FILE);
-  const text = readIfThere(file);
-  if (text === null) return null;
-  if (!text.includes(MARKER)) throw new Error(`${file} was not written by Session Observer: leaving it`);
-  fs.rmSync(file, { force: true });
-  return file;
+  const removed = removeOwnFile(file, isOurs);
+  if (removed === 'not ours') throw new Error(`${file} was not written by Session Observer: leaving it`);
+  return removed === 'removed' ? file : null;
 }
 
 module.exports = { install, remove, pluginDir, loaderSource, PLUGIN_FILE };

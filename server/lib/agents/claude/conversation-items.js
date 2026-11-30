@@ -100,7 +100,7 @@ function measuredSize(rows, firstShape, sentMessages) {
 
 // The context window, from the latest /context report in the transcript ("**Tokens:** 51.9k / 1m (5%)"): the model
 // id doesn't always say whether the session has the 1M window.
-const CONTEXT_REPORT = /\*\*Tokens:\*\*\s*[\d.]+[km]?\s*\/\s*([\d.]+)([km]?)/i;
+const CONTEXT_REPORT = /\*\*Tokens:\*\*\s*[\d.]+[km]?\s*\/\s*(?<window>[\d.]+)(?<unit>[km]?)/i;
 const UNIT_MULTIPLIER = { k: 1e3, m: 1e6 };
 
 function reportedContextWindow(rows) {
@@ -108,7 +108,7 @@ function reportedContextWindow(rows) {
     const content = rows[index].type === 'user' ? rows[index].message?.content : null;
     if (typeof content !== 'string' || !content.startsWith('## Context Usage')) continue;
     const match = CONTEXT_REPORT.exec(content);
-    if (match) return Math.round(parseFloat(match[1]) * (UNIT_MULTIPLIER[match[2].toLowerCase()] || 1)) || null;
+    if (match) return Math.round(parseFloat(match.groups.window) * (UNIT_MULTIPLIER[match.groups.unit.toLowerCase()] || 1)) || null;
   }
   return null;
 }

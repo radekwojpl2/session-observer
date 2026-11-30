@@ -10,8 +10,8 @@ const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const net = require('node:net');
 const { pathToFileURL } = require('node:url');
+const { freePort, waitFor: waitUntil, stopProcess } = require('./helpers');
 
 const ROOT = path.join(__dirname, '..');
 const EXTENSION = path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'capture', 'extension.js');
@@ -26,16 +26,6 @@ process.env.OBSERVER_DATA_DIR = DATA_DIR;
 process.env.OBSERVER_AUTOSTART = '0';
 delete process.env.OBSERVER_PARENT_AGENT;
 delete process.env.OBSERVER_PARENT_SESSION;
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port: free } = probe.address();
-      probe.close(() => resolve(free));
-    });
-    probe.on('error', reject);
-  });
-}
 
 // a fake harness: the extension subscribes to it, and fire() calls the handlers of one event, returning their results
 function fakeHarness(agent) {
@@ -61,15 +51,14 @@ const reply = (fields = {}) => ({
   ...fields,
 });
 
-async function waitFor(check, ms = 8000) {
-  const end = Date.now() + ms;
-  let lastError;
-  while (Date.now() < end) {
-    if (server.exitCode != null) throw new Error(`the server exited (${server.exitCode})`);
-    try { const value = await check(); if (value) return value; } catch (error) { lastError = error; }
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  throw lastError || new Error('timed out');
+// polls check() until it passes, failing early if the server has exited
+const waitFor = (check, ms = 8000) => waitUntil(check, ms, server);
+// the loader as a .mjs copy to import: Node before 20.19 takes no ES syntax from a .js file outside a "type": "module"
+// package (pi's jiti and omp's Bun do)
+function asModuleUrl(file) {
+  const copy = file.replace(/\.js$/, '.mjs');
+  fs.copyFileSync(file, copy);
+  return pathToFileURL(copy).href;
 }
 const getJson = async apiPath => (await fetch(`http://127.0.0.1:${port}${apiPath}`)).json();
 const sessionById = async id => waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === id));
@@ -117,11 +106,7 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) {
-    const stopped = server.exitCode == null ? new Promise(resolve => server.once('exit', resolve)) : Promise.resolve();
-    server.kill();
-    await stopped;
-  }
+  await stopProcess(server);
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
   fs.rmSync(AGENT_HOME, { recursive: true, force: true });
 });
@@ -313,15 +298,14 @@ test('setup-pi.js installs a one-line loader for pi and omp, and removes only it
 
   assert.equal(run('pi', 'omp').status, 0);
   assert.match(fs.readFileSync(ompFile, 'utf8'), /\.forAgent\("omp"\);/);
-  const loaded = await import(pathToFileURL(piFile).href);
+  const loaded = await import(asModuleUrl(piFile));
   assert.equal(typeof loaded.default, 'function', "an ES module's default export: what pi and omp take as the extension");
   assert.equal(run('pi', 'omp').status, 0, 'running it again replaces its own files');
 
   assert.equal(run('--remove', 'pi').status, 0);
-  assert.ok(!fs.existsSync(piFile));
   assert.ok(fs.existsSync(ompFile));
 
-  fs.writeFileSync(piFile, 'module.exports = () => {};\n');
+  fs.writeFileSync(piFile, 'module.exports = () => {};\n', { flag: 'wx' }); // fails if --remove left the loader
   assert.equal(run('pi').status, 1, "someone else's file is not overwritten");
   assert.equal(run('--remove', 'pi').status, 1);
   assert.equal(fs.readFileSync(piFile, 'utf8'), 'module.exports = () => {};\n');
@@ -337,7 +321,7 @@ test('setup-pi.js --data-dir makes the extension log there, unless OBSERVER_DATA
   const file = path.join(AGENT_HOME, 'omp-data', 'extensions', 'session-observer.js');
   // what the agent's process sees once the extension is loaded
   const dataDirAfterLoad = extraEnv => spawnSync(process.execPath, ['--input-type=module', '-e',
-    `await import(${JSON.stringify(pathToFileURL(file).href)}); console.log(process.env.OBSERVER_DATA_DIR);`],
+    `await import(${JSON.stringify(asModuleUrl(file))}); console.log(process.env.OBSERVER_DATA_DIR);`],
     { env: { ...env, ...extraEnv }, encoding: 'utf8', timeout: 10000 }).stdout.trim();
   assert.equal(dataDirAfterLoad({}), logDir);
   assert.equal(dataDirAfterLoad({ OBSERVER_DATA_DIR: '/elsewhere' }), '/elsewhere');
