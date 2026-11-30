@@ -32,7 +32,7 @@ const COMMON = {
   transcript_path: field('string', "The agent's own session file (Claude Code's transcript, Codex's rollout, pi's session file)."),
   permission_mode: field('string', 'The permission mode the agent runs in.'),
   model: field('any', 'The model: a name, or `{ id, display_name }`.'),
-  effort: field('any', "The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code)."),
+  effort: field('any', "The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant; pi's and omp's thinking level, `off` included), or `{ level }` (Claude Code)."),
   agent_id: field('string', 'Set when a subagent sent it: the subagent.'),
   agent_type: field('string', "The subagent's type."),
 };
@@ -148,7 +148,7 @@ const EVENTS = {
       tokens: field('object', '`{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour.', true),
       cost: field('number', 'What it cost in USD, when the agent says (OpenCode, pi). Otherwise the server estimates it from the tokens.'),
       model: field('string', 'The model.'),
-      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
+      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode, pi, omp; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
       stop_reason: field('string', 'Why the response ended.'),
       tools: field('array', 'The tools it called.'),
       tool_ids: field('array', 'Their call ids, in the same order.'),

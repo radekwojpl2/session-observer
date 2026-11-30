@@ -1,18 +1,19 @@
 {
-  "agentVersion": "pi 1.6.0 (event shapes)",
+  "agentVersion": "pi 1.7.0",
   "fixtures": [
     {
       "file": "session.jsonl",
       "recorded": "2026-11-30",
-      "what": "generated, not recorded: the extension fed pi-shaped events (as test/pi.test.js does), because pi was not installed where this was made. Re-record with a real run (docs/adding-an-agent.md). A read, a bash call and a reply",
+      "what": "pi -p on Windows (anthropic/claude-haiku-5-5, thinking low) in a throwaway project: read notes.txt, then run echo ok",
       "expect": {
         "turns": 1,
         "toolCalls": 2,
         "modelSteps": 3,
+        "effort": "low",
         "usage": {
-          "input": 1270,
-          "output": 65,
-          "cache_read": 2460
+          "input": 8,
+          "output": 194,
+          "cache_read": 11849
         },
         "failures": 0,
         "ended": true,

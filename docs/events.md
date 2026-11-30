@@ -94,7 +94,7 @@ Category: prompt. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
 | --- | --- | --- | --- |
 | `prompt` | string | yes | What you wrote. |
 | `permission_mode` | string |  | The permission mode the agent runs in. |
-| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code). |
+| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant; pi's and omp's thinking level, `off` included), or `{ level }` (Claude Code). |
 
 ### UserPromptExpansion
 
@@ -118,7 +118,7 @@ Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `
 | `tool_input` | any |  | The call's arguments. |
 | `tool_use_id` | string |  | The call id; pairs the call with its result. |
 | `agent_id` | string |  | Set when a subagent sent it: the subagent. |
-| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code). |
+| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant; pi's and omp's thinking level, `off` included), or `{ level }` (Claude Code). |
 
 ### PostToolUse
 
@@ -316,7 +316,7 @@ Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
 | --- | --- | --- | --- |
 | `last_assistant_message` | string |  | Its last reply. |
 | `stop_hook_active` | boolean |  | A Stop hook made it continue. |
-| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code). |
+| `effort` | any |  | The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant; pi's and omp's thinking level, `off` included), or `{ level }` (Claude Code). |
 
 ### StopFailure
 
@@ -389,7 +389,7 @@ Category: model. Sent by the server, `opencode`, `pi`, `omp`.
 | `tokens` | object | yes | `{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour. |
 | `cost` | number |  | What it cost in USD, when the agent says (OpenCode, pi). Otherwise the server estimates it from the tokens. |
 | `model` | string |  | The model. |
-| `effort` | string |  | The thinking level it ran at, when the agent says (OpenCode; for Codex the server adds it from the session file). `null`: the model's default (OpenCode). |
+| `effort` | string |  | The thinking level it ran at, when the agent says (OpenCode, pi, omp; for Codex the server adds it from the session file). `null`: the model's default (OpenCode). |
 | `stop_reason` | string |  | Why the response ended. |
 | `tools` | array |  | The tools it called. |
 | `tool_ids` | array |  | Their call ids, in the same order. |

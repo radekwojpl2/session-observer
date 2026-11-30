@@ -20,4 +20,24 @@ function readListingLines(lines, descriptionByName) {
   }
 }
 
-module.exports = { readListingLines };
+// the skills a system prompt lists as <available_skills><skill><name>…</name><description>…</description>
+// <location>…</location></skill>…</available_skills> (OpenCode, pi): [{ name, description, location }]
+function availableSkillsOf(system) {
+  const listing = /<available_skills>(?<skills>[\s\S]*?)<\/available_skills>/.exec(String(system || ''));
+  if (!listing) return [];
+  const field = (block, name) => (new RegExp(`<${name}>(?<value>[\\s\\S]*?)</${name}>`).exec(block)?.groups.value || '').trim();
+  return [...listing.groups.skills.matchAll(/<skill>(?<skill>[\s\S]*?)<\/skill>/g)]
+    .map(({ groups: { skill } }) => ({ name: field(skill, 'name'), description: field(skill, 'description'), location: field(skill, 'location') || null }))
+    .filter(skill => skill.name);
+}
+
+// the skills a system prompt lists as "- name: description" lines inside <skills>…</skills> (omp): [{ name, description }]
+function skillLinesOf(system) {
+  const listing = /<skills>\r?\n(?<lines>[\s\S]*?)<\/skills>/.exec(String(system || ''));
+  if (!listing) return [];
+  const byName = new Map();
+  readListingLines(listing.groups.lines.split(/\r?\n/), byName);
+  return [...byName].map(([name, description]) => ({ name, description: description.trim() }));
+}
+
+module.exports = { readListingLines, availableSkillsOf, skillLinesOf };

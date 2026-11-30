@@ -15,13 +15,21 @@ const PROMPT_PART = 7000;  // characters per part of a recorded system prompt (t
 const INSTRUCTION_FILE = /<(?:project_instructions|file) path="(?<path>[^"]+)">/g;
 // omp keeps a subagent started without a session file under /tmp/omp-task-*/ (no header names its parent)
 const TASK_FILE = /[\\/]omp-task-[^\\/]+[\\/][^\\/]+\.jsonl$/;
+// the subagents an omp task call started, by name: its result says "Spawned agent `<name>`" (omp 19.3, where the call
+// returns at once and a wait call waits), its input names them in tasks[].name (earlier versions)
+const SPAWNED = /Spawned agent `(?<name>[^`]+)`/g;
+const taskNamesOf = (input, resultText) => [
+  ...(Array.isArray(input?.tasks) ? input.tasks.map(task => task?.name).filter(Boolean) : []),
+  ...[...String(resultText || '').matchAll(SPAWNED)].map(match => match.groups.name),
+];
 
 const call = (object, method) => {
   try { return object && typeof object[method] === 'function' ? object[method]() : undefined; } catch { return undefined; }
 };
 const clip = (text, max) => (text.length > max ? text.slice(0, max) + '…' : text);
 const count = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
-const modelName = model => (model && typeof model === 'object' ? [model.provider, model.id].filter(Boolean).join('/') : '');
+// "provider/id", or '' when there is none yet (pi names its model "unknown" until one is picked)
+const modelName = model => (model && typeof model === 'object' && model.id && model.id !== 'unknown' ? [model.provider, model.id].filter(Boolean).join('/') : '');
 
 // the plain text of a prompt, message or tool result: a string, { content }, or an array of content blocks
 function textOf(value, max = SUMMARY_MAX) {
@@ -56,20 +64,75 @@ function digestOf(text) {
   return (hash >>> 0).toString(16) + ':' + text.length;
 }
 
+// a tool's parameters as JSON Schema. pi gives a plain object; omp an arktype type, a function JSON would drop, which
+// converts itself (toJsonSchema). null when there is none or it can't be written as JSON.
+function jsonSchemaOf(parameters) {
+  if (parameters == null) return null;
+  let schema = parameters;
+  if (typeof parameters.toJsonSchema === 'function') {
+    try { schema = parameters.toJsonSchema(); } catch { return null; }
+  }
+  try { return JSON.parse(JSON.stringify(schema)) ?? null; } catch { return null; }
+}
+
+// the tools the model is given, as the agent's extension API lists them: [{ name, description, schema, mcp_server }].
+// getAllTools() has every registered tool; getActiveTools() names the ones sent to the model. null: no such API.
+function activeToolsOf(api) {
+  const all = call(api, 'getAllTools');
+  if (!Array.isArray(all)) return null;
+  const active = call(api, 'getActiveTools');
+  const names = Array.isArray(active) ? new Set(active) : null;
+  return all.filter(tool => tool && tool.name && (!names || names.has(tool.name))).map(tool => ({
+    name: String(tool.name), description: String(tool.description || ''), schema: jsonSchemaOf(tool.parameters),
+    mcp_server: tool.mcpServerName || null, // omp names the MCP server a tool fronts
+  }));
+}
+
+// the MCP servers: pi lists those its extensions registered (getMcpServers), omp names each MCP tool's server.
+// [{ name, tools }]; null when the agent says nothing about MCP
+function mcpServersOf(api, tools) {
+  const byName = new Map();
+  const registered = call(api, 'getMcpServers');
+  for (const server of Array.isArray(registered) ? registered : []) if (server?.name) byName.set(String(server.name), []);
+  for (const tool of tools || []) if (tool.mcp_server) byName.set(tool.mcp_server, [...(byName.get(tool.mcp_server) || []), tool.name]);
+  if (!byName.size) return Array.isArray(registered) || tools ? [] : null;
+  return [...byName].map(([name, names]) => ({ name, tools: names }));
+}
+
+// the skills pi offers this turn (before_agent_start's systemPromptOptions): [{ name, description, location }], or
+// null when the event doesn't say (omp lists them only in the prompt, which the Context view reads)
+function skillsOf(event) {
+  const skills = event?.systemPromptOptions?.skills;
+  if (!Array.isArray(skills)) return null;
+  return skills.filter(skill => skill?.name).map(skill => ({ name: String(skill.name), description: String(skill.description || ''), location: skill.filePath || null }));
+}
+
 // what an assistant message says about itself, without its content (that becomes ModelText events)
 const messageSummary = message => ({
   role: message.role, model: message.model, provider: message.provider, stopReason: message.stopReason,
   responseId: message.responseId, usage: message.usage, errorMessage: message.errorMessage,
 });
 
-// `agent`: 'pi' or 'omp'; `env`: where a main session names itself for what it runs (OBSERVER_PARENT_*)
-function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = process.env }) {
+// `agent`: 'pi' or 'omp'; `api`: the extension API to ask (its tools, thinking level, MCP servers) when an event comes
+// without one. Each handler takes the API of the session it came from as a third argument (omp gives a subagent's
+// session its own), while one translator keeps the state its sessions share (the task call that started a subagent);
+// `env`: where a main session names itself for what it runs (OBSERVER_PARENT_*)
+function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}, env = process.env }) {
   const isOmp = agent === 'omp';
   let rootSession = '';                 // omp: the first main session in this process, a subagent's fallback parent
   const toolInputs = new Map();         // tool call id → its input, until its result
   const lastReplies = new Map();        // session id → the main agent's last reply, for its Stop
   const promptDigests = new Map();      // session id → the digest of the system prompt last recorded
+  let currentApi = api;                 // the API of the session the event being handled came from
   const openTaskCalls = new Map();      // omp: session id → its task call still running, which a new subagent came from
+  const taskCallByName = new Map();     // omp: "<session id>/<subagent name>" → the task call that started it
+
+  // the thinking level the agent runs at now ('off', 'low', 'high', …), or undefined when it can't say
+  function effortNow() {
+    const level = call(currentApi, 'getThinkingLevel');
+    return typeof level === 'string' && level ? level : undefined;
+  }
+  const withEffort = fields => { const effort = effortNow(); return effort ? { ...fields, effort } : fields; };
 
   function sessionOf(ctx) {
     const id = call(ctx?.sessionManager, 'getSessionId');
@@ -92,7 +155,7 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     const sessionId = sessionOf(ctx);
     const cwd = typeof ctx?.cwd === 'string' && ctx.cwd ? ctx.cwd : process.cwd();
     const subagent = subagentOf(ctx);
-    const taskCall = subagent?.parent && openTaskCalls.get(subagent.parent);
+    const taskCall = subagent?.parent && (taskCallByName.get(`${subagent.parent}/${subagent.name}`) || openTaskCalls.get(subagent.parent));
     const parents = subagent?.parent ? [taskCall ? { agent, session_id: subagent.parent, tool_call_id: taskCall } : { agent, session_id: subagent.parent }] : [];
     emit(eventName, sessionId, { cwd, ...fields }, { native, parents });
     return sessionId;
@@ -116,14 +179,18 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     onSessionStart();
   }
 
-  // The system prompt each turn is sent with, recorded when it changes. omp keeps only a digest of it in its session
-  // file, so the Context view reads it from here; pi keeps it, but this marks when it changed. Instruction files
-  // (AGENTS.md…) are inside it, and are named in `files`.
+  // The system prompt each turn is sent with, and the tools, skills and MCP servers given with it, recorded when any
+  // of them changes. omp keeps only a digest of the prompt and the tools' names in its session file, so the Context
+  // view reads them from here; pi keeps them, but this marks when they changed. Instruction files (AGENTS.md…) are
+  // inside the prompt, and are named in `files`.
   function systemPrompt(event, ctx) {
     const text = systemPromptOf(event, ctx);
     if (!text) return;
     const sessionId = sessionOf(ctx);
-    const digest = digestOf(text);
+    const tools = activeToolsOf(currentApi);
+    const skills = skillsOf(event);
+    const mcp = mcpServersOf(currentApi, tools);
+    const digest = digestOf(text + JSON.stringify([tools?.map(tool => tool.name), skills?.map(skill => skill.name), mcp?.map(server => server.name)]));
     if (promptDigests.get(sessionId) === digest) return;
     promptDigests.set(sessionId, digest);
     const files = [...new Set([...text.matchAll(INSTRUCTION_FILE)].map(match => match.groups.path))];
@@ -131,6 +198,7 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     for (let start = 0; start < text.length; start += PROMPT_PART) parts.push(text.slice(start, start + PROMPT_PART));
     send('InstructionsLoaded', ctx, {
       file_path: 'system prompt', files, digest, system_prompt_chars: text.length, system_prompt_parts: parts,
+      ...(tools && { tools }), ...(skills && { skills }), ...(mcp && { mcp_servers: mcp }),
     }, { event: 'before_agent_start', data: { systemPrompt: `${text.length} chars` } });
   }
 
@@ -138,13 +206,17 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     if (event?.reason === 'revive') return; // omp waking a parked subagent: no new prompt
     systemPrompt(event, ctx);
     const { systemPrompt: _system, ...rest } = event || {};
-    send('UserPromptSubmit', ctx, { prompt: textOf(event?.prompt ?? event?.message) }, { event: 'before_agent_start', data: rest });
+    const { systemPromptOptions: _options, ...withoutOptions } = rest;
+    send('UserPromptSubmit', ctx, withEffort({ prompt: textOf(event?.prompt ?? event?.message) }), { event: 'before_agent_start', data: withoutOptions });
   }
 
   function toolStart(event, ctx) {
     const input = event?.args ?? event?.input ?? {};
     if (event?.toolCallId) toolInputs.set(event.toolCallId, input);
-    if (isOmp && event?.toolName === 'task' && event?.toolCallId) openTaskCalls.set(sessionOf(ctx), event.toolCallId);
+    if (isOmp && event?.toolName === 'task' && event?.toolCallId) {
+      openTaskCalls.set(sessionOf(ctx), event.toolCallId);
+      for (const name of taskNamesOf(input)) taskCallByName.set(`${sessionOf(ctx)}/${name}`, event.toolCallId);
+    }
     send('PreToolUse', ctx, {
       tool_name: String(event?.toolName || '?'), tool_input: input, tool_use_id: event?.toolCallId || null,
       parent_tool_use_id: event?.parentToolCallId || null,
@@ -158,6 +230,7 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     if (id) toolInputs.delete(id);
     if (id && openTaskCalls.get(sessionOf(ctx)) === id) openTaskCalls.delete(sessionOf(ctx));
     const text = textOf(event?.result);
+    if (isOmp && id && event?.toolName === 'task') for (const name of taskNamesOf(null, text)) taskCallByName.set(`${sessionOf(ctx)}/${name}`, id);
     const base = { tool_name: String(event?.toolName || '?'), tool_input: input, tool_use_id: id, duration_ms: event?.durationMs ?? null };
     const native = { event: 'tool_execution_end', data: event };
     if (event?.isError) send('PostToolUseFailure', ctx, { ...base, error: text || 'failed' }, native);
@@ -175,13 +248,13 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     tokens.context = tokens.input + tokens.cache_read + tokens.cache_write;
     const msgId = message.responseId || `${sessionOf(ctx)}:${message.timestamp || Date.now()}`;
     const native = { event: 'message_end', data: messageSummary(message) };
-    const sessionId = send('ModelStep', ctx, {
+    const sessionId = send('ModelStep', ctx, withEffort({
       model: message.model || modelName(ctx?.model) || null, provider: message.provider || null,
       stop_reason: message.stopReason || null, subagent: false, agent_id: null, msg_id: msgId,
       tools: calls.map(block => String(block.name || '?')), tool_ids: calls.map(block => block.id || null),
       tokens, model_context_window: count(ctx?.model?.contextWindow) || null, cost: count(usage.cost?.total) || null,
       error: message.errorMessage || null,
-    }, native);
+    }), native);
     for (const block of blocks) {
       const raw = block?.type === 'text' ? block.text : block?.type === 'thinking' ? block.thinking : null;
       const text = raw ? String(raw).trim() : '';
@@ -198,7 +271,7 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
   }
 
   // the extension events, by the name the agent sends them under
-  return {
+  const handlers = {
     session_start: sessionStart,
     before_agent_start: prompt,
     tool_execution_start: toolStart,
@@ -214,11 +287,19 @@ function createPiTranslator({ agent, emit, onSessionStart = () => {}, env = proc
     session_before_compact: (event, ctx) => send('PreCompact', ctx, { trigger: event?.reason || null }, { event: 'session_before_compact', data: event }),
     session_compact: (event, ctx) => send('PostCompact', ctx, { trigger: event?.reason || null, tokens_before: event?.compactionEntry?.tokensBefore ?? null },
       { event: 'session_compact', data: { reason: event?.reason, tokensBefore: event?.compactionEntry?.tokensBefore } }),
+    // no contract event for a thinking level switch (pi): kept as it came, with the level, which the server takes
+    thinking_level_select: (event, ctx) => send('AgentEvent', ctx, { native_event: 'thinking_level_select', ...(event?.level && { effort: String(event.level) }) },
+      { event: 'thinking_level_select', data: { level: event?.level, previousLevel: event?.previousLevel } }),
     // no contract event for a model switch: kept as it came, with the new model, which the server takes
     model_select: (event, ctx) => send('AgentEvent', ctx, { native_event: 'model_select', to_model: modelName(event?.model) || null, from_model: modelName(event?.previousModel) || null },
       { event: 'model_select', data: { model: modelName(event?.model), previousModel: modelName(event?.previousModel) } }),
     session_shutdown: (event, ctx) => send('SessionEnd', ctx, { reason: event?.reason || 'exit' }, { event: 'session_shutdown', data: event }),
   };
+  // each handler takes (event, ctx, api): the API is asked for what the event doesn't carry
+  return Object.fromEntries(Object.entries(handlers).map(([name, handle]) => [name, (event, ctx, eventApi) => {
+    currentApi = eventApi || api;
+    return handle(event, ctx);
+  }]));
 }
 
 module.exports = { createPiTranslator, textOf, idFromSessionFile };

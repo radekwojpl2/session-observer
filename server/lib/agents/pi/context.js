@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readTranscriptRows, clipText, clipDeep, contentText, textLength } = require('../../building-blocks/transcript-rows');
+const { availableSkillsOf, skillLinesOf } = require('../kit/listing-lines');
 
 const PLAUSIBLE_CHARS_PER_TOKEN = [1.5, 8];
 
@@ -100,30 +101,54 @@ function preludeOf(branch) {
 }
 
 // The instruction files inside a system prompt (AGENTS.md…): pi wraps each in <project_instructions path=…>, omp in
-// <file path=…>. They stay in the prompt too, as the model got them.
+// <file path=…>. They stay in the prompt too, as the model got them. A file inside the session's folder is the
+// project's.
 const INSTRUCTION_FILE = /<(?<tag>project_instructions|file) path="(?<path>[^"]+)">\n?(?<content>[\s\S]*?)\n?<\/\k<tag>>/g;
-const instructionFilesOf = system => [...String(system || '').matchAll(INSTRUCTION_FILE)]
-  .map(({ groups }) => ({ path: groups.path, type: null, content: clipText(groups.content) }));
+const inFolder = (file, folder) => {
+  const norm = value => String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return !!folder && norm(file).startsWith(norm(folder) + '/');
+};
+const instructionFilesOf = (system, cwd) => [...String(system || '').matchAll(INSTRUCTION_FILE)]
+  .map(({ groups }) => ({ path: groups.path, type: inFolder(groups.path, cwd) ? 'Project' : null, content: clipText(groups.content) }));
 
-// The system prompt the extension recorded (InstructionsLoaded), for a session whose file doesn't keep it (omp's main
-// session): the latest one, in its parts.
-function recordedSystemPrompt(session) {
+// the skills a system prompt lists: pi as <available_skills>, omp as "- name: description" lines in <skills>
+const skillsInPrompt = system => {
+  const skills = [...availableSkillsOf(system), ...skillLinesOf(system)];
+  return skills.length ? skills.map(skill => ({ name: skill.name, description: clipText(skill.description || '') })) : null;
+};
+
+// What the extension recorded with the latest system prompt (InstructionsLoaded): the prompt itself, in its parts
+// (omp's main session file keeps only a digest of it), the tools as the agent's API listed them (omp's file names
+// them only), pi's skills and the MCP servers. Fields it didn't record are null.
+function recordedPrompt(session) {
   const events = session?.events || [];
   for (let index = events.length - 1; index >= 0; index--) {
-    const parts = events[index].event === 'InstructionsLoaded' && events[index].data?.system_prompt_parts;
-    if (Array.isArray(parts)) return parts.join('');
+    const data = events[index].event === 'InstructionsLoaded' && events[index].data;
+    if (!data || !Array.isArray(data.system_prompt_parts)) continue;
+    const list = value => (Array.isArray(value) ? value : null);
+    return {
+      system: data.system_prompt_parts.join(''),
+      tools: list(data.tools)?.map(tool => ({ name: String(tool.name), description: clipText(String(tool.description || '')), schema: tool.schema ?? null })) || null,
+      skills: list(data.skills)?.map(skill => ({ name: String(skill.name), description: clipText(String(skill.description || '')) })) || null,
+      mcp: list(data.mcp_servers)?.map(server => ({ name: String(server.name), description: (server.tools || []).join(', ') })) || null,
+    };
   }
-  return null;
+  return { system: null, tools: null, skills: null, mcp: null };
 }
 
-// the prelude as the view takes it: the prompt clipped for the page, and the instruction files found in it
-function finishPrelude({ system, tools }, fallbackSystem = null) {
-  const text = system ?? fallbackSystem;
+// the prelude as the view takes it: the prompt clipped for the page, the instruction files and skills found in it,
+// and what the extension recorded where the session file has less (a prompt, tools with their definitions)
+function finishPrelude({ system, tools }, recorded = {}, cwd = null) {
+  const text = system ?? recorded.system ?? null;
+  const described = list => Array.isArray(list) && list.some(tool => tool.description);
   return {
     system: text != null ? clipText(text) : null,
-    tools,
-    instructions: instructionFilesOf(text),
-    skills: null, agents: null, mcp: null, deferred: null, // inside the system prompt, not apart
+    tools: described(tools) || !recorded.tools?.length ? tools : recorded.tools,
+    instructions: instructionFilesOf(text, cwd),
+    skills: recorded.skills?.length ? recorded.skills : skillsInPrompt(text),
+    agents: null,
+    mcp: recorded.mcp?.length ? recorded.mcp : null,
+    deferred: null,
   };
 }
 
@@ -212,14 +237,16 @@ function measuredSize(prelude, items) {
 }
 
 // ---- omp's subagents: <file without .jsonl>/<task name>.jsonl, each started by a task call that names it
-function subagentContexts(file, items) {
+function subagentContexts(file, items, cwd) {
   const folder = path.join(path.dirname(file), path.basename(file, '.jsonl'));
   let names = [];
   try { names = fs.readdirSync(folder).filter(name => name.endsWith('.jsonl')); } catch { return {}; }
+  // the task call that started each one, by name: its input's tasks[].name (earlier omp), or its result's
+  // "Spawned agent `<name>`" (omp 19.3, where the call returns at once)
   const callByTaskName = new Map();
   for (const item of items) {
-    if (item.kind !== 'call') continue;
-    for (const task of Array.isArray(item.input?.tasks) ? item.input.tasks : []) if (task?.name) callByTaskName.set(task.name, item.id);
+    if (item.kind === 'call') for (const task of Array.isArray(item.input?.tasks) ? item.input.tasks : []) if (task?.name) callByTaskName.set(task.name, item.id);
+    if (item.kind === 'result') for (const match of String(item.text || '').matchAll(/Spawned agent `(?<name>[^`]+)`/g)) callByTaskName.set(match.groups.name, item.id);
   }
   const subagents = {};
   for (const name of names) {
@@ -230,7 +257,7 @@ function subagentContexts(file, items) {
     const init = branch.find(row => row.type === 'session_init');
     subagents[id] = {
       type: init?.agent || null, description: id, toolUseId: callByTaskName.get(id) || null,
-      ...finishPrelude(preludeOf(branch)), items: conversationItems(branch),
+      ...finishPrelude(preludeOf(branch), {}, cwd), items: conversationItems(branch),
     };
   }
   return subagents;
@@ -248,14 +275,14 @@ function piSessionContext(session) {
   const rows = file && readTranscriptRows(file);
   if (!rows) return { error: `${session.agent} session file not found`, transcript: file || null };
   const branch = activeBranch(rows);
-  const prelude = finishPrelude(preludeOf(branch), recordedSystemPrompt(session));
+  const prelude = finishPrelude(preludeOf(branch), recordedPrompt(session), session.cwd);
   const items = conversationItems(branch);
   return {
     session: session.id, agent: session.agent, transcript: file, model: session.model, context: session.context,
     window: session.context?.window || null,
     ...prelude,
     items,
-    subagents: subagentContexts(file, items),
+    subagents: subagentContexts(file, items, session.cwd),
     wire: null,
     measured: measuredSize(prelude, items),
   };

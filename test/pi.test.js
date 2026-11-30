@@ -28,9 +28,10 @@ delete process.env.OBSERVER_PARENT_AGENT;
 delete process.env.OBSERVER_PARENT_SESSION;
 
 // a fake harness: the extension subscribes to it, and fire() calls the handlers of one event, returning their results
-function fakeHarness(agent) {
+// `apiMethods`: what else the fake extension API offers (getAllTools, getThinkingLevel, …)
+function fakeHarness(agent, apiMethods = {}) {
   const handlers = new Map();
-  const api = { on: (name, handler) => handlers.set(name, [...(handlers.get(name) || []), handler]) };
+  const api = { ...apiMethods, on: (name, handler) => handlers.set(name, [...(handlers.get(name) || []), handler]) };
   require(EXTENSION).forAgent(agent)(api);
   require(EXTENSION).forAgent(agent)(api); // a second load in the same process subscribes nothing more
   return { handlers, fire: (name, event, ctx) => (handlers.get(name) || []).map(handler => handler({ type: name, ...event }, ctx)) };
@@ -262,7 +263,8 @@ test("omp's system prompt, which its file keeps only as a digest, comes from the
     entry('a1', 'x1', { type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'BLUE-HERON' }], model: 'm', usage: usage(9000, 4) } }),
   ]);
   const long = 'x'.repeat(9000); // longer than one field of the log: kept in parts
-  const systemPrompt = ['You are omp.', '<project-context>\n<file path="/proj/AGENTS.md">\nThe codeword is BLUE-HERON.\n</file>\n</project-context>', long];
+  const systemPrompt = ['You are omp.', '<skills>\n- aspire: Aspire router.\n- deploy: Ship it.\n</skills>',
+    '<project-context>\n<file path="/proj/AGENTS.md">\nThe codeword is BLUE-HERON.\n</file>\n</project-context>', long];
   const omp = fakeHarness('omp');
   const ctx = ctxOf('omp-prompt', { file });
   omp.fire('session_start', {}, ctx);
@@ -276,6 +278,83 @@ test("omp's system prompt, which its file keeps only as a digest, comes from the
   const context = await getJson('/api/context?session=omp-prompt');
   assert.equal(context.system, systemPrompt.join('\n\n'), 'whole, from its parts');
   assert.deepEqual(context.instructions, [{ path: '/proj/AGENTS.md', type: null, content: 'The codeword is BLUE-HERON.' }]);
+  assert.deepEqual(context.skills, [{ name: 'aspire', description: 'Aspire router.' }, { name: 'deploy', description: 'Ship it.' }], 'from the list in its prompt');
+});
+
+test("the extension records the thinking level, the model's tools, pi's skills and the MCP servers, and the Context view shows them", async () => {
+  const api = {
+    getThinkingLevel: () => 'high',
+    getActiveTools: () => ['read', 'mcp__docs_search'],
+    getAllTools: () => [
+      { name: 'read', description: 'Read a file', parameters: { type: 'object' } },
+      { name: 'bash', description: 'Run a command', parameters: {} }, // registered, but not given to the model
+      // omp's schemas are arktype types: functions that convert themselves to JSON Schema
+      { name: 'mcp__docs_search', description: 'Search the docs', mcpServerName: 'docs',
+        parameters: Object.assign(() => true, { toJsonSchema: () => ({ type: 'object', properties: { query: { type: 'string' } } }) }) },
+    ],
+    getMcpServers: () => [{ name: 'idle', config: {} }],
+  };
+  const file = path.join(DATA_DIR, 'pi-agent', 'sessions', '--work-app--', '2026-11-30T10-00-00-000Z_pi-api.jsonl');
+  writeJsonl(file, [
+    { type: 'session', version: 3, id: 'pi-api', timestamp: '2026-11-30T10:00:00.000Z', cwd: '/work/app' },
+    entry('u1', null, { type: 'message', message: { role: 'user', content: [{ type: 'text', text: 'hi' }] } }),
+    entry('a1', 'u1', { type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'Hi.' }], model: 'm', usage: usage(3000, 2) } }),
+  ]);
+  const pi = fakeHarness('pi', api);
+  const ctx = ctxOf('pi-api', { file });
+  pi.fire('session_start', { reason: 'startup' }, { ...ctx, model: { provider: 'unknown', id: 'unknown' } }); // no model picked yet
+  pi.fire('before_agent_start', {
+    messageType: 'user', prompt: 'hi',
+    systemPrompt: 'You are pi.\n<project_instructions path="/work/app/AGENTS.md">\nUse tabs.\n</project_instructions>',
+    systemPromptOptions: { skills: [{ name: 'deploy', description: 'Ship it', filePath: '/skills/deploy/SKILL.md' }] },
+  }, ctx);
+  pi.fire('message_end', { message: reply({ responseId: 'api-1', stopReason: 'stop', content: [{ type: 'text', text: 'Hi.' }] }) }, ctx);
+  pi.fire('thinking_level_select', { level: 'low', previousLevel: 'high' }, ctx);
+  await waitFor(async () => (await getJson('/api/events?session=pi-api')).some(event => event.native?.event === 'thinking_level_select'));
+
+  const events = await getJson('/api/events?session=pi-api');
+  const byName = name => events.find(event => event.event === name);
+  assert.equal(byName('SessionStart').data.model, null, 'pi\'s "unknown" placeholder is no model');
+  const loaded = byName('InstructionsLoaded').data;
+  assert.deepEqual(loaded.tools.map(tool => tool.name), ['read', 'mcp__docs_search'], 'the tools the model gets');
+  assert.deepEqual(loaded.tools[1].schema, { type: 'object', properties: { query: { type: 'string' } } }, 'a callable schema, as JSON Schema');
+  assert.deepEqual(loaded.skills, [{ name: 'deploy', description: 'Ship it', location: '/skills/deploy/SKILL.md' }]);
+  assert.deepEqual(loaded.mcp_servers, [{ name: 'idle', tools: [] }, { name: 'docs', tools: ['mcp__docs_search'] }]);
+  assert.equal(byName('UserPromptSubmit').data.effort, 'high');
+  assert.equal(byName('ModelStep').data.effort, 'high');
+  assert.equal((await sessionById('pi-api')).effort, 'low', 'a thinking level switch');
+
+  const context = await getJson('/api/context?session=pi-api');
+  assert.equal(context.error, undefined, context.error);
+  assert.deepEqual(context.instructions, [{ path: '/work/app/AGENTS.md', type: 'Project', content: 'Use tabs.' }], "a file in the session's folder is the project's");
+  assert.deepEqual(context.skills, [{ name: 'deploy', description: 'Ship it' }]);
+  assert.deepEqual(context.mcp, [{ name: 'idle', description: '' }, { name: 'docs', description: 'mcp__docs_search' }]);
+  assert.deepEqual(context.tools.map(tool => [tool.name, tool.description]), [['read', 'Read a file'], ['mcp__docs_search', 'Search the docs']],
+    'from the extension, as the file has none');
+});
+
+test('an omp subagent is linked to the task call that started it, though the call returned first and its session has an API of its own', async () => {
+  const observer = require(EXTENSION).forAgent('omp'); // what omp loads once, and calls with each session's API
+  const harness = () => {
+    const handlers = new Map();
+    observer({ on: (name, handler) => handlers.set(name, [...(handlers.get(name) || []), handler]) });
+    return (name, event, ctx) => (handlers.get(name) || []).forEach(handler => handler({ type: name, ...event }, ctx));
+  };
+  const main = harness(), sub = harness();
+  const mainCtx = ctxOf('omp-async-main');
+  const subCtx = ctxOf('omp-async-sub', {
+    file: '/sessions/2026-11-30_omp-async-main/Pigeon.jsonl',
+    header: { type: 'session', id: 'omp-async-sub', parentSession: '/sessions/2026-11-30_omp-async-main.jsonl' },
+  });
+  main('session_start', {}, mainCtx);
+  main('before_agent_start', { reason: 'prompt', prompt: 'spawn one', systemPrompt: [] }, mainCtx);
+  // omp 19.3: the call returns at once, naming the subagent; a wait call waits for it
+  main('tool_execution_start', { toolCallId: 'task-async', toolName: 'task', args: { tasks: [{ agent: 'task', task: 'ls' }] } }, mainCtx);
+  main('tool_execution_end', { toolCallId: 'task-async', toolName: 'task', result: { content: [{ type: 'text', text: 'Spawned agent `Pigeon` (job `Pigeon`).' }] }, isError: false }, mainCtx);
+  sub('session_start', {}, subCtx);
+  sub('before_agent_start', { reason: 'prompt', prompt: 'ls', systemPrompt: [] }, subCtx);
+  const subagent = await sessionById('omp-async-sub');
+  assert.deepEqual([subagent.parent?.id, subagent.parent?.callId], ['omp-async-main', 'task-async']);
 });
 
 test("a missing session file says so instead of failing", async () => {

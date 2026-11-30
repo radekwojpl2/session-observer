@@ -19,9 +19,21 @@ Main moved every agent into a folder of its own (`server/lib/agents/<id>/`). pi 
   (main has `/api/agents`; reported steps are in `agents/kit/reported-steps.js`).
 - The session file is recorded as `transcript_path` (older logs' `session_file` is still read); `model_select` is an
   `AgentEvent`; an omp subagent's parent names the running `task` call, so the call links to its session.
-- **The fixtures (`agents/pi/fixtures/`, `agents/omp/fixtures/`) are generated, not recorded**: the extension fed
-  pi- and omp-shaped events, as no pi or omp was installed where the merge was done. Re-record them with real runs
-  (`docs/adding-an-agent.md`, step 3).
+- The fixtures are real sessions, recorded on Windows on 2026-11-30 with pi 1.7.0 and omp 19.3.0
+  (anthropic/claude-haiku-5-5, a throwaway project): pi reads a file and runs a command; omp's task call spawns a
+  subagent that does the same.
+
+## pi 1.7.0 and omp 19.3.0 (2026-11-30)
+
+Checked against two real sessions in this repo, then fixed:
+- The extension records the thinking level (`getThinkingLevel()`, pi's `thinking_level_select`), the tools the model
+  gets (`getAllTools()` / `getActiveTools()`, with descriptions and JSON Schema; omp's schemas are arktype types,
+  converted with `toJsonSchema()`), pi's skills (`systemPromptOptions.skills`) and MCP servers.
+- The Context view shows skills (recorded, or read from the prompt: pi's `<available_skills>`, omp's `<skills>`
+  lines), MCP servers, the recorded tools when the file names them only, and AGENTS.md as Project.
+- omp 19.3's task call returns at once ("Spawned agent `<name>`") and a `wait` call waits; each subagent session
+  gets an extension API of its own. One translator per agent keeps the calls, so the subagent links to its call by
+  name. New omp tools in the map: `ask`, `todo`, `wait`, `ast_edit`.
 
 ## Done
 

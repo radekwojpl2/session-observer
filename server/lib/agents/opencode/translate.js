@@ -2,6 +2,7 @@
 // in FIDELITY.md. No I/O here: `emit(eventName, sessionId, data, { native, parents, ts })` writes each event
 // (capture/plugin.js passes the recorder), so tests feed it what OpenCode sends.
 'use strict';
+const { availableSkillsOf } = require('../kit/listing-lines');
 
 const AGENT = 'opencode';
 // bus events that say nothing about a session's work, or repeat what a hook already said
@@ -43,16 +44,8 @@ function instructionFilesOf(system) {
   return files.map(file => ({ path: file.path, content: file.lines.join('\n').trim() }));
 }
 
-// the skills OpenCode lists in a system prompt: <available_skills><skill><name>…</name><description>…</description>
-// <location>…</location></skill>…</available_skills>
-function skillsOf(system) {
-  const listing = /<available_skills>(?<skills>[\s\S]*?)<\/available_skills>/.exec(system);
-  if (!listing) return [];
-  const field = (block, name) => (new RegExp(`<${name}>(?<value>[\\s\\S]*?)</${name}>`).exec(block)?.groups.value || '').trim();
-  return [...listing.groups.skills.matchAll(/<skill>(?<skill>[\s\S]*?)<\/skill>/g)]
-    .map(({ groups: { skill } }) => ({ name: field(skill, 'name'), description: field(skill, 'description'), location: field(skill, 'location') || null }))
-    .filter(skill => skill.name);
-}
+// the skills OpenCode lists in a system prompt (<available_skills>, read by agents/kit/listing-lines.js)
+const skillsOf = availableSkillsOf;
 
 // the subagent types the task tool offers: its description lists "- <name>: <what it does>" lines
 function agentTypesOf(taskDescription) {

@@ -4,19 +4,21 @@ How pi's extension events become contract events (`translate.js`). omp uses the 
 `../omp/FIDELITY.md`. Every recorded event keeps the agent's own as `native` (`{ event, data }`); an assistant
 message keeps its fields without its content, which becomes `ModelText` events.
 
-Checked against pi 1.6.0 (`@earendil-works/pi-coding-agent`) and omp 19.1.1 (`@oh-my-pi/pi-coding-agent`): locally
-against a fake model server, and on Ubuntu with a real model.
+Checked against pi 1.6.0 and 1.7.0 (`@earendil-works/pi-coding-agent`) and omp 19.1.1 and 19.3.0
+(`@oh-my-pi/pi-coding-agent`): locally against a fake model server, on Ubuntu with a real model, and on Windows with a
+real model (1.7.0 / 19.3.0). The extension API it asks (`getAllTools`, `getActiveTools`, `getThinkingLevel`,
+`getMcpServers`) comes from those versions' type definitions.
 
 ## Mapped
 
 | Contract event | From pi |
 | --- | --- |
-| `SessionStart` | `session_start`; its session file (`sessionManager.getSessionFile()`) as `transcript_path` |
-| `UserPromptSubmit` | `before_agent_start` (its `prompt`) |
-| `InstructionsLoaded` | `before_agent_start`, when the system prompt changed: the whole prompt in 7000-character parts (so the log keeps it whole), and the instruction files inside it (`<project_instructions path=…>` in pi, `<file path=…>` in omp) as `files` |
+| `SessionStart` | `session_start`; its session file (`sessionManager.getSessionFile()`) as `transcript_path`; the model, unless pi still names it `unknown` |
+| `UserPromptSubmit` | `before_agent_start` (its `prompt`); the thinking level (`getThinkingLevel()`) as `effort` |
+| `InstructionsLoaded` | `before_agent_start`, when the system prompt changed: the whole prompt in 7000-character parts (so the log keeps it whole), and the instruction files inside it (`<project_instructions path=…>` in pi, `<file path=…>` in omp) as `files`. With it: the tools the model gets (`getAllTools()` filtered by `getActiveTools()`, with description and schema), pi's skills (`systemPromptOptions.skills`), and the MCP servers (pi's `getMcpServers()`; omp names each MCP tool's server). Recorded again when any of them changes |
 | `PreToolUse` | `tool_execution_start` |
 | `PostToolUse` / `PostToolUseFailure` | `tool_execution_end`, by `isError`; this includes a call blocked, refused or with bad arguments |
-| `ModelStep` | `message_end` of an assistant message: tokens from `usage`, the window from `ctx.model.contextWindow`, the tool calls from its `toolCall` blocks, the cost from `usage.cost.total` |
+| `ModelStep` | `message_end` of an assistant message: tokens from `usage`, the window from `ctx.model.contextWindow`, the tool calls from its `toolCall` blocks, the cost from `usage.cost.total`, the thinking level as `effort` |
 | `ModelText` | the same message's `text` and `thinking` blocks |
 | `PreCompact` / `PostCompact` | `session_before_compact` / `session_compact` |
 | `Stop` | `agent_settled` (`agent_end` may still retry or continue) |
@@ -30,6 +32,7 @@ started from one of its shell calls (`claude -p`, `codex exec`, another pi) is l
 | Event | Why |
 | --- | --- |
 | `model_select` | No contract event for a model switch; it carries `to_model`, which the server takes as the session's model |
+| `thinking_level_select` (pi) | No contract event for a thinking level switch; it carries `effort`, which the server takes as the session's |
 
 ## Dropped, and why
 
@@ -46,7 +49,9 @@ Read from the agent's own session file (JSONL: a header, then entries linked by 
 view follows the active branch, from the last entry back to the root, so an abandoned `/tree` branch stays out.
 pi's system messages set and patch the system prompt's sections and the tools; replayed in order they give the
 prompt and tools as they are now, and a later change shows as an item where it happened. When the file doesn't hold
-the prompt, the one the extension recorded (`InstructionsLoaded`) is shown.
+the prompt, the one the extension recorded (`InstructionsLoaded`) is shown, and so are the tools it recorded when the
+file names them only (omp). Skills come from what the extension recorded, or else from the prompt's own list (pi's
+`<available_skills>`, omp's `<skills>` lines). An instruction file inside the session's folder is labelled Project.
 
 ## Not yet
 

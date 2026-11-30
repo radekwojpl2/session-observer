@@ -1,50 +1,54 @@
 {
-  "agentVersion": "omp 19.1.1 (event shapes)",
+  "agentVersion": "omp 19.3.0",
   "fixtures": [
     {
       "file": "task-parent.jsonl",
       "recorded": "2026-11-30",
-      "what": "generated, not recorded: the extension fed omp-shaped events (as test/pi.test.js does), because omp was not installed where this was made. Re-record with a real run (docs/adding-an-agent.md). A task call runs a subagent, then a reply",
+      "what": "omp -p on Windows (anthropic/claude-haiku-5-5) in a throwaway project: a task call spawns a subagent and returns at once, a wait call waits for it, then a reply",
       "expect": {
         "turns": 1,
-        "toolCalls": 1,
-        "modelSteps": 2,
+        "toolCalls": 2,
+        "modelSteps": 3,
+        "effort": "high",
         "usage": {
-          "input": 2030,
-          "output": 52,
-          "cache_read": 2040
+          "input": 8,
+          "output": 488,
+          "cache_read": 42708
         },
         "failures": 0,
         "ended": true,
         "busy": false,
         "tools": {
-          "task": 1
+          "task": 1,
+          "wait": 1
         }
       }
     },
     {
       "file": "task-child.jsonl",
       "recorded": "2026-11-30",
-      "what": "the subagent's own session: a bash call and a reply, nested under the parent",
+      "what": "the subagent's own session: a read and a bash call, then a reply; linked to the parent's task call by the name the call's result gives",
       "expect": {
         "turns": 1,
-        "toolCalls": 1,
+        "toolCalls": 2,
         "modelSteps": 2,
+        "effort": "low",
         "usage": {
-          "input": 920,
-          "output": 18,
-          "cache_read": 900
+          "input": 6,
+          "output": 137,
+          "cache_read": 24459
         },
         "failures": 0,
         "ended": true,
         "busy": false,
         "tools": {
+          "read": 1,
           "bash": 1
         },
         "parent": {
-          "id": "019acd10-0000-7000-8000-00000000b001",
+          "id": "01a22c92-b7a8-7005-9b19-6504c71e52ba",
           "agent": "omp",
-          "callId": "call-task"
+          "callId": "toolu_012SmN9K8LseSRLe8wP5xmZd"
         }
       }
     }

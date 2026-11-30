@@ -98,6 +98,7 @@ A sandboxed agent can read the log folder and reach the dashboard on loopback: s
 | pi `agent_settled`; omp `session_stop` (main) and `agent_end` without `willContinue` (subagent) | `Stop` |
 | `session_before_compact` / `session_compact` | `PreCompact` / `PostCompact` |
 | `model_select` | `AgentEvent` (`native_event: model_select`, `to_model`) |
+| `thinking_level_select` (pi) | `AgentEvent` (`native_event: thinking_level_select`, `effort`) |
 | `session_shutdown` | `SessionEnd` |
 
 omp subagents (its `task` tool) run in the same process, each in a session of its own. The extension tells them
