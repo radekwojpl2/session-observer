@@ -1,6 +1,6 @@
 // The agents' own session files, read alongside their hook events. Hooks don't see everything (individual model
 // calls, what the model wrote, a call refused at its prompt), so each agent's server hooks
-// (features/agents/<agent>/server.js) name the files to read (sessionFiles) and turn each line into events
+// (agents/<agent>/server.js) name the files to read (sessionFiles) and turn each line into events
 // (readSessionFileRow): Claude Code reads its transcripts, Codex its rollout file. An agent that reports its model
 // requests in its own events (Codex) has them become ModelSteps right as they arrive (modelStepFrom).
 // This file tails the files, reads them soon after each hook event, and pushes what they add to the open pages.
@@ -9,7 +9,7 @@ const { FileTail } = require('../../building-blocks/file-tail');
 const { sessions, ingest, sessionSummary } = require('./sessions');
 const { broadcast, isBroadcasting } = require('../../building-blocks/live-updates');
 const { noteContextThresholds } = require('./context-thresholds');
-const { agentServer, allAgentServers } = require('../agents/registry');
+const { agentServer, allAgentServers } = require('../../agents/registry');
 
 const REMEMBERED_STEPS_MAX = 2000;    // recent ModelSteps kept by message id
 const READ_DELAY_MS = 700;            // a burst of hook events triggers one read

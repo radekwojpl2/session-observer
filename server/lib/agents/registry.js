@@ -2,7 +2,7 @@
 // its recorded sessions. Other features look an agent up here instead of naming one; the dashboard gets the same
 // through /api/agents. Adding an agent: its folder, and one line in AGENT_IDS.
 'use strict';
-const { EVENTS } = require('../../building-blocks/event-contract');
+const { EVENTS } = require('../building-blocks/event-contract');
 
 const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp']; // in the order the dashboard lists them
 const DEFAULT_AGENT = 'claude'; // events logged before the hook named its agent came from Claude Code
@@ -14,7 +14,7 @@ const agentById = id => AGENT_BY_ID.get(id) || null;
 const isKnownAgent = id => AGENT_BY_ID.has(id);
 
 // an agent's server hooks (<agent>/server.js): how its model steps, session file and Context view differ from the
-// default, Claude Code's. Loaded when first asked for, so the agents' modules can use other features. null: none.
+// default, Claude Code's. Loaded when first asked for: agents/kit/ uses the features, which use this registry. null: none.
 const serverHooks = new Map();
 function agentServer(id) {
   if (!serverHooks.has(id)) {

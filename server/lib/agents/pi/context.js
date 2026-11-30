@@ -15,7 +15,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { readTranscriptRows, clipText, clipDeep, contentText, textLength } = require('../../context/transcript-rows');
+const { readTranscriptRows, clipText, clipDeep, contentText, textLength } = require('../../building-blocks/transcript-rows');
 
 const PLAUSIBLE_CHARS_PER_TOKEN = [1.5, 8];
 

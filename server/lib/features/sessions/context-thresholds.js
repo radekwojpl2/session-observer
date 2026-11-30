@@ -6,7 +6,7 @@
 // or a model named as 1M. Otherwise the size is a guess (200k until the context goes past it), and a 1M model
 // guessed at 200k would alert at 100k, 150k and 180k for nothing.
 'use strict';
-const { agentById } = require('../agents/registry');
+const { agentById } = require('../../agents/registry');
 const { contextUsage } = require('./observed-context');
 const { hasOneMillionWindow } = require('../../building-blocks/token-usage');
 

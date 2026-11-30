@@ -7,7 +7,7 @@
 const path = require('path');
 const { createPiTranslator } = require('../translate');
 
-const HOOK_SCRIPT = path.join(__dirname, '..', '..', '..', '..', '..', '..', 'scripts', 'hook.js');
+const HOOK_SCRIPT = path.join(__dirname, '..', '..', '..', '..', '..', 'scripts', 'hook.js');
 
 const registered = new WeakSet(); // the extension APIs already subscribed to (both loaders may run in one process)
 

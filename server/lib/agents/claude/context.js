@@ -5,11 +5,11 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { readTranscriptRows } = require('../../context/transcript-rows');
-const { systemPromptOf, firstRequestShape } = require('../../context/system-prompt');
-const { sentMessagesOf } = require('../../context/sent-messages');
-const { conversationItems, measuredSize, reportedContextWindow } = require('../../context/conversation-items');
-const { contextUsage } = require('../../sessions/observed-context');
+const { readTranscriptRows } = require('../../building-blocks/transcript-rows');
+const { systemPromptOf, firstRequestShape } = require('./system-prompt');
+const { sentMessagesOf } = require('./sent-messages');
+const { conversationItems, measuredSize, reportedContextWindow } = require('./conversation-items');
+const { contextUsage } = require('../kit/sessions');
 const { subagentDirOf } = require('./transcript-events');
 
 const SUBAGENT_TRANSCRIPT = /^agent-([\w-]+)\.jsonl$/;

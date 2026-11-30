@@ -337,7 +337,7 @@ const SCRIPTS = [
 // the agents as the server lists them (/api/agents)
 const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n')
   + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall };')(
-  require('../server/lib/features/agents/registry').publicAgents());
+  require('../server/lib/agents/registry').publicAgents());
 
 test("the dashboard reads Codex's tools: patches edit files, exec_command runs commands, spawn_agent starts a subagent", () => {
   const input = { command: PATCH };

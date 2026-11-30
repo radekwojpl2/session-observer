@@ -1,10 +1,10 @@
-// The agents registry (server/lib/features/agents/): each agent's folder has a manifest and a tool map, the server's
+// The agents registry (server/lib/agents/): each agent's folder has a manifest and a tool map, the server's
 // tool roles come from them, and the tool maps give the same sets the server and dashboard used to spell out.
 // Zero dependencies — run with `node --test test/agent-registry.test.js`.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer } = require('../server/lib/features/agents/registry');
+const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer } = require('../server/lib/agents/registry');
 
 const ROLES = ['command', 'subagentCall', 'subagent', 'question', 'asyncQuestion', 'task', 'patch', 'read', 'edit'];
 const sorted = set => [...set].sort();

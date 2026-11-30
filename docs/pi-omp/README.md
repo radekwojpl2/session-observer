@@ -22,7 +22,7 @@ Node, so `node` must be on your PATH there too.
    node scripts/setup-pi.js omp      # or name one: pi, omp, or both
    ```
    This writes `extensions/session-observer.js` into `~/.pi/agent` and/or `~/.omp/agent`: one line that loads
-   `server/lib/features/agents/pi/capture/extension.js` from this clone. Keep the clone where it is; after moving it, run the script
+   `server/lib/agents/pi/capture/extension.js` from this clone. Keep the clone where it is; after moving it, run the script
    again.
 3. Restart pi or omp (or run `/reload` in it). The first session starts the dashboard: open http://127.0.0.1:4777.
    Sessions show with a **pi** or **omp** badge, next to Claude Code's and Codex's.
@@ -82,8 +82,8 @@ A sandboxed agent can read the log folder and reach the dashboard on loopback: s
 
 | File | What it does |
 |---|---|
-| `server/lib/features/agents/pi/` | pi's agent folder (`docs/adding-an-agent.md`): `manifest.js`, `tools.js`, `translate.js` (pi / omp events → contract events, no I/O), `capture/extension.js` (the extension: `forAgent('pi' | 'omp')` subscribes the translator and writes through `recordEvent` from `scripts/hook.js`, in process; every handler swallows errors and returns nothing), `setup.js`, `server.js` (reported model steps, the Context view), `context.js` (reads the agent's own session file, `transcript_path` from SessionStart), `FIDELITY.md`, `fixtures/`. |
-| `server/lib/features/agents/omp/` | omp's agent folder: its manifest and tools (pi's, plus `task` as the subagent call); its translation and server hooks are pi's. |
+| `server/lib/agents/pi/` | pi's agent folder (`docs/adding-an-agent.md`): `manifest.js`, `tools.js`, `translate.js` (pi / omp events → contract events, no I/O), `capture/extension.js` (the extension: `forAgent('pi' | 'omp')` subscribes the translator and writes through `recordEvent` from `scripts/hook.js`, in process; every handler swallows errors and returns nothing), `setup.js`, `server.js` (reported model steps, the Context view), `context.js` (reads the agent's own session file, `transcript_path` from SessionStart), `FIDELITY.md`, `fixtures/`. |
+| `server/lib/agents/omp/` | omp's agent folder: its manifest and tools (pi's, plus `task` as the subagent call); its translation and server hooks are pi's. |
 | `scripts/setup-pi.js` | Installs or removes a one-line ES module loader, `extensions/session-observer.js`, in `~/.pi/agent` and/or `~/.omp/agent`. omp (Bun) takes only an ES module's default export, which is why the loader is ESM and the extension is required through `createRequire`. `--data-dir <folder>` writes the log folder into the loader (it sets `OBSERVER_DATA_DIR` unless that is set already). |
 | `test/pi.test.js` | Fake pi / omp harnesses drive the extension; the server is checked through its HTTP API. `test/agents.test.js` runs the fixtures of both folders. |
 

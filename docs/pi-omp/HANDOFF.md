@@ -2,15 +2,21 @@
 
 State on 2026-11-24, with main 0.22.0 merged in on 2026-11-30. How the integration works: [README.md](README.md).
 
+## server/lib restructured on this branch (2026-11-30)
+
+Agents moved out of `features/` to `server/lib/agents/`, with `agents/kit/` as the only part of the features they
+use; Claude Code's own Context files moved into `agents/claude/`, and `transcript-rows.js` into `building-blocks/`.
+`test/check.js` enforces the direction. The PR carries this too, so its description should say so.
+
 ## Main 0.22.0 merged in (2026-11-30)
 
-Main moved every agent into a folder of its own (`server/lib/features/agents/<id>/`). pi and omp now follow it:
+Main moved every agent into a folder of its own (`server/lib/agents/<id>/`). pi and omp now follow it:
 
 - `pi-extension/session-observer.js` became `agents/pi/translate.js` (the mapping) and `agents/pi/capture/extension.js`
   (the in-process part). **An installed loader still points at the old path: run `node scripts/setup-pi.js` again after
   pulling** (on the agent seat too).
 - `pi-context.js` became `agents/pi/context.js`; `reported-model-steps.js` and the dashboard's own agent list are gone
-  (main has `sessions/reported-steps.js` and `/api/agents`).
+  (main has `/api/agents`; reported steps are in `agents/kit/reported-steps.js`).
 - The session file is recorded as `transcript_path` (older logs' `session_file` is still read); `model_select` is an
   `AgentEvent`; an omp subagent's parent names the running `task` call, so the call links to its session.
 - **The fixtures (`agents/pi/fixtures/`, `agents/omp/fixtures/`) are generated, not recorded**: the extension fed

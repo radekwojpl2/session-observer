@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createAgent } = require('../scripts/new-agent');
 
-const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'features', 'agents');
+const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'agents');
 
 // a copy of the agents folder's registry, so the real one is left alone
 function scratchAgents() {

@@ -1,7 +1,7 @@
 // What the server does differently for Codex. Its model steps come from its PostModelRequest hook events
 // (model-steps.js), what the model wrote and the thinking level from its session file, the "rollout"
 // (rollout-texts.js, rollout-effort.js), and its Context view from the same file (context.js). The generic code calls
-// these hooks (features/agents/registry.js, agentServer).
+// these hooks (agents/registry.js, agentServer).
 'use strict';
 const { isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, resetCodexSteps, clearCodexSession } = require('./model-steps');
 const { codexRolloutTexts, resetCodexRolloutTexts, clearCodexSession: clearCodexRolloutSession } = require('./rollout-texts');

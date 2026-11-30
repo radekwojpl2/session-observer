@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { CONTEXT_FIELD_MAX } = require('../../building-blocks/config');
+const { CONTEXT_FIELD_MAX } = require('./config');
 
 const CACHED_FILES_MAX = 50;
 const rowsCache = new Map(); // file → { mtimeMs, size, rows }

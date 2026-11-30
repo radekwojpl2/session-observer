@@ -1,4 +1,4 @@
-// pi and omp (oh-my-pi) support: the extension (server/lib/features/agents/pi/capture/) translates their events into
+// pi and omp (oh-my-pi) support: the extension (server/lib/agents/pi/capture/) translates their events into
 // contract events, written to the same log in the agent's own process; the server serves them as pi / omp sessions, with model steps and tokens from
 // the extension, and an omp subagent nested under its orchestrator; setup-pi.js installs and removes the extension.
 // The harnesses are faked: the test calls the handlers the extension subscribes, with events shaped as pi's and omp's
@@ -14,7 +14,7 @@ const net = require('node:net');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
-const EXTENSION = path.join(ROOT, 'server', 'lib', 'features', 'agents', 'pi', 'capture', 'extension.js');
+const EXTENSION = path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'capture', 'extension.js');
 const SETUP = path.join(ROOT, 'scripts', 'setup-pi.js');
 const SERVER = path.join(ROOT, 'server', 'server.js');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-pi-'));

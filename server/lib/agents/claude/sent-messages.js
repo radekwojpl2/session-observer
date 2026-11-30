@@ -5,7 +5,7 @@
 // model's replies and tool results) are mostly not stored as blobs: those are rebuilt from the transcript and marked
 // recorded: false.
 'use strict';
-const { clipText, clipDeep, contentText, textLength } = require('./transcript-rows');
+const { clipText, clipDeep, contentText, textLength } = require('../../building-blocks/transcript-rows');
 
 // one content block in the form the page shows
 function sentBlock(block) {

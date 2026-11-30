@@ -1,6 +1,6 @@
 // What the server does for Claude Code beyond its hook events: it reads the transcript the hooks point at (and its
 // subagents' transcripts) for model steps, texts, interrupts and tool results (transcript-events.js), and builds the
-// Context view from it (context.js). The generic code calls these hooks (features/agents/registry.js, agentServer).
+// Context view from it (context.js). The generic code calls these hooks (agents/registry.js, agentServer).
 'use strict';
 const { readSessionFileRow, sessionFiles } = require('./transcript-events');
 const { claudeSessionContext } = require('./context');

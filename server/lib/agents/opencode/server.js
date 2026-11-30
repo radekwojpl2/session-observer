@@ -1,7 +1,7 @@
 // What the server does for OpenCode: its plugin reports its own model steps (with tokens and the model's window),
 // so they only need adding up. Its Context view reads OpenCode's own database (context.js).
 'use strict';
-const { isReportedStep, addReportedUsage } = require('../../sessions/reported-steps');
+const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');
 const { opencodeSessionContext } = require('./context');
 
 module.exports = {

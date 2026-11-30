@@ -6,11 +6,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { CONTEXT_WINDOW } = require('../../../building-blocks/config');
-const { ONE_MILLION_WINDOW, contextTokensOf, hasOneMillionWindow } = require('../../../building-blocks/token-usage');
-const { endWaitsFromTranscript } = require('../../sessions/needs-you');
-const { dropSubagentCall } = require('../../sessions/subagent-list');
-const { noteContextThresholds } = require('../../sessions/context-thresholds');
+const { CONTEXT_WINDOW } = require('../../building-blocks/config');
+const { ONE_MILLION_WINDOW, contextTokensOf, hasOneMillionWindow } = require('../../building-blocks/token-usage');
+const { endWaitsFromTranscript, dropSubagentCall, noteContextThresholds } = require('../kit/sessions');
 
 const MODEL_TEXT_MAX = 2000; // characters kept of one text / thinking block
 const INTERRUPTED = '[Request interrupted by user'; // the line Claude Code writes when you interrupt or refuse a call

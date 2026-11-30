@@ -1,7 +1,7 @@
 // A transcript as the list of items the Context view shows, in order: prompts, replies, thinking, tool calls and
 // results, attachments, compactions; plus the context window and the measured size of the first request.
 'use strict';
-const { clipText, clipDeep, contentText, textLength } = require('./transcript-rows');
+const { clipText, clipDeep, contentText, textLength } = require('../../building-blocks/transcript-rows');
 const { attachmentRole, attachmentItem } = require('./attachments');
 const { contextTokensOf } = require('../../building-blocks/token-usage');
 

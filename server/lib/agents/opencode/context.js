@@ -10,7 +10,7 @@
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { clipText, clipDeep } = require('../../context/transcript-rows');
+const { clipText, clipDeep } = require('../../building-blocks/transcript-rows');
 
 // where OpenCode keeps its database: the path its plugin recorded (OpenCode's own XDG_DATA_HOME), an explicit
 // OBSERVER_OPENCODE_DB, or OpenCode's default
@@ -150,7 +150,7 @@ function recordedPrompt(session) {
 }
 
 // `sessionById`: how to find another session the server holds (a subagent's); the server's sessions by default
-function opencodeSessionContext(session, sessionById = id => require('../../sessions/sessions').sessions.get(id)) {
+function opencodeSessionContext(session, sessionById = require('../kit/sessions').sessionById) {
   const file = databasePathOf(session);
   const { db, error } = openDatabase(file);
   if (error) return { error, transcript: file };

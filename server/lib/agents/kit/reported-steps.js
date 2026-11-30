@@ -1,6 +1,6 @@
 // Model steps an agent reports itself (an in-process plugin's ModelStep events), instead of the server making them
 // from a session file: each one's tokens are added to its session's totals and, for the main agent, its context
-// window use. Agents whose server hooks take reported steps use these (features/agents/<agent>/server.js).
+// window use. Agents whose server hooks take reported steps use these (agents/<agent>/server.js).
 'use strict';
 const { CONTEXT_WINDOW } = require('../../building-blocks/config');
 

@@ -2,7 +2,7 @@
 // and the model's window), so they only need adding up. Its Context view reads the agent's own session file
 // (context.js); the server reads nothing else of it.
 'use strict';
-const { isReportedStep, addReportedUsage } = require('../../sessions/reported-steps');
+const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');
 const { piSessionContext } = require('./context');
 
 module.exports = {

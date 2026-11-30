@@ -189,7 +189,7 @@ This writes `session-observer.js` into OpenCode's plugin folder (`~/.config/open
 node scripts/setup-opencode.js --remove
 ~~~
 
-The plugin starts the dashboard with the `node` on your PATH. What it records, passes through or leaves out: [server/lib/features/agents/opencode/FIDELITY.md](server/lib/features/agents/opencode/FIDELITY.md).
+The plugin starts the dashboard with the `node` on your PATH. What it records, passes through or leaves out: [server/lib/agents/opencode/FIDELITY.md](server/lib/agents/opencode/FIDELITY.md).
 
 ### pi and omp
 
@@ -199,13 +199,13 @@ The plugin starts the dashboard with the `node` on your PATH. What it records, p
 node scripts/setup-pi.js
 ~~~
 
-It installs for each of pi (`~/.pi`) and omp (`~/.omp`) that is set up on this machine, or for the ones you name (`node scripts/setup-pi.js omp`). It writes a one-line `extensions/session-observer.js` that loads `server/lib/features/agents/pi/capture/extension.js` from this clone. Run it again if you move this repository. Restart pi or omp, or run `/reload`, to load it. To remove it, run:
+It installs for each of pi (`~/.pi`) and omp (`~/.omp`) that is set up on this machine, or for the ones you name (`node scripts/setup-pi.js omp`). It writes a one-line `extensions/session-observer.js` that loads `server/lib/agents/pi/capture/extension.js` from this clone. Run it again if you move this repository. Restart pi or omp, or run `/reload`, to load it. To remove it, run:
 
 ~~~sh
 node scripts/setup-pi.js --remove
 ~~~
 
-To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folder>` (for example when a sandbox hides `~/.claude`, or for scheduled runs that don't get your shell's variables), and start the dashboard server with the same folder in `OBSERVER_DATA_DIR`. pi's folder follows `PI_CODING_AGENT_DIR`. For an omp profile, the script uses `OMP_PROFILE`; set `OMP_AGENT_DIR` to choose another folder. The dashboard server runs on Node, so omp (which runs on Bun) needs `node` on your PATH to start it. What it records, passes through or leaves out: [server/lib/features/agents/pi/FIDELITY.md](server/lib/features/agents/pi/FIDELITY.md).
+To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folder>` (for example when a sandbox hides `~/.claude`, or for scheduled runs that don't get your shell's variables), and start the dashboard server with the same folder in `OBSERVER_DATA_DIR`. pi's folder follows `PI_CODING_AGENT_DIR`. For an omp profile, the script uses `OMP_PROFILE`; set `OMP_AGENT_DIR` to choose another folder. The dashboard server runs on Node, so omp (which runs on Bun) needs `node` on your PATH to start it. What it records, passes through or leaves out: [server/lib/agents/pi/FIDELITY.md](server/lib/agents/pi/FIDELITY.md).
 
 ## Claude Code, Codex, OpenCode, pi and omp: what differs
 

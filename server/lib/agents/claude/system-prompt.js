@@ -1,25 +1,8 @@
 // What the model is told before the conversation: the system prompt and tool definitions (when this Claude Code
 // version records the request shape in the transcript), the instruction files, and the lists of what it can use.
 'use strict';
-const { clipText } = require('./transcript-rows');
-
-// "- name: description" lines (skill and agent listings) → name → description; a line not starting "- " continues the
-// one before. Split at the first ": ", since plugin skill names hold a colon ("plugin:skill").
-function readListingLines(lines, descriptionByName) {
-  let lastName = null;
-  for (const line of lines) {
-    const entry = /^- (.+?): ([\s\S]*)$/.exec(line);
-    if (entry) {
-      lastName = entry[1];
-      descriptionByName.set(lastName, entry[2]);
-    } else if (/^- /.test(line)) {
-      lastName = line.slice(2).trim();
-      descriptionByName.set(lastName, '');
-    } else if (lastName != null && line.trim()) {
-      descriptionByName.set(lastName, descriptionByName.get(lastName) + '\n' + line);
-    }
-  }
-}
+const { clipText } = require('../../building-blocks/transcript-rows');
+const { readListingLines } = require('../kit/listing-lines');
 
 const addMissing = (map, names, value) => { for (const name of names) if (!map.has(name)) map.set(name, value); };
 const deleteAll = (map, names) => { for (const name of names || []) map.delete(name); };
@@ -111,4 +94,4 @@ function systemPromptOf(rows) {
   };
 }
 
-module.exports = { systemPromptOf, firstRequestShape, readListingLines };
+module.exports = { systemPromptOf, firstRequestShape };

@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { createOpencodeTranslator } = require('../translate');
 
-const HOOK_SCRIPT = path.join(__dirname, '..', '..', '..', '..', '..', '..', 'scripts', 'hook.js');
+const HOOK_SCRIPT = path.join(__dirname, '..', '..', '..', '..', '..', 'scripts', 'hook.js');
 const AGENT = 'opencode';
 
 const quietly = fn => async (...args) => { try { fn(...args); } catch { /* never reach OpenCode */ } };

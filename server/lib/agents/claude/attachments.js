@@ -4,7 +4,7 @@
 // Some are lists the view pins on top (instructions, skills, subagent types, deferred tools, MCP instructions): 'pinned'.
 // And some are records Claude Code keeps for itself and never sends: 'meta' (bookkeeping).
 'use strict';
-const { clipText } = require('./transcript-rows');
+const { clipText } = require('../../building-blocks/transcript-rows');
 
 const BOOKKEEPING_TYPES = new Set(['prompt_snapshot', 'credential_org', 'deferred_tools_record', 'command_permissions', 'thinking_drop']);
 const PINNED_TYPES = new Set(['instructions', 'skill_listing', 'agent_listing_delta', 'deferred_tools_delta', 'mcp_instructions_delta']);

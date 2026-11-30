@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Adds the Session Observer extension to pi and omp (oh-my-pi), or removes it (--remove). Their sessions then show on
-// the same dashboard as Claude Code's, Codex's and OpenCode's. The installer is server/lib/features/agents/pi/setup.js.
+// the same dashboard as Claude Code's, Codex's and OpenCode's. The installer is server/lib/agents/pi/setup.js.
 //
 //   node scripts/setup-pi.js            install for each of pi and omp that is set up here (~/.pi, ~/.omp)
 //   node scripts/setup-pi.js pi omp     install for these, set up or not
@@ -16,7 +16,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { agentDirs, install, remove } = require('../server/lib/features/agents/pi/setup');
+const { agentDirs, install, remove } = require('../server/lib/agents/pi/setup');
 
 // a folder as given on the command line: ~ is the home folder, and a relative path is from here
 const expandHome = dir => path.resolve(dir === '~' || /^~[\\/]/.test(dir) ? path.join(os.homedir(), dir.slice(1)) : dir);

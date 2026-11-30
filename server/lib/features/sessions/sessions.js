@@ -13,7 +13,7 @@ const { effortLevel } = require('../../building-blocks/event-contract');
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
-const { DEFAULT_AGENT } = require('../agents/registry');
+const { DEFAULT_AGENT } = require('../../agents/registry');
 
 function newSession(id) {
   return {

@@ -19,7 +19,7 @@ const { loadPins, setPin, clearPins, pinnedIds } = require('./lib/features/sessi
 const { refreshObservedContexts, removeObservedContext, clearObservedContext } = require('./lib/features/sessions/observed-context');
 const { broadcast, pingClients, startBroadcasting, withoutBroadcasting } = require('./lib/building-blocks/live-updates');
 const transcripts = require('./lib/features/sessions/transcript-steps');
-const { clearTranscriptRowsCache } = require('./lib/features/context/transcript-rows');
+const { clearTranscriptRowsCache } = require('./lib/building-blocks/transcript-rows');
 const { createRequestHandler } = require('./lib/features/web/routes');
 
 const LOG_POLL_MS = 400;
