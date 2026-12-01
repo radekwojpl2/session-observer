@@ -10,7 +10,7 @@ function homeMatchingSessions() {
   const search = state.searchText;
   return [...state.sessions.values()]
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT))
-    .filter(session => !search || [session.title, session.cwd, session.id].join(' ').toLowerCase().includes(search));
+    .filter(session => !search || [session.agentType, session.title, session.cwd, session.id].join(' ').toLowerCase().includes(search));
 }
 
 // an inactive or ended session: Home folds these into a project's "+N more"

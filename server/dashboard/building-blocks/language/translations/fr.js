@@ -30,7 +30,7 @@ TRANSLATIONS.fr = (() => {
       lead: 'Jusqu’à 3 sessions côte à côte : la même tâche relancée, ou faite par des agents différents. A est la référence à laquelle les autres sont mesurées.', empty: 'Rien à comparer pour l’instant. Utilisez le bouton de comparaison à côté d’une session dans la liste, ou ajoutez des sessions ici.', addAnother: 'Ajoutez une autre session pour la comparer à celle-ci.',
       add: 'Ajouter une session à comparer…', addThis: 'Comparer cette session', remove: 'Retirer de la comparaison',
       full: '3 sessions sont déjà comparées : retirez-en une d’abord', baseline: 'référence', makeBaseline: 'prendre comme référence',
-      makeBaselineTitle: 'Mesurer les autres sessions par rapport à celle-ci', sameAgent: a => `${a}, relancé`, differentAgents: 'Agents différents',
+      makeBaselineTitle: 'Mesurer les autres sessions par rapport à celle-ci', sameAgent: a => `${a}, relancé`, startedByOther: (p, c) => `La session ${p} a lancé la session ${c}`, differentAgents: 'Agents différents',
       samePrompt: 'même premier prompt', differentPrompts: 'les premiers prompts diffèrent', numbers: 'Chiffres',
       numbersHint: 'écart par rapport à A · vert = mieux, rouge = moins bien · bord vert = le meilleur', none: 'rien pour l’instant', loading: 'chargement…',
       toolMix: 'Appels d’outils par groupe', toolMixHint: 'longueur de la barre = nombre d’appels', noTools: 'Aucun appel d’outil pour l’instant.',
@@ -258,5 +258,6 @@ TRANSLATIONS.fr = (() => {
     showingMatches: q => `Affiche ce qui correspond à « ${q} ». Réinitialisez les filtres pour tout voir.`, nothingYet: 'Rien ici pour l’instant',
     pickSession: 'Choisissez une session à gauche pour voir tout son contexte.', readingTranscript: 'Lecture de la transcription…',
     cantRead: err => `Impossible de lire la transcription de cette session${err ? ` : ${err}` : ''}.`,
+    noTranscriptHere: a => `La transcription ${a} de cette session n'est pas sur cette machine : son contexte ne peut pas être affiché.`,
   };
 })();

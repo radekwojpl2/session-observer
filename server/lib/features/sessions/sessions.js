@@ -13,7 +13,9 @@ const { effortLevel } = require('../../building-blocks/event-contract');
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
-const { DEFAULT_AGENT } = require('../../agents/registry');
+const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
+// the tools that start a subagent; omp's task runs each one in a session of its own, linked to the call
+const SUBAGENT_CALL_TOOLS = toolsWithRole('subagentCall');
 
 function newSession(id) {
   return {
@@ -22,6 +24,7 @@ function newSession(id) {
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
+    agentType: null, // the name its agent gave it (an omp subagent's, from the task call that started it)
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
     usage: { input: 0, output: 0, cache_read: 0, cache_write: 0, turns: 0, models: {} },
@@ -37,6 +40,7 @@ function newSession(id) {
     latestInstructions: null,
     pendingToolStarts: new Map(), // tool_use_id → when the call started (ms), until its result arrives
     subagentDescriptionsWaiting: [], // what each subagent call asked, and whether it runs in the background, until its SubagentStart
+    subagentCalls: new Set(), // the ids of its calls that start subagents, to count the sessions they started
   };
 }
 
@@ -109,6 +113,7 @@ function updateLifecycle(session, event, data) {
     case 'SessionStart':
       session.ended = false;
       session.source = data.source || session.source;
+      if (typeof data.agent_type === 'string' && data.agent_type) session.agentType = data.agent_type;
       break;
     case 'SessionEnd':
       session.ended = true;
@@ -149,6 +154,7 @@ function countToolCall(session, event, data) {
   if (tool.startsWith('mcp__')) increment(session.mcp, tool.split('__')[1] || '?');
   if (SUBAGENT_TOOLS.has(tool)) increment(session.agents, (input && (input.subagent_type || input.description)) || tool);
   if (data.tool_use_id) session.pendingToolStarts.set(data.tool_use_id, Date.parse(event.ts));
+  if (data.tool_use_id && SUBAGENT_CALL_TOOLS.has(tool)) session.subagentCalls.add(data.tool_use_id);
 }
 
 // a tool result: how long the call took, from its PreToolUse
@@ -179,7 +185,7 @@ function ingest(event) {
   if (event.category === 'error') session.failures++;
   trackNeedsYou(session, event, data);
   trackSubagents(session, event, data);
-  trackParents(session, event);
+  if (trackParents(session, event)) session.parentsChanged = true; // the server sends its parents' summaries again
   if (event.event === 'InstructionsLoaded' && !(session.latestInstructions?.ts > event.ts)) session.latestInstructions = event;
 
   insertByTime(session.events, event);
@@ -187,10 +193,24 @@ function ingest(event) {
   return session;
 }
 
+// the subagents a session started that run in sessions of their own (omp): the sessions one of its subagent calls
+// started. A session started from a shell call (claude -p from Codex) is no subagent.
+function subagentSessionCount(session) {
+  if (!session.subagentCalls.size) return 0;
+  let count = 0;
+  for (const other of sessions.values()) {
+    if (other !== session && (other.parentCandidates || []).some(parent => parent.id === session.id && session.subagentCalls.has(parent.callId))) count++;
+  }
+  return count;
+}
+
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, ...fields } = session;
-  return { ...fields, pinned: isPinned(session.id), context: contextUsage(session), parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size };
+  const { events, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, ...fields } = session;
+  return {
+    ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
+    parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
+  };
 }
 
 const byTimeThenSeq = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);

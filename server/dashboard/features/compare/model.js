@@ -230,17 +230,23 @@ function changedLines(before, after) {
   return { added: now.length - start - end, removed: old.length - start - end };
 }
 
-// the lines a file tool's call adds and removes (Write: every line it writes; a patch: its + and − lines), or null
+// the lines a hashline patch's ranges replace or cut ("PUT 3.=5:", "CUT 3.=5"); a block op's size isn't in the patch
+const HASHLINE_RANGE = /^(?:PUT|CUT) (\d+)\.=(\d+)/;
+const rangeLines = line => { const range = line.match(HASHLINE_RANGE); return range ? Math.max(0, range[2] - range[1] + 1) : 0; };
+
+// the lines a file tool's call adds and removes (Write: every line it writes; a patch: its + and − lines, or the lines
+// a hashline patch's ranges replace; text replacements: the lines each changes), or null
 function linesOfCall(tool, input) {
   if (!input) return null;
-  if (isPatchTool(tool)) {
-    const lines = patchTextOf(input).split('\n');
-    return { added: lines.filter(line => /^\+(?!\+\+ )/.test(line)).length, removed: lines.filter(line => /^-(?!-- )/.test(line)).length };
+  if (isPatchCall(tool, input)) {
+    const lines = patchTextOf(input).split(/\r?\n/);
+    const removed = isHashlinePatch(input) ? lines.reduce((sum, line) => sum + rangeLines(line), 0) : lines.filter(line => /^-(?!-- )/.test(line)).length;
+    return { added: lines.filter(line => /^\+(?!\+\+ )/.test(line)).length, removed };
   }
-  if (Array.isArray(input.edits)) {
-    return input.edits.map(one => changedLines(one?.old_string, one?.new_string)).reduce((sum, one) => ({ added: sum.added + one.added, removed: sum.removed + one.removed }), { added: 0, removed: 0 });
+  const edits = textEditsOf(input);
+  if (edits) {
+    return edits.map(one => changedLines(one.before, one.after)).reduce((sum, one) => ({ added: sum.added + one.added, removed: sum.removed + one.removed }), { added: 0, removed: 0 });
   }
-  if (input.old_string != null || input.new_string != null) return changedLines(input.old_string, input.new_string);
   if (EDIT_TOOLS.has(tool) && input.content != null) return { added: String(input.content).split('\n').length, removed: 0 };
   return null;
 }
@@ -270,7 +276,7 @@ function measureWork(events) {
         work.interventions++;
         if (data.tool_use_id) questionsAsked.set(data.tool_use_id, eventMs(event));
       }
-      const lines = EDIT_TOOLS.has(tool) || isPatchTool(tool) ? linesOfCall(tool, data.tool_input) : null;
+      const lines = EDIT_TOOLS.has(tool) || isPatchCall(tool, data.tool_input) ? linesOfCall(tool, data.tool_input) : null;
       if (lines) { work.linesAdded += lines.added; work.linesRemoved += lines.removed; }
     } else if (event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') {
       if (questionsAsked.has(data.tool_use_id)) addWait(work, questionsAsked.get(data.tool_use_id), eventMs(event));

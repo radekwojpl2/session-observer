@@ -13,6 +13,15 @@ const compareValueHtml = (html, className = '') => `<div class="cmp-v ${classNam
 const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}">${COMPARE_LETTERS[index]}</span>`;
 const compareMissingHtml = () => '<span class="muted">–</span>';
 
+// the first compared session that another compared one started: { parent, child } as column indexes, or null
+function startedPairOf(sessions) {
+  for (let child = 0; child < sessions.length; child++) {
+    const parent = sessions.findIndex(session => session.id === sessions[child].parent?.id);
+    if (parent >= 0) return { parent, child };
+  }
+  return null;
+}
+
 function compareHeadingHtml(sessions, measures) {
   const words = TEXT.compare;
   let kind = '';
@@ -20,7 +29,11 @@ function compareHeadingHtml(sessions, measures) {
     const { sameAgent, samePrompt } = compareKind(sessions, measures);
     const prompts = samePrompt === null ? ''
       : samePrompt ? `<span class="cmp-same">✓ ${escapeHtml(words.samePrompt)}</span>` : `<span class="cmp-differ">≠ ${escapeHtml(words.differentPrompts)}</span>`;
-    kind = `<div class="cmp-kind"><b>${escapeHtml(sameAgent ? words.sameAgent(agentName(sessions[0].agent)) : words.differentAgents)}</b>${prompts}</div>`;
+    // one of them started another (an omp subagent, `claude -p` from Codex): that, not "run again"
+    const startedBy = startedPairOf(sessions);
+    const label = startedBy ? words.startedByOther(COMPARE_LETTERS[startedBy.parent], COMPARE_LETTERS[startedBy.child])
+      : sameAgent ? words.sameAgent(agentName(sessions[0].agent)) : words.differentAgents;
+    kind = `<div class="cmp-kind"><b>${escapeHtml(label)}</b>${prompts}</div>`;
   }
   if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
   const wide = `<button type="button" class="cmp-wide" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`

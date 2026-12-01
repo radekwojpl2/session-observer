@@ -44,7 +44,7 @@ function subagentContexts(mainTranscript) {
 function claudeSessionContext(session) {
   const mainTranscript = session.transcript_path;
   const rows = mainTranscript && readTranscriptRows(mainTranscript);
-  if (!rows) return { error: 'transcript not found', transcript: mainTranscript || null };
+  if (!rows) return { error: 'transcript not found', missing: true, transcript: mainTranscript || null };
   const subagents = subagentContexts(mainTranscript);
   const sentMessages = sentMessagesOf(rows);
   const observed = session.observedContext;

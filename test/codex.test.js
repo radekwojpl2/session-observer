@@ -336,8 +336,23 @@ const SCRIPTS = [
 ];
 // the agents as the server lists them (/api/agents)
 const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n')
-  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall };')(
+  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall, isPatchCall, textEditsOf };')(
   require('../server/lib/agents/registry').publicAgents());
+
+test("the dashboard reads omp's hashline patches and pi's text edits, both from a tool named edit", () => {
+  const omp = { input: '[src/a.ts#B686]\nPUT 1.=1:\n+one\n[src/b.ts#9C0F]\nMV src/c.ts' };
+  assert.equal(dashboard.isPatchCall('edit', omp), true);
+  assert.deepEqual(dashboard.patchedFiles(omp), ['src/a.ts', 'src/b.ts', 'src/c.ts']);
+  assert.deepEqual(dashboard.filesOfToolCall('edit', omp), ['src/a.ts', 'src/b.ts', 'src/c.ts']);
+  assert.equal(dashboard.toolArgument({ tool_name: 'edit', tool_input: omp }), 'src/a.ts, src/b.ts, src/c.ts');
+  const pi = { path: 'hello.py', edits: [{ oldText: 'a', newText: 'b' }] };
+  assert.equal(dashboard.isPatchCall('edit', pi), false);
+  assert.deepEqual(dashboard.filesOfToolCall('edit', pi), ['hello.py']);
+  assert.deepEqual(dashboard.textEditsOf(pi), [{ before: 'a', after: 'b' }]);
+  assert.deepEqual(dashboard.textEditsOf({ file_path: 'x', old_string: 'a', new_string: 'b' }), [{ before: 'a', after: 'b' }], "Claude Code's Edit");
+  assert.deepEqual(dashboard.textEditsOf({ filePath: 'x', oldString: 'a', newString: 'b' }), [{ before: 'a', after: 'b' }], "OpenCode's edit");
+  assert.equal(dashboard.textEditsOf({ path: 'x', content: 'y' }), null, 'a write replaces nothing');
+});
 
 test("the dashboard reads Codex's tools: patches edit files, exec_command runs commands, spawn_agent starts a subagent", () => {
   const input = { command: PATCH };

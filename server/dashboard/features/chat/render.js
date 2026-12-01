@@ -91,7 +91,7 @@ function addChatTurn(chat, turn) {
         flushChips();
         const seqAttributes = `data-seq="${stepSeqByMessage.get(data.msg_id) ?? event.seq}" data-seqs="${seqsOfText(event)}"`;
         if (data.kind === 'thinking') {
-          chat.html += `<div class="bub think" ${seqAttributes}>${escapeHtml(text)}</div>`;
+          chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" ${seqAttributes}>${escapeHtml(text)}</div>`;
         } else {
           modelSaidSomething = true;
           chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>`;

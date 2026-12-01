@@ -73,7 +73,7 @@ function recordedTranslator(agent, env) {
     emit: (name, sessionId, data, { native, parents }) => recorder.record(name, { ...data, session_id: sessionId, hook_event_name: name }, { sessionId, native, parents }),
   });
   return {
-    fire: (name, event, ctx) => handlers[name]({ type: name, ...event }, ctx),
+    fire: (name, event, ctx, api) => handlers[name]({ type: name, ...event }, ctx, api),
     eventsOf: (sessionId, name) => events.filter(event => event.session_id === sessionId && (!name || event.event === name)),
   };
 }
@@ -178,6 +178,8 @@ test('an omp subagent is a session of its own, nested under the session that ran
   assert.equal(main.parent, null);
   assert.deepEqual([sub.parent?.id, sub.parent?.agent], ['omp-main', 'omp']);
   assert.equal(sub.title, 'list the modules');
+  assert.equal(sub.agentType, 'Explorer', 'the name it was started under');
+  assert.equal(main.subagents, 1, 'the session its task call started is a subagent');
   assert.equal(sub.busy, false, "agent_end ends a subagent's turn");
   const mainEvents = await getJson('/api/events?session=omp-main');
   assert.equal(mainEvents.filter(event => event.event === 'Stop').length, 1, "the main session's turn ends at session_stop only");
@@ -371,6 +373,51 @@ test('an omp subagent is linked to the task call that started it, though the cal
   sub('before_agent_start', { reason: 'prompt', prompt: 'ls', systemPrompt: [] }, subCtx);
   const subagent = await sessionById('omp-async-sub');
   assert.deepEqual([subagent.parent?.id, subagent.parent?.callId], ['omp-async-main', 'task-async']);
+});
+
+test('an omp subagent that starts before its task call is recorded is linked to the call by its later events, and counted', async () => {
+  const observer = require(EXTENSION).forAgent('omp');
+  const harness = () => {
+    const handlers = new Map();
+    observer({ on: (name, handler) => handlers.set(name, [...(handlers.get(name) || []), handler]) });
+    return (name, event, ctx) => (handlers.get(name) || []).forEach(handler => handler({ type: name, ...event }, ctx));
+  };
+  const main = harness(), sub = harness();
+  const mainCtx = ctxOf('omp-early-main');
+  const subCtx = ctxOf('omp-early-sub', {
+    file: '/sessions/2026-12-01_omp-early-main/Early.jsonl',
+    header: { type: 'session', id: 'omp-early-sub', parentSession: '/sessions/2026-12-01_omp-early-main.jsonl' },
+  });
+  main('session_start', {}, mainCtx);
+  main('before_agent_start', { reason: 'prompt', prompt: 'spawn two', systemPrompt: [] }, mainCtx);
+  sub('session_start', {}, subCtx); // omp 19.3 with parallel tasks: the subagent's first events come first
+  main('tool_execution_start', { toolCallId: 'task-early', toolName: 'task', args: { tasks: [{ name: 'Early', agent: 'task', task: 'ls' }] } }, mainCtx);
+  sub('before_agent_start', { reason: 'prompt', prompt: 'ls', systemPrompt: [] }, subCtx);
+  const subagent = await waitFor(async () => { const session = await sessionById('omp-early-sub'); return session.parent?.callId && session; });
+  assert.equal(subagent.parent.callId, 'task-early');
+  assert.equal(subagent.agentType, 'Early');
+  const parent = await waitFor(async () => { const session = await sessionById('omp-early-main'); return session.subagents === 1 && session; });
+  assert.equal(parent.subagents, 1);
+});
+
+test("an omp subagent's prompt doesn't take the stale thinking level omp still answers then: its model steps give the one it runs at", () => {
+  const omp = recordedTranslator('omp', {});
+  let level = 'high';
+  const api = { getThinkingLevel: () => level };
+  const mainCtx = ctxOf('omp-level-main');
+  const subCtx = ctxOf('omp-level-sub', {
+    file: '/sessions/2026-12-01_omp-level-main/Scout.jsonl',
+    header: { type: 'session', id: 'omp-level-sub', parentSession: '/sessions/2026-12-01_omp-level-main.jsonl' },
+  });
+  omp.fire('session_start', {}, mainCtx, api);
+  omp.fire('before_agent_start', { reason: 'prompt', prompt: 'spawn one', systemPrompt: [] }, mainCtx, api);
+  omp.fire('session_start', {}, subCtx, api);
+  omp.fire('before_agent_start', { reason: 'prompt', prompt: 'ls', systemPrompt: [] }, subCtx, api); // omp still says 'high' here
+  level = 'low';
+  omp.fire('message_end', { message: reply({ responseId: 'level-1', stopReason: 'stop', content: [{ type: 'text', text: 'done' }] }) }, subCtx, api);
+  assert.equal(omp.eventsOf('omp-level-main', 'UserPromptSubmit')[0].data.effort, 'high');
+  assert.equal(omp.eventsOf('omp-level-sub', 'UserPromptSubmit')[0].data.effort, undefined);
+  assert.equal(omp.eventsOf('omp-level-sub', 'ModelStep')[0].data.effort, 'low');
 });
 
 test('a pi or omp session started from another agent stays linked to it, though it names itself for what it runs', () => {

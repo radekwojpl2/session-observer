@@ -73,9 +73,9 @@ Tested for real against pi 1.6.0 (`@earendil-works/pi-coding-agent`) and omp 19.
    to (`OBSERVER_PORT=4787`, same `OBSERVER_DATA_DIR`).
 3. **Open the PR** (`feat: show pi and omp sessions`). The memory rule for this repo: PR proofs from real sessions only.
 4. **README screenshots** (`docs/`) don't show pi / omp yet.
-5. Not covered: the `task` tool isn't counted as a subagent call on the dashboard (its subagent is a session of its
-   own instead); `ui_prompt_start` (pi waiting on you) isn't mapped to "needs you"; macOS untested; other pi / omp
-   versions untested (unknown entries are skipped, not fatal).
+5. Not covered: `ui_prompt_start` (pi waiting on you) isn't mapped to "needs you"; macOS untested; other pi / omp
+   versions untested (unknown entries are skipped, not fatal). (Done on `fix/pi-omp-gaps`, 2026-12-01: a session
+   counts the sessions its `task` call started as subagents.)
 
 ## The remote seat as left
 

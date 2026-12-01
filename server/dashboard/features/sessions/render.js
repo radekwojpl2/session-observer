@@ -10,7 +10,10 @@ const SESSION_STATUS = {
 };
 const sessionStatus = session => SESSION_STATUS[sessionActivity(session)]();
 
-const sessionName = session => stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+const sessionTitle = session => stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+// a session another one started under a name (an omp subagent: "LineCounter"), by that name first: its prompt is the
+// task's boilerplate
+const sessionName = session => (session.agentType && session.parent ? `${session.agentType} · ${sessionTitle(session)}` : sessionTitle(session));
 
 // The orders of the sessions list. Only "activity" moves a session while it works; the others change only when a
 // session starts or is renamed. "project" groups by folder (A–Z), newest started first inside each.
@@ -29,7 +32,7 @@ const SESSION_ORDERS = {
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
   const matchesSearch = session => !state.searchText
-    || ((session.title || '') + ' ' + (session.cwd || '') + ' ' + session.id).toLowerCase().includes(state.searchText)
+    || ((session.agentType || '') + ' ' + (session.title || '') + ' ' + (session.cwd || '') + ' ' + session.id).toLowerCase().includes(state.searchText)
     || state.scope === session.id;
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return [...state.sessions.values()]

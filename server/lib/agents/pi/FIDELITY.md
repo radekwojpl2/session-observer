@@ -14,7 +14,7 @@ real model (1.7.0 / 19.3.0). The extension API it asks (`getAllTools`, `getActiv
 | Contract event | From pi |
 | --- | --- |
 | `SessionStart` | `session_start`; its session file (`sessionManager.getSessionFile()`) as `transcript_path`; the model, unless pi still names it `unknown` |
-| `UserPromptSubmit` | `before_agent_start` (its `prompt`); the thinking level (`getThinkingLevel()`) as `effort` |
+| `UserPromptSubmit` | `before_agent_start` (its `prompt`); the thinking level (`getThinkingLevel()`) as `effort`, except in an omp subagent, whose level omp sets after its prompt (asked then, the API answers omp's default): its steps give it |
 | `InstructionsLoaded` | `before_agent_start`, when the system prompt changed: the whole prompt in 7000-character parts (so the log keeps it whole), and the instruction files inside it (`<project_instructions path=…>` in pi, `<file path=…>` in omp) as `files`. With it: the tools the model gets (`getAllTools()` filtered by `getActiveTools()`, with description and schema), pi's skills (`systemPromptOptions.skills`), and the MCP servers (pi's `getMcpServers()`; omp names each MCP tool's server). Recorded again when any of them changes |
 | `PreToolUse` | `tool_execution_start` |
 | `PostToolUse` / `PostToolUseFailure` | `tool_execution_end`, by `isError`; this includes a call blocked, refused or with bad arguments |

@@ -235,7 +235,10 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     systemPrompt(event, ctx);
     const { systemPrompt: _system, ...rest } = event || {};
     const { systemPromptOptions: _options, ...withoutOptions } = rest;
-    send('UserPromptSubmit', ctx, withEffort({ prompt: textOf(event?.prompt ?? event?.message) }), { event: 'before_agent_start', data: withoutOptions });
+    // an omp subagent's level is set after its prompt: asked here, the API still answers the level it had before (omp's
+    // default, whatever its parent runs at), so its model steps alone say the level it runs at
+    const fields = { prompt: textOf(event?.prompt ?? event?.message) };
+    send('UserPromptSubmit', ctx, subagentOf(ctx) ? fields : withEffort(fields), { event: 'before_agent_start', data: withoutOptions });
   }
 
   function toolStart(event, ctx) {

@@ -116,6 +116,12 @@ function readNewLogEvents(includeOlderPins = false) {
     broadcast('event', event);
     const session = sessions.get(event.session_id);
     if (session) touched.add(session);
+    // a session newly linked to its parent, or to the call that started it, may be a subagent the parent counts (omp's
+    // task): the parent's summary changes too
+    if (session?.parentsChanged) {
+      session.parentsChanged = false;
+      for (const parent of session.parentCandidates || []) if (sessions.has(parent.id)) touched.add(sessions.get(parent.id));
+    }
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
   return fresh.length;

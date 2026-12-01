@@ -128,7 +128,7 @@ function reportedWindow(rows) {
 function codexSessionContext(session) {
   const rollout = session.transcript_path;
   const rows = rollout && readTranscriptRows(rollout);
-  if (!rows) return { error: 'Codex session file not found', transcript: rollout || null };
+  if (!rows) return { error: 'Codex session file not found', missing: true, transcript: rollout || null };
   const prelude = codexPreludeOf(rows);
   const items = codexConversationItems(rows);
   return {

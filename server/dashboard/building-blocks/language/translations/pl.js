@@ -32,7 +32,7 @@ TRANSLATIONS.pl = (() => {
       lead: 'Do 3 sesji obok siebie: to samo zadanie uruchomione ponownie albo wykonane przez różnych agentów. A to punkt odniesienia dla pozostałych.', empty: 'Nie ma jeszcze czego porównać. Użyj przycisku porównania przy sesji na liście albo dodaj sesje tutaj.', addAnother: 'Dodaj kolejną sesję, aby porównać ją z tą.',
       add: 'Dodaj sesję do porównania…', addThis: 'Porównaj tę sesję', remove: 'Usuń z porównania',
       full: 'Porównywane są już 3 sesje: najpierw usuń jedną', baseline: 'punkt odniesienia', makeBaseline: 'ustaw jako odniesienie',
-      makeBaselineTitle: 'Mierz pozostałe sesje względem tej', sameAgent: a => `${a}, ponowne uruchomienie`, differentAgents: 'Różni agenci',
+      makeBaselineTitle: 'Mierz pozostałe sesje względem tej', sameAgent: a => `${a}, ponowne uruchomienie`, startedByOther: (p, c) => `Sesja ${p} uruchomiła sesję ${c}`, differentAgents: 'Różni agenci',
       samePrompt: 'ten sam pierwszy prompt', differentPrompts: 'pierwsze prompty się różnią', numbers: 'Liczby',
       numbersHint: 'zmiana względem A · zielony = lepiej, czerwony = gorzej · zielona krawędź = najlepszy', none: 'jeszcze brak', loading: 'wczytywanie…',
       toolMix: 'Wywołania narzędzi według grup', toolMixHint: 'długość paska = liczba wywołań', noTools: 'Brak wywołań narzędzi.',
@@ -260,5 +260,6 @@ TRANSLATIONS.pl = (() => {
     showingMatches: q => `Pokazano to, co pasuje do „${q}”. Wyczyść filtry, aby zobaczyć wszystko.`, nothingYet: 'Jeszcze nic tu nie ma',
     pickSession: 'Wybierz sesję po lewej, aby zobaczyć cały jej kontekst.', readingTranscript: 'Czytanie transkryptu…',
     cantRead: err => `Nie udało się odczytać transkryptu tej sesji${err ? `: ${err}` : ''}.`,
+    noTranscriptHere: a => `Transkryptu tej sesji (${a}) nie ma na tym komputerze, więc nie da się pokazać jej kontekstu.`,
   };
 })();

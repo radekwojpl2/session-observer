@@ -270,7 +270,7 @@ function sessionFileOf(session) {
 function piSessionContext(session) {
   const file = sessionFileOf(session);
   const rows = file && readTranscriptRows(file);
-  if (!rows) return { error: `${session.agent} session file not found`, transcript: file || null };
+  if (!rows) return { error: `${session.agent} session file not found`, missing: true, transcript: file || null };
   const branch = activeBranch(rows);
   const prelude = finishPrelude(preludeOf(branch), recordedPrompt(session), session.cwd);
   const items = conversationItems(branch);

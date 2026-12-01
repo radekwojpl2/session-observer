@@ -43,7 +43,8 @@ function allActivityHtml(filterNote) {
 
 function sessionLeadHtml(session) {
   const [status, dotClass] = sessionStatus(session);
-  return `<span class="state"><span class="${dotClass}"></span>${status}</span> · <span class="mono">${escapeHtml(session.cwd || '')}</span>`
+  // the agent first: in a list of one agent's sessions it shows nowhere else
+  return `${agentBadgeHtml(session.agent, 'agent-tag')} <span class="state"><span class="${dotClass}"></span>${status}</span> · <span class="mono">${escapeHtml(session.cwd || '')}</span>`
     // the model and its thinking levels, as badges
     + (session.model || sessionEfforts(session).length ? ` · <span class="effs">${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</span>` : '')
     + (session.permission_mode ? ' · ' + escapeHtml(session.permission_mode) : '')
@@ -70,7 +71,7 @@ function sessionTilesHtml(session) {
 }
 
 function sessionOverviewHtml(session, filterNote) {
-  return `<h2>${escapeHtml(shorten(stripTags(session.title) || baseName(session.cwd) || session.id, TITLE_PREVIEW_MAX))}</h2>
+  return `<h2>${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
       <p class="lead">${sessionLeadHtml(session)}</p>${sessionLinksHtml(session)}
       <div class="tiles">${sessionTilesHtml(session)}</div>
       ${overviewChartsHtml(session, filterNote)}`;

@@ -4,7 +4,7 @@
 // when the session changes, and rendered once per change (the result is cached as HTML).
 const contextView = {
   sessionId: null, version: null, fetchedAt: 0, loading: false,
-  data: null, error: null,
+  data: null, error: null, missing: false, // missing: its transcript is not on this machine
   html: '', renderKey: '', // the last render, and what it was made from
 };
 const openContextCards = new Set();       // ids of the cards you opened ("-id": a card that starts open, closed by you)
@@ -36,9 +36,9 @@ function fetchContext(sessionId, version) {
         openContextCards.clear();
         collapsedContextTurns.clear();
       }
-      loaded({ data: data.error ? null : data, error: data.error || null });
+      loaded({ data: data.error ? null : data, error: data.error || null, missing: !!(data.error && data.missing) });
     })
-    .catch(error => loaded({ data: null, error: String(error.message || error) }))
+    .catch(error => loaded({ data: null, error: String(error.message || error), missing: false }))
     .finally(() => { contextView.loading = false; viewNeedsDrawing = true; });
 }
 

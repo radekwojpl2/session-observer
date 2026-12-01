@@ -22,7 +22,7 @@ function databasePathOf(session, env = process.env) {
 function openDatabase(file) {
   let sqlite;
   try { sqlite = require('node:sqlite'); } catch { return { error: "OpenCode's Context view needs Node 22.5 or later (node:sqlite)" }; }
-  if (!fs.existsSync(file)) return { error: 'OpenCode database not found' };
+  if (!fs.existsSync(file)) return { error: 'OpenCode database not found', missing: true };
   try { return { db: new sqlite.DatabaseSync(file, { readOnly: true }) }; } catch (error) { return { error: `OpenCode database could not be read (${error.message})` }; }
 }
 
@@ -152,10 +152,10 @@ function recordedPrompt(session) {
 // `sessionById`: how to find another session the server holds (a subagent's); the server's sessions by default
 function opencodeSessionContext(session, sessionById = require('../kit/sessions').sessionById) {
   const file = databasePathOf(session);
-  const { db, error } = openDatabase(file);
-  if (error) return { error, transcript: file };
+  const { db, error, missing } = openDatabase(file);
+  if (error) return { error, ...(missing && { missing }), transcript: file };
   try {
-    if (!db.prepare('SELECT id FROM session WHERE id = ?').get(session.id)) return { error: 'session not in the OpenCode database', transcript: file };
+    if (!db.prepare('SELECT id FROM session WHERE id = ?').get(session.id)) return { error: 'session not in the OpenCode database', missing: true, transcript: file };
     const prompt = recordedPrompt(session);
     return {
       session: session.id, agent: 'opencode', transcript: file, model: session.model, context: session.context,
