@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/radekwojpl2/session-observer/compare/v0.22.0...v0.23.0) (2026-12-01)
+
+
+### Features
+
+* show pi and omp sessions ([#78](https://github.com/radekwojpl2/session-observer/issues/78)) ([b301151](https://github.com/radekwojpl2/session-observer/commit/b3011510b12c3bb92ebeed4299e4b9cb6d48e1fe))
+
 ## [0.22.0](https://github.com/radekwojpl2/session-observer/compare/v0.21.0...v0.22.0) (2026-11-29)
 
 
