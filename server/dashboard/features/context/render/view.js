@@ -40,7 +40,7 @@ function contextViewHtml() {
   const isStale = contextView.version !== version && Date.now() - contextView.fetchedAt > CONTEXT_REFETCH_MS;
   if (contextView.sessionId !== sessionId || isStale) fetchContext(sessionId, version);
   if (contextView.sessionId !== sessionId) return contextMessage(TEXT.readingTranscript);
-  if (!contextView.data) return contextMessage(TEXT.cantRead(contextView.error));
+  if (!contextView.data) return contextMessage(contextView.missing ? TEXT.noTranscriptHere(agentName(session?.agent)) : TEXT.cantRead(contextView.error));
   const effort = sessionEffortText(session);
   const renderKey = [contextView.fetchedAt, effort, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
     [...openContextCards].join(','), [...collapsedContextTurns].join(',')].join('|');

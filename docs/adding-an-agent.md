@@ -1,7 +1,7 @@
 # Adding an agent
 
-An agent is one folder, `server/lib/features/agents/<id>/`, plus its id in `AGENT_IDS`
-(`server/lib/features/agents/registry.js`). The dashboard needs no change: names, colours, tool groups and the agent
+An agent is one folder, `server/lib/agents/<id>/`, plus its id in `AGENT_IDS`
+(`server/lib/agents/registry.js`). The dashboard needs no change: names, colours, tool groups and the agent
 filter come from the folder through `/api/agents`. OpenCode (`agents/opencode/`) is the worked example.
 
 ## 1. Start the folder
@@ -23,6 +23,11 @@ This creates the folder from a template and registers the id:
 
 `node test/agents.test.js` now fails for the new agent: it has no recorded session yet. That is the to-do list.
 
+The folder's code uses `server/lib/building-blocks/` (the event contract, JSONL reading and clipping, token counts)
+and `server/lib/agents/kit/`: model steps the agent reports itself (`reported-steps.js`), skill listings
+(`listing-lines.js`), and what it may read or change of the server's sessions (`sessions.js`). When it needs more of
+the features, add it to the kit. `node test/check.js` fails when an agent requires a feature directly.
+
 ## 2. Capture its events
 
 - **It has hook commands** (like Claude Code and Codex): point them at `scripts/hook.js <Event> --agent <id>`. If its
@@ -41,7 +46,7 @@ Run the agent for real on a throwaway project, with its events going to a scratc
 ~~~sh
 OBSERVER_DATA_DIR=/tmp/so-record OBSERVER_AUTOSTART=0 myagent run "read notes.txt, then run echo ok"
 node scripts/scrub-fixture.js /tmp/so-record/sessions/<day>/<hash>.jsonl \
-  server/lib/features/agents/myagent/fixtures/session.jsonl --project /path/to/the/throwaway/project
+  server/lib/agents/myagent/fixtures/session.jsonl --project /path/to/the/throwaway/project
 ~~~
 
 The scrubber replaces the project and home folders, and refuses to write if your user name, an email address or a

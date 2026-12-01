@@ -7,7 +7,7 @@ const SUBAGENT_DESCRIPTION_MAX = 90;
 const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', inactive: 'dot', ended: 'dot' };
 const homePastShown = new Map(); // project → whether you opened (true) or closed (false) its past sessions
 
-const homeSessionName = session => stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+const homeSessionName = session => sessionName(session);
 const homeAgentTag = session => `<span class="agent-tag agent-${agentKey(session.agent)}">${escapeHtml(agentName(session.agent))}</span>`;
 const openAttributes = session => `data-home-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.open)}"`;
 

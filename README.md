@@ -2,7 +2,7 @@
 
 # Session Observer
 
-**One local dashboard for Claude Code, Codex and OpenCode.** Follow prompts, tool calls, model steps, subagents, context use and failures as they happen.
+**One local dashboard for Claude Code, Codex, OpenCode, pi and omp.** Follow prompts, tool calls, model steps, subagents, context use and failures as they happen.
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/radekwojpl2/session-observer/ci.yml?branch=main&label=Tests&logo=github)](https://github.com/radekwojpl2/session-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/radekwojpl2/session-observer?label=release)](https://github.com/radekwojpl2/session-observer/releases)
@@ -50,10 +50,12 @@ flowchart LR
   X[Codex] -->|plugin hooks or CLI config| H
   O[OpenCode] -->|in-process plugin| P[capture/plugin.js]
   P -->|append by day and session| L
+  I[pi / omp] -->|in-process extension| E[capture/extension.js]
+  E -->|append by day and session| L
   H -->|append by day and session| L[(~/.claude/session-observer/sessions/DAY/*.jsonl)]
   L -->|recent days at start, older on request| S[Local Node server]
   S -->|HTTP and live updates| D[Dashboard in your browser]
-  S -. reads transcript when needed .-> T[Claude transcript, Codex rollout or opencode.db]
+  S -. reads transcript when needed .-> T[Claude transcript, Codex rollout, opencode.db or pi / omp session file]
 ~~~
 
 Each integration appends every event to a JSONL file for its session inside a folder for the current UTC day. The server keeps sessions in memory. At start it reads only the last few days, and the dashboard can load older days on request. The dashboard labels sessions by agent and reads transcripts when a view needs message or context detail.
@@ -187,38 +189,54 @@ This writes `session-observer.js` into OpenCode's plugin folder (`~/.config/open
 node scripts/setup-opencode.js --remove
 ~~~
 
-The plugin starts the dashboard with the `node` on your PATH. What it records, passes through or leaves out: [server/lib/features/agents/opencode/FIDELITY.md](server/lib/features/agents/opencode/FIDELITY.md).
+The plugin starts the dashboard with the `node` on your PATH. What it records, passes through or leaves out: [server/lib/agents/opencode/FIDELITY.md](server/lib/agents/opencode/FIDELITY.md).
 
-## Claude Code, Codex and OpenCode: what differs
+### pi and omp
 
-| | Claude Code | Codex | OpenCode |
-|---|---|---|---|
-| Hook setup | Installed with the Claude Code plugin | Desktop plugin or CLI setup script | Plugin setup script |
-| Event source | Claude Code hook events | Codex hook events, including model request and usage events | Its plugin hooks and bus events, translated; each keeps OpenCode's own event |
-| Message and context source | Claude session transcript | Codex rollout file in ~/.codex/sessions | The plugin: steps, tokens, replies and the system prompt as they happen |
-| Context detail | Transcript, instructions, tools, skills and attachments when recorded | Rollout parser reads prompts, replies, tool activity and context metadata | OpenCode's own database (`opencode.db`, read-only, Node 22.5+): prompts, replies, reasoning, tool calls with full output, steps, subagents. Tool definitions aren't stored there |
-| Subagents | In the same session | In the same session | A session of their own, linked to the task call that started it |
-| Reasoning | Shown when the transcript provides it | Codex stores reasoning encrypted; only available summaries are readable | In the Context view, from its database |
+[pi](https://github.com/earendil-works/pi) and [omp (oh-my-pi)](https://github.com/can1357/oh-my-pi) have no hook commands. They load extensions instead, so Session Observer ships one. From this repository, install it:
+
+~~~sh
+node scripts/setup-pi.js
+~~~
+
+It installs for each of pi (`~/.pi`) and omp (`~/.omp`) that is set up on this machine, or for the ones you name (`node scripts/setup-pi.js omp`). It writes a one-line `extensions/session-observer.js` that loads `server/lib/agents/pi/capture/extension.js` from this clone. Run it again if you move this repository. Restart pi or omp, or run `/reload`, to load it. To remove it, run:
+
+~~~sh
+node scripts/setup-pi.js --remove
+~~~
+
+To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folder>` (for example when a sandbox hides `~/.claude`, or for scheduled runs that don't get your shell's variables), and start the dashboard server with the same folder in `OBSERVER_DATA_DIR`. pi's folder follows `PI_CODING_AGENT_DIR`. For an omp profile, the script uses `OMP_PROFILE`; set `OMP_AGENT_DIR` to choose another folder. The dashboard server runs on Node, so omp (which runs on Bun) needs `node` on your PATH to start it. What it records, passes through or leaves out: [server/lib/agents/pi/FIDELITY.md](server/lib/agents/pi/FIDELITY.md).
+
+## Claude Code, Codex, OpenCode, pi and omp: what differs
+
+| | Claude Code | Codex | OpenCode | pi and omp |
+|---|---|---|---|---|
+| Hook setup | Installed with the Claude Code plugin | Desktop plugin or CLI setup script | Plugin setup script | Extension setup script (`scripts/setup-pi.js`) |
+| Event source | Claude Code hook events | Codex hook events, including model request and usage events | Its plugin hooks and bus events, translated; each keeps OpenCode's own event | Its extension events, translated in the agent's own process; each keeps the agent's own event |
+| Message and context source | Claude session transcript | Codex rollout file in ~/.codex/sessions | The plugin: steps, tokens, replies and the system prompt as they happen | The extension: each finished reply with its tokens, and the system prompt when it changes |
+| Context detail | Transcript, instructions, tools, skills and attachments when recorded | Rollout parser reads prompts, replies, tool activity and context metadata | OpenCode's own database (`opencode.db`, read-only, Node 22.5+): prompts, replies, reasoning, tool calls with full output, steps, subagents. Tool definitions aren't stored there | The agent's own session file (~/.pi/agent/sessions or ~/.omp/agent/sessions), its active branch: prompts, replies, thinking, tool calls and results, compactions, prompt changes. omp keeps only a digest of the main session's system prompt, so the view shows the one the extension recorded |
+| Subagents | In the same session | In the same session | A session of their own, linked to the task call that started it | omp: a session of their own (its task tool), nested under the one that ran it; pi has none |
+| Reasoning | Shown when the transcript provides it | Codex stores reasoning encrypted; only available summaries are readable | In the Context view, from its database | Shown when the model returns thinking text |
 | Dashboard | Same local dashboard and event log | Same local dashboard and event log | Same local dashboard and event log |
 
 ## Tricky details
 
 - **Hooks stay out of the way.** The hook writes events quickly, swallows errors and exits successfully so it does not block the coding session.
-- **Remove one session's Observer data.** Use its × button on Home or in the session list to delete its JSONL file. If the agent is still running, later events can create a new entry. Its original transcript, rollout or OpenCode session is not deleted.
-- **The sessions are not merged.** Claude Code, Codex and OpenCode sessions share a dashboard, but each keeps its own transcript and session identity.
-- **Agents started by agents are linked.** When Claude Code runs `codex exec`, or Codex runs `claude -p`, the new session nests under the one that started it on Home, Overview says "started by", and the call that started it links to it. The hook reads the parent from the environment: `CLAUDE_CODE_SESSION_ID`, or `CODEX_SESSION_ID` with `CODEX_TOOL_CALL_ID`. Claude Code started by Claude Code is not linked: Claude Code replaces that variable with its own id.
+- **Remove one session's Observer data.** Use its × button on Home or in the session list to delete its JSONL file. If the agent is still running, later events can create a new entry. Its original transcript, rollout, OpenCode session or pi / omp session file is not deleted.
+- **The sessions are not merged.** Claude Code, Codex, OpenCode, pi and omp sessions share a dashboard, but each keeps its own transcript and session identity.
+- **Agents started by agents are linked.** When Claude Code runs `codex exec`, or Codex runs `claude -p`, the new session nests under the one that started it on Home, Overview says "started by", and the call that started it links to it. The hook reads the parent from the environment: `CLAUDE_CODE_SESSION_ID`, or `CODEX_SESSION_ID` with `CODEX_TOOL_CALL_ID`. OpenCode, pi and omp set `OBSERVER_PARENT_AGENT` and `OBSERVER_PARENT_SESSION` for what they run. Claude Code started by Claude Code is not linked: Claude Code replaces that variable with its own id.
 - **Codex hooks need trust.** Trust them once in Codex with /hooks. The CLI script preserves your other hooks, but its paths point to this clone.
 - **Context sizes are estimates.** Transcript formats and token counts differ by agent. Codex's rollout format is undocumented and may change; encrypted reasoning text cannot be recovered by the dashboard.
 
 ## Privacy and stored data
 
-Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Until their plugin is updated, older installed hooks keep appending to that file, and the server tails it. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts or OpenCode's `opencode.db` (read-only) locally when needed. Treat them as sensitive.
+Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Until their plugin is updated, older installed hooks keep appending to that file, and the server tails it. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive.
 
-To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, delete the day folders you no longer need (`~/.claude/session-observer` by default). This does not delete the original Claude or Codex transcripts, or OpenCode's own sessions.
+To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, delete the day folders you no longer need (`~/.claude/session-observer` by default). This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 
 ## Troubleshooting
 
-- **No sessions appear:** start a new Claude Code, Codex or OpenCode session after installing. For Codex, open `/hooks` and trust Session Observer; for Codex CLI, rerun `node scripts/setup-codex.js` if you moved the repository. For OpenCode, restart it after setup, and rerun `node scripts/setup-opencode.js` if you moved the repository.
+- **No sessions appear:** start a new Claude Code, Codex, OpenCode, pi or omp session after installing. For Codex, open `/hooks` and trust Session Observer; for Codex CLI, rerun `node scripts/setup-codex.js` if you moved the repository. For OpenCode, restart it after setup, and rerun `node scripts/setup-opencode.js` if you moved the repository. For pi or omp, check that `extensions/session-observer.js` is in its folder (`~/.pi/agent` or `~/.omp/agent`) and that it reported no extension error at start, and rerun `node scripts/setup-pi.js` if you moved the repository.
 - **The dashboard does not open:** start it with `node server/server.js`. If port 4777 is already in use, start it on another port:
 
   ~~~powershell
@@ -233,6 +251,7 @@ To clear Observer's event history, stop the server and delete the `sessions` dir
 - **Claude Code:** open `/plugin` and uninstall Session Observer from the installed plugins.
 - **Codex desktop:** remove Session Observer from the app's plugin manager.
 - **Codex CLI:** from the repository, run `node scripts/setup-codex.js --remove` before deleting or moving the clone. This removes only Session Observer hooks and keeps your other hooks.
+- **pi and omp:** from the repository, run `node scripts/setup-pi.js --remove`. It removes only the file it wrote.
 
 To remove saved Observer events as well, stop the server and delete the event files described above.
 

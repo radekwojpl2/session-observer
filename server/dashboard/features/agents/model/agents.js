@@ -44,8 +44,17 @@ const agentShortName = agent => AGENTS.get(agentKey(agent))?.shortName || agentN
 const agentReportsContextWindow = agent => !!AGENTS.get(agentKey(agent))?.reportsContextWindow;
 // the agent keeps a buffer free for compaction, which the Context view shows (Claude Code)
 const agentKeepsAutocompactBuffer = agent => AGENTS.get(agentKey(agent))?.autocompactBuffer !== false;
-// a note over the agent's Context view, in the chosen language (TEXT[key]), or null
-const agentContextNote = agent => { const key = AGENTS.get(agentKey(agent))?.contextNoteKey; return (key && TEXT[key]) || null; };
+// a note the agent's manifest names by TEXT key (contextNoteKey, noSystemNoteKey), in the chosen language, or null. A
+// note that is a function gets the agent's name (one text for pi and omp).
+const agentNote = (agent, field) => {
+  const key = AGENTS.get(agentKey(agent))?.[field];
+  const text = key && TEXT[key];
+  return typeof text === 'function' ? text(agentName(agent)) : text || null;
+};
+// a note over the agent's Context view
+const agentContextNote = agent => agentNote(agent, 'contextNoteKey');
+// the agent puts its instruction files (AGENTS.md…) inside the system prompt, so none listed apart is no news (pi)
+const agentKeepsInstructionsInPrompt = agent => !!AGENTS.get(agentKey(agent))?.instructionsInSystemPrompt;
 // the agent sends this event (the contract's list, from /api/agents): a number made from an event it never sends is
 // n/a for it, not 0. An agent the server did not describe is taken to send everything.
 const agentSends = (agent, event) => { const events = AGENTS.get(agentKey(agent))?.events; return !Array.isArray(events) || events.includes(event); };

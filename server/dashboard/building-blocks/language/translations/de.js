@@ -30,7 +30,7 @@ TRANSLATIONS.de = (() => {
       lead: 'Bis zu 3 Sitzungen nebeneinander: dieselbe Aufgabe erneut ausgeführt oder von verschiedenen Agenten erledigt. A ist die Basis, an der die anderen gemessen werden.', empty: 'Noch nichts zu vergleichen. Nutze die Vergleichen-Schaltfläche neben einer Sitzung in der Liste oder füge hier Sitzungen hinzu.', addAnother: 'Füge eine weitere Sitzung hinzu, um sie mit dieser zu vergleichen.',
       add: 'Sitzung zum Vergleich hinzufügen…', addThis: 'Diese Sitzung vergleichen', remove: 'Aus dem Vergleich entfernen',
       full: 'Es werden bereits 3 Sitzungen verglichen: entferne zuerst eine', baseline: 'Basis', makeBaseline: 'als Basis',
-      makeBaselineTitle: 'Die anderen Sitzungen an dieser messen', sameAgent: a => `${a}, erneut ausgeführt`, differentAgents: 'Verschiedene Agenten',
+      makeBaselineTitle: 'Die anderen Sitzungen an dieser messen', sameAgent: a => `${a}, erneut ausgeführt`, startedByOther: (p, c) => `Sitzung ${p} hat Sitzung ${c} gestartet`, differentAgents: 'Verschiedene Agenten',
       samePrompt: 'gleicher erster Prompt', differentPrompts: 'die ersten Prompts unterscheiden sich', numbers: 'Zahlen',
       numbersHint: 'Änderung gegenüber A · grün = besser, rot = schlechter · grüner Rand = am besten', none: 'noch keine', loading: 'wird geladen…',
       toolMix: 'Tool-Aufrufe nach Gruppe', toolMixHint: 'Balkenlänge = Anzahl der Aufrufe', noTools: 'Noch keine Tool-Aufrufe.',
@@ -231,6 +231,7 @@ TRANSLATIONS.de = (() => {
     measuredNote: (first, cpt) => `Gemessen: Die erste Anfrage hatte ${first} Tokens (System-Prompt, Tools, Anweisungen, Listen und der erste Prompt). ${cpt
       ? `Größen auf den Karten nutzen den Durchschnitt dieser Sitzung von ${cpt} Zeichen pro Token.` : 'Größen auf den Karten sind Schätzungen mit etwa 4 Zeichen pro Token.'}`,
     systemPrompt: 'System-Prompt', charsN: x => `${x} Zeichen`, toolDefs: 'Tool-Definitionen', builtIn: 'Eingebaut',
+    harnessContextNote: n => `Aus der eigenen Sitzungsdatei von ${n} gelesen. Ihr Format kann sich ändern, daher können Teile fehlen.`, harnessNoSystem: n => `${n} speichert vom System-Prompt dieser Sitzung nur einen Fingerabdruck, daher kann er nicht angezeigt werden. Die Tool-Namen stammen aus den Antworten.`,
     noSystem: 'System-Prompt und Tool-Definitionen sind nicht in diesem Transkript: Claude Code speichert sie nur in manchen Versionen. Alles darunter ist enthalten.',
     instructions: 'Anweisungen',
     noInstructions: 'Keine Anweisungsdateien in diesem Transkript: Es wurden keine CLAUDE.md (global, Projekt oder lokal), AGENTS.md, Regeln oder Auto-Speicher geladen.',
@@ -257,5 +258,6 @@ TRANSLATIONS.de = (() => {
     showingMatches: q => `Zeigt, was zu „${q}“ passt. Filter zurücksetzen, um alles zu sehen.`, nothingYet: 'Noch nichts hier',
     pickSession: 'Wähle links eine Sitzung, um ihren ganzen Kontext zu sehen.', readingTranscript: 'Transkript wird gelesen…',
     cantRead: err => `Das Transkript dieser Sitzung konnte nicht gelesen werden${err ? `: ${err}` : ''}.`,
+    noTranscriptHere: a => `Das ${a}-Transkript dieser Sitzung liegt nicht auf diesem Rechner, daher lässt sich ihr Kontext nicht zeigen.`,
   };
 })();

@@ -1,0 +1,28 @@
+{
+  "agentVersion": "pi 1.7.0",
+  "fixtures": [
+    {
+      "file": "session.jsonl",
+      "recorded": "2026-11-30",
+      "what": "pi -p on Windows (anthropic/claude-haiku-5-5, thinking low) in a throwaway project: read notes.txt, then run echo ok",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 2,
+        "modelSteps": 3,
+        "effort": "low",
+        "usage": {
+          "input": 8,
+          "output": 194,
+          "cache_read": 11849
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "read": 1,
+          "bash": 1
+        }
+      }
+    }
+  ]
+}

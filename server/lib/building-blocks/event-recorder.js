@@ -65,7 +65,10 @@ function createRecorder({ agent, logDir, env = process.env, parentSources = [], 
       if (native) event.native = truncate(native);
       const linked = parentsFromEnvironment(id, env, null, parentSources);
       for (const parent of parents) {
-        if (parent && parent.session_id && parent.session_id !== id && !linked.some(known => known.session_id === parent.session_id)) linked.push(parent);
+        if (!parent || !parent.session_id || parent.session_id === id) continue;
+        const known = linked.find(each => each.session_id === parent.session_id);
+        if (!known) linked.push(parent);
+        else if (parent.tool_call_id && !known.tool_call_id) known.tool_call_id = parent.tool_call_id; // the plugin knows the call
       }
       if (linked.length) event.parents = linked;
       append(logDir, id, event.ts, JSON.stringify(event) + '\n');

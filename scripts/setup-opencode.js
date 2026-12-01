@@ -2,7 +2,7 @@
 // Adds the Session Observer plugin to OpenCode, or removes it (--remove). OpenCode then sends its sessions to the
 // dashboard like Claude Code and Codex do. Usage: node scripts/setup-opencode.js [--remove]
 'use strict';
-const { install, remove } = require('../server/lib/features/agents/opencode/setup');
+const { install, remove } = require('../server/lib/agents/opencode/setup');
 
 try {
   if (process.argv.includes('--remove')) {

@@ -1,4 +1,4 @@
-// The conformance test every agent passes: its recorded sessions (server/lib/features/agents/<agent>/fixtures/) follow
+// The conformance test every agent passes: its recorded sessions (server/lib/agents/<agent>/fixtures/) follow
 // the event contract, and, fed to a real server, come out as the sessions fixtures.json expects: the agent, turns, tool
 // calls, subagents, model steps and tokens, with every tool result paired with its call. A new agent is done when its
 // folder passes this unchanged.
@@ -11,12 +11,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { freePort, waitFor, stopProcess } = require('./helpers');
-const { AGENT_IDS } = require('../server/lib/features/agents/registry');
+const { AGENT_IDS } = require('../server/lib/agents/registry');
 const { eventProblems } = require('../server/lib/building-blocks/event-contract');
 const { appendSessionEvent } = require('../server/lib/building-blocks/session-logs');
 
 const ROOT = path.join(__dirname, '..');
-const AGENTS_DIR = path.join(ROOT, 'server', 'lib', 'features', 'agents');
+const AGENTS_DIR = path.join(ROOT, 'server', 'lib', 'agents');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-agents-'));
 let port, server;
 

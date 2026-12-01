@@ -16,9 +16,12 @@ and serves a live dashboard on http://127.0.0.1:4777.
 - The hook must never block or fail Claude: it always exits 0 and swallows errors.
 - Events follow the contract in `server/lib/building-blocks/event-contract.js`. `docs/events.md` is generated from it
   (`node scripts/events-doc.js`): change the contract, never the doc. Each agent's recorded sessions live in
-  `server/lib/features/agents/<agent>/fixtures/`; re-record them with `scripts/scrub-fixture.js` when the agent changes.
-- Each agent is a folder in `server/lib/features/agents/` plus its id in `AGENT_IDS`; nothing about an agent goes
+  `server/lib/agents/<agent>/fixtures/`; re-record them with `scripts/scrub-fixture.js` when the agent changes.
+- Each agent is a folder in `server/lib/agents/` plus its id in `AGENT_IDS`; nothing about an agent goes
   elsewhere. A new one starts with `node scripts/new-agent.js <id> "<Name>"`; the steps are in `docs/adding-an-agent.md`.
+- Agents are adapters beside the features, not features: an agent uses `building-blocks/` and `agents/kit/` (the
+  part of the features it may read or change; add there what it needs), and a feature reaches agents through
+  `agents/registry.js`. `test/check.js` enforces both directions.
 - Files use CRLF. For scripted edits use Node, not Python (not installed here).
 
 ## Check your work

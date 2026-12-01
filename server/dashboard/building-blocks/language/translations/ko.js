@@ -28,7 +28,7 @@ TRANSLATIONS.ko = (() => {
       lead: '최대 3개의 세션을 나란히 봅니다. 같은 작업을 다시 실행했거나 다른 에이전트가 같은 작업을 한 경우를 비교합니다. A가 기준이며 나머지는 A와 비교합니다.', empty: '아직 비교할 것이 없습니다. 목록에서 세션 옆의 비교 버튼을 누르거나 여기서 세션을 추가하세요.', addAnother: '이 세션과 비교할 세션을 하나 더 추가하세요.',
       add: '비교할 세션 추가…', addThis: '이 세션 비교', remove: '비교에서 빼기',
       full: '이미 3개의 세션을 비교 중입니다. 먼저 하나를 빼세요', baseline: '기준', makeBaseline: '기준으로',
-      makeBaselineTitle: '다른 세션을 이 세션과 비교', sameAgent: a => `${a}, 다시 실행`, differentAgents: '서로 다른 에이전트',
+      makeBaselineTitle: '다른 세션을 이 세션과 비교', sameAgent: a => `${a}, 다시 실행`, startedByOther: (p, c) => `세션 ${p}이(가) 세션 ${c}을(를) 시작함`, differentAgents: '서로 다른 에이전트',
       samePrompt: '첫 프롬프트가 같음', differentPrompts: '첫 프롬프트가 다름', numbers: '수치',
       numbersHint: 'A 대비 변화 · 초록 = 더 좋음, 빨강 = 더 나쁨 · 초록 테두리 = 최고', none: '아직 없음', loading: '불러오는 중…',
       toolMix: '그룹별 도구 호출', toolMixHint: '막대 길이 = 호출 수', noTools: '아직 도구 호출이 없습니다.',
@@ -229,6 +229,7 @@ TRANSLATIONS.ko = (() => {
     measuredNote: (first, cpt) => `실측: 첫 요청은 ${first} 토큰이었습니다(시스템 프롬프트, 도구, 지침, 목록, 첫 프롬프트). ${cpt
       ? `카드의 크기는 이 세션의 평균인 토큰당 ${cpt}자로 계산합니다.` : '카드의 크기는 토큰당 약 4자로 추정한 값입니다.'}`,
     systemPrompt: '시스템 프롬프트', charsN: x => `${x}자`, toolDefs: '도구 정의', builtIn: '기본 제공',
+    harnessContextNote: n => `${n} 자체 세션 파일에서 읽었습니다. 형식이 바뀔 수 있어 일부가 빠질 수 있습니다.`, harnessNoSystem: n => `${n}은(는) 이 세션의 시스템 프롬프트를 지문으로만 저장하므로 표시할 수 없습니다. 도구 이름은 응답에서 가져왔습니다.`,
     noSystem: '이 트랜스크립트에는 시스템 프롬프트와 도구 정의가 없습니다. Claude Code는 일부 버전에서만 이를 기록합니다. 아래 내용은 모두 포함되어 있습니다.',
     instructions: '지침',
     noInstructions: '이 트랜스크립트에는 지침 파일이 없습니다. CLAUDE.md(전역, 프로젝트, 로컬), AGENTS.md, 규칙, 자동 메모리 중 어느 것도 로드되지 않았습니다.',
@@ -255,5 +256,6 @@ TRANSLATIONS.ko = (() => {
     showingMatches: q => `“${q}”와 일치하는 항목을 표시합니다. 필터를 초기화하면 모두 볼 수 있습니다.`, nothingYet: '아직 아무것도 없습니다',
     pickSession: '왼쪽에서 세션을 고르면 전체 컨텍스트를 봅니다.', readingTranscript: '트랜스크립트 읽는 중…',
     cantRead: err => `이 세션의 트랜스크립트를 읽을 수 없습니다${err ? `: ${err}` : ''}.`,
+    noTranscriptHere: a => `이 세션의 ${a} 트랜스크립트가 이 컴퓨터에 없어 컨텍스트를 표시할 수 없습니다.`,
   };
 })();

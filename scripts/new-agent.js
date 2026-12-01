@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Starts a new agent: creates server/lib/features/agents/<id>/ from a template (manifest, tool map, translation, server
+// Starts a new agent: creates server/lib/agents/<id>/ from a template (manifest, tool map, translation, server
 // hooks, FIDELITY.md, an empty fixtures.json) and adds the id to AGENT_IDS in the registry. The conformance test
 // (test/agents.test.js) then fails until the folder has a recorded session: that failure is the to-do list.
 // The steps after it are in docs/adding-an-agent.md.
@@ -8,7 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'features', 'agents');
+const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'agents');
 const crlf = text => text.replace(/\r?\n/g, '\r\n');
 
 const templates = (id, name) => ({
@@ -70,11 +70,11 @@ function create${pascal(id)}Translator({ emit }) {
 module.exports = { create${pascal(id)}Translator };
 `,
   'server.js': `// What the server does differently for ${name}. Every hook is optional; see claude/, codex/ and opencode/:
-//   modelStepFrom(event) / addStepUsage(session, step): steps it reports itself (features/sessions/reported-steps.js)
+//   modelStepFrom(event) / addStepUsage(session, step): steps it reports itself (agents/kit/reported-steps.js)
 //   sessionFiles(session) / readSessionFileRow(session, row, isSubagentFile, read): a session file to read
 //   sessionContext(session): its Context view
 'use strict';
-const { isReportedStep, addReportedUsage } = require('../../sessions/reported-steps');
+const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');
 
 module.exports = {
   modelStepFrom: isReportedStep,
@@ -112,10 +112,10 @@ function createAgent(id, name, agentsDir = AGENTS_DIR) {
   const registryFile = path.join(agentsDir, 'registry.js');
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`"${id}": use lower-case letters, digits and dashes, starting with a letter`);
   const dir = path.join(agentsDir, id);
-  if (fs.existsSync(dir)) throw new Error(`server/lib/features/agents/${id}/ already exists`);
+  if (fs.existsSync(dir)) throw new Error(`server/lib/agents/${id}/ already exists`);
   const registry = fs.readFileSync(registryFile, 'utf8');
   const line = registry.match(/const AGENT_IDS = \[([^\]]*)\];/);
-  if (!line) throw new Error('could not find AGENT_IDS in features/agents/registry.js');
+  if (!line) throw new Error('could not find AGENT_IDS in agents/registry.js');
   for (const [file, text] of Object.entries(templates(id, name))) {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.writeFileSync(path.join(dir, file), crlf(text));

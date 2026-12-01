@@ -8,10 +8,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { createOpencodeTranslator } = require('../server/lib/features/agents/opencode/translate');
+const { createOpencodeTranslator } = require('../server/lib/agents/opencode/translate');
 const { eventProblems } = require('../server/lib/building-blocks/event-contract');
 const { ingest, sessionSummary } = require('../server/lib/features/sessions/sessions');
-const { createOpencodePlugin } = require('../server/lib/features/agents/opencode/capture/plugin');
+const { createOpencodePlugin } = require('../server/lib/agents/opencode/capture/plugin');
 
 const SETUP = path.join(__dirname, '..', 'scripts', 'setup-opencode.js');
 
@@ -172,7 +172,7 @@ test('the plugin answers every hook OpenCode calls, and an error never reaches O
 });
 
 test('the plugin loader imports, and does nothing instead of failing when this copy has moved', async () => {
-  const { loaderSource } = require('../server/lib/features/agents/opencode/setup');
+  const { loaderSource } = require('../server/lib/agents/opencode/setup');
   const { pathToFileURL } = require('node:url');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'so-opencode-loader-'));
   try {
@@ -209,8 +209,8 @@ test('setup-opencode.js adds the plugin loader, keeps a file it did not write, a
 });
 
 // ---- the Context view, from OpenCode's database (a copy built from fixtures/context-db.json)
-const { opencodeSessionContext, databasePathOf } = require('../server/lib/features/agents/opencode/context');
-const DB_ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'lib', 'features', 'agents', 'opencode', 'fixtures', 'context-db.json'), 'utf8'));
+const { opencodeSessionContext, databasePathOf } = require('../server/lib/agents/opencode/context');
+const DB_ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'lib', 'agents', 'opencode', 'fixtures', 'context-db.json'), 'utf8'));
 const PARENT = 'ses_de33d44e3ffeQJYNIZqP65DOAN', CHILD = 'ses_de33d4169ffeqrU9f7TyfNv5hk';
 // node:sqlite is in Node 22.5 and later; on an older Node these tests are skipped and the view says why instead
 const hasSqlite = (() => { try { require('node:sqlite'); return true; } catch { return false; } })();
@@ -299,7 +299,7 @@ test("the database is the one the plugin recorded, unless OBSERVER_OPENCODE_DB s
 });
 
 // ---- instruction files (AGENTS.md, CLAUDE.md, …), which OpenCode puts in the system prompt
-const { instructionFilesOf } = require('../server/lib/features/agents/opencode/translate');
+const { instructionFilesOf } = require('../server/lib/agents/opencode/translate');
 const SYSTEM_WITH_FILES = [
   'You are opencode.', '<env>', '  Working directory: /work/app', '</env>',
   'Instructions from: /work/app/AGENTS.md', '# App', 'Always be brief.', '',

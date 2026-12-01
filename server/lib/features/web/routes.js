@@ -7,7 +7,7 @@ const guard = require('./request-guard');
 const { sessions, sessionSummary, eventsOfAllSessions } = require('../sessions/sessions');
 const { setPin } = require('../sessions/pins');
 const { sessionContext } = require('../context/session-context');
-const { publicAgents } = require('../agents/registry');
+const { publicAgents } = require('../../agents/registry');
 const { addClient, broadcast } = require('../../building-blocks/live-updates');
 
 const ALL_SESSIONS = 'all'; // the session id in /api/events?session= that asks for every session's events

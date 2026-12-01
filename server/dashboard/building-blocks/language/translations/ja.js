@@ -28,7 +28,7 @@ TRANSLATIONS.ja = (() => {
       lead: '最大 3 つのセッションを並べて表示します。同じタスクの再実行や、別のエージェントによる同じタスクを比べられます。A が基準で、ほかはこれと比べます。', empty: 'まだ比較するものがありません。一覧のセッション横にある比較ボタンを使うか、ここでセッションを追加してください。', addAnother: '比較するセッションをもう 1 つ追加してください。',
       add: '比較するセッションを追加…', addThis: 'このセッションを比較', remove: '比較から外す',
       full: 'すでに 3 つのセッションを比較中です。先に 1 つ外してください', baseline: '基準', makeBaseline: '基準にする',
-      makeBaselineTitle: 'ほかのセッションをこのセッションと比べる', sameAgent: a => `${a} の再実行`, differentAgents: '別々のエージェント',
+      makeBaselineTitle: 'ほかのセッションをこのセッションと比べる', sameAgent: a => `${a} の再実行`, startedByOther: (p, c) => `セッション${p}がセッション${c}を起動`, differentAgents: '別々のエージェント',
       samePrompt: '最初のプロンプトが同じ', differentPrompts: '最初のプロンプトが異なる', numbers: '数値',
       numbersHint: 'A との差 · 緑 = 良い、赤 = 悪い · 緑の縁 = 最良', none: 'まだなし', loading: '読み込み中…',
       toolMix: 'グループ別のツール呼び出し', toolMixHint: 'バーの長さ = 呼び出し数', noTools: 'まだツール呼び出しはありません。',
@@ -229,6 +229,7 @@ TRANSLATIONS.ja = (() => {
     measuredNote: (first, cpt) => `実測: 最初のリクエストは ${first} トークンでした（システムプロンプト、ツール、指示、一覧、最初のプロンプト）。${cpt
       ? `カードのサイズはこのセッションの平均 ${cpt} 文字/トークンで計算しています。` : 'カードのサイズは約 4 文字/トークンでの推定です。'}`,
     systemPrompt: 'システムプロンプト', charsN: x => `${x} 文字`, toolDefs: 'ツール定義', builtIn: '組み込み',
+    harnessContextNote: n => `${n} 自身のセッションファイルから読み込んでいます。形式は変わる可能性があるため、一部が欠けることがあります。`, harnessNoSystem: n => `${n} はこのセッションのシステムプロンプトの指紋だけを保存するため、表示できません。ツール名は応答から取得しています。`,
     noSystem: 'このトランスクリプトにはシステムプロンプトとツール定義がありません。Claude Code が記録するのは一部のバージョンだけです。下の内容はすべて含まれています。',
     instructions: '指示',
     noInstructions: 'このトランスクリプトに指示ファイルはありません。CLAUDE.md（グローバル、プロジェクト、ローカル）、AGENTS.md、ルール、自動メモリのいずれも読み込まれていません。',
@@ -255,5 +256,6 @@ TRANSLATIONS.ja = (() => {
     showingMatches: q => `「${q}」に一致するものを表示中。フィルターをリセットするとすべて表示します。`, nothingYet: 'まだ何もありません',
     pickSession: '左でセッションを選ぶと、そのコンテキスト全体を表示します。', readingTranscript: 'トランスクリプトを読み込み中…',
     cantRead: err => `このセッションのトランスクリプトを読み込めませんでした${err ? `: ${err}` : ''}。`,
+    noTranscriptHere: a => `このセッションの${a}のトランスクリプトがこのマシンにないため、コンテキストを表示できません。`,
   };
 })();

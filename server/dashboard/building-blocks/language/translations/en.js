@@ -31,7 +31,7 @@ TRANSLATIONS.en = (() => {
       lead: 'Up to 3 sessions side by side: the same task run again, or done by different agents. A is the baseline the others are measured against.', empty: 'Nothing to compare yet. Use the compare button beside a session in the list, or add sessions here.', addAnother: 'Add another session to compare with this one.',
       add: 'Add a session to compare…', addThis: 'Compare this session', remove: 'Remove from the comparison',
       full: 'Already comparing 3 sessions: remove one first', baseline: 'baseline', makeBaseline: 'make baseline',
-      makeBaselineTitle: 'Measure the other sessions against this one', sameAgent: a => `${a}, run again`, differentAgents: 'Different agents',
+      makeBaselineTitle: 'Measure the other sessions against this one', sameAgent: a => `${a}, run again`, startedByOther: (p, c) => `Session ${p} started session ${c}`, differentAgents: 'Different agents',
       samePrompt: 'same first prompt', differentPrompts: 'the first prompts differ', numbers: 'Numbers',
       numbersHint: 'change from A · green = better, red = worse · green edge = best', none: 'none yet', loading: 'loading…',
       toolMix: 'Tool calls by group', toolMixHint: 'bar length = number of calls', noTools: 'No tool calls yet.',
@@ -240,6 +240,7 @@ TRANSLATIONS.en = (() => {
     measuredNote: (first, cpt) => `Measured: the first request was ${first} tokens (system prompt, tools, instructions, listings and the first prompt). ${cpt
       ? `Sizes on cards use this session's average of ${cpt} characters per token.` : 'Sizes on cards are estimates at about 4 characters per token.'}`,
     systemPrompt: 'System prompt', charsN: x => `${x} chars`, toolDefs: 'Tool definitions', builtIn: 'Built-in',
+    harnessContextNote: n => `Read from ${n}'s own session file, whose format can change, so some parts may be missing.`, harnessNoSystem: n => `${n} keeps only a fingerprint of this session's system prompt, so it can't be shown. The tool names come from its replies.`,
     noSystem: 'The system prompt and tool definitions are not in this transcript: Claude Code records them only in some versions. Everything below is.',
     instructions: 'Instructions',
     noInstructions: 'No instruction files in this transcript: no CLAUDE.md (global, project or local), AGENTS.md, rules or auto-memory were loaded.',
@@ -266,5 +267,6 @@ TRANSLATIONS.en = (() => {
     showingMatches: q => `Showing what matches “${q}”. Reset filters to see everything.`, nothingYet: 'Nothing here yet',
     pickSession: 'Pick a session on the left to see its whole context.', readingTranscript: 'Reading the transcript…',
     cantRead: err => `Could not read this session's transcript${err ? `: ${err}` : ''}.`,
+    noTranscriptHere: a => `This session's ${a} transcript isn't on this machine, so its context can't be shown.`,
   };
 })();

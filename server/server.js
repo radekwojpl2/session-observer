@@ -19,7 +19,7 @@ const { loadPins, setPin, clearPins, pinnedIds } = require('./lib/features/sessi
 const { refreshObservedContexts, removeObservedContext, clearObservedContext } = require('./lib/features/sessions/observed-context');
 const { broadcast, pingClients, startBroadcasting, withoutBroadcasting } = require('./lib/building-blocks/live-updates');
 const transcripts = require('./lib/features/sessions/transcript-steps');
-const { clearTranscriptRowsCache } = require('./lib/features/context/transcript-rows');
+const { clearTranscriptRowsCache } = require('./lib/building-blocks/transcript-rows');
 const { createRequestHandler } = require('./lib/features/web/routes');
 
 const LOG_POLL_MS = 400;
@@ -116,6 +116,12 @@ function readNewLogEvents(includeOlderPins = false) {
     broadcast('event', event);
     const session = sessions.get(event.session_id);
     if (session) touched.add(session);
+    // a session newly linked to its parent, or to the call that started it, may be a subagent the parent counts (omp's
+    // task): the parent's summary changes too
+    if (session?.parentsChanged) {
+      session.parentsChanged = false;
+      for (const parent of session.parentCandidates || []) if (sessions.has(parent.id)) touched.add(sessions.get(parent.id));
+    }
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
   return fresh.length;

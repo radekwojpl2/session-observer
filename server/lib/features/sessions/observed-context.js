@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../../building-blocks/config');
 const { sessionLogName } = require('../../building-blocks/session-logs');
-const { agentById } = require('../agents/registry');
+const { agentById } = require('../../agents/registry');
 
 const directory = path.join(DATA_DIR, 'context-windows');
 const nameOf = id => sessionLogName(id).replace(/\.jsonl$/, '.json');
