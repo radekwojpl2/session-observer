@@ -3,6 +3,7 @@
 // (history + one session that keeps working live). Touches nothing in ~/.claude.
 //   node scripts/demo.js        → http://localhost:4800
 'use strict';
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -35,7 +36,7 @@ const FAILURE_RATE = 0.08;
 
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 const randomBetween = (low, high) => low + Math.random() * (high - low);
-const randomHex = length => Math.random().toString(16).slice(2, 2 + length);
+const randomHex = length => crypto.randomBytes(Math.ceil(length / 2)).toString('hex').slice(0, length); // ids: not Math.random
 let lastId = 0;
 const nextId = () => ++lastId;
 
