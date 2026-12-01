@@ -7,10 +7,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { appendSessionEvent } = require('../server/lib/building-blocks/session-logs');
 
 const PORT = Number(process.env.DEMO_PORT || 4800);
 const DEMO_DIR = path.join(os.tmpdir(), 'session-observer-demo');
-const LOG_FILE = path.join(DEMO_DIR, 'events.jsonl');
+const SESSION_LOG_DIR = path.join(DEMO_DIR, 'sessions'); // as the hook writes it: one file per session, in day folders
 fs.rmSync(DEMO_DIR, { recursive: true, force: true });
 fs.mkdirSync(DEMO_DIR, { recursive: true });
 
@@ -57,7 +58,8 @@ function createSession(id, project) {
     id, cwd, transcript,
     hook(ts, event, data = {}) {
       const payload = { session_id: id, transcript_path: transcript, cwd, hook_event_name: event, ...data };
-      fs.appendFileSync(LOG_FILE, JSON.stringify({ ts: new Date(ts).toISOString(), event, session_id: id, data: payload }) + '\n');
+      const time = new Date(ts).toISOString();
+      appendSessionEvent(SESSION_LOG_DIR, id, time, JSON.stringify({ ts: time, event, session_id: id, data: payload }) + '\n');
     },
     // a subagent's model step: its own transcript under <session>/subagents/, as Claude Code writes it
     subagentStep(ts, agentId, tools, stopReason = 'tool_use') {
