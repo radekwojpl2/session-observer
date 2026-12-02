@@ -5,7 +5,7 @@
 //   route    — the current turn as a metro line: every model step and tool call is a stop
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript
-//   analyze  — prompts that give one session's JSON-LD export to an agent to analyse
+//   analyze  — prompts that give one session's JSON export to an agent to analyse
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
 const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'analyze', 'compare'].map(id => ({ id, label: TEXT.views[id] }));
 const VIEWS_WITHOUT_DETAILS = new Set(['home', 'compare']); // they use the Details panel's room themselves

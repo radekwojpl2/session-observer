@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One session's JSON-LD export made from its log files on disk, in a process of its own, for a session the server
+// One session's export made from its log files on disk, in a process of its own, for a session the server
 // does not hold whole: one older than the days it loaded (OBSERVER_LOAD_DAYS), or one that has dropped its oldest
 // events (OBSERVER_MAX_EVENTS). This process reads the session's day files and its agent's own session files (the
 // transcript) as the server does at start, keeping every event, and writes the document to stdout. Its own process,
@@ -13,7 +13,7 @@ const { MIGRATED_FIELD, filesOfSession } = require('../../building-blocks/sessio
 const { sessions } = require('../sessions/sessions');
 const { refreshObservedContexts } = require('../sessions/observed-context');
 const transcripts = require('../sessions/transcript-steps');
-const { sessionJsonLd, exportOptions } = require('./session-jsonld');
+const { sessionExport, exportOptions } = require('./session-export');
 
 const EXIT = { badUse: 2, noLog: 3, noCompaction: 4 };
 const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset']; // (as server.js drops them)
@@ -45,7 +45,7 @@ function exportFromLog(sessionId, query) {
   refreshObservedContexts([session]);
   transcripts.cancelScheduledReads();
   try { transcripts.readTranscripts(session); } catch { /* its transcript is gone: the hook events alone */ }
-  const document = sessionJsonLd(session, options);
+  const document = sessionExport(session, options);
   return document ? { exit: 0, document } : { exit: EXIT.noCompaction };
 }
 

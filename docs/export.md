@@ -1,8 +1,8 @@
-# Session export (JSON-LD)
+# Session export (JSON)
 
-`GET /api/export?session=<session id>` returns one session as a JSON-LD document (`application/ld+json`). Give it to
-an agent to analyse the session: what was asked, what the model did step by step, which tool calls failed, where the
-time and tokens went.
+`GET /api/export?session=<session id>` returns one session as one JSON document (`application/json`). Give it to an
+agent to analyse the session: what was asked, what the model did step by step, which tool calls failed, where the time
+and tokens went. An agent is its reader, so the document is compact (no indentation) and says each thing once.
 
 The session ids are in `GET /api/sessions` (`id`). An id with no log answers 404.
 
@@ -13,7 +13,7 @@ process of its own, without loading it into the dashboard. What is lost for good
 recorded it (`OBSERVER_MAX_FIELD`), and model steps and text from a transcript the agent has since deleted.
 
 ~~~sh
-curl -s "http://127.0.0.1:4777/api/export?session=<session id>" -o session.jsonld
+curl -s "http://127.0.0.1:4777/api/export?session=<session id>" -o session.json
 ~~~
 
 From another machine, the server needs `OBSERVER_TOKEN` and the request sends it as `Authorization: Bearer <token>`.
@@ -34,6 +34,11 @@ The document then has a [TimelineSelection](#TimelineSelection) in `selection`. 
 compaction the session does not have 404. `compactions` lists every compaction with its turns, so an agent can read
 it first and then ask for the turns around the one it wants.
 
+`&output=none`, alone or with these, leaves the tool output out: each [ToolCall](#ToolCall) keeps its `input` and any
+`error`, and has `outputChars` (the length of its output) in place of `output`. Tool output is often half the document
+or more, so this reads the steps of many turns cheaply; fetch a turn again without it when a call's output matters.
+The document then has `toolOutput: "omitted"`.
+
 ## Analyze
 
 The dashboard's **Analyze** view has these prompts with the selected session filled in, each with Copy. Or hand the agent a prompt below, with the session id in place of `<session id>`. The ids are in
@@ -46,17 +51,18 @@ How to read a session without filling the agent's context:
 1. `&turns=0` first: the session's fields (turns, tokens, cost, failures, `toolUses`, `compactions`) and only what came
    before the first prompt. It is a few KB, whatever the session's size.
 2. Then the part worth reading: `&compaction=<n>` for the turns around a compaction, `&turns=<a>-<b>` for others.
+   Add `&output=none` to see their steps without the tool output first.
 3. The whole session (no query) only when it is short: under about 100 KB, or a few turns.
 
 ### A short session, whole
 
 ~~~text
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>"
-It is a Session Observer export of one coding-agent session as JSON-LD; docs/export.md in the session-observer repo
-describes its terms. Analyse the session:
+It is a Session Observer export of one coding-agent session as JSON; docs/export.md in the session-observer repo
+describes its fields. Analyse the session:
 - what was asked in each prompt, and whether the agent did it;
 - where the time went (tool calls by durationMs) and where the tokens and cost went (ModelStep costUsd and tokens);
-- each failed tool call (actionStatus FailedActionStatus): why it failed and what the agent did next;
+- each failed tool call (status failed): why it failed and what the agent did next;
 - steps the agent repeated or did not need.
 End with at most five changes to the prompts, the project instructions (CLAUDE.md, AGENTS.md) or the tools that would
 have made the session shorter or cheaper, each with the timeline nodes that show why.
@@ -65,13 +71,14 @@ have made the session shorter or cheaper, each with the timeline nodes that show
 ### A long session, part by part
 
 ~~~text
-Analyse a coding-agent session from its Session Observer export (JSON-LD). It may be too big to read whole, so:
+Analyse a coding-agent session from its Session Observer export (JSON). It may be too big to read whole, so:
 1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
    Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd), toolUses and compactions.
 2. Choose the turns worth reading: the ones around each compaction, and the ones you expect the failures and the
-   most cost in. Fetch them, a few turns at a time:
-   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>"
-   Each timeline node has its turn; selection says which turns a response holds.
+   most cost in. Fetch them, a few turns at a time, without the tool output:
+   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>&output=none"
+   Each timeline node has its turn; selection says which turns a response holds. Each tool call has outputChars in
+   place of its output: fetch a turn again without &output=none when a call's output matters.
 3. Report where the session lost time and tokens, which tool calls failed and why, and at most five changes to the
    prompts or the project instructions, each with the turn numbers that show why.
 ~~~
@@ -80,7 +87,7 @@ Analyse a coding-agent session from its Session Observer export (JSON-LD). It ma
 
 ~~~text
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&compaction=1"
-It is the turn a context compaction came in and the first turn after it, from a Session Observer export (JSON-LD).
+It is the turn a context compaction came in and the first turn after it, from a Session Observer export (JSON).
 The Compaction node has the summary the agent made, tokensBefore and contextTokensAfter. The agent kept only that
 summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the user's corrections) that the summary leaves out;
@@ -94,29 +101,28 @@ For more turns on either side, use &turns=<from>-<to> with turnBefore and turnAf
 
 ~~~text
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn>"
-It is one turn of a coding-agent session from a Session Observer export (JSON-LD): its prompt and everything until
+It is one turn of a coding-agent session from a Session Observer export (JSON): its prompt and everything until
 the next prompt. Go through it step by step: what the agent tried, which tool calls failed or were interrupted and
 why, and where it went the wrong way. Say what in the prompt or the project instructions would have kept it on track.
 ~~~
 
 ## The document
 
-The context is inline, so a reader needs no network. Terms come from [schema.org](https://schema.org/) where one
-fits; the rest are in this vocabulary, `https://github.com/radekwojpl2/session-observer/blob/main/docs/export.md#`
-(prefix `so:`, and the `@vocab`). `input`, `output`, `error`, `details` and the `…Uses` and `eventCounts` maps are JSON
-literals (`@json`): they hold what the agent sent, as it sent it. A field that is unknown is left out.
+Each timeline node has a `type`. `input`, `output`, `error`, `details` and the `…Uses` and `eventCounts` maps hold
+what the agent sent, as it sent it. A field that is unknown is left out. Times are ISO 8601, in UTC.
 
-### <a id="Session"></a>Session (`so:Session`, `schema:Conversation`)
+### <a id="Session"></a>Session
 
-| Term | What it holds |
+| Field | What it holds |
 |---|---|
-| `@id` | `urn:session-observer:session:<agent>:<session id>` |
-| `identifier` | The session id. |
-| `name` | Its title: the start of its first prompt. |
-| `description` | How to read the document. |
-| <a id="agent"></a>`agent` | The agent that ran it: `schema:SoftwareApplication` with `identifier` (`claude`, `codex`, …) and `name`. |
+| <a id="format"></a>`format` | `session-observer-export/1`: this format and its version. |
+| <a id="about"></a>`about` | How to read the document. |
+| <a id="docs"></a>`docs` | A link to this page. |
+| <a id="id"></a>`id` | The session id. |
+| <a id="title"></a>`title` | Its title: the start of its first prompt. |
+| <a id="agent"></a>`agent` | The agent that ran it: `id` (`claude`, `codex`, …) and `name`. |
 | <a id="agentType"></a>`agentType` | The name its agent gave it (an omp subagent's session). |
-| <a id="parentSession"></a>`parentSession` | The `@id` of the session that started it. |
+| <a id="parentSession"></a>`parentSession` | The session that started it: `agent` and `id`. |
 | <a id="workingDirectory"></a>`workingDirectory` | The working directory. |
 | <a id="transcriptPath"></a>`transcriptPath` | The agent's own session file. |
 | <a id="model"></a>`model` | The model it ran on last. |
@@ -142,13 +148,14 @@ literals (`@json`): they hold what the agent sent, as it sent it. A field that i
 | <a id="skillUses"></a>`skillUses` | Calls by skill. |
 | <a id="mcpServerUses"></a>`mcpServerUses` | Calls by MCP server. |
 | <a id="subagents"></a>`subagents` | Its [Subagent](#Subagent)s. |
-| <a id="compactions"></a>`compactions` | Its [Compaction](#Compaction)s, in order, without their `summary` (that is on the timeline node with the same `@id`). |
+| <a id="compactions"></a>`compactions` | Its [Compaction](#Compaction)s, in order, without their `summary` (that is on the timeline node with the same `index`). |
 | <a id="waitingFor"></a>`waitingFor` | What it waits on you for now: `[{ kind, tool, text, since, agentId }]`. |
 | <a id="eventCount"></a>`eventCount` | Its events: hook events and those read from its transcript. |
-| `dateCreated` | When the export was made. |
-| <a id="selection"></a>`selection` | The [TimelineSelection](#TimelineSelection) a `turns` or `compaction` query made; absent for the whole timeline. |
+| <a id="exportedAt"></a>`exportedAt` | When the export was made. |
 | <a id="generator"></a>`generator` | The Session Observer version that made it. |
-| <a id="timeline"></a>`timeline` | Its events, oldest first (a `@list`): [Prompt](#Prompt), [ModelText](#ModelText), [ModelStep](#ModelStep), [ToolCall](#ToolCall), [Compaction](#Compaction) and [Event](#Event) nodes. |
+| <a id="selection"></a>`selection` | The [TimelineSelection](#TimelineSelection) a `turns` or `compaction` query made; absent for the whole timeline. |
+| <a id="toolOutput"></a>`toolOutput` | `omitted` with `&output=none`; absent when the tool output is there. |
+| <a id="timeline"></a>`timeline` | Its events, oldest first: [Prompt](#Prompt), [ModelText](#ModelText), [ModelStep](#ModelStep), [ToolCall](#ToolCall), [Compaction](#Compaction) and [Event](#Event) nodes. |
 
 ### Timeline nodes
 
@@ -157,17 +164,17 @@ A node a subagent made has <a id="subagentId"></a>`subagentId`.
 
 - <a id="Prompt"></a>**Prompt**: a prompt you sent, in `text`.
 - <a id="ModelText"></a>**ModelText**: text the model wrote: <a id="kind"></a>`kind` (`text` or `thinking`), `text`, and <a id="messageId"></a>`messageId`, the response it is part of.
-- <a id="ModelStep"></a>**ModelStep**: one model response: `identifier` (its response id), `model`, `effort`, <a id="stopReason"></a>`stopReason`, `tokens` ([TokenUsage](#TokenUsage)), `costUsd`, <a id="toolsCalled"></a>`toolsCalled` and <a id="toolCallIds"></a>`toolCallIds`.
-- <a id="ToolCall"></a>**ToolCall** (also `schema:Action`): one tool call with its result. `@id` is the session's `@id` + `:call:<call id>`; `identifier` (the call id), <a id="tool"></a>`tool`, <a id="input"></a>`input`, `endTime`, <a id="durationMs"></a>`durationMs`, `actionStatus` (`schema:CompletedActionStatus`, `schema:FailedActionStatus`, or `schema:ActiveActionStatus` while no result has come), <a id="output"></a>`output` or <a id="error"></a>`error`, and <a id="interrupted"></a>`interrupted` when you stopped it.
-- <a id="Compaction"></a>**Compaction**: the agent compacted its context (a PreCompact and its PostCompact). `@id` is the session's `@id` + `:compaction:<index>`; <a id="index"></a>`index` (from 1), <a id="trigger"></a>`trigger` (`manual` or `auto`), `endTime`, `durationMs`, <a id="customInstructions"></a>`customInstructions` (what `/compact` was told to keep), <a id="summary"></a>`summary` (the summary the agent made, when it gives it), <a id="tokensBefore"></a>`tokensBefore` (the context before it: as the agent reports it, or else the last step's), <a id="contextTokensAfter"></a>`contextTokensAfter` (the context the first step after it read), <a id="turnBefore"></a>`turnBefore` (the turn it came in) and <a id="turnAfter"></a>`turnAfter` (the first turn after it; a compaction inside a turn has the rest of that turn after it too).
+- <a id="ModelStep"></a>**ModelStep**: one model response: `messageId` (its response id), `model`, `effort`, <a id="stopReason"></a>`stopReason`, `tokens` ([TokenUsage](#TokenUsage)), `costUsd`, <a id="toolsCalled"></a>`toolsCalled` and <a id="toolCallIds"></a>`toolCallIds`.
+- <a id="ToolCall"></a>**ToolCall**: one tool call with its result: `id` (the call id), <a id="tool"></a>`tool`, <a id="input"></a>`input`, `endTime`, <a id="durationMs"></a>`durationMs`, `status` (`completed`, `failed`, or `running` while no result has come), <a id="output"></a>`output` (with `&output=none`, <a id="outputChars"></a>`outputChars`: its length) or <a id="error"></a>`error`, and <a id="interrupted"></a>`interrupted` when you stopped it.
+- <a id="Compaction"></a>**Compaction**: the agent compacted its context (a PreCompact and its PostCompact): <a id="index"></a>`index` (from 1), <a id="trigger"></a>`trigger` (`manual` or `auto`), `endTime`, `durationMs`, <a id="customInstructions"></a>`customInstructions` (what `/compact` was told to keep), <a id="summary"></a>`summary` (the summary the agent made, when it gives it), <a id="tokensBefore"></a>`tokensBefore` (the context before it: as the agent reports it, or else the last step's), <a id="contextTokensAfter"></a>`contextTokensAfter` (the context the first step after it read), <a id="turnBefore"></a>`turnBefore` (the turn it came in) and <a id="turnAfter"></a>`turnAfter` (the first turn after it; a compaction inside a turn has the rest of that turn after it too).
 - <a id="Event"></a>**Event**: any other event: <a id="eventName"></a>`eventName` and <a id="category"></a>`category` (see [events.md](events.md)), and <a id="details"></a>`details`, its fields without the ones every event repeats (`session_id`, `cwd`, `transcript_path`, `model`, …). The reply as shown (`MessageDisplay`) and tool batches (`PostToolBatch`) are left out: they repeat other nodes.
 
 ### Other nodes
 
-- <a id="TokenUsage"></a>**TokenUsage**: <a id="inputTokens"></a>`inputTokens`, <a id="outputTokens"></a>`outputTokens`, <a id="cacheReadTokens"></a>`cacheReadTokens`, <a id="cacheWriteTokens"></a>`cacheWriteTokens`, <a id="cacheWrite1hTokens"></a>`cacheWrite1hTokens` (the part of the cache writes kept for an hour), <a id="contextTokens"></a>`contextTokens` (the context the step read).
-- <a id="ContextUsage"></a>**ContextUsage**: `contextTokens`, <a id="contextWindow"></a>`contextWindow`, <a id="contextFill"></a>`contextFill` (0 to 1).
-- <a id="TimelineSelection"></a>**TimelineSelection**: <a id="fromTurn"></a>`fromTurn`, <a id="toTurn"></a>`toTurn` (absent: to the end), <a id="compaction"></a>`compaction` (the `@id` of the compaction asked for), <a id="selectedNodes"></a>`selectedNodes` and <a id="timelineNodes"></a>`timelineNodes` (the nodes in the whole timeline).
-- <a id="Subagent"></a>**Subagent**: `identifier`, `agentType`, `description` (what its call asked), <a id="background"></a>`background`, `startTime`, `endTime`.
+- <a id="TokenUsage"></a>**TokenUsage** (`tokens`): <a id="inputTokens"></a>`inputTokens`, <a id="outputTokens"></a>`outputTokens`, <a id="cacheReadTokens"></a>`cacheReadTokens`, <a id="cacheWriteTokens"></a>`cacheWriteTokens`, <a id="cacheWrite1hTokens"></a>`cacheWrite1hTokens` (the part of the cache writes kept for an hour), <a id="contextTokens"></a>`contextTokens` (the context the step read).
+- <a id="ContextUsage"></a>**ContextUsage** (`context`): `contextTokens`, <a id="contextWindow"></a>`contextWindow`, <a id="contextFill"></a>`contextFill` (0 to 1).
+- <a id="TimelineSelection"></a>**TimelineSelection** (`selection`): <a id="fromTurn"></a>`fromTurn`, <a id="toTurn"></a>`toTurn` (absent: to the end), <a id="compaction"></a>`compaction` (the `index` of the compaction asked for), <a id="selectedNodes"></a>`selectedNodes` and <a id="timelineNodes"></a>`timelineNodes` (the nodes in the whole timeline).
+- <a id="Subagent"></a>**Subagent** (in `subagents`): `id`, `agentType`, `description` (what its call asked), <a id="background"></a>`background`, `startTime`, `endTime`.
 
 Strings were cut short when they were recorded (`OBSERVER_MAX_FIELD`). For a session's whole context, in full, use
 `GET /api/context?session=<session id>`.

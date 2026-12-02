@@ -1,50 +1,16 @@
-// One session as a JSON-LD document (GET /api/export?session=), for an agent to read and analyse: what the session
+// One session as one JSON document (GET /api/export?session=), for an agent to read and analyse: what the session
 // was, what it cost, and its timeline (prompts, model replies and steps, tool calls with their results, and every
-// other event). Terms come from schema.org where one fits, the rest from Session Observer's own vocabulary, which
-// docs/export.md describes. Tool calls join their PreToolUse and their result into one node, and compactions their
-// PreCompact and PostCompact. Every timeline node carries its turn, so a reader (or ?turns= and ?compaction=) can take
-// the turns either side of a compaction.
+// other event). An agent is its reader, so it says each thing once and as briefly as it can: docs/export.md describes
+// its fields. Tool calls join their PreToolUse and their result into one node, and compactions their PreCompact and
+// PostCompact. Every timeline node carries its turn, so a reader (or ?turns= and ?compaction=) can take the turns
+// either side of a compaction, and ?output=none leaves the tool output out.
 'use strict';
 const { VERSION } = require('../../building-blocks/config');
 const { sessionSummary } = require('../sessions/sessions');
 const { agentById } = require('../../agents/registry');
 
-const VOCABULARY = 'https://github.com/radekwojpl2/session-observer/blob/main/docs/export.md#';
-const JSON_VALUE = { '@type': '@json' };
-const DATE_TIME = { '@type': 'xsd:dateTime' };
-
-const CONTEXT = {
-  '@version': 1.1,
-  '@vocab': VOCABULARY, // a term not listed here is one of Session Observer's own
-  so: VOCABULARY,
-  schema: 'https://schema.org/',
-  xsd: 'http://www.w3.org/2001/XMLSchema#',
-  identifier: 'schema:identifier',
-  name: 'schema:name',
-  description: 'schema:description',
-  text: 'schema:text',
-  startTime: { '@id': 'schema:startTime', ...DATE_TIME },
-  endTime: { '@id': 'schema:endTime', ...DATE_TIME },
-  lastActivity: DATE_TIME,
-  dateCreated: { '@id': 'schema:dateCreated', ...DATE_TIME },
-  actionStatus: { '@id': 'schema:actionStatus', '@type': '@vocab' },
-  parentSession: { '@type': '@id' },
-  compaction: { '@type': '@id' },
-  compactions: { '@container': '@list' },
-  efforts: { '@container': '@list' },
-  timeline: { '@container': '@list' },
-  toolsCalled: { '@container': '@list' },
-  toolCallIds: { '@container': '@list' },
-  input: JSON_VALUE,
-  output: JSON_VALUE,
-  error: JSON_VALUE,
-  details: JSON_VALUE,
-  eventCounts: JSON_VALUE,
-  toolUses: JSON_VALUE,
-  skillUses: JSON_VALUE,
-  mcpServerUses: JSON_VALUE,
-  waitingFor: JSON_VALUE,
-};
+const FORMAT = 'session-observer-export/1';
+const DOCS = 'https://github.com/radekwojpl2/session-observer/blob/main/docs/export.md';
 
 const ABOUT = 'One coding-agent session recorded by Session Observer. timeline lists, oldest first, the prompts, '
   + "the model's text and thinking, each model step with its tokens and cost, each tool call with its input and "
@@ -55,9 +21,6 @@ const ABOUT = 'One coding-agent session recorded by Session Observer. timeline l
 const REPEATS = new Set(['MessageDisplay', 'PostToolBatch']);
 // fields every hook event repeats: the export says them once, on the session
 const ENVELOPE_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'scratchpad_dir', 'hook_event_name', 'prompt_id', 'permission_mode', 'effort', 'model']);
-
-const urn = (...parts) => `urn:session-observer:${parts.map(encodeURIComponent).join(':')}`;
-const sessionIri = session => urn('session', session.agent, session.id);
 
 // drops undefined and null fields, so the document lists only what is known
 function compact(node) {
@@ -70,20 +33,19 @@ const withoutEnvelope = data => Object.fromEntries(Object.entries(data || {}).fi
 function tokenUsage(tokens) {
   if (!tokens) return null;
   return compact({
-    '@type': 'TokenUsage', inputTokens: tokens.input, outputTokens: tokens.output, cacheReadTokens: tokens.cache_read,
+    inputTokens: tokens.input, outputTokens: tokens.output, cacheReadTokens: tokens.cache_read,
     cacheWriteTokens: tokens.cache_write, cacheWrite1hTokens: tokens.cache_write_1h, contextTokens: tokens.context,
   });
 }
 
-function toolCallNode(session, event, data) {
+function toolCallNode(event, data) {
   return compact({
-    '@id': data.tool_use_id ? urn('session', session.agent, session.id, 'call', data.tool_use_id) : undefined,
-    '@type': ['ToolCall', 'schema:Action'],
-    identifier: data.tool_use_id,
+    type: 'ToolCall',
+    id: data.tool_use_id,
     tool: data.tool_name,
     startTime: event.ts,
     input: data.tool_input,
-    actionStatus: 'schema:ActiveActionStatus',
+    status: 'running',
     subagentId: data.agent_id,
   });
 }
@@ -93,7 +55,7 @@ function addToolResult(node, event, data) {
   const failed = event.event === 'PostToolUseFailure';
   node.endTime = event.ts;
   node.durationMs = event.duration_ms ?? data.duration_ms;
-  node.actionStatus = failed ? 'schema:FailedActionStatus' : 'schema:CompletedActionStatus';
+  node.status = failed ? 'failed' : 'completed';
   if (node.input === undefined) node.input = data.tool_input;
   if (failed) {
     node.error = data.error;
@@ -104,8 +66,8 @@ function addToolResult(node, event, data) {
 
 function modelStepNode(event, data) {
   return compact({
-    '@type': 'ModelStep',
-    identifier: data.msg_id,
+    type: 'ModelStep',
+    messageId: data.msg_id,
     startTime: event.ts,
     model: data.model,
     effort: data.effort,
@@ -121,15 +83,14 @@ function modelStepNode(event, data) {
 function eventNode(event, data) {
   const details = withoutEnvelope(data);
   return compact({
-    '@type': 'Event', eventName: event.event, category: event.category, startTime: event.ts,
+    type: 'Event', eventName: event.event, category: event.category, startTime: event.ts,
     subagentId: data.agent_id, details: Object.keys(details).length ? details : undefined,
   });
 }
 
-function compactionNode(session, index, event, data, turn, contextBefore) {
+function compactionNode(index, event, data, turn, contextBefore) {
   return compact({
-    '@id': urn('session', session.agent, session.id, 'compaction', String(index)),
-    '@type': 'Compaction',
+    type: 'Compaction',
     index,
     trigger: data.trigger,
     startTime: event.ts,
@@ -163,7 +124,7 @@ function timelineOf(session) {
   const beforeTurn = [], beforeStep = []; // compactions waiting for the next prompt, and for the next step's context
   const add = node => { node.turn = turn; timeline.push(node); return node; };
   const startCompaction = (event, data) => {
-    const node = add(compactionNode(session, compactions.length + 1, event, data, turn, context));
+    const node = add(compactionNode(compactions.length + 1, event, data, turn, context));
     compactions.push(node);
     beforeTurn.push(node);
     beforeStep.push(node);
@@ -176,10 +137,10 @@ function timelineOf(session) {
       case 'UserPromptSubmit':
         turn += 1;
         for (const node of beforeTurn.splice(0)) node.turnAfter = turn;
-        add(compact({ '@type': 'Prompt', startTime: event.ts, text: data.prompt }));
+        add(compact({ type: 'Prompt', startTime: event.ts, text: data.prompt }));
         break;
       case 'ModelText':
-        add(compact({ '@type': 'ModelText', startTime: event.ts, kind: data.kind, text: data.text, messageId: data.msg_id, subagentId: data.agent_id }));
+        add(compact({ type: 'ModelText', startTime: event.ts, kind: data.kind, text: data.text, messageId: data.msg_id, subagentId: data.agent_id }));
         break;
       case 'ModelStep': {
         const node = add(modelStepNode(event, data));
@@ -190,7 +151,7 @@ function timelineOf(session) {
         break;
       }
       case 'PreToolUse': {
-        const node = add(toolCallNode(session, event, data));
+        const node = add(toolCallNode(event, data));
         if (data.tool_use_id) openCalls.set(data.tool_use_id, node);
         break;
       }
@@ -200,7 +161,7 @@ function timelineOf(session) {
         if (open) {
           openCalls.delete(data.tool_use_id);
           addToolResult(open, event, data);
-        } else add(addToolResult(toolCallNode(session, event, data), event, data));
+        } else add(addToolResult(toolCallNode(event, data), event, data));
         break;
       }
       case 'PreCompact':
@@ -218,9 +179,14 @@ function timelineOf(session) {
 }
 
 // ?turns=4, ?turns=3-5, ?turns=3- (to the end), or ?compaction=2 (the turn it came in to the turn after it): which
-// part of the timeline to export. { error } when the query is malformed.
+// part of the timeline to export; ?output=none: without the tool output. { error } when the query is malformed.
 function exportOptions(params) {
-  const turns = params.get('turns'), compaction = params.get('compaction');
+  const turns = params.get('turns'), compaction = params.get('compaction'), output = params.get('output');
+  const options = {};
+  if (output !== null) {
+    if (output !== 'none' && output !== 'full') return { error: 'output: none or full' };
+    options.withoutOutput = output === 'none';
+  }
   if (turns !== null && compaction !== null) return { error: 'give turns or compaction, not both' };
   if (turns !== null) {
     const match = /^(\d+)(?:-(\d*))?$/.exec(turns);
@@ -228,13 +194,13 @@ function exportOptions(params) {
     const from = Number(match[1]);
     const to = match[2] === undefined ? from : match[2] === '' ? Infinity : Number(match[2]);
     if (to < from) return { error: 'turns: the range ends before it starts' };
-    return { turns: { from, to } };
+    options.turns = { from, to };
   }
   if (compaction !== null) {
     if (!/^[1-9]\d*$/.test(compaction)) return { error: 'compaction: its number, from 1' };
-    return { compaction: Number(compaction) };
+    options.compaction = Number(compaction);
   }
-  return {};
+  return options;
 }
 
 // the part of the timeline the options ask for, and what the document says about it; null for a compaction the
@@ -251,19 +217,27 @@ function selectionOf(timeline, compactions, options) {
   return {
     timeline: selected,
     selection: compact({
-      '@type': 'TimelineSelection',
       fromTurn: range.from,
       toTurn: Number.isFinite(range.to) ? range.to : undefined,
-      compaction: compaction?.['@id'],
+      compaction: compaction?.index,
       selectedNodes: selected.length,
       timelineNodes: timeline.length,
     }),
   };
 }
 
+// ?output=none: each tool call's output gives way to its length, so a reader sees which ones to fetch whole
+function withoutToolOutput(timeline) {
+  for (const node of timeline) {
+    if (node.type !== 'ToolCall' || node.output === undefined) continue;
+    node.outputChars = typeof node.output === 'string' ? node.output.length : JSON.stringify(node.output).length;
+    delete node.output;
+  }
+}
+
 function subagentNode(subagent) {
   return compact({
-    '@type': 'Subagent', identifier: subagent.id, agentType: subagent.type || undefined, description: subagent.description || undefined,
+    id: subagent.id, agentType: subagent.type || undefined, description: subagent.description || undefined,
     background: subagent.background, startTime: subagent.started, endTime: subagent.ended,
   });
 }
@@ -271,23 +245,23 @@ function subagentNode(subagent) {
 const nonEmpty = map => (map && Object.keys(map).length ? map : undefined);
 
 // the document, or null when the options name a compaction the session does not have
-function sessionJsonLd(session, options = {}) {
+function sessionExport(session, options = {}) {
   const { timeline: whole, compactions } = timelineOf(session);
   const selected = selectionOf(whole, compactions, options);
   if (!selected) return null;
+  if (options.withoutOutput) withoutToolOutput(selected.timeline);
   const summary = sessionSummary(session);
   const agent = agentById(summary.agent);
   const parent = summary.parent;
   return compact({
-    '@context': CONTEXT,
-    '@id': sessionIri(session),
-    '@type': ['Session', 'schema:Conversation'],
-    description: ABOUT,
-    identifier: summary.id,
-    name: summary.title || undefined,
-    agent: compact({ '@type': 'schema:SoftwareApplication', identifier: summary.agent, name: agent?.name }),
+    format: FORMAT,
+    about: ABOUT,
+    docs: DOCS,
+    id: summary.id,
+    title: summary.title || undefined,
+    agent: compact({ id: summary.agent, name: agent?.name }),
     agentType: summary.agentType,
-    parentSession: parent?.id && parent?.agent ? urn('session', parent.agent, parent.id) : undefined,
+    parentSession: parent?.id && parent?.agent ? { agent: parent.agent, id: parent.id } : undefined,
     workingDirectory: summary.cwd,
     transcriptPath: summary.transcript_path,
     model: summary.model,
@@ -308,20 +282,21 @@ function sessionJsonLd(session, options = {}) {
     tokens: tokenUsage(summary.usage),
     costUsd: summary.cost?.usd,
     costComplete: summary.cost ? summary.cost.unpriced === 0 : undefined,
-    context: summary.context ? compact({ '@type': 'ContextUsage', contextTokens: summary.context.tokens, contextWindow: summary.context.window, contextFill: summary.context.pct }) : undefined,
+    context: summary.context ? compact({ contextTokens: summary.context.tokens, contextWindow: summary.context.window, contextFill: summary.context.pct }) : undefined,
     eventCounts: nonEmpty(summary.counts),
     toolUses: nonEmpty(summary.tools),
     skillUses: nonEmpty(summary.skills),
     mcpServerUses: nonEmpty(summary.mcp),
     subagents: summary.subagentList?.length ? summary.subagentList.map(subagentNode) : undefined,
-    compactions: compactions.length ? compactions.map(({ summary: _text, turn: _turn, ...rest }) => rest) : undefined, // summary: on the timeline node
+    compactions: compactions.length ? compactions.map(({ type: _type, summary: _text, turn: _turn, ...rest }) => rest) : undefined, // summary: on the timeline node
     waitingFor: summary.needsYou?.length ? summary.needsYou : undefined,
     eventCount: summary.eventCount,
-    dateCreated: new Date().toISOString(),
+    exportedAt: new Date().toISOString(),
     generator: `Session Observer ${VERSION}`,
     selection: selected.selection,
+    toolOutput: options.withoutOutput ? 'omitted' : undefined,
     timeline: selected.timeline,
   });
 }
 
-module.exports = { sessionJsonLd, exportOptions, CONTEXT, VOCABULARY };
+module.exports = { sessionExport, exportOptions, FORMAT };

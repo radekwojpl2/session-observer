@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Analyze view: prompts that give the selected session's JSON-LD export to an agent to
+// Session Observer dashboard — Analyze view: prompts that give the selected session's JSON export to an agent to
 // analyse — the whole session, a long one part by part, the turns around a compaction, or one turn — each with Copy.
 const analyzeMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
 
@@ -45,7 +45,7 @@ function analyzeBodyHtml(sessionId, data) {
   if (Number.isFinite(data.costUsd)) stats.push(formatUsd(data.costUsd));
   const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
   return `<div class="ctxv anv">
-    <div class="cxbar"><strong class="antitle">${escapeHtml(shorten(data.name || sessionId, TITLE_PREVIEW_MAX))}</strong><span class="muted">${escapeHtml(stats.join(' · '))}</span>
+    <div class="cxbar"><strong class="antitle">${escapeHtml(shorten(data.title || sessionId, TITLE_PREVIEW_MAX))}</strong><span class="muted">${escapeHtml(stats.join(' · '))}</span>
       <span class="grow"></span>${link('', TEXT.analyze.openExport)}${link('&turns=0', TEXT.analyze.totalsOnly)}</div>
     <div class="cxs">
       <p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}
