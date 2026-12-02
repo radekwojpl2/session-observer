@@ -249,18 +249,30 @@ function compareFilesHtml(sessions, measures) {
 
 // a turn's route in short: a mark per model step (◇), tool call (●) and subagent start (■) in order, coloured by its
 // tool group; smaller inside a subagent, ringed red when it failed. Each says what it was on hover.
+// a compaction in words: its trigger, the context before → after it, the files read again after it, how long it took
+function compactionNumbersText(compaction) {
+  // the context after it is the next model step's: none yet, only what it was at
+  const tokens = compaction.before == null ? ''
+    : compaction.after == null ? TEXT.atTokens(formatCompactNumber(compaction.before))
+      : `${formatCompactNumber(compaction.before)} → ${formatCompactNumber(compaction.after)} ${TEXT.tokens}`;
+  return [tokens, compaction.readAgain.size ? TEXT.compare.readAgainAfter(compaction.readAgain.size) : ''].filter(Boolean).join(' · ');
+}
+
+const compactionTitle = compaction => TEXT.compacted + (compaction.trigger ? ` (${compaction.trigger})` : '');
+
 function compareStopTitle(stop) {
+  if (stop.kind === 'compact') return [compactionTitle(stop.compaction), compactionNumbersText(stop.compaction), stop.compaction.ms != null ? formatDuration(stop.compaction.ms) : ''].filter(Boolean).join(' · ');
   const what = stop.kind === 'step' ? TEXT.groups.model
     : stop.kind === 'subagent' ? TEXT.groups.agents + (stop.tool ? ': ' + stop.tool : '')
       : stop.tool + (stop.argument ? ' ' + stop.argument : '');
-  return what + (stop.failed ? ' ✕' : '') + (stop.sub ? ' · ' + TEXT.compare.inSubagent : '');
+  return what + (stop.failed ? ' ✕' : '') + (stop.again ? ' · ' + TEXT.compare.readAgain : '') + (stop.sub ? ' · ' + TEXT.compare.inSubagent : '');
 }
 
 const COMPARE_STRIP_MAX = 160; // marks drawn in a closed turn's strip; the open turn lists every step
 
 function compareStripHtml(turn) {
   const marks = turn.stops.filter(stop => stop.kind !== 'text');
-  const stops = marks.slice(0, COMPARE_STRIP_MAX).map(stop => `<i class="cmp-stop cmp-${stop.kind}${stop.sub ? ' sub' : ''}${stop.failed ? ' failed' : ''}"`
+  const stops = marks.slice(0, COMPARE_STRIP_MAX).map(stop => `<i class="cmp-stop cmp-${stop.kind}${stop.sub ? ' sub' : ''}${stop.failed ? ' failed' : ''}${stop.again ? ' again' : ''}"`
     + ` style="--g:var(--s-${stop.group})" title="${escapeHtml(compareStopTitle(stop))}"></i>`).join('');
   const hidden = marks.length - COMPARE_STRIP_MAX;
   return `<div class="cmp-strip">${stops}${hidden > 0 ? `<span class="cmp-more">${escapeHtml(TEXT.home.more(hidden))}</span>` : ''}</div>`;
@@ -279,11 +291,16 @@ function compareStepHtml(stop, sessionId) {
     return `<div class="${classes}" title="${escapeHtml(TEXT.groups.model)}"><span class="cmp-rule"></span>${stop.cost === null ? '' : `<span class="cmp-time">${escapeHtml(formatUsd(stop.cost))}</span>`}</div>`;
   }
   if (stop.kind === 'text') return `<div class="${classes}" title="${escapeHtml(stop.text)}"><span class="cmp-say">${escapeHtml(stop.text)}</span></div>`;
+  if (stop.kind === 'compact') {
+    const compaction = stop.compaction;
+    return `<div class="${classes}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-compact" style="--g:var(--s-context)"></i>`
+      + `<b class="cmp-tool">${escapeHtml(compactionTitle(compaction))}</b><span class="cmp-arg">${escapeHtml(compactionNumbersText(compaction))}</span><span class="cmp-time">${compaction.ms != null ? escapeHtml(formatDuration(compaction.ms)) : ''}</span></div>`;
+  }
   const what = stop.kind === 'subagent' ? TEXT.groups.agents + (stop.tool ? ': ' + stop.tool : '') : stop.tool;
   const time = stop.failed ? '<span class="err">✕</span>' + (stop.ms != null ? ' ' + escapeHtml(formatDuration(stop.ms)) : '') : stop.ms != null ? escapeHtml(formatDuration(stop.ms)) : '';
   // a click shows the step's details (step-details/render.js)
   return `<div class="${classes} cmp-drillable" role="button" tabindex="0" data-drill="${escapeHtml(sessionId)}" data-seq="${stop.seq}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
-    + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="mono cmp-arg">${escapeHtml(stop.argument)}</span><span class="cmp-time">${time}</span></div>`;
+    + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="mono cmp-arg">${stop.again ? `<span class="cmp-again" title="${escapeHtml(TEXT.compare.readAgainTitle)}">${escapeHtml(TEXT.compare.readAgain)}</span> ` : ''}${escapeHtml(stop.argument)}</span><span class="cmp-time">${time}</span></div>`;
 }
 
 function compareOpenTurnHtml(turnIndex, sessions, measures) {

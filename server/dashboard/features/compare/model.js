@@ -135,14 +135,15 @@ function pathInFolder(filePath, folder) {
 const COMPARE_ARGUMENT_MAX = 400;
 const COMPARE_STEP_TEXT_MAX = 1500;
 const FAILED_CALL_EVENTS = new Set(['PostToolUseFailure', 'PermissionDenied']);
-const STEP_KINDS = { ModelStep: 'step', ModelText: 'text', PreToolUse: 'tool', SubagentStart: 'subagent' };
+const STEP_KINDS = { ModelStep: 'step', ModelText: 'text', PreToolUse: 'tool', SubagentStart: 'subagent', PreCompact: 'compact', PostCompact: 'compact' };
 
 function newStop(kind, event, folder) {
   const data = event.data || {};
   const stop = {
     kind, seq: event.seq, sub: data.agent_id != null && kind !== 'subagent', failed: false, ms: null,
-    group: kind === 'tool' ? toolGroupOfEvent(event) || 'other' : kind === 'subagent' ? 'agents' : 'model',
+    group: kind === 'tool' ? toolGroupOfEvent(event) || 'other' : kind === 'subagent' ? 'agents' : kind === 'compact' ? 'context' : 'model',
     tool: '', argument: '', text: '', thinking: false, cost: null,
+    compaction: null, again: false, // a compaction's numbers; a call that reads again a file the agent had before one
   };
   if (kind === 'tool') {
     stop.tool = toolDisplayName(data.tool_name);
@@ -160,7 +161,9 @@ function newStop(kind, event, folder) {
   return stop;
 }
 
-function routeStopsOfTurn(turn, folder) {
+// compacted: compactionsOfSession's result, so a compaction is a stop with its numbers and a call that reads a file again
+// after one is marked
+function routeStopsOfTurn(turn, folder, compacted = { bySeq: new Map(), againSeqs: new Set() }) {
   const stops = [], stopByCall = new Map();
   for (const event of turn.events) {
     const data = event.data || {};
@@ -169,11 +172,15 @@ function routeStopsOfTurn(turn, folder) {
     if (call && FAILED_CALL_EVENTS.has(event.event)) call.failed = true;
     const kind = STEP_KINDS[event.event];
     if (!kind || (kind === 'text' && !String(data.text || '').trim())) continue;
+    // a compaction is one stop, at its PreCompact (or its PostCompact, when the agent sends only that)
+    if (kind === 'compact' && !compacted.bySeq.has(event.seq)) continue;
     const stop = newStop(kind, event, folder);
+    if (kind === 'compact') stop.compaction = compacted.bySeq.get(event.seq);
+    stop.again = compacted.againSeqs.has(event.seq);
     stops.push(stop);
     if (kind === 'tool' && data.tool_use_id) stopByCall.set(data.tool_use_id, stop);
   }
-  return { stops, stopCount: stops.filter(stop => stop.kind !== 'text').length };
+  return { stops, stopCount: stops.filter(stop => stop.kind !== 'text' && stop.kind !== 'compact').length };
 }
 
 // what the model replied to a turn: its final reply (the Stop event's), else the last text the main agent wrote
@@ -292,11 +299,67 @@ function measureWork(events) {
   return work;
 }
 
+// ---- what each compaction cost and freed. Context before: the agent's own count (tokens_before), else the main
+// agent's last model step before it; after: the main agent's first model step after it. Read again: a file read or
+// edited before the compaction and read again after it (until the next one): what the summary did not keep.
+function filesReadBy(tool, input) {
+  if (COMMAND_TOOLS.has(tool)) return filesReadByCommand(input.command);
+  return READ_TOOLS.has(tool) ? filesOfToolCall(tool, input) : [];
+}
+
+function compactionsOfSession(events, folder) {
+  const list = [], bySeq = new Map(), againSeqs = new Set(), known = new Set();
+  let open = null, latest = null, lastContext = null;
+  for (const event of events) {
+    const data = event.data || {};
+    if (event.event === 'PreCompact' || (event.event === 'PostCompact' && !open)) {
+      latest = open = { seq: event.seq, ts: event.ts, trigger: data.trigger || null, ms: null, before: data.tokens_before ?? lastContext, after: null, known: new Set(known), readAgain: new Set() };
+      list.push(open);
+      bySeq.set(event.seq, open);
+    }
+    if (event.event === 'PostCompact') {
+      if (open.seq !== event.seq) open.ms = Math.max(0, eventMs(event) - Date.parse(open.ts));
+      open.trigger ??= data.trigger || null;
+      if (data.tokens_before) open.before = data.tokens_before;
+      open = null;
+    }
+    const isMain = data.agent_id == null && !data.subagent;
+    if (event.event === 'ModelStep' && isMain && data.tokens?.context) {
+      if (latest && !open && latest.after == null) latest.after = data.tokens.context;
+      lastContext = data.tokens.context;
+    }
+    if (event.event !== 'PreToolUse') continue;
+    const tool = data.tool_name, input = data.tool_input || {};
+    for (const filePath of filesReadBy(tool, input).map(one => pathInFolder(one, folder))) {
+      if (latest && !open && latest.known.has(filePath)) {
+        latest.readAgain.add(filePath);
+        againSeqs.add(event.seq);
+      }
+      known.add(filePath);
+    }
+    if (EDIT_TOOLS.has(tool)) for (const filePath of filesOfToolCall(tool, input)) known.add(pathInFolder(filePath, folder));
+  }
+  for (const compaction of list) delete compaction.known;
+  return { list, bySeq, againSeqs };
+}
+
+// the compactions' totals for the comparison: time spent compacting, context freed, files read again after them
+function compactionTotals(list) {
+  const timed = list.filter(compaction => compaction.ms != null);
+  const measured = list.filter(compaction => compaction.before != null && compaction.after != null);
+  return {
+    compactingMs: timed.length || !list.length ? timed.reduce((total, compaction) => total + compaction.ms, 0) : null,
+    contextFreed: measured.length || !list.length ? measured.reduce((total, compaction) => total + Math.max(0, compaction.before - compaction.after), 0) : null,
+    readAgain: list.reduce((total, compaction) => total + compaction.readAgain.size, 0),
+  };
+}
+
 // ---- what is measured from a session's events (the server's summary has the rest); file paths are from its folder
 function measureSessionEvents(events, folder) {
   const pageTurnBySeq = turnBySeq; // buildTurns fills the page's turnBySeq: keep the page's own
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
   turnBySeq = pageTurnBySeq;
+  const compacted = compactionsOfSession(events, folder);
   const edited = new Set(), read = new Set(), groups = {}, instructions = new Set(), permissionModes = [];
   const editsByFile = new Map(); // a file's path from the folder → the calls that changed it: [{ tool, input, seq, failed }]
   let commands = 0;
@@ -324,12 +387,12 @@ function measureSessionEvents(events, folder) {
   for (const filePath of edited) read.delete(filePath); // a file read and edited counts as edited
   const turnRows = turns.map(turn => ({
     key: turn.key, prompt: turn.prompt, ms: Math.max(0, Date.parse(turn.end) - Date.parse(turn.start)),
-    tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder),
+    tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder, compacted),
   }));
   const work = measureWork(events);
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
   return {
-    ...work, turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
+    ...work, ...compactionTotals(compacted.list), turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
     edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
@@ -399,6 +462,9 @@ const COMPARE_METRICS = [
   { id: 'interventions', value: (session, measure) => measure?.interventions, format: String, lessIsBetter: true },
   { id: 'subagents', value: session => session.subagents || 0, format: String, lessIsBetter: false },
   { id: 'compactions', value: (session, measure) => measure?.compactions, format: String, lessIsBetter: true },
+  { id: 'compactingTime', value: (session, measure) => measure?.compactingMs, format: formatDuration, lessIsBetter: true, absolute: true },
+  { id: 'contextFreed', value: (session, measure) => measure?.contextFreed, format: formatCompactNumber },
+  { id: 'readAgain', value: (session, measure) => measure?.readAgain, format: String, lessIsBetter: true },
   { id: 'inputTokens', value: session => totalInputTokens(session.usage), format: formatCompactNumber, lessIsBetter: true },
   { id: 'cacheRead', value: session => session.usage?.cache_read || 0, format: formatCompactNumber, lessIsBetter: false },
   { id: 'cacheWrite', value: session => session.usage?.cache_write || 0, format: formatCompactNumber, lessIsBetter: false },

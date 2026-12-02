@@ -286,3 +286,39 @@ test("a session that went back to its model's default level shows it as a defaul
   const badges = [...html.matchAll(/<span class="effb lv-(\d)" title="([^"]*)">.*?<\/svg>([^<]*)<\/span>/g)].map(match => match.slice(1));
   assert.deepEqual(badges, [['3', 'Thinking level: high', 'high'], ['0', 'Thinking level: default', 'default']]);
 });
+
+test('a compaction is measured: its time, the context before and after it, and the files read again after it', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }],
+    read('D:/app/a.js'), ['PreToolUse', { tool_name: 'Edit', tool_input: { file_path: 'D:/app/b.js' } }], step(90000),
+    ['ModelStep', { tokens: { context: 5000 }, agent_id: 'sub' }], // a subagent's context is not the session's
+    ['PreCompact', { trigger: 'auto' }], ['PostCompact', { trigger: 'auto' }], step(20000),
+    read('D:/app/a.js'), read('D:/app/b.js'), read('D:/app/new.js'), read('D:/app/a.js'),
+    ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.compactingMs, 1000);
+  assert.equal(measure.contextFreed, 70000);
+  assert.equal(measure.readAgain, 2, 'a.js and b.js, each once; new.js was never seen before');
+  const stops = measure.turns[0].stops;
+  const compaction = stops.find(stop => stop.kind === 'compact').compaction;
+  assert.deepEqual({ trigger: compaction.trigger, before: compaction.before, after: compaction.after, ms: compaction.ms, readAgain: [...compaction.readAgain] },
+    { trigger: 'auto', before: 90000, after: 20000, ms: 1000, readAgain: ['a.js', 'b.js'] });
+  assert.equal(stops.filter(stop => stop.kind === 'compact').length, 1, 'PreCompact and PostCompact are one stop');
+  assert.deepEqual([...stops.filter(stop => stop.again).map(stop => stop.argument)], ['a.js', 'b.js', 'a.js']);
+  assert.equal(measure.turns[0].stopCount, 9, 'a compaction is not counted as a step');
+});
+
+test('a session never compacted has nothing compacted, and an agent that sends only PostCompact still has its compaction', () => {
+  const sandbox = compareSandbox();
+  sandbox.events = eventsOf('s1', [['UserPromptSubmit', { prompt: 'go' }], ['ModelStep', { tokens: { context: 1000 } }], ['Stop', {}]]);
+  const never = vm.runInContext('measureSessionEvents(events, "")', sandbox);
+  assert.deepEqual([never.compactingMs, never.contextFreed, never.readAgain], [0, 0, 0]);
+  sandbox.events = eventsOf('s2', [['UserPromptSubmit', { prompt: 'go' }], ['PostCompact', { tokens_before: 95000 }], ['ModelStep', { tokens: { context: 30000 } }], ['Stop', {}]]);
+  const measure = vm.runInContext('measureSessionEvents(events, "")', sandbox);
+  assert.deepEqual([measure.compactingMs, measure.contextFreed], [null, 65000], 'no PreCompact: how long it took is unknown');
+});
