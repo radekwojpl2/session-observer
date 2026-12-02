@@ -5,8 +5,9 @@
 //   route    — the current turn as a metro line: every model step and tool call is a stop
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript
+//   analyze  — prompts that give one session's JSON-LD export to an agent to analyse
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
-const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'compare'].map(id => ({ id, label: TEXT.views[id] }));
+const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'analyze', 'compare'].map(id => ({ id, label: TEXT.views[id] }));
 const VIEWS_WITHOUT_DETAILS = new Set(['home', 'compare']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
@@ -30,7 +31,7 @@ function setView(id, historyMode = 'push') {
   elementById('panels').toggleAttribute('data-no-details', VIEWS_WITHOUT_DETAILS.has(id));
   document.body.toggleAttribute('data-compare-wide', id === 'compare' && compareWide); // features/compare
   fitPanelsToWindow(); // the filters may have been hidden or shown
-  // each tab's tooltip names its key (1 – 6, features/shortcuts)
+  // each tab's tooltip names its key (1 – 7, features/shortcuts)
   elementById('layouts').innerHTML = VIEWS.map((view, index) =>
     `<button role="tab" aria-selected="${view.id === id}" data-layout="${view.id}" class="${view.id === id ? 'cur' : ''}" title="${escapeHtml(view.label)} (${index + 1})" aria-keyshortcuts="${index + 1}">${view.label}</button>`).join('');
   viewNeedsDrawing = true;
@@ -43,6 +44,7 @@ function viewHtml() {
   if (state.view === 'home') return homeViewHtml();
   if (state.view === 'chat') return chatViewHtml();
   if (state.view === 'context') return contextViewHtml();
+  if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
   return routeViewHtml();
 }
@@ -147,6 +149,7 @@ function drawView(now) {
   const focusedPin = document.activeElement?.dataset.pinSession;
   const wasInPins = focusedPin && document.activeElement.closest('.hpins');
   rememberContextScroll(box);
+  const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
   restoreHomeScroll(box, homeScroll);
   if (focusedPin && state.view === 'home') {
@@ -155,6 +158,7 @@ function drawView(now) {
     pin?.focus({ preventScroll: true });
   }
   restoreContextScroll(box);
+  restoreAnalyzeScroll(box, analyzeScroll);
   applyHoverHighlights();
   restoreChatScroll(box);
   restoreRouteScroll(box, routeScroll);

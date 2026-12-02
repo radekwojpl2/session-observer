@@ -7,6 +7,8 @@ const guard = require('./request-guard');
 const { sessions, sessionSummary, eventsOfAllSessions } = require('../sessions/sessions');
 const { setPin } = require('../sessions/pins');
 const { sessionContext } = require('../context/session-context');
+const { sessionJsonLd, exportOptions } = require('../export/session-jsonld');
+const { exportFromLogProcess } = require('../export/log-export');
 const { publicAgents } = require('../../agents/registry');
 const { addClient, broadcast } = require('../../building-blocks/live-updates');
 
@@ -95,6 +97,36 @@ function serveEvents(response, url) {
   sendJson(response, 200, since ? session.events.filter(event => event.ts >= since) : session.events);
 }
 
+const sendJsonLd = (response, document) => {
+  response.writeHead(200, { 'Content-Type': 'application/ld+json; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(document, null, 2));
+};
+
+// one session as JSON-LD, for an agent to analyse, whole or some of its turns (features/export/session-jsonld.js).
+// A session held whole is exported from memory; one the server has not loaded (older than its days) or has dropped
+// events of (OBSERVER_MAX_EVENTS) is read from its log files on disk, in a process of its own (log-export.js).
+function serveExport(response, url) {
+  const sessionId = url.searchParams.get('session');
+  if (!sessionId) return sendError(response, 400, 'session: its id');
+  const options = exportOptions(url.searchParams);
+  if (options.error) return sendError(response, 400, options.error);
+  const session = sessions.get(sessionId);
+  if (session && !session.droppedEvents) {
+    let document;
+    try { document = sessionJsonLd(session, options); } catch (error) { return sendServerError(response, error); }
+    if (!document) return sendError(response, 404, 'the session has no compaction ' + options.compaction);
+    return sendJsonLd(response, document);
+  }
+  const query = new URLSearchParams([...url.searchParams].filter(([key]) => key !== 'session')).toString();
+  exportFromLogProcess(sessionId, query).then(result => {
+    if (result.status !== 200) return result.status === 500 ? sendServerError(response, new Error(result.error)) : sendError(response, result.status, result.error);
+    // the session that started it is known only to this server, which holds the others
+    const parent = session && sessionSummary(session).parent;
+    if (parent?.id && parent.agent && !result.document.parentSession) result.document.parentSession = `urn:session-observer:session:${encodeURIComponent(parent.agent)}:${encodeURIComponent(parent.id)}`;
+    sendJsonLd(response, result.document);
+  }, error => sendServerError(response, error));
+}
+
 function serveContext(response, url) {
   const session = sessions.get(url.searchParams.get('session'));
   if (!session) return sendError(response, 404, 'unknown session');
@@ -117,6 +149,7 @@ function createRequestHandler({ clearLog, deleteSession, logHistory, loadOlderDa
     '/api/history': (request, response) => sendJson(response, 200, logHistory()),
     '/api/agents': (request, response) => sendJson(response, 200, publicAgents()),
     '/api/context': (request, response, url) => serveContext(response, url),
+    '/api/export': (request, response, url) => serveExport(response, url),
     '/api/stream': (request, response) => addClient(request, response, { version: VERSION }),
   };
 

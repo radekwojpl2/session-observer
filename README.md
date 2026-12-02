@@ -271,6 +271,10 @@ node scripts/demo.js
 
 The demo opens at http://localhost:4800.
 
+### Export a session for an agent to analyse
+
+`GET /api/export?session=<session id>` returns the session as JSON-LD: its summary, tokens and cost, and a timeline of its prompts, model steps, tool calls with their results, and compactions. Ask an agent to fetch it and analyse the session. For a long session, `&turns=3-5` takes some of its turns, and `&compaction=1` the turns before and after its first compaction. The dashboard's **Analyze** view has the prompts ready for the selected session, with Copy: the whole session, a long one part by part, the turns around a compaction, or one turn. The same prompts are in [docs/export.md#analyze](docs/export.md#analyze). Any recorded session exports, also one older than the loaded days or longer than `OBSERVER_MAX_EVENTS`: it is read from its log files. The format: [docs/export.md](docs/export.md).
+
 ### Compare sessions
 
 Put up to three sessions side by side: the same task run again, or done by another agent. The first one, **A**, is the baseline; every other number shows its change from A. Click the compare button beside a session (on hover), or open **Compare** and add sessions from its menu. Compare shows each session's setup, numbers, tools, files, answers and every step, and hides secrets as •••.
@@ -285,7 +289,7 @@ Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
 - **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
-- **Views and panels:** **1**–**6** switch between Home, Overview, Route, Chat, Context and Compare (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Views and panels:** **1**–**7** switch between Home, Overview, Route, Chat, Context, Analyze and Compare (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
 The same dialog has a tab with common Claude Code keys, linked to its docs.
@@ -317,7 +321,7 @@ Want another language? [Open an issue to request one](https://github.com/radekwo
 | OBSERVER_DATA_DIR | ~/.claude/session-observer | Event log directory |
 | OBSERVER_AUTOSTART | 1 | Set to 0 to disable automatic start |
 | OBSERVER_HOST | 127.0.0.1 | Bind address |
-| OBSERVER_MAX_EVENTS | 5000 | Events kept per session |
+| OBSERVER_MAX_EVENTS | 5000 | Events kept in memory per session (the log keeps them all, and `/api/export` reads it) |
 | OBSERVER_LOAD_DAYS | 7 | Days of session folders read at start, today included; 0 reads every day |
 | OBSERVER_CONTEXT_FIELD | 100000 | Maximum characters shown per context field |
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
