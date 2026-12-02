@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.1](https://github.com/radekwojpl2/session-observer/compare/v0.23.0...v0.23.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* restart.js stops only the dashboard on its port ([#146](https://github.com/radekwojpl2/session-observer/issues/146)) ([872dbf2](https://github.com/radekwojpl2/session-observer/commit/872dbf2bdacbe9e4313c1a8dcc238325a2639413)), closes [#41](https://github.com/radekwojpl2/session-observer/issues/41)
+* stop reading the former events.jsonl while the server runs ([#145](https://github.com/radekwojpl2/session-observer/issues/145)) ([98e085c](https://github.com/radekwojpl2/session-observer/commit/98e085c8cb0e44f6877f4980cbd1363331fbe3e0))
+
 ## [0.23.0](https://github.com/radekwojpl2/session-observer/compare/v0.22.0...v0.23.0) (2026-12-01)
 
 
