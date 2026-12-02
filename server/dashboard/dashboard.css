@@ -355,9 +355,13 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 .sess-list .card .sline .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sess-list .card .sline .agent-tag { font-size: 10px; padding: 0 5px; }/* the buttons only hover shows float over the end of the title row, so they take no room from the title;
    they stay in the tab order (opacity, not display), and keyboard focus shows them */
-.sess-list .card .sacts { position: absolute; top: 4px; right: 6px; display: flex; gap: 2px; padding-left: 18px; background: linear-gradient(to right, transparent, var(--panel-2) 18px);
+.sess-list .card .sacts { position: absolute; top: 7px; right: 6px; display: flex; gap: 2px; padding-left: 18px; background: linear-gradient(to right, transparent, var(--panel-2) 18px);
   opacity: 0; pointer-events: none; }
 .sess-list .card:hover .sacts, .sess-list .card:focus-within .sacts { opacity: 1; pointer-events: auto; }
+/* as tall as the title's first line and on it, like the pin or letter before the title, so a one-line title's buttons
+   stay clear of the agent badge under it */
+.sess-list .card .sacts > .session-pin, .sess-list .card .sacts > .session-compare, .sess-list .card .sacts > .session-delete { width: 18px; height: 18px; border-radius: 4px; }
+.sess-list .card .sacts > .session-pin svg, .sess-list .card .sacts > .session-compare svg { width: 13px; height: 13px; }
 .session-pin { display: grid; place-items: center; flex: none; width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
 .session-pin svg { width: 15px; height: 15px; }
 .session-pin:hover, .session-pin[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
@@ -812,6 +816,9 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-col { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-top: 3px solid var(--cmp); border-radius: 8px; background: var(--panel-2); min-width: 0; }
 .cmp-top { display: flex; align-items: center; gap: 8px; }
 .cmp-letter { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--cmp); color: var(--panel); font-size: 12px; font-weight: 700; }
+/* a Compare letter (A, B, C) in its square: the line trimmed to the capital's height, so the letter itself is centered,
+   not its line with room for descenders below (line-height 1 where text-box isn't supported) */
+.cmp-letter > .cap, .session-compare > .cap { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
 .cmp-base { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .cmp-mini { padding: 0 7px; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
 .cmp-x { width: 24px; height: 24px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; }

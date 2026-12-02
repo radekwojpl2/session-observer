@@ -49,6 +49,7 @@ TRANSLATIONS.ja = (() => {
       tabs: { summary: '概要', answers: '回答', steps: 'ステップ' },
       answersTitle: '回答', answersHint: '各プロンプトへのモデルの回答を並べて表示', noReply: 'このターンには回答がありません。',
       stillWorking: '作業中…', cutShort: 'ログにはここまでしか回答が保存されていません。', readFull: 'コンテキストで全文を読む',
+      clearAll: 'すべて解除', clearAllTitle: 'すべてのセッションを比較から外します（A・B・C をまとめて）',
       fullWidth: '全幅表示', exitFullWidth: '全幅表示を終了', fullWidthTitle: 'セッション一覧とフィルターを隠し、比較をウィンドウ全体に表示',
       lead: '最大 3 つのセッションを並べて表示します。同じタスクの再実行や、別のエージェントによる同じタスクを比べられます。A が基準で、ほかはこれと比べます。', empty: 'まだ比較するものがありません。一覧のセッション横にある比較ボタンを使うか、ここでセッションを追加してください。', addAnother: '比較するセッションをもう 1 つ追加してください。',
       add: '比較するセッションを追加…', addThis: 'このセッションを比較', remove: '比較から外す',

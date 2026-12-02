@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Stops every running dashboard server and starts the newest installed plugin version's server.
-// Used after a plugin update: the old server keeps running in the background until it is stopped.
+// Stops the dashboard server on OBSERVER_PORT (4777 by default) and starts the newest installed plugin version's server.
+// Used after a plugin update: the old server keeps running in the background until it is stopped. Servers on other
+// ports (a branch or a test run from a clone) are left alone.
 'use strict';
 const fs = require('fs');
 const net = require('net');
@@ -10,7 +11,7 @@ const { execFileSync } = require('child_process');
 const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const PORT_FREE_TIMEOUT_MS = 5000;
 const PORT_POLL_MS = 200;
-const SERVER_COMMAND_LINE = /session-observer.*server\.js/;
+const SERVER_COMMAND_LINE = /\bserver[\\/]server\.js\b/; // an absolute path, or relative from a clone
 
 const pluginRoot = path.join(__dirname, '..');
 
@@ -31,17 +32,34 @@ function newestPluginRoot() {
   return versions.length ? path.join(versionsDir, versions[versions.length - 1]) : pluginRoot;
 }
 
-function runningServerPids() {
+const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+// The processes listening on the port, each with its command line, as "pid<TAB>command line" lines.
+function listeners(port) {
+  if (process.platform === 'win32') {
+    const script = `Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | `
+      + 'Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { '
+      + '$p = Get-CimInstance Win32_Process -Filter "ProcessId=$_"; "$_`t$($p.CommandLine)" }';
+    return run('powershell.exe', ['-NoProfile', '-Command', script]);
+  }
+  let pids;
   try {
-    if (process.platform === 'win32') {
-      const script = "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }";
-      const output = execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
-      return output.split(/\r?\n/).filter((line) => SERVER_COMMAND_LINE.test(line))
-        .map((line) => Number(line.split('\t')[0]));
-    }
-    const output = execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8' });
-    return output.split('\n').filter((line) => SERVER_COMMAND_LINE.test(line))
-      .map((line) => Number(line.trim().split(/\s+/)[0]));
+    pids = run('lsof', ['-t', '-a', `-iTCP:${port}`, '-sTCP:LISTEN']).split('\n');
+  } catch (error) {
+    if (error.code !== 'ENOENT') return ''; // lsof exits 1 when nothing listens
+    pids = [...run('ss', ['-Hltnp', `sport = :${port}`]).matchAll(/pid=(\d+)/g)].map((match) => match[1]); // no lsof
+  }
+  return [...new Set(pids.map(Number).filter(Boolean))]
+    .map((pid) => { try { return `${pid}\t${run('ps', ['-o', 'args=', '-p', String(pid)]).trim()}`; } catch { return ''; } })
+    .join('\n');
+}
+
+// The dashboard on this port: a node process running server/server.js that listens on it. Another program on the
+// port is not stopped.
+function dashboardPids(port = PORT) {
+  try {
+    return listeners(port).split(/\r?\n/).filter((line) => SERVER_COMMAND_LINE.test(line))
+      .map((line) => Number(line.split('\t')[0])).filter((pid) => pid && pid !== process.pid);
   } catch { return []; }
 }
 
@@ -63,11 +81,11 @@ async function waitForFreePort() {
 }
 
 async function main() {
-  const pids = runningServerPids().filter((pid) => pid && pid !== process.pid);
+  const pids = dashboardPids();
   for (const pid of pids) {
-    try { process.kill(pid); console.log(`Stopped dashboard server (pid ${pid})`); } catch { /* already gone */ }
+    try { process.kill(pid); console.log(`Stopped dashboard server on port ${PORT} (pid ${pid})`); } catch { /* already gone */ }
   }
-  if (!pids.length) console.log('No dashboard server was running');
+  if (!pids.length) console.log(`No dashboard server was running on port ${PORT}`);
   if (!(await waitForFreePort())) {
     console.log(`Port ${PORT} is still in use by another program; stop it and run this again.`);
     process.exitCode = 1;
@@ -78,7 +96,11 @@ async function main() {
   execFileSync(process.execPath, [path.join(root, 'scripts', 'start.js')], { stdio: 'inherit', env: process.env });
 }
 
-main().catch(error => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { dashboardPids };

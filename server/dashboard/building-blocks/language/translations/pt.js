@@ -51,6 +51,7 @@ TRANSLATIONS.pt = (() => {
       tabs: { summary: 'Resumo', answers: 'Respostas', steps: 'Passos' },
       answersTitle: 'Respostas', answersHint: 'o que o modelo respondeu a cada prompt, lado a lado', noReply: 'Sem resposta neste turno.',
       stillWorking: 'Ainda trabalhando…', cutShort: 'O log guarda a resposta só até aqui.', readFull: 'Ler completa em Contexto',
+      clearAll: 'Limpar todas', clearAllTitle: 'Tirar todas as sessões da comparação: A, B e C de uma vez',
       fullWidth: 'Largura total', exitFullWidth: 'Sair da largura total', fullWidthTitle: 'Ocultar a lista de sessões e os filtros para que Comparar ocupe a janela toda',
       lead: 'Até 3 sessões lado a lado: a mesma tarefa executada de novo, ou feita por agentes diferentes. A é a referência com que as outras são medidas.', empty: 'Ainda não há nada para comparar. Use o botão de comparar ao lado de uma sessão na lista, ou adicione sessões aqui.', addAnother: 'Adicione outra sessão para comparar com esta.',
       add: 'Adicionar uma sessão para comparar…', addThis: 'Comparar esta sessão', remove: 'Tirar da comparação',

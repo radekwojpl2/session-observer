@@ -52,6 +52,7 @@ TRANSLATIONS.en = (() => {
       tabs: { summary: 'Summary', answers: 'Answers', steps: 'Steps' },
       answersTitle: 'Answers', answersHint: 'what the model replied to each prompt, side by side', noReply: 'No reply in this turn.',
       stillWorking: 'Still working…', cutShort: 'The log keeps the reply only up to here.', readFull: 'Read it in full in Context',
+      clearAll: 'Clear all', clearAllTitle: 'Take every session out of the comparison: A, B and C at once',
       fullWidth: 'Full width', exitFullWidth: 'Exit full width', fullWidthTitle: 'Hide the sessions list and filters so Compare has the whole window',
       lead: 'Up to 3 sessions side by side: the same task run again, or done by different agents. A is the baseline the others are measured against.', empty: 'Nothing to compare yet. Use the compare button beside a session in the list, or add sessions here.', addAnother: 'Add another session to compare with this one.',
       add: 'Add a session to compare…', addThis: 'Compare this session', remove: 'Remove from the comparison',
