@@ -17,7 +17,7 @@ const EXPORTS = 'TECH_BADGES, BADGE_SHAPES, TECH_BY_EXTENSION, TECH_BY_PROGRAM, 
   + 'programOfCommand, techsOfToolCall, firstTechOfToolCall, techBadgeMark, techBadgeIcon, techBadgeIcons';
 // the agents as the server lists them (/api/agents)
 const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n') + `\nsetAgents(AGENT_LIST);\nreturn { ${EXPORTS} };`)(
-  require('../server/lib/features/agents/registry').publicAgents());
+  require('../server/lib/agents/registry').publicAgents());
 
 const techOfCommand = (command, tool = 'Bash') => dashboard.firstTechOfToolCall(tool, { command });
 const techOfPath = (file_path, tool = 'Edit') => dashboard.firstTechOfToolCall(tool, { file_path });

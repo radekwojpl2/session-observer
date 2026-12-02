@@ -1,16 +1,16 @@
-// The agents registry (server/lib/features/agents/): each agent's folder has a manifest and a tool map, the server's
+// The agents registry (server/lib/agents/): each agent's folder has a manifest and a tool map, the server's
 // tool roles come from them, and the tool maps give the same sets the server and dashboard used to spell out.
 // Zero dependencies — run with `node --test test/agent-registry.test.js`.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer } = require('../server/lib/features/agents/registry');
+const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer } = require('../server/lib/agents/registry');
 
 const ROLES = ['command', 'subagentCall', 'subagent', 'question', 'asyncQuestion', 'task', 'patch', 'read', 'edit'];
 const sorted = set => [...set].sort();
 
-test('Claude Code, Codex and OpenCode are registered, Claude Code first and the default', () => {
-  assert.deepEqual(AGENT_IDS, ['claude', 'codex', 'opencode']);
+test('Claude Code, Codex, OpenCode, pi and omp are registered, Claude Code first and the default', () => {
+  assert.deepEqual(AGENT_IDS, ['claude', 'codex', 'opencode', 'pi', 'omp']);
   assert.equal(DEFAULT_AGENT, 'claude');
   assert.ok(isKnownAgent('codex'));
   assert.equal(isKnownAgent('nobody'), false);
@@ -58,7 +58,7 @@ test("Claude Code's and Codex's roles add up to the sets the server spelled out 
 
 test('the dashboard gets names, colours, tools, the events each sends and how the context differs, but not server-side behaviour', () => {
   const [claude, codex] = publicAgents();
-  assert.deepEqual(Object.keys(claude).sort(), ['autocompactBuffer', 'color', 'contextNoteKey', 'events', 'id', 'name', 'reportsContextWindow', 'shortName', 'tools']);
+  assert.deepEqual(Object.keys(claude).sort(), ['autocompactBuffer', 'color', 'contextNoteKey', 'events', 'id', 'instructionsInSystemPrompt', 'name', 'noSystemNoteKey', 'reportsContextWindow', 'shortName', 'tools']);
   assert.ok(claude.events.includes('InstructionsLoaded') && !codex.events.includes('InstructionsLoaded'), 'the contract says who sends what');
   assert.ok(codex.events.includes('ModelStep'), 'the events the server makes count for every agent');
   assert.equal(claude.name, 'Claude Code');

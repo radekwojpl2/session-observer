@@ -18,7 +18,7 @@ const DEFAULT_AGENT = 'claude';
 function agentFromArguments(args) {
   const flag = args.indexOf('--agent');
   const named = flag >= 0 ? args[flag + 1] : null;
-  try { return named && require('../server/lib/features/agents/registry').isKnownAgent(named) ? named : DEFAULT_AGENT; } catch { return DEFAULT_AGENT; }
+  try { return named && require('../server/lib/agents/registry').isKnownAgent(named) ? named : DEFAULT_AGENT; } catch { return DEFAULT_AGENT; }
 }
 
 // loaded when needed, not at the top: a missing or broken module must not make the hook fail
@@ -26,7 +26,7 @@ const recorderModule = () => require('../server/lib/building-blocks/event-record
 
 // where each agent puts its session id in the commands it runs (its manifest's parentEnv)
 function parentSources() {
-  const { AGENT_IDS, agentById } = require('../server/lib/features/agents/registry');
+  const { AGENT_IDS, agentById } = require('../server/lib/agents/registry');
   return AGENT_IDS.map(id => ({ agent: id, ...agentById(id).parentEnv })).filter(source => source.session);
 }
 

@@ -10,7 +10,7 @@ const { EVENTS, eventProblems } = require('../server/lib/building-blocks/event-c
 const { isUpToDate } = require('../scripts/events-doc');
 const { leaks } = require('../scripts/scrub-fixture');
 
-const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'features', 'agents');
+const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'agents');
 // the categories the dashboard has a label and a colour for (server/dashboard/features/events/model/tool-groups.js)
 const DASHBOARD_CATEGORIES = ['model', 'prompt', 'tool', 'skill', 'question', 'subagent', 'task', 'mcp', 'permission',
   'error', 'notification', 'compact', 'context', 'lifecycle', 'env'];
@@ -31,7 +31,7 @@ const good = (overrides = {}) => ({
 });
 
 test('every agent has a recorded session', () => {
-  assert.deepEqual(fixtureSets().map(set => set.agent).sort(), ['claude', 'codex', 'opencode']);
+  assert.deepEqual(fixtureSets().map(set => set.agent).sort(), ['claude', 'codex', 'omp', 'opencode', 'pi']);
 });
 
 for (const set of fixtureSets()) {

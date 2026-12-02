@@ -1,6 +1,6 @@
 {
   "name": "session-observer",
-  "version": "0.22.0",
+  "version": "0.23.1",
   "description": "Observe everything that happens in a Claude Code session (prompts, tool calls, skills, questions, subagents, permissions, compactions, tokens) on a live local dashboard, together with your Codex and OpenCode sessions.",
   "author": {
     "name": "Radek"

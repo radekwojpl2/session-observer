@@ -107,15 +107,18 @@ const contextNoteHtml = text => `<div class="cxnote muted">${escapeHtml(text)}</
 // everything above the conversation; `isMainAgent`: the session itself (notes on what is missing), not a subagent
 function contextPreludeHtml(prompt, idPrefix, isMainAgent) {
   let html = '';
-  const agentNote = agentContextNote(prompt.agent); // an agent whose session file is read with caveats (Codex)
-  if (isMainAgent && agentNote) html += contextNoteHtml(agentNote);
+  const contextNote = agentContextNote(prompt.agent); // an agent whose session file is read with caveats (Codex)
+  if (isMainAgent && contextNote) html += contextNoteHtml(contextNote);
   const measured = isMainAgent && prompt.measured;
   if (measured) html += contextNoteHtml(TEXT.measuredNote(formatCompactNumber(measured.firstCtx), measured.cpt ? localizeDecimal(measured.cpt.toFixed(1)) : null));
   if (prompt.system != null) html += systemPromptCardHtml(prompt, idPrefix) + toolDefinitionsCardHtml(prompt, idPrefix);
-  else if (isMainAgent) html += contextNoteHtml(TEXT.noSystem);
+  else {
+    if (isMainAgent) html += contextNoteHtml(agentNote(prompt.agent, 'noSystemNoteKey') || TEXT.noSystem);
+    if (prompt.tools?.length) html += toolDefinitionsCardHtml(prompt, idPrefix); // named in the agent's replies (omp)
+  }
   const instructions = prompt.instructions || [];
   if (instructions.length) html += instructionsCardHtml(instructions, idPrefix);
-  else if (isMainAgent) html += contextNoteHtml(TEXT.noInstructions);
+  else if (isMainAgent && !agentKeepsInstructionsInPrompt(prompt.agent)) html += contextNoteHtml(TEXT.noInstructions);
   if (prompt.skills?.length) html += skillsCardHtml(prompt.skills, idPrefix);
   if (prompt.agents?.length) html += subagentTypesCardHtml(prompt.agents, idPrefix);
   if (prompt.mcp?.length) html += mcpInstructionsCardHtml(prompt.mcp, idPrefix);

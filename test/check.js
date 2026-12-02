@@ -133,23 +133,53 @@ if (codexPlugin.name !== plugin.name) fail('.codex-plugin/plugin.json: name diff
 // 6b. docs/events.md is the one scripts/events-doc.js writes from the event contract
 if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out of date: run node scripts/events-doc.js');
 
-// 6c. Every agent folder (server/lib/features/agents/<agent>/) is complete and registered, and every registered agent
+// 6c. Every agent folder (server/lib/agents/<agent>/) is complete and registered, and every registered agent
 //     has its folder: a manifest naming it, a tool map, and recorded sessions the conformance test (test/agents.test.js)
 //     runs
 {
-  const agentsDir = path.join(ROOT, 'server', 'lib', 'features', 'agents');
+  const agentsDir = path.join(ROOT, 'server', 'lib', 'agents');
   const registered = require(path.join(agentsDir, 'registry.js')).AGENT_IDS;
-  const folders = fs.readdirSync(agentsDir, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
-  for (const id of registered) if (!folders.includes(id)) fail(`features/agents/registry.js lists "${id}", but there is no features/agents/${id}/`);
+  const folders = fs.readdirSync(agentsDir, { withFileTypes: true }).filter(entry => entry.isDirectory() && entry.name !== 'kit').map(entry => entry.name);
+  for (const id of registered) if (!folders.includes(id)) fail(`agents/registry.js lists "${id}", but there is no agents/${id}/`);
   for (const id of folders) {
-    const at = `server/lib/features/agents/${id}`;
-    if (!registered.includes(id)) fail(`${at}: not in AGENT_IDS (features/agents/registry.js)`);
+    const at = `server/lib/agents/${id}`;
+    if (!registered.includes(id)) fail(`${at}: not in AGENT_IDS (agents/registry.js)`);
     for (const file of ['manifest.js', 'tools.js', 'fixtures/fixtures.json']) {
       if (!fs.existsSync(path.join(agentsDir, id, file))) fail(`${at}: missing ${file}`);
     }
     try {
       if (require(path.join(agentsDir, id, 'manifest.js')).id !== id) fail(`${at}/manifest.js: id must be "${id}"`);
     } catch (e) { fail(`${at}/manifest.js: does not load (${e.message})`); }
+  }
+}
+
+// 6d. Each of the server's layers depends only on the ones below it. building-blocks/ use nothing else of server/lib. An agent's folder uses its
+//     own files, building-blocks/, agents/kit/ and the agent it builds on (omp on pi), never a feature: what it may use
+//     of the features is listed in agents/kit/. A feature reaches the agents only through agents/registry.js.
+{
+  const lib = path.join(ROOT, 'server', 'lib');
+  const rel = file => path.relative(lib, file).split(path.sep).join('/');
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'fixtures' ? [] : walk(full);
+    return entry.name.endsWith('.js') ? [full] : [];
+  });
+  const allowed = (from, to) => {
+    if (from.startsWith('building-blocks/')) return to.startsWith('building-blocks/');
+    if (from.startsWith('agents/kit/')) return true;
+    if (from === 'agents/registry.js') return to.startsWith('agents/') || to.startsWith('building-blocks/');
+    if (from.startsWith('agents/')) return to.startsWith('agents/') || to.startsWith('building-blocks/');
+    if (from.startsWith('features/')) return !to.startsWith('agents/') || to === 'agents/registry.js';
+    return true;
+  };
+  for (const file of walk(lib)) {
+    const from = rel(file);
+    for (const match of fs.readFileSync(file, 'utf8').matchAll(/require\((?<quote>['"])(?<path>\.{1,2}\/[^'"]+)\k<quote>\)/g)) {
+      let target = path.resolve(path.dirname(file), match.groups.path);
+      if (!target.endsWith('.js')) target += '.js';
+      const to = rel(target);
+      if (!allowed(from, to)) fail(`server/lib/${from}: requires ${to}, across the layers (agents use agents/kit/; features use agents/registry.js)`);
+    }
   }
 }
 

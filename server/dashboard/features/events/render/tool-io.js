@@ -15,10 +15,18 @@ function parseJsonOrUndefined(text) {
   try { return JSON.parse(text); } catch { return undefined; }
 }
 
+// a patch's text, its added lines green and removed lines red (Codex's patch; omp's hashline patch adds only)
+function patchHtml(text) {
+  if (!text) return '';
+  const row = line => (/^\+(?!\+\+ )/.test(line) ? `<span class="ins">${escapeHtml(line)}</span>`
+    : /^-(?!-- )/.test(line) ? `<span class="del">${escapeHtml(line)}</span>` : escapeHtml(line));
+  return `<pre class="code diff">${clipText(text, CARD_TEXT_MAX, '\n…').split('\n').map(row).join('\n')}</pre>`;
+}
+
 // a file's new content: JSON laid out, code coloured
-function writtenContentHtml(input) {
+function writtenContentHtml(input, file = input.file_path) {
   if (input.content == null) return '';
-  const language = codeLanguageOfFile(input.file_path);
+  const language = codeLanguageOfFile(file);
   const json = language === 'json' ? parseJsonOrUndefined(input.content) : undefined;
   return `<pre class="code">${json !== undefined && json !== false ? jsonHtml(json) : highlightCode(String(input.content).slice(0, WRITE_PREVIEW_MAX), language)}</pre>`;
 }
@@ -33,17 +41,23 @@ const subagentCallFieldsHtml = input => fieldTableHtml({ [TEXT.fields.descriptio
 function toolInputHtml(tool, input) {
   input = input || {};
   const fields = TEXT.fields;
-  if (isPatchTool(tool)) return fieldTableHtml({ [fields.file]: patchedFiles(input).join('\n') }, NO_FIELDS_SKIPPED) + cardCodeHtml(patchTextOf(input));
+  if (isPatchCall(tool, input)) return fieldTableHtml({ [fields.file]: patchedFiles(input).join('\n') }, NO_FIELDS_SKIPPED) + patchHtml(patchTextOf(input));
   // PowerShell's input shows as a plain field table, as before
   if (COMMAND_TOOLS.has(tool) && tool !== 'PowerShell') return shellCommandHtml(input);
   switch (tool) {
-    case 'Edit': return fieldTableHtml({ [fields.file]: input.file_path, [fields.replaceAll]: input.replace_all || null }, NO_FIELDS_SKIPPED) + diffHtml(input.old_string, input.new_string);
-    case 'MultiEdit': return fieldTableHtml({ [fields.file]: input.file_path }, NO_FIELDS_SKIPPED) + (input.edits || []).map(edit => diffHtml(edit.old_string, edit.new_string)).join('');
-    case 'Write': return fieldTableHtml({ [fields.file]: input.file_path }, NO_FIELDS_SKIPPED) + writtenContentHtml(input);
     case 'Agent': case 'Task': return subagentCallFieldsHtml(input) + cardSectionHtml(escapeHtml(TEXT.prompt), cardTextHtml(input.prompt));
     case 'AskUserQuestion': return questionsHtml(input.questions);
-    default: return fieldTableHtml(input, NO_FIELDS_SKIPPED);
   }
+  // by the input's shape, as each agent names its file tools its own way (pi's and omp's edit share a name, not a shape):
+  // text replacements as diffs (Edit, MultiEdit, pi's and OpenCode's edit), a written file as its content
+  const file = filesOfToolCall(tool, input)[0];
+  const edits = textEditsOf(input);
+  if (edits) {
+    return fieldTableHtml({ [fields.file]: file, [fields.replaceAll]: input.replace_all || input.replaceAll || null }, NO_FIELDS_SKIPPED)
+      + edits.map(edit => diffHtml(edit.before, edit.after)).join('');
+  }
+  if (tool === 'Write' || (EDIT_TOOLS.has(tool) && typeof input.content === 'string')) return fieldTableHtml({ [fields.file]: file }, NO_FIELDS_SKIPPED) + writtenContentHtml(input, file);
+  return fieldTableHtml(input, NO_FIELDS_SKIPPED);
 }
 
 function readResultHtml(response) {

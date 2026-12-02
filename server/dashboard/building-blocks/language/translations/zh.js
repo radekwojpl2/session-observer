@@ -29,7 +29,7 @@ TRANSLATIONS.zh = (() => {
       lead: '最多 3 个会话并排显示：同一任务再次运行，或由不同代理完成。A 是基准，其他会话与它对比。', empty: '还没有可对比的内容。使用列表中会话旁的对比按钮，或在此处添加会话。', addAnother: '再添加一个会话与它对比。',
       add: '添加要对比的会话…', addThis: '对比此会话', remove: '从对比中移除',
       full: '已在对比 3 个会话：请先移除一个', baseline: '基准', makeBaseline: '设为基准',
-      makeBaselineTitle: '以此会话为基准衡量其他会话', sameAgent: a => `${a}，再次运行`, differentAgents: '不同代理',
+      makeBaselineTitle: '以此会话为基准衡量其他会话', sameAgent: a => `${a}，再次运行`, startedByOther: (p, c) => `会话 ${p} 启动了会话 ${c}`, differentAgents: '不同代理',
       samePrompt: '第一条提示相同', differentPrompts: '第一条提示不同', numbers: '数据',
       numbersHint: '相对 A 的变化 · 绿色 = 更好，红色 = 更差 · 绿边 = 最佳', none: '暂无', loading: '加载中…',
       toolMix: '按组划分的工具调用', toolMixHint: '条形长度 = 调用次数', noTools: '暂无工具调用。',
@@ -230,6 +230,7 @@ TRANSLATIONS.zh = (() => {
     measuredNote: (first, cpt) => `实测：第一次请求为 ${first} 个 token（系统提示词、工具、指令、列表和第一条提示词）。${cpt
       ? `卡片上的大小按本会话平均每 token ${cpt} 个字符计算。` : '卡片上的大小按每 token 约 4 个字符估算。'}`,
     systemPrompt: '系统提示词', charsN: x => `${x} 个字符`, toolDefs: '工具定义', builtIn: '内置',
+    harnessContextNote: n => `读取自 ${n} 自己的会话文件，其格式可能变化，因此部分内容可能缺失。`, harnessNoSystem: n => `${n} 只保存本会话系统提示词的指纹，因此无法显示。工具名称来自它的回复。`,
     noSystem: '本记录中没有系统提示词和工具定义：Claude Code 只在部分版本中记录它们。下方内容都在。',
     instructions: '指令',
     noInstructions: '本记录中没有指令文件：没有加载任何 CLAUDE.md（全局、项目或本地）、AGENTS.md、规则或自动记忆。',
@@ -256,5 +257,6 @@ TRANSLATIONS.zh = (() => {
     showingMatches: q => `正在显示与“${q}”匹配的内容。重置筛选即可查看全部。`, nothingYet: '这里还没有内容',
     pickSession: '在左侧选择一个会话，查看它的完整上下文。', readingTranscript: '正在读取记录…',
     cantRead: err => `无法读取这个会话的记录${err ? `：${err}` : ''}。`,
+    noTranscriptHere: a => `这个会话的 ${a} 记录不在这台机器上，因此无法显示其上下文。`,
   };
 })();

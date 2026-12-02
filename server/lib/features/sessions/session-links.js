@@ -2,7 +2,7 @@
 // chains of both. The hook writes on each event the parent sessions its environment names (`event.parents`); here a
 // session keeps them, and its parent is resolved when asked: the named session that started last, before this one.
 'use strict';
-const { AGENT_IDS, agentById, toolsWithRole } = require('../agents/registry');
+const { AGENT_IDS, agentById, toolsWithRole } = require('../../agents/registry');
 
 // the commands that start each agent, to find the tool call that started a session when its parent names none: the
 // agent's name as a command word (`codex exec`, `npx @openai/codex`, `& "C:\…\claude.exe" -p`), not inside a path or a
@@ -15,12 +15,25 @@ const ANSWERS_A_CALL = new Set(['PostToolUse', 'PostToolUseFailure', 'Permission
 const ENDS_THE_TURN = new Set(['UserPromptSubmit', 'Stop', 'StopFailure', 'SessionEnd']);
 const SHELL_TOOLS = toolsWithRole('command'); // the tools that run input.command in a shell
 
-// takes the parent sessions an event names (once: they are the same on every event of a session)
+// takes the parent sessions an event names: the first event's, and a call a later one names for a parent the first
+// named without (an omp subagent's first events can come before its parent's task call is recorded). True when the
+// links changed.
 function trackParents(session, event) {
-  if (session.parentCandidates || !Array.isArray(event.parents) || !event.parents.length) return;
-  session.parentCandidates = event.parents
+  if (!Array.isArray(event.parents) || !event.parents.length) return false;
+  if (session.parentCandidates && session.parentCandidates.every(candidate => candidate.callId)) return false;
+  const named = event.parents
     .filter(parent => parent && typeof parent.session_id === 'string' && parent.session_id !== session.id)
     .map(parent => ({ agent: parent.agent || null, id: parent.session_id, callId: parent.tool_call_id || null }));
+  if (!session.parentCandidates) {
+    session.parentCandidates = named;
+    return named.length > 0;
+  }
+  let changed = false;
+  for (const candidate of session.parentCandidates) {
+    const later = !candidate.callId && named.find(parent => parent.id === candidate.id && parent.callId);
+    if (later) { candidate.callId = later.callId; changed = true; }
+  }
+  return changed;
 }
 
 // the parent's shell call that started the session: of those before it began whose command runs its agent, the last

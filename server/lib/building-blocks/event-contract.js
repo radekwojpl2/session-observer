@@ -29,16 +29,17 @@ const ENVELOPE = {
 // fields many events carry
 const COMMON = {
   cwd: field('string', 'The working directory.'),
-  transcript_path: field('string', "The agent's own session file (Claude Code's transcript, Codex's rollout)."),
+  transcript_path: field('string', "The agent's own session file (Claude Code's transcript, Codex's rollout, pi's session file)."),
   permission_mode: field('string', 'The permission mode the agent runs in.'),
   model: field('any', 'The model: a name, or `{ id, display_name }`.'),
-  effort: field('any', "The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant), or `{ level }` (Claude Code)."),
+  effort: field('any', "The model's thinking level: a name (`low`, `medium`, `high`, …; OpenCode's model variant; pi's and omp's thinking level, `off` included), or `{ level }` (Claude Code)."),
   agent_id: field('string', 'Set when a subagent sent it: the subagent.'),
   agent_type: field('string', "The subagent's type."),
 };
 
 const BOTH = ['claude', 'codex'];
 const ALL = ['claude', 'codex', 'opencode']; // hook commands, and OpenCode's plugin
+const PI = ['pi', 'omp']; // pi's extension, which omp loads too
 const CLAUDE = ['claude'];
 const SERVER = ['server'];
 const TRANSLATED = ['translated']; // any agent whose own events are translated (an in-process plugin)
@@ -47,12 +48,12 @@ const TRANSLATED = ['translated']; // any agent whose own events are translated 
 // features/sessions/event-categories.js); `agents`: who sends it ('server' = made by the server)
 const EVENTS = {
   SessionStart: {
-    category: 'lifecycle', agents: ALL, about: 'A session starts or resumes.',
+    category: 'lifecycle', agents: [...ALL, ...PI], about: 'A session starts or resumes.',
     fields: { source: field('string', 'Why: `startup`, `resume`, `clear`, `compact`.'), model: COMMON.model, cwd: COMMON.cwd, transcript_path: COMMON.transcript_path },
   },
   Setup: { category: 'lifecycle', agents: CLAUDE, about: 'The agent sets itself up before a session.', fields: {} },
   UserPromptSubmit: {
-    category: 'prompt', agents: ALL, about: 'You send a prompt.',
+    category: 'prompt', agents: [...ALL, ...PI], about: 'You send a prompt.',
     fields: { prompt: field('string', 'What you wrote.', true), permission_mode: COMMON.permission_mode, effort: COMMON.effort },
   },
   UserPromptExpansion: {
@@ -60,7 +61,7 @@ const EVENTS = {
     fields: { expanded_prompt: field('string', 'The prompt after expansion.') },
   },
   PreToolUse: {
-    category: null, agents: ALL, about: 'A tool call starts.',
+    category: null, agents: [...ALL, ...PI], about: 'A tool call starts.',
     fields: {
       tool_name: field('string', "The tool's name as the agent calls it (`Read`, `Bash`, `apply_patch`, `mcp__server__tool`).", true),
       tool_input: field('any', "The call's arguments."),
@@ -70,7 +71,7 @@ const EVENTS = {
     },
   },
   PostToolUse: {
-    category: null, agents: ALL, about: 'A tool call finishes.',
+    category: null, agents: [...ALL, ...PI], about: 'A tool call finishes.',
     fields: {
       tool_name: field('string', "The tool's name.", true),
       tool_input: field('any', "The call's arguments."),
@@ -80,7 +81,7 @@ const EVENTS = {
     },
   },
   PostToolUseFailure: {
-    category: 'error', agents: ['claude', 'opencode'], about: 'A tool call fails.',
+    category: 'error', agents: ['claude', 'opencode', ...PI], about: 'A tool call fails.',
     fields: {
       tool_name: field('string', "The tool's name.", true),
       tool_input: field('any', "The call's arguments."),
@@ -116,19 +117,19 @@ const EVENTS = {
   TeammateIdle: { category: 'subagent', agents: CLAUDE, about: 'A teammate waits for work.', fields: { teammate_name: field('string', 'The teammate.'), team_name: field('string', 'The team.') } },
   TaskCreated: { category: 'task', agents: CLAUDE, about: 'A background task starts.', fields: { subject: field('string', 'What it does.') } },
   TaskCompleted: { category: 'task', agents: CLAUDE, about: 'A background task finishes.', fields: { subject: field('string', 'What it did.') } },
-  PreCompact: { category: 'compact', agents: ALL, about: 'The context is about to be compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
-  PostCompact: { category: 'compact', agents: ALL, about: 'The context was compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
+  PreCompact: { category: 'compact', agents: [...ALL, ...PI], about: 'The context is about to be compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
+  PostCompact: { category: 'compact', agents: [...ALL, ...PI], about: 'The context was compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
   InstructionsLoaded: {
-    category: 'context', agents: ['claude', 'opencode'], about: 'An instruction file (CLAUDE.md, AGENTS.md, rules, memory) is loaded, or the system prompt changes.',
+    category: 'context', agents: ['claude', 'opencode', ...PI], about: 'An instruction file (CLAUDE.md, AGENTS.md, rules, memory) is loaded, or the system prompt changes.',
     fields: { file_path: field('string', 'The file.') },
   },
   Stop: {
-    category: 'lifecycle', agents: ALL, about: 'The agent finishes its turn.',
+    category: 'lifecycle', agents: [...ALL, ...PI], about: 'The agent finishes its turn.',
     fields: { last_assistant_message: field('string', 'Its last reply.'), stop_hook_active: field('boolean', 'A Stop hook made it continue.'), effort: COMMON.effort },
   },
   StopFailure: { category: 'error', agents: ['claude', 'opencode'], about: 'The turn ends with an error.', fields: { error: field('any', 'Why.') } },
   Interrupt: { category: 'lifecycle', agents: [...BOTH, 'server'], about: 'You stop the agent mid-turn.', fields: {} },
-  SessionEnd: { category: 'lifecycle', agents: ALL, about: 'The session ends.', fields: { reason: field('string', 'Why: `exit`, `clear`, `logout`, …') } },
+  SessionEnd: { category: 'lifecycle', agents: [...ALL, ...PI], about: 'The session ends.', fields: { reason: field('string', 'Why: `exit`, `clear`, `logout`, …') } },
   PreModelRequest: {
     category: 'env', agents: ['codex'], about: 'Codex sends a request to the model.',
     fields: { request_id: field('string', 'The request.'), turn_id: field('string', 'The turn.') },
@@ -142,12 +143,12 @@ const EVENTS = {
     fields: { native_event: field('string', "The agent's name for it.", true) },
   },
   ModelStep: {
-    category: 'model', agents: [...SERVER, 'opencode'], about: "One model response: from Claude Code's transcript, a Codex PostModelRequest, or OpenCode's plugin.",
+    category: 'model', agents: [...SERVER, 'opencode', ...PI], about: "One model response: from Claude Code's transcript, a Codex PostModelRequest, OpenCode's plugin or pi's extension.",
     fields: {
       tokens: field('object', '`{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour.', true),
-      cost: field('number', 'What it cost in USD, when the agent says (OpenCode). Otherwise the server estimates it from the tokens.'),
+      cost: field('number', 'What it cost in USD, when the agent says (OpenCode, pi). Otherwise the server estimates it from the tokens.'),
       model: field('string', 'The model.'),
-      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
+      effort: field('string', "The thinking level it ran at, when the agent says (OpenCode, pi, omp; for Codex the server adds it from the session file). `null`: the model's default (OpenCode)."),
       stop_reason: field('string', 'Why the response ended.'),
       tools: field('array', 'The tools it called.'),
       tool_ids: field('array', 'Their call ids, in the same order.'),
@@ -157,7 +158,7 @@ const EVENTS = {
     },
   },
   ModelText: {
-    category: 'model', agents: [...SERVER, 'opencode'], about: 'A block of text or thinking the model wrote.',
+    category: 'model', agents: [...SERVER, 'opencode', ...PI], about: 'A block of text or thinking the model wrote.',
     fields: {
       kind: field('string', '`text` or `thinking`.', true),
       text: field('string', 'The text, cut short.', true),

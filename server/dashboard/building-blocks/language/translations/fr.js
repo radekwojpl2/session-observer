@@ -31,7 +31,7 @@ TRANSLATIONS.fr = (() => {
       lead: 'Jusqu’à 3 sessions côte à côte : la même tâche relancée, ou faite par des agents différents. A est la référence à laquelle les autres sont mesurées.', empty: 'Rien à comparer pour l’instant. Utilisez le bouton de comparaison à côté d’une session dans la liste, ou ajoutez des sessions ici.', addAnother: 'Ajoutez une autre session pour la comparer à celle-ci.',
       add: 'Ajouter une session à comparer…', addThis: 'Comparer cette session', remove: 'Retirer de la comparaison',
       full: '3 sessions sont déjà comparées : retirez-en une d’abord', baseline: 'référence', makeBaseline: 'prendre comme référence',
-      makeBaselineTitle: 'Mesurer les autres sessions par rapport à celle-ci', sameAgent: a => `${a}, relancé`, differentAgents: 'Agents différents',
+      makeBaselineTitle: 'Mesurer les autres sessions par rapport à celle-ci', sameAgent: a => `${a}, relancé`, startedByOther: (p, c) => `La session ${p} a lancé la session ${c}`, differentAgents: 'Agents différents',
       samePrompt: 'même premier prompt', differentPrompts: 'les premiers prompts diffèrent', numbers: 'Chiffres',
       numbersHint: 'écart par rapport à A · vert = mieux, rouge = moins bien · bord vert = le meilleur', none: 'rien pour l’instant', loading: 'chargement…',
       toolMix: 'Appels d’outils par groupe', toolMixHint: 'longueur de la barre = nombre d’appels', noTools: 'Aucun appel d’outil pour l’instant.',
@@ -232,6 +232,7 @@ TRANSLATIONS.fr = (() => {
     measuredNote: (first, cpt) => `Mesuré : la première requête faisait ${first} jetons (prompt système, outils, instructions, listes et premier prompt). ${cpt
       ? `Les tailles des cartes utilisent la moyenne de cette session : ${cpt} caractères par jeton.` : 'Les tailles des cartes sont estimées à environ 4 caractères par jeton.'}`,
     systemPrompt: 'Prompt système', charsN: x => `${x} caractères`, toolDefs: 'Définitions des outils', builtIn: 'Intégrés',
+    harnessContextNote: n => `Lu depuis le fichier de session de ${n}, dont le format peut changer : certaines parties peuvent manquer.`, harnessNoSystem: n => `${n} ne garde qu’une empreinte du prompt système de cette session : il ne peut pas être affiché. Les noms des outils viennent de ses réponses.`,
     noSystem: 'Le prompt système et les définitions des outils ne figurent pas dans cette transcription : Claude Code ne les enregistre que dans certaines versions. Tout ce qui suit y figure.',
     instructions: 'Instructions',
     noInstructions: 'Aucun fichier d’instructions dans cette transcription : aucun CLAUDE.md (global, de projet ou local), AGENTS.md, règle ni mémoire automatique n’a été chargé.',
@@ -258,5 +259,6 @@ TRANSLATIONS.fr = (() => {
     showingMatches: q => `Affiche ce qui correspond à « ${q} ». Réinitialisez les filtres pour tout voir.`, nothingYet: 'Rien ici pour l’instant',
     pickSession: 'Choisissez une session à gauche pour voir tout son contexte.', readingTranscript: 'Lecture de la transcription…',
     cantRead: err => `Impossible de lire la transcription de cette session${err ? ` : ${err}` : ''}.`,
+    noTranscriptHere: a => `La transcription ${a} de cette session n'est pas sur cette machine : son contexte ne peut pas être affiché.`,
   };
 })();

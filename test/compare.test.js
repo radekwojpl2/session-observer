@@ -238,6 +238,22 @@ test('how the work went: waiting on you, the times it needed you, failed calls, 
   assert.deepEqual(measure.tools.Bash, { calls: 2, failed: 1 });
 });
 
+test("pi's and omp's edits change files and lines, though both tools are named edit and take different inputs", () => {
+  const sandbox = compareSandbox();
+  vm.runInContext("EDIT_TOOLS.add('edit');", sandbox);
+  sandbox.events = eventsOf('s', [
+    ['UserPromptSubmit', { prompt: 'go' }],
+    // pi: a path and its text replacements
+    ['PreToolUse', { tool_name: 'edit', tool_use_id: 'p', tool_input: { path: 'hello.py', edits: [{ oldText: "print('hi')", newText: "print('hi there')" }] } }],
+    // omp 19.3: a hashline patch, whose ranges say the lines it replaces
+    ['PreToolUse', { tool_name: 'edit', tool_use_id: 'o', tool_input: { input: '[data.txt#B686]\nPUT 1.=2:\n+two' } }],
+    ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, '')", sandbox);
+  assert.deepEqual([...measure.edited].sort(), ['data.txt', 'hello.py']);
+  assert.deepEqual([measure.linesAdded, measure.linesRemoved], [1 + 1, 1 + 2]);
+});
+
 test('a number an agent cannot have is n/a, the outcome says how it ended, and rows all the same can be hidden', () => {
   const sandbox = compareSandbox();
   const result = JSON.parse(vm.runInContext(`

@@ -1,0 +1,61 @@
+{
+  "agentVersion": "omp 19.3.0",
+  "fixtures": [
+    {
+      "file": "task-parent.jsonl",
+      "recorded": "2026-12-01",
+      "what": "omp -p on Windows (default thinking level) (anthropic/claude-haiku-5-5) in a throwaway project: a task call spawns a subagent and returns at once, a wait call waits for it, then a reply",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 2,
+        "modelSteps": 3,
+        "effort": "high",
+        "usage": {
+          "input": 8,
+          "output": 474,
+          "cache_read": 42054
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "task": 1,
+          "wait": 1
+        },
+        "subagents": 1
+      }
+    },
+    {
+      "file": "task-child.jsonl",
+      "recorded": "2026-12-01",
+      "what": "the subagent's own session: a read and a bash call, then a reply; linked to the parent's task call by the name the call's result gives; its prompt names no thinking level (omp sets it after), its steps run at low",
+      "expect": {
+        "turns": 1,
+        "toolCalls": 2,
+        "modelSteps": 2,
+        "effort": "low",
+        "usage": {
+          "input": 6,
+          "output": 143,
+          "cache_read": 24445
+        },
+        "failures": 0,
+        "ended": true,
+        "busy": false,
+        "tools": {
+          "read": 1,
+          "bash": 1
+        },
+        "parent": {
+          "id": "01a2321e-4c61-74c4-83b5-20c97fb75e2b",
+          "agent": "omp",
+          "callId": "toolu_019ikjKudB16YYG3ju3g5cqG"
+        },
+        "efforts": [
+          "low"
+        ],
+        "agentType": "NewLungfish"
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, LOAD_DAYS, TOKEN } = require('./lib/building-blocks/config');
 const {
-  MIGRATED_FIELD, sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession, isDeleted,
+  MIGRATED_FIELD, sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession,
   migrateLegacyLog,
 } = require('./lib/building-blocks/session-logs');
 const { LOOPBACK_NAMES, WILDCARD_ADDRESSES } = require('./lib/features/web/request-guard');
@@ -19,7 +19,7 @@ const { loadPins, setPin, clearPins, pinnedIds } = require('./lib/features/sessi
 const { refreshObservedContexts, removeObservedContext, clearObservedContext } = require('./lib/features/sessions/observed-context');
 const { broadcast, pingClients, startBroadcasting, withoutBroadcasting } = require('./lib/building-blocks/live-updates');
 const transcripts = require('./lib/features/sessions/transcript-steps');
-const { clearTranscriptRowsCache } = require('./lib/features/context/transcript-rows');
+const { clearTranscriptRowsCache } = require('./lib/building-blocks/transcript-rows');
 const { createRequestHandler } = require('./lib/features/web/routes');
 
 const LOG_POLL_MS = 400;
@@ -33,7 +33,6 @@ const ALL_DAYS = '0000-00-00';
 const firstLoadedDay = () => (LOAD_DAYS ? addDays(today(), 1 - LOAD_DAYS) : ALL_DAYS);
 const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset'];
 const logTails = new Map(); // session file name → FileTail
-const legacyTail = new FileTail(LOG_FILE);
 let loadedFrom = firstLoadedDay();
 let deletedSessions = new Map();
 let lastReadError = '';
@@ -94,13 +93,6 @@ function readNewLogEvents(includeOlderPins = false) {
       }
     }
     for (const [name, file] of newest) readSessionFile(days, name, file, fresh);
-    // Older installed hooks may keep appending to the former combined log until their plugin is updated; the next
-    // start moves those lines into the day folders.
-    for (const { line } of legacyTail.readNewRecords()) {
-      const event = parseEvent(line);
-      if (!event || isDeleted(deletedSessions, event)) continue;
-      fresh.push(event);
-    }
     lastReadError = '';
   } catch (error) {
     // a polling error must not stop the server: report it once, and try again on the next tick
@@ -116,6 +108,12 @@ function readNewLogEvents(includeOlderPins = false) {
     broadcast('event', event);
     const session = sessions.get(event.session_id);
     if (session) touched.add(session);
+    // a session newly linked to its parent, or to the call that started it, may be a subagent the parent counts (omp's
+    // task): the parent's summary changes too
+    if (session?.parentsChanged) {
+      session.parentsChanged = false;
+      for (const parent of session.parentCandidates || []) if (sessions.has(parent.id)) touched.add(sessions.get(parent.id));
+    }
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
   return fresh.length;
@@ -169,7 +167,6 @@ function clearLog() {
   transcripts.resetTranscriptState();
   clearTranscriptRowsCache();
   logTails.clear();
-  legacyTail.reset();
   loadedFrom = firstLoadedDay();
 }
 
