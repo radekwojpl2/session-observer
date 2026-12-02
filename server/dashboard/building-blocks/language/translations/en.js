@@ -13,7 +13,7 @@ TRANSLATIONS.en = (() => {
       modelStep: noun('model step', 'model steps'), turn: noun('turn', 'turns'), problem: noun('problem', 'problems'), edit: noun('edit', 'edits'),
       read: noun('read', 'reads'), run: noun('run', 'runs'), program: noun('program', 'programs'), subagent: noun('subagent', 'subagents'),
       prompt: noun('prompt', 'prompts'), skill: noun('skill', 'skills'), plugin: noun('plugin', 'plugins'), mcpServer: noun('MCP server', 'MCP servers'),
-      item: noun('item', 'items'),
+      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'),
     },
     groups: { you: 'You', model: 'Model', files: 'Files', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Network', browser: 'Browser', agents: 'Agents', skills: 'Skills', context: 'Context', other: 'Other' },
     categories: {
@@ -120,7 +120,7 @@ TRANSLATIONS.en = (() => {
 
     // shared words
     subagent: 'Subagent', subagentLc: 'subagent', mainAgent: 'Main agent', mainAgentLc: 'main agent',
-    turn: 'Turn', turnN: n => `Turn ${n}`, sessionStart: 'Session start',
+    turn: 'Turn', turnN: n => `Turn ${n}`, sessionStart: 'Session start', betweenTurns: 'Between turns',
     running: 'running', runningEll: 'running…', workingEll: 'working…', failedLc: 'failed', unfinished: 'unfinished',
     promptLc: 'prompt', tokens: 'tokens', outX: x => `${x} out`, outTokens: x => `${x} output tokens`,
     ofPct: (a, b, p) => `${a} of ${b} (${p}%)`, ctxLc: 'context', nowLc: 'now',

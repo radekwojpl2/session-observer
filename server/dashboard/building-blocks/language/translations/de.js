@@ -12,7 +12,7 @@ TRANSLATIONS.de = (() => {
       modelStep: noun('Modellschritt', 'Modellschritte'), turn: noun('Runde', 'Runden'), problem: noun('Problem', 'Probleme'), edit: noun('Änderung', 'Änderungen'),
       read: noun('Lesevorgang', 'Lesevorgänge'), run: noun('Ausführung', 'Ausführungen'), program: noun('Programm', 'Programme'), subagent: noun('Subagent', 'Subagenten'),
       prompt: noun('Prompt', 'Prompts'), skill: noun('Skill', 'Skills'), plugin: noun('Plugin', 'Plugins'), mcpServer: noun('MCP-Server', 'MCP-Server'),
-      item: noun('Eintrag', 'Einträge'),
+      item: noun('Eintrag', 'Einträge'), compaction: noun('Komprimierung', 'Komprimierungen'),
     },
     groups: { you: 'Du', model: 'Modell', files: 'Dateien', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Netzwerk', browser: 'Browser', agents: 'Agenten', skills: 'Skills', context: 'Kontext', other: 'Sonstiges' },
     categories: {
@@ -117,7 +117,7 @@ TRANSLATIONS.de = (() => {
     onlyProblems: 'nur Probleme', filters: 'Filter', resetFilters: 'Filter zurücksetzen', view: 'Ansicht',
 
     subagent: 'Subagent', subagentLc: 'Subagent', mainAgent: 'Hauptagent', mainAgentLc: 'Hauptagent',
-    turn: 'Runde', turnN: n => `Runde ${n}`, sessionStart: 'Sitzungsbeginn',
+    turn: 'Runde', turnN: n => `Runde ${n}`, sessionStart: 'Sitzungsbeginn', betweenTurns: 'Zwischen den Runden',
     running: 'läuft', runningEll: 'läuft…', workingEll: 'arbeitet…', failedLc: 'fehlgeschlagen', unfinished: 'unvollständig',
     promptLc: 'Prompt', tokens: 'Tokens', outX: x => `${x} aus`, outTokens: x => `${x} Ausgabe-Tokens`,
     ofPct: (a, b, p) => `${a} von ${b} (${p} %)`, ctxLc: 'Kontext', nowLc: 'jetzt',

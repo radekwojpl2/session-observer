@@ -10,7 +10,7 @@ TRANSLATIONS.ja = (() => {
     nouns: {
       tool: noun('ツール'), toolCall: noun('ツール呼び出し'), call: noun('呼び出し'), step: noun('ステップ'), modelStep: noun('モデルステップ'),
       turn: noun('ターン'), problem: noun('問題'), edit: noun('編集'), read: noun('読み取り'), run: noun('実行'), program: noun('プログラム'),
-      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'),
+      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'),
     },
     groups: { you: 'あなた', model: 'モデル', files: 'ファイル', shell: 'シェル', git: 'Git', mcp: 'MCP', network: 'ネットワーク', browser: 'ブラウザ', agents: 'エージェント', skills: 'スキル', context: 'コンテキスト', other: 'その他' },
     categories: {
@@ -115,7 +115,7 @@ TRANSLATIONS.ja = (() => {
     onlyProblems: '問題のみ', filters: 'フィルター', resetFilters: 'フィルターをリセット', view: '表示',
 
     subagent: 'サブエージェント', subagentLc: 'サブエージェント', mainAgent: 'メインエージェント', mainAgentLc: 'メインエージェント',
-    turn: 'ターン', turnN: n => `ターン ${n}`, sessionStart: 'セッション開始',
+    turn: 'ターン', turnN: n => `ターン ${n}`, sessionStart: 'セッション開始', betweenTurns: 'ターンの間',
     running: '実行中', runningEll: '実行中…', workingEll: '作業中…', failedLc: '失敗', unfinished: '未完了',
     promptLc: 'プロンプト', tokens: 'トークン', outX: x => `出力 ${x}`, outTokens: x => `出力トークン ${x}`,
     ofPct: (a, b, p) => `${a} / ${b}（${p}%）`, ctxLc: 'コンテキスト', nowLc: '現在',

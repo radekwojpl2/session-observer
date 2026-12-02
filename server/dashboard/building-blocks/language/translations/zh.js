@@ -10,7 +10,7 @@ TRANSLATIONS.zh = (() => {
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),
-      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'),
+      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'),
     },
     groups: { you: '你', model: '模型', files: '文件', shell: 'Shell', git: 'Git', mcp: 'MCP', network: '网络', browser: '浏览器', agents: '代理', skills: '技能', context: '上下文', other: '其他' },
     categories: {
@@ -115,7 +115,7 @@ TRANSLATIONS.zh = (() => {
     onlyProblems: '只看问题', filters: '筛选', resetFilters: '重置筛选', view: '视图',
 
     subagent: '子代理', subagentLc: '子代理', mainAgent: '主代理', mainAgentLc: '主代理',
-    turn: '轮次', turnN: n => `第 ${n} 轮`, sessionStart: '会话开始',
+    turn: '轮次', turnN: n => `第 ${n} 轮`, sessionStart: '会话开始', betweenTurns: '轮次之间',
     running: '运行中', runningEll: '运行中…', workingEll: '工作中…', failedLc: '失败', unfinished: '未完成',
     promptLc: '提示词', tokens: '个 token', outX: x => `输出 ${x}`, outTokens: x => `${x} 个输出 token`,
     ofPct: (a, b, p) => `${a} / ${b}（${p}%）`, ctxLc: '上下文', nowLc: '当前',

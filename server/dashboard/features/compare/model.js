@@ -324,7 +324,7 @@ function measureSessionEvents(events, folder) {
   for (const filePath of edited) read.delete(filePath); // a file read and edited counts as edited
   const turnRows = turns.map(turn => ({
     key: turn.key, prompt: turn.prompt, ms: Math.max(0, Date.parse(turn.end) - Date.parse(turn.start)),
-    tools: turn.toolCount, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder),
+    tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder),
   }));
   const work = measureWork(events);
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);

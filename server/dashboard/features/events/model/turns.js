@@ -18,6 +18,7 @@ function newTurn(event, prompt, awaitingPrompt) {
     awaitingPrompt,         // opened by a slash command's expansion; its UserPromptSubmit is still to come
     events: [],
     toolCount: 0, stepCount: 0, problemCount: 0,
+    compactions: 0, compacting: false, // compactions: PreCompact and its PostCompact are one (an agent may send only one)
     toolGroupCounts: {},
     answer: null, done: false, failed: false,
     outputTokens: 0, toolMs: 0,
@@ -27,6 +28,10 @@ function newTurn(event, prompt, awaitingPrompt) {
 // a prelude with nothing in it yet but between-turn events
 const isEmptyPrelude = turn => turn && turn.prompt === null && !turn.toolCount && !turn.stepCount;
 const hasJustStarted = turn => turn && turn.prompt !== null && !turn.toolCount && !turn.stepCount;
+// a prelude kept for its compaction: a /compact after the last turn, until the next prompt takes it over
+const isBetweenTurns = turn => isEmptyPrelude(turn) && turn.compactions > 0;
+// what a turn without a prompt is called
+const preludeTitle = turn => (isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.sessionStart);
 
 function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
   const group = toolGroupOfEvent(event), data = event.data || {};
@@ -39,6 +44,12 @@ function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
   } else if (event.event === 'SubagentStart') {
     turn.toolGroupCounts.agents = (turn.toolGroupCounts.agents || 0) + 1;
     if (subagentKey) turnBySubagent.set(subagentKey, turn);
+  } else if (event.event === 'PreCompact') {
+    turn.compactions++;
+    turn.compacting = true;
+  } else if (event.event === 'PostCompact') {
+    if (!turn.compacting) turn.compactions++;
+    turn.compacting = false;
   }
   if (event.duration_ms) turn.toolMs += event.duration_ms;
   if (isProblemEvent(event)) turn.problemCount++;
@@ -76,6 +87,8 @@ function buildTurns(events) {
       if (opensWithPrompt && isEmptyPrelude(turn)) {
         next.events = turn.events;
         turn.events = [];
+        next.compactions = turn.compactions;
+        turn.compactions = 0;
         for (const moved of next.events) turnBySeq.set(moved.seq, next);
       }
       turn = next;
@@ -88,8 +101,9 @@ function buildTurns(events) {
     countEventInTurn(turn, event, subagentKey, turnBySubagent);
   }
   // hide prelude "turns" with nothing in them (a session that started but got no prompt yet, or whose prelude moved
-  // into its first prompt's turn)
-  return turns.filter(turn => turn.prompt !== null || turn.toolCount || turn.stepCount);
+  // into its first prompt's turn); one with a compaction stays, so a /compact after the last turn shows before the
+  // next prompt takes it over
+  return turns.filter(turn => turn.prompt !== null || turn.toolCount || turn.stepCount || turn.compactions);
 }
 
 function turnMatchesFilters(turn) {

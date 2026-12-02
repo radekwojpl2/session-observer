@@ -39,7 +39,8 @@ function conversationItems(rows) {
   for (const row of rows) {
     const ts = row.timestamp || null;
     if (row.type === 'system' && row.subtype === 'compact_boundary') {
-      items.push({ kind: 'compact', ts, trigger: row.compactMetadata?.trigger || null, preTokens: row.compactMetadata?.preTokens || null });
+      const { trigger = null, preTokens = null, postTokens = null } = row.compactMetadata || {};
+      items.push({ kind: 'compact', ts, trigger: trigger || null, preTokens: preTokens || null, postTokens: postTokens || null });
       continue;
     }
     if (row.type === 'attachment' && row.attachment) {

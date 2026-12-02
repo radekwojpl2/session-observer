@@ -12,7 +12,7 @@ TRANSLATIONS.it = (() => {
       step: noun('passo', 'passi'), modelStep: noun('passo del modello', 'passi del modello'), turn: noun('turno', 'turni'), problem: noun('problema', 'problemi'),
       edit: noun('modifica', 'modifiche'), read: noun('lettura', 'letture'), run: noun('esecuzione', 'esecuzioni'), program: noun('programma', 'programmi'),
       subagent: noun('subagente', 'subagenti'), prompt: noun('prompt', 'prompt'), skill: noun('skill', 'skill'), plugin: noun('plugin', 'plugin'),
-      mcpServer: noun('server MCP', 'server MCP'), item: noun('elemento', 'elementi'),
+      mcpServer: noun('server MCP', 'server MCP'), item: noun('elemento', 'elementi'), compaction: noun('compattazione', 'compattazioni'),
     },
     groups: { you: 'Tu', model: 'Modello', files: 'File', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Rete', browser: 'Browser', agents: 'Agenti', skills: 'Skill', context: 'Contesto', other: 'Altro' },
     categories: {
@@ -117,7 +117,7 @@ TRANSLATIONS.it = (() => {
     onlyProblems: 'solo problemi', filters: 'Filtri', resetFilters: 'Azzera filtri', view: 'Vista',
 
     subagent: 'Subagente', subagentLc: 'subagente', mainAgent: 'Agente principale', mainAgentLc: 'agente principale',
-    turn: 'Turno', turnN: n => `Turno ${n}`, sessionStart: 'Inizio sessione',
+    turn: 'Turno', turnN: n => `Turno ${n}`, sessionStart: 'Inizio sessione', betweenTurns: 'Tra i turni',
     running: 'in corso', runningEll: 'in corso…', workingEll: 'al lavoro…', failedLc: 'fallito', unfinished: 'non finito',
     promptLc: 'prompt', tokens: 'token', outX: x => `${x} in uscita`, outTokens: x => `${x} token in uscita`,
     ofPct: (a, b, p) => `${a} su ${b} (${p}%)`, ctxLc: 'contesto', nowLc: 'ora',

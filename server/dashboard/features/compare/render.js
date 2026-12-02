@@ -308,7 +308,7 @@ function compareTurnsHtml(sessions, measures) {
     const problems = turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '';
     return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-compare-toggle-turn="${turnIndex}"`
       + ` title="${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}">`
-      + `<span>${escapeHtml(formatDuration(turn.ms))} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
+      + `<span>${escapeHtml(formatDuration(turn.ms))} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.compactions ? ' · ' + escapeHtml(countOf(turn.compactions, 'compaction')) : ''}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
       + compareStripHtml(turn)
       + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * turn.ms / longest).toFixed(1)}%"></span></div>`;
   };

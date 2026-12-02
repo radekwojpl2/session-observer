@@ -10,7 +10,7 @@ TRANSLATIONS.ko = (() => {
     nouns: {
       tool: noun('도구'), toolCall: noun('도구 호출'), call: noun('호출'), step: noun('단계'), modelStep: noun('모델 단계'),
       turn: noun('턴'), problem: noun('문제'), edit: noun('편집'), read: noun('읽기'), run: noun('실행'), program: noun('프로그램'),
-      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'),
+      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'), compaction: noun('압축'),
     },
     groups: { you: '나', model: '모델', files: '파일', shell: '셸', git: 'Git', mcp: 'MCP', network: '네트워크', browser: '브라우저', agents: '에이전트', skills: '스킬', context: '컨텍스트', other: '기타' },
     categories: {
@@ -115,7 +115,7 @@ TRANSLATIONS.ko = (() => {
     onlyProblems: '문제만', filters: '필터', resetFilters: '필터 초기화', view: '보기',
 
     subagent: '서브에이전트', subagentLc: '서브에이전트', mainAgent: '메인 에이전트', mainAgentLc: '메인 에이전트',
-    turn: '턴', turnN: n => `턴 ${n}`, sessionStart: '세션 시작',
+    turn: '턴', turnN: n => `턴 ${n}`, sessionStart: '세션 시작', betweenTurns: '턴 사이',
     running: '실행 중', runningEll: '실행 중…', workingEll: '작업 중…', failedLc: '실패', unfinished: '미완료',
     promptLc: '프롬프트', tokens: '토큰', outX: x => `출력 ${x}`, outTokens: x => `출력 토큰 ${x}`,
     ofPct: (a, b, p) => `${a} / ${b} (${p}%)`, ctxLc: '컨텍스트', nowLc: '현재',

@@ -14,7 +14,7 @@ TRANSLATIONS.pl = (() => {
       edit: noun('edycja', 'edycje', 'edycji'), read: noun('odczyt', 'odczyty', 'odczytów'), run: noun('uruchomienie', 'uruchomienia', 'uruchomień'),
       program: noun('program', 'programy', 'programów'), subagent: noun('subagent', 'subagenci', 'subagentów'), prompt: noun('prompt', 'prompty', 'promptów'),
       skill: noun('umiejętność', 'umiejętności', 'umiejętności'), plugin: noun('wtyczka', 'wtyczki', 'wtyczek'),
-      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'),
+      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'), compaction: noun('kompaktowanie', 'kompaktowania', 'kompaktowań'),
     },
     groups: { you: 'Ty', model: 'Model', files: 'Pliki', shell: 'Powłoka', git: 'Git', mcp: 'MCP', network: 'Sieć', browser: 'Przeglądarka', agents: 'Agenci', skills: 'Umiejętności', context: 'Kontekst', other: 'Inne' },
     categories: {
@@ -119,7 +119,7 @@ TRANSLATIONS.pl = (() => {
     onlyProblems: 'tylko problemy', filters: 'Filtry', resetFilters: 'Wyczyść filtry', view: 'Widok',
 
     subagent: 'Subagent', subagentLc: 'subagent', mainAgent: 'Główny agent', mainAgentLc: 'główny agent',
-    turn: 'Tura', turnN: n => `Tura ${n}`, sessionStart: 'Początek sesji',
+    turn: 'Tura', turnN: n => `Tura ${n}`, sessionStart: 'Początek sesji', betweenTurns: 'Między turami',
     running: 'w toku', runningEll: 'w toku…', workingEll: 'pracuje…', failedLc: 'niepowodzenie', unfinished: 'niedokończona',
     promptLc: 'prompt', tokens: 'tokenów', outX: x => `${x} wyj.`, outTokens: x => `${x} tokenów wyjściowych`,
     ofPct: (a, b, p) => `${a} z ${b} (${p}%)`, ctxLc: 'kontekst', nowLc: 'teraz',
