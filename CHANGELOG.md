@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/radekwojpl2/session-observer/compare/v0.23.1...v0.24.0) (2026-12-02)
+
+
+### Features
+
+* **compare:** clear A, B and C in one go; centered letters; list buttons clear of the agent badge ([#155](https://github.com/radekwojpl2/session-observer/issues/155)) ([9432df1](https://github.com/radekwojpl2/session-observer/commit/9432df1d30e7759f5dc1704864bd092d7048fd45))
+
 ## [0.23.1](https://github.com/radekwojpl2/session-observer/compare/v0.23.0...v0.23.1) (2026-12-02)
 
 
