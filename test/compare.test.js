@@ -164,6 +164,19 @@ test('up to three sessions are compared, and a session gone from the page gives 
   assert.equal(result.saved, 'b,d');
 });
 
+test('clearing the comparison takes every session out at once, one not loaded yet too', () => {
+  const sandbox = compareSandbox();
+  const result = vm.runInContext(`
+    for (const id of ['a', 'b']) state.sessions.set(id, { id });
+    setCompareIds(['a', 'b', 'from-an-older-day']);
+    const before = [...compareIds];
+    clearCompared();
+    ({ before, after: [...compareIds], saved: storage.get('so.compare') })`, sandbox);
+  assert.deepEqual([...result.before], ['a', 'b', 'from-an-older-day']);
+  assert.deepEqual([...result.after], []);
+  assert.equal(result.saved, '', 'the browser forgets them too');
+});
+
 test('the setup of each session: its instruction files, permission modes, skills; what differs from the baseline is marked', () => {
   const sandbox = compareSandbox();
   const base = eventsOf('a', [

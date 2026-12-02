@@ -26,6 +26,7 @@ TRANSLATIONS.de = (() => {
       tabs: { summary: 'Übersicht', answers: 'Antworten', steps: 'Schritte' },
       answersTitle: 'Antworten', answersHint: 'was das Modell auf jeden Prompt geantwortet hat, nebeneinander', noReply: 'Keine Antwort in dieser Runde.',
       stillWorking: 'Arbeitet noch…', cutShort: 'Das Log speichert die Antwort nur bis hier.', readFull: 'Vollständig im Kontext lesen',
+      clearAll: 'Alle entfernen', clearAllTitle: 'Alle Sitzungen aus dem Vergleich nehmen: A, B und C auf einmal',
       fullWidth: 'Volle Breite', exitFullWidth: 'Volle Breite beenden', fullWidthTitle: 'Sitzungsliste und Filter ausblenden, damit der Vergleich das ganze Fenster nutzt',
       lead: 'Bis zu 3 Sitzungen nebeneinander: dieselbe Aufgabe erneut ausgeführt oder von verschiedenen Agenten erledigt. A ist die Basis, an der die anderen gemessen werden.', empty: 'Noch nichts zu vergleichen. Nutze die Vergleichen-Schaltfläche neben einer Sitzung in der Liste oder füge hier Sitzungen hinzu.', addAnother: 'Füge eine weitere Sitzung hinzu, um sie mit dieser zu vergleichen.',
       add: 'Sitzung zum Vergleich hinzufügen…', addThis: 'Diese Sitzung vergleichen', remove: 'Aus dem Vergleich entfernen',

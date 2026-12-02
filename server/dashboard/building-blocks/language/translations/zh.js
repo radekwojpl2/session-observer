@@ -24,6 +24,7 @@ TRANSLATIONS.zh = (() => {
       tabs: { summary: '摘要', answers: '回答', steps: '步骤' },
       answersTitle: '回答', answersHint: '模型对每条提示的回复，并排显示', noReply: '这一轮没有回复。',
       stillWorking: '仍在进行…', cutShort: '日志只保存了到这里的回复。', readFull: '在上下文中阅读全文',
+      clearAll: '全部清除', clearAllTitle: '把所有会话移出对比：A、B、C 一次清除',
       fullWidth: '全宽', exitFullWidth: '退出全宽', fullWidthTitle: '隐藏会话列表和筛选，让对比占满整个窗口',
       lead: '最多 3 个会话并排显示：同一任务再次运行，或由不同代理完成。A 是基准，其他会话与它对比。', empty: '还没有可对比的内容。使用列表中会话旁的对比按钮，或在此处添加会话。', addAnother: '再添加一个会话与它对比。',
       add: '添加要对比的会话…', addThis: '对比此会话', remove: '从对比中移除',

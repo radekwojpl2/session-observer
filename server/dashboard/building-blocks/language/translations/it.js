@@ -26,6 +26,7 @@ TRANSLATIONS.it = (() => {
       tabs: { summary: 'Riepilogo', answers: 'Risposte', steps: 'Passi' },
       answersTitle: 'Risposte', answersHint: 'cosa ha risposto il modello a ogni prompt, affiancato', noReply: 'Nessuna risposta in questo turno.',
       stillWorking: 'Ancora al lavoro…', cutShort: 'Il log conserva la risposta solo fino a qui.', readFull: 'Leggila per intero in Contesto',
+      clearAll: 'Togli tutte', clearAllTitle: 'Togli tutte le sessioni dal confronto: A, B e C in una volta',
       fullWidth: 'Larghezza piena', exitFullWidth: 'Esci dalla larghezza piena', fullWidthTitle: 'Nascondi l’elenco delle sessioni e i filtri perché Confronta usi tutta la finestra',
       lead: 'Fino a 3 sessioni affiancate: lo stesso compito eseguito di nuovo, o svolto da agenti diversi. A è il riferimento con cui si misurano le altre.', empty: 'Ancora niente da confrontare. Usa il pulsante di confronto accanto a una sessione nell’elenco, oppure aggiungi le sessioni qui.', addAnother: 'Aggiungi un’altra sessione da confrontare con questa.',
       add: 'Aggiungi una sessione da confrontare…', addThis: 'Confronta questa sessione', remove: 'Togli dal confronto',

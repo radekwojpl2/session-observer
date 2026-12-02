@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Compare, the controls: a session's column (remove it, make it the baseline, open it),
+// Session Observer dashboard — Compare, the controls: clear them all, a session's column (remove it, make it the baseline, open it),
 // the turns (open one to every step, open or close them all, show them all, open one on the Route) and the menu that
 // adds a session. The sessions list's compare buttons are in features/sessions/controls.js.
 
@@ -24,6 +24,15 @@ function openAllComparedTurns(button) {
   compareOpenTurns.clear();
   for (let turnIndex = 0; turnIndex < count; turnIndex++) compareOpenTurns.add(turnIndex);
   markViewDirty();
+}
+
+// every session out of the comparison (A, B and C at once), and what was opened in it, so the next one starts fresh
+function clearComparison() {
+  compareOpenTurns.clear();
+  compareOpenFiles.clear();
+  compareAllTurnsShown = false;
+  compareAllFilesShown = false;
+  clearCompared();
 }
 
 // Compare over the whole window, or back beside the sessions list (its button, or f while Compare shows)
@@ -58,6 +67,7 @@ function initCompareControls() {
       if (!compareOpenFiles.delete(file.dataset.compareFile)) compareOpenFiles.add(file.dataset.compareFile);
       return markViewDirty();
     }
+    if (event.target.closest('[data-compare-clear]')) return clearComparison();
     const remove = event.target.closest('[data-compare-remove]');
     if (remove) return uncompareSession(remove.dataset.compareRemove);
     const baseline = event.target.closest('[data-compare-baseline]');
