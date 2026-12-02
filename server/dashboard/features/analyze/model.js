@@ -49,8 +49,9 @@ const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);
 const exportCurl = (sessionId, query = '') =>
   `curl -s${isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : ''} "${location.origin}${exportPath(sessionId, query)}"`;
 
-const ABOUT_THE_EXPORT = 'It is a Session Observer export of one coding-agent session as JSON; docs/export.md in the '
-  + 'session-observer repo (github.com/radekwojpl2/session-observer) describes its fields.';
+// the prompts name no project, agent or file of its own (no repo, CLAUDE.md or /compact): they work for any session,
+// and the export's about and docs fields tell the agent how to read it
+const ABOUT_THE_EXPORT = 'It is one coding-agent session exported as JSON; its about and docs fields say how to read it.';
 
 const ANALYZE_PROMPTS = {
   whole: sessionId => `Run: ${exportCurl(sessionId)}
@@ -59,11 +60,11 @@ ${ABOUT_THE_EXPORT} Analyse the session:
 - where the time went (tool calls by durationMs) and where the tokens and cost went (ModelStep costUsd and tokens);
 - each failed tool call (status failed): why it failed and what the agent did next;
 - steps the agent repeated or did not need.
-End with at most five changes to the prompts, the project instructions (CLAUDE.md, AGENTS.md) or the tools that would
-have made the session shorter or cheaper, each with the timeline nodes that show why.`,
+End with at most five changes to the prompts, the instructions the agent was given or its tools that would have made
+the session shorter or cheaper, each with the timeline nodes that show why.`,
 
-  parts: sessionId => `Analyse a coding-agent session from its Session Observer export (JSON; docs/export.md in the
-session-observer repo describes its fields). It may be too big to read whole, so:
+  parts: sessionId => `Analyse a coding-agent session exported as JSON (its about and docs fields say how to read it).
+It may be too big to read whole, so:
 1. Run: ${exportCurl(sessionId, '&turns=0')}
    Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd), toolUses and compactions.
 2. Choose the turns worth reading: the ones around each compaction, and the ones you expect the failures and the
@@ -72,21 +73,21 @@ session-observer repo describes its fields). It may be too big to read whole, so
    Each timeline node has its turn; selection says which turns a response holds. Each tool call has outputChars in
    place of its output: fetch a turn again without &output=none when a call's output matters.
 3. Report where the session lost time and tokens, which tool calls failed and why, and at most five changes to the
-   prompts or the project instructions, each with the turn numbers that show why.`,
+   prompts or the instructions the agent was given, each with the turn numbers that show why.`,
 
   compaction: (sessionId, index) => `Run: ${exportCurl(sessionId, `&compaction=${index}`)}
-It is the turn a context compaction came in and the first turn after it, from a Session Observer export (JSON;
-docs/export.md in the session-observer repo describes its fields). The Compaction node has the summary the agent made,
-tokensBefore and contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
+It is the turn a context compaction came in and the first turn after it, from a coding-agent session exported as JSON
+(its about and docs fields say how to read it). The Compaction node has the summary the agent made, tokensBefore and
+contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the user's corrections) that the summary leaves out;
 - what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
 - whether the compaction came at a good point, and whether its customInstructions would have kept what was lost.
-End with what to keep in the compaction (instructions for /compact, or notes in CLAUDE.md) so the next one loses less.
+End with what the compaction should keep, and how to tell the agent to keep it, so the next one loses less.
 For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction.`,
 
   turn: (sessionId, turn) => `Run: ${exportCurl(sessionId, `&turns=${turn}`)}
-It is turn ${turn} of a coding-agent session from a Session Observer export (JSON; docs/export.md in the
-session-observer repo describes its fields): its prompt and everything until the next prompt. Go through it step by
-step: what the agent tried, which tool calls failed or were interrupted and why, and where it went the wrong way. Say
-what in the prompt or the project instructions would have kept it on track.`,
+It is turn ${turn} of a coding-agent session exported as JSON (its about and docs fields say how to read it): its
+prompt and everything until the next prompt. Go through it step by step: what the agent tried, which tool calls failed
+or were interrupted and why, and where it went the wrong way. Say what in the prompt or the instructions the agent was
+given would have kept it on track.`,
 };
