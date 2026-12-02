@@ -214,18 +214,27 @@ test('the server loads recent days at start, a split session whole, and older da
   }
 });
 
-test('a session deleted while an older hook writes the combined log stays deleted after a restart', async () => {
+test('lines an older hook writes to the combined log show after the next start, and a deleted session stays deleted', async () => {
   const dataDir = tempDir('so-legacy-delete-');
+  const legacyFile = path.join(dataDir, 'events.jsonl');
+  const oldHookEvent = event => ({ ts: new Date().toISOString(), event, session_id: 'old-hook', data: {} });
   let server = await startServer(dataDir);
   try {
-    writeEvents(path.join(dataDir, 'events.jsonl'), [{ ts: new Date().toISOString(), event: 'SessionStart', session_id: 'old-hook', data: {} }]);
-    await waitFor(async () => (await server.sessionIds()).includes('old-hook'));
+    writeEvents(legacyFile, [oldHookEvent('SessionStart')]);
+    await new Promise(resolve => setTimeout(resolve, 1500)); // a few log polls
+    assert.deepEqual(await server.sessionIds(), [], 'the combined log is not read while the server runs');
+    await server.stop();
+    server = await startServer(dataDir);
+    assert.deepEqual(await server.sessionIds(), ['old-hook'], 'the next start imports it');
+    assert.equal(fs.existsSync(legacyFile), false, 'the combined log was imported');
+
+    writeEvents(legacyFile, [oldHookEvent('UserPromptSubmit')]); // not shown until the next start
     const response = await fetch(server.base + '/api/sessions/old-hook', { method: 'DELETE', headers: { Origin: server.base } });
     assert.equal(response.status, 200);
     await server.stop();
     server = await startServer(dataDir);
-    assert.deepEqual(await server.sessionIds(), []);
-    assert.equal(fs.existsSync(path.join(dataDir, 'events.jsonl')), false, 'the combined log was imported');
+    assert.deepEqual(await server.sessionIds(), [], 'the import skips the deleted session');
+    assert.equal(fs.existsSync(legacyFile), false, 'the combined log was imported');
   } finally {
     await server.stop();
     fs.rmSync(dataDir, { recursive: true, force: true });
