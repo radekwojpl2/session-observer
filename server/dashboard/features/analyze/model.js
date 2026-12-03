@@ -56,14 +56,24 @@ const ONE_READ_MAX_EVENTS = 250;
 const readSetup = (indent = '') => `If you can read its workingDirectory, first read the instruction files, skills and settings the agent
 ${indent}works with there, so that you do not propose what is already in place.`;
 const CUT_SHORT = 'Long strings were cut short when they were recorded: draw no conclusion from where a text ends.';
-const REPORT = `Report a table, ranked by estimated saving, with these columns:
+// The report is an HTML file, which every agent can write and any browser opens with its links working: a terminal
+// shows a link's whole address, or none it can click. name: the file's name, made from the session id and what the
+// prompt is about, so one analysis replaces the last of its kind.
+const reportFileName = (sessionId, about = '') =>
+  `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}${about}.html`;
+const REPORT = name => `Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; or how to word the prompt;
-- evidence: the turns and tool calls that show the need for it, each as a link made from the export's inspect
-  templates (a turn's number in {turn}, a tool call's id in {id}), so the person can open it in the dashboard;
+  a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
+- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
+  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
+  person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing.`;
+Write the report as one self-contained HTML page, with no outside scripts, styles or fonts, to ${name} in the
+system's temp folder, not in the project. In your answer, give that file's full path and the three largest savings,
+one line each.
+Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
+else.`;
 const LOOK_FOR = `Look for:
 - token use: what drove the cost (the context read again at every model step shows as cacheReadTokens), large
   outputs (outputChars), files read more than once, searches that found nothing, failed calls tried again, and a
@@ -88,7 +98,7 @@ as JSON; its about and docs fields say how to read it.
 3. ${readSetup('   ')}
 ${LOOK_FOR}
 ${CUT_SHORT}
-${REPORT}`,
+${REPORT(reportFileName(sessionId))}`,
 
   compaction: (sessionId, index) => `Run: ${exportCurl(sessionId, `&compaction=${index}`)}
 It is the turn a context compaction came in and the first turn after it, from a coding-agent session exported as JSON
@@ -103,7 +113,7 @@ ${readSetup()}
 What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
 summary may not keep it.
 ${CUT_SHORT}
-${REPORT}`,
+${REPORT(reportFileName(sessionId, `-compaction-${index}`))}`,
 
   turn: (sessionId, turn) => `Run: ${exportCurl(sessionId, `&turns=${turn}`)}
 It is turn ${turn} of a coding-agent session exported as JSON (its about and docs fields say how to read it): its
@@ -113,5 +123,5 @@ person had to correct: ${exportCurl(sessionId, `&turns=${turn + 1}&output=none`)
 Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.
 ${readSetup()}
 ${CUT_SHORT}
-${REPORT}`,
+${REPORT(reportFileName(sessionId, `-turn-${turn}`))}`,
 };
