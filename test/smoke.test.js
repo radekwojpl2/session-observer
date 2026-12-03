@@ -118,6 +118,9 @@ test('a session exports as JSON: its summary and a timeline with each tool call 
   assert.equal(doc.format, 'session-observer-export/1');
   assert.equal(doc['@context'], undefined);
   assert.equal(doc.id, sessionId);
+  const page = `http://127.0.0.1:${PORT}/?layout=route#session=${sessionId}`;
+  assert.deepEqual(doc.inspect, { turn: page + '&turn={turn}', toolCall: page + '&tool={id}' });
+  assert.deepEqual(Object.keys(doc).slice(0, 4), ['format', 'about', 'docs', 'inspect'], 'the links come in the header, once');
   assert.equal(doc.title, 'count the files');
   assert.deepEqual(doc.agent, { id: 'claude', name: 'Claude Code' });
   assert.equal(doc.workingDirectory, '/tmp/export-me');
@@ -225,6 +228,7 @@ test('a session older than the days the server loaded exports from its log file,
   assert.match(response.type, /^application\/json/);
   const doc = JSON.parse(response.body);
   assert.equal(doc.id, sessionId);
+  assert.equal(doc.inspect.turn, `http://127.0.0.1:${PORT}/?layout=route#session=${sessionId}&turn={turn}`, 'an export read from the log has the links too');
   assert.equal(doc.title, 'old question');
   assert.equal(doc.turns, 2);
   assert.deepEqual(doc.timeline.filter(node => node.type === 'Prompt').map(node => node.text), ['old question', 'old follow-up']);

@@ -178,3 +178,41 @@ function sessionFromAddress() {
   const id = match && decodeURIComponent(match[1]);
   return id && state.sessions.has(id) ? id : null;
 }
+
+// &turn=<n> or &tool=<tool call id> after it (the export's inspect links): what in the session to open in Details.
+// Read it before selectScope, which rewrites the address.
+function targetFromAddress() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const turn = params.get('turn'), tool = params.get('tool');
+  if (tool) return { tool };
+  return turn !== null && /^\d+$/.test(turn) ? { turn: Number(turn) } : null;
+}
+
+// The event a target names in the session in scope: a tool call's PreToolUse (or its result, if that is all there
+// is), or a turn's prompt. Turns count prompts as the export does, 0 before the first. When the dashboard holds only
+// a session's newest events, the prompts it lacks are the first ones, so its count starts after them.
+function targetEvent(target) {
+  const events = state.events.filter(event => event.session_id === state.scope);
+  if (target.tool) {
+    const ofCall = events.filter(event => event.data?.tool_use_id === target.tool);
+    return ofCall.find(event => event.event === 'PreToolUse') || ofCall[0];
+  }
+  const prompts = events.filter(event => event.event === 'UserPromptSubmit');
+  const lacking = Math.max(0, (state.sessions.get(state.scope)?.turns ?? 0) - prompts.length);
+  if (target.turn === 0) return lacking ? undefined : events[0];
+  return prompts[target.turn - lacking - 1];
+}
+
+// opens the target in Details: a turn at its top, a tool call at its row. One the dashboard doesn't hold leaves no turn
+// open, so the turn an earlier link opened doesn't pass for it.
+function selectTarget(target) {
+  if (!target || state.scope === ALL_SESSIONS) return;
+  const event = targetEvent(target);
+  const turn = event && turnBySeq.get(event.seq);
+  if (!turn) {
+    if (state.selectedTurnKey) closeSelectedTurn();
+    return;
+  }
+  selectTurn(turn.key, target.tool ? event.seq : undefined);
+  viewNeedsDrawing = true;
+}

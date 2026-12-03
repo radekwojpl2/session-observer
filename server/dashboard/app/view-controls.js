@@ -31,10 +31,13 @@ function initViewClicks() {
     if (detailSize === 'wide') setDetailSize('side');
     setView(tab.dataset.layout);
   };
+  // also on a new #… in the same tab: following a second inspect link opens its turn
   addEventListener('popstate', () => {
     const sessionId = sessionFromAddress();
     const scope = sessionId || ALL_SESSIONS;
-    if (scope !== state.scope) void selectScope(scope);
+    const target = targetFromAddress();
+    if (scope !== state.scope) void selectScope(scope).then(() => selectTarget(target));
+    else selectTarget(target);
     setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'none');
   });
   viewBox().addEventListener('click', event => {

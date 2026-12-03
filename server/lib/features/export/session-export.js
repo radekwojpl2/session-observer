@@ -15,7 +15,8 @@ const DOCS = 'https://github.com/radekwojpl2/session-observer/blob/main/docs/exp
 const ABOUT = 'One coding-agent session recorded by Session Observer. timeline lists, oldest first, the prompts, '
   + "the model's text and thinking, each model step with its tokens and cost, each tool call with its input and "
   + 'result, each compaction of the context, and every other event. Each timeline node has its turn: the prompt it '
-  + 'follows (0 before the first). Long strings were cut short when recorded.';
+  + 'follows (0 before the first). inspect has links that open a turn or a tool call in the dashboard. Long strings '
+  + 'were cut short when recorded.';
 
 // events that repeat others in the timeline (the reply as shown, and a batch of the tool rows already listed)
 const REPEATS = new Set(['MessageDisplay', 'PostToolBatch']);
@@ -299,4 +300,13 @@ function sessionExport(session, options = {}) {
   });
 }
 
-module.exports = { sessionExport, exportOptions, FORMAT };
+// Where the dashboard shows a turn or a tool call: link templates a reader fills with a node's turn or id, to give its
+// evidence as links a person can open. Said once, in the header, so no node pays for it. The server adds them as it
+// answers (routes.js), as only it knows the address it was asked on.
+function withInspectLinks(document, origin) {
+  const page = `${origin}/?layout=route#session=${encodeURIComponent(document.id)}`;
+  const { format, about, docs, ...rest } = document;
+  return { format, about, docs, inspect: { turn: `${page}&turn={turn}`, toolCall: `${page}&tool={id}` }, ...rest };
+}
+
+module.exports = { sessionExport, exportOptions, withInspectLinks, FORMAT };

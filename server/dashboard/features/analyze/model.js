@@ -60,7 +60,8 @@ const REPORT = `Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
   a setting and its value; or how to word the prompt;
-- evidence: the turns and tool call ids that show the need for it;
+- evidence: the turns and tool calls that show the need for it, each as a link made from the export's inspect
+  templates (a turn's number in {turn}, a tool call's id in {id}), so the person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing.`;
 const LOOK_FOR = `Look for:

@@ -7,7 +7,7 @@ const guard = require('./request-guard');
 const { sessions, sessionSummary, eventsOfAllSessions } = require('../sessions/sessions');
 const { setPin } = require('../sessions/pins');
 const { sessionContext } = require('../context/session-context');
-const { sessionExport, exportOptions } = require('../export/session-export');
+const { sessionExport, exportOptions, withInspectLinks } = require('../export/session-export');
 const { exportFromLogProcess } = require('../export/log-export');
 const { publicAgents } = require('../../agents/registry');
 const { addClient, broadcast } = require('../../building-blocks/live-updates');
@@ -97,16 +97,18 @@ function serveEvents(response, url) {
   sendJson(response, 200, since ? session.events.filter(event => event.ts >= since) : session.events);
 }
 
-// compact, not indented: an agent reads it, and pays for every space
-const sendExport = (response, document) => {
+// compact, not indented: an agent reads it, and pays for every space. Its inspect links use the address the request
+// came to (request-guard.js has checked its Host), so they open the dashboard the agent reached.
+const sendExport = (request, response, document) => {
+  const origin = 'http://' + (request.headers.host || '127.0.0.1:' + PORT);
   response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  response.end(JSON.stringify(document));
+  response.end(JSON.stringify(withInspectLinks(document, origin)));
 };
 
 // one session as JSON, for an agent to analyse, whole or some of its turns (features/export/session-export.js).
 // A session held whole is exported from memory; one the server has not loaded (older than its days) or has dropped
 // events of (OBSERVER_MAX_EVENTS) is read from its log files on disk, in a process of its own (log-export.js).
-function serveExport(response, url) {
+function serveExport(request, response, url) {
   const sessionId = url.searchParams.get('session');
   if (!sessionId) return sendError(response, 400, 'session: its id');
   const options = exportOptions(url.searchParams);
@@ -116,7 +118,7 @@ function serveExport(response, url) {
     let document;
     try { document = sessionExport(session, options); } catch (error) { return sendServerError(response, error); }
     if (!document) return sendError(response, 404, 'the session has no compaction ' + options.compaction);
-    return sendExport(response, document);
+    return sendExport(request, response, document);
   }
   const query = new URLSearchParams([...url.searchParams].filter(([key]) => key !== 'session')).toString();
   exportFromLogProcess(sessionId, query).then(result => {
@@ -124,7 +126,7 @@ function serveExport(response, url) {
     // the session that started it is known only to this server, which holds the others
     const parent = session && sessionSummary(session).parent;
     if (parent?.id && parent.agent && !result.document.parentSession) result.document.parentSession = { agent: parent.agent, id: parent.id };
-    sendExport(response, result.document);
+    sendExport(request, response, result.document);
   }, error => sendServerError(response, error));
 }
 
@@ -150,7 +152,7 @@ function createRequestHandler({ clearLog, deleteSession, logHistory, loadOlderDa
     '/api/history': (request, response) => sendJson(response, 200, logHistory()),
     '/api/agents': (request, response) => sendJson(response, 200, publicAgents()),
     '/api/context': (request, response, url) => serveContext(response, url),
-    '/api/export': (request, response, url) => serveExport(response, url),
+    '/api/export': (request, response, url) => serveExport(request, response, url),
     '/api/stream': (request, response) => addClient(request, response, { version: VERSION }),
   };
 

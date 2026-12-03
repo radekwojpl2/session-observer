@@ -46,6 +46,7 @@ async function boot() {
   await loadSessions();
   state.scope = sessionFromAddress() || state.scope;
   await loadScope();
+  selectTarget(targetFromAddress());
   connectLiveUpdates();
   requestAnimationFrame(animationLoop);
 }

@@ -39,6 +39,18 @@ it first and then ask for the turns around the one it wants.
 or more, so this reads the steps of many turns cheaply; fetch a turn again without it when a call's output matters.
 The document then has `toolOutput: "omitted"`.
 
+## Open a turn in the dashboard
+
+The dashboard opens what an address names, so an agent's report can link each piece of evidence to the place that
+shows it. The export's `inspect` field has these addresses with the session filled in:
+
+| Address | Opens |
+|---|---|
+| `/?layout=route#session=<id>&turn=4` | Turn 4 in Details, counted as the export counts them (`0`: before the first prompt). |
+| `/?layout=route#session=<id>&tool=<tool call id>` | The turn the call is in, at its row. |
+
+A turn the dashboard does not hold (older than its events, say) opens the session with no turn selected.
+
 ## Analyze
 
 The dashboard's **Analyze** view has these prompts with the selected session filled in, each with Copy. Or hand the agent a prompt below, with the session id in place of `<session id>`. The ids are in
@@ -83,7 +95,8 @@ Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
   a setting and its value; or how to word the prompt;
-- evidence: the turns and tool call ids that show the need for it;
+- evidence: the turns and tool calls that show the need for it, each as a link made from the export's inspect
+  templates (a turn's number in {turn}, a tool call's id in {id}), so the person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing.
 ~~~
@@ -109,7 +122,8 @@ Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
   a setting and its value; or how to word the prompt;
-- evidence: the turns and tool call ids that show the need for it;
+- evidence: the turns and tool calls that show the need for it, each as a link made from the export's inspect
+  templates (a turn's number in {turn}, a tool call's id in {id}), so the person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing.
 ~~~
@@ -130,7 +144,8 @@ Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
   a setting and its value; or how to word the prompt;
-- evidence: the turns and tool call ids that show the need for it;
+- evidence: the turns and tool calls that show the need for it, each as a link made from the export's inspect
+  templates (a turn's number in {turn}, a tool call's id in {id}), so the person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing.
 ~~~
@@ -147,6 +162,7 @@ what the agent sent, as it sent it. A field that is unknown is left out. Times a
 | <a id="format"></a>`format` | `session-observer-export/1`: this format and its version. |
 | <a id="about"></a>`about` | How to read the document. |
 | <a id="docs"></a>`docs` | A link to this page. |
+| <a id="inspect"></a>`inspect` | Links that open part of the session in the dashboard: `turn` (put a node's `turn` in `{turn}`) and `toolCall` (put a ToolCall's `id` in `{id}`). They use the address the export was fetched from. See [Open a turn in the dashboard](#open-a-turn-in-the-dashboard). |
 | <a id="id"></a>`id` | The session id. |
 | <a id="title"></a>`title` | Its title: the start of its first prompt. |
 | <a id="agent"></a>`agent` | The agent that ran it: `id` (`claude`, `codex`, …) and `name`. |
