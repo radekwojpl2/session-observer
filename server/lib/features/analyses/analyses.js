@@ -7,8 +7,8 @@ const path = require('path');
 const { ANALYSES_DIR } = require('../../building-blocks/config');
 const { sessionLogKey } = require('../../building-blocks/session-logs');
 
-// what a report is about, as the prompts name it: "session", "compaction-<n>" or "turn-<n>"
-const REPORT_KIND = /^(?:session|compaction-\d{1,5}|turn-\d{1,6})$/;
+// what a report is about, as the prompts name it: "session", "context" (when to compact), "compaction-<n>" or "turn-<n>"
+const REPORT_KIND = /^(?:session|context|compaction-\d{1,5}|turn-\d{1,6})$/;
 const MAX_REPORT_BYTES = 2 * 1024 * 1024; // a report is a page of tables: far smaller
 const HTML_EXTENSION = '.html';
 

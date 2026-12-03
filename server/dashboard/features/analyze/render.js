@@ -23,7 +23,7 @@ function analyzeStatusHtml(sessionId, kind) {
 function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picker = '', note = '', reportKind = null }) {
   const shown = analyzePromptShown === card;
   const copied = analyzeWaiting?.sessionId === sessionId && analyzeWaiting.kind === reportKind && Date.now() - analyzeWaiting.at < ANALYZE_COPIED_MS;
-  const body = prompt === null ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : `${picker ? `<div class="anpick">${picker}</div>` : ''}
+  const body = prompt === null ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : `${picker ? `<div class="anpick">${picker}</div>` : ''}${note ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : ''}
     <div class="anact"><button class="anprimary" type="button" data-anc="${card}" data-report-kind="${escapeHtml(reportKind)}">${escapeHtml(copied ? TEXT.copied : TEXT.analyze.copyPrompt)}</button>
       <button class="anshow" type="button" data-anshow="${card}" aria-expanded="${shown}">${escapeHtml(shown ? TEXT.analyze.hidePrompt : TEXT.analyze.showPrompt)}</button></div>
     ${analyzeStatusHtml(sessionId, reportKind)}
@@ -44,13 +44,19 @@ function compactionOptionText(compaction) {
 // a report already there is marked in the picker: ✓
 const reportMark = (sessionId, kind) => (reportOf(sessionId, kind) ? ' ✓' : '');
 
-function analyzeCompactionHtml(sessionId, compactions, picked) {
-  const card = { title: TEXT.analyze.compactionTitle, about: TEXT.analyze.compactionAbout };
-  if (!compactions.length) return analyzePromptHtml(sessionId, 'compaction', { ...card, note: TEXT.analyze.noCompactions });
-  const picker = `<select data-ans="compaction" aria-label="${escapeHtml(card.title)}">${compactions.map(compaction =>
-    `<option value="${compaction.index}"${compaction === picked ? ' selected' : ''}>${escapeHtml(compactionOptionText(compaction) + reportMark(sessionId, `compaction-${compaction.index}`))}</option>`).join('')}</select>`;
-  return analyzePromptHtml(sessionId, 'compaction',
-    { ...card, prompt: ANALYZE_PROMPTS.compaction(sessionId, picked.index), picker, reportKind: `compaction-${picked.index}` });
+// The compaction card: when the session should have compacted (picked: null, the picker's 0), or the turns around one
+// of its compactions. A session never compacted gets the first, with a note saying so.
+const compactionCardPrompt = (sessionId, picked) => (picked ? ANALYZE_PROMPTS.compaction(sessionId, picked.index) : ANALYZE_PROMPTS.context(sessionId));
+const compactionCardKind = picked => (picked ? `compaction-${picked.index}` : 'context');
+
+function analyzeCompactionHtml(sessionId, compactions, picked, turns) {
+  const card = { title: TEXT.analyze.compactionCard, about: TEXT.analyze.compactionAbout };
+  if (!turns) return analyzePromptHtml(sessionId, 'compaction', { ...card, note: TEXT.analyze.noTurns });
+  const options = [`<option value="0"${picked ? '' : ' selected'}>${escapeHtml(TEXT.analyze.contextTitle + reportMark(sessionId, 'context'))}</option>`,
+    ...compactions.map(compaction => `<option value="${compaction.index}"${compaction === picked ? ' selected' : ''}>${escapeHtml(compactionOptionText(compaction) + reportMark(sessionId, `compaction-${compaction.index}`))}</option>`)];
+  const picker = `<select data-ans="compaction" aria-label="${escapeHtml(card.title)}">${options.join('')}</select>`;
+  return analyzePromptHtml(sessionId, 'compaction', { ...card, prompt: compactionCardPrompt(sessionId, picked), picker,
+    note: compactions.length ? '' : TEXT.analyze.noCompactions, reportKind: compactionCardKind(picked) });
 }
 
 function analyzeTurnHtml(sessionId, turns, picked) {
@@ -85,8 +91,8 @@ function analyzeBodyHtml(sessionId, data) {
   const cards = [
     { card: 'session', title: TEXT.analyze.wholeTitle, prompt: ANALYZE_PROMPTS.session(sessionId),
       html: analyzePromptHtml(sessionId, 'session', { title: TEXT.analyze.wholeTitle, about: TEXT.analyze.wholeAbout, prompt: ANALYZE_PROMPTS.session(sessionId), reportKind: 'session' }) },
-    { card: 'compaction', title: TEXT.analyze.compactionTitle, prompt: compaction && ANALYZE_PROMPTS.compaction(sessionId, compaction.index),
-      html: analyzeCompactionHtml(sessionId, compactions, compaction) },
+    { card: 'compaction', title: compaction ? `${TEXT.analyze.compactionTitle} #${compaction.index}` : TEXT.analyze.contextTitle,
+      prompt: data.turns ? compactionCardPrompt(sessionId, compaction) : null, html: analyzeCompactionHtml(sessionId, compactions, compaction, data.turns || 0) },
     { card: 'turn', title: TEXT.analyze.turnTitle, prompt: data.turns ? ANALYZE_PROMPTS.turn(sessionId, turn) : null, html: analyzeTurnHtml(sessionId, data.turns || 0, turn) },
   ];
   const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;

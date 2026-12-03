@@ -74,7 +74,7 @@ tool's name) open that turn or tool call in the dashboard.
 
 | Request | What it does |
 |---|---|
-| `PUT /api/sessions/<session id>/analyses/<kind>` | Saves the body (one HTML page, at most 2 MB) as the session's report of that kind, in place of the last one. `<kind>` is `session`, `compaction-<n>` or `turn-<n>`. It needs this server's `Origin` header, as every write does, and answers `{ ok, kind, view }`: `view` opens the report in the dashboard. An unknown session answers 404. |
+| `PUT /api/sessions/<session id>/analyses/<kind>` | Saves the body (one HTML page, at most 2 MB) as the session's report of that kind, in place of the last one. `<kind>` is `session`, `context` (when to compact), `compaction-<n>` or `turn-<n>`. It needs this server's `Origin` header, as every write does, and answers `{ ok, kind, view }`: `view` opens the report in the dashboard. An unknown session answers 404. |
 | `GET /api/sessions/<session id>/analyses` | The session's reports, newest first: `[{ kind, savedAt, bytes }]`. |
 | `GET /api/analyses` | Every session's reports, newest first: `[{ sessionId, kind, savedAt, bytes }]`. |
 | `GET /api/sessions/<session id>/analyses/<kind>` | The report, in a sandbox: no scripts, no access to the dashboard or its API, nothing loaded from outside; its links open in the dashboard's window. |
@@ -105,12 +105,15 @@ Look for:
 - friction: prompts where the person corrected or repeated themselves, permission waits (PermissionRequest events),
   interrupted calls, and questions the agent's instructions could have answered;
 - procedures that will come up again: step sequences the agent worked out, or the person spelled out (skills);
-- facts the agent had to find out, or be told, that hold for every session (rules).
+- facts the agent had to find out, or be told, that hold for every session (rules);
+- context: where a compaction, a fresh session or a subagent would have kept the context smaller (the context each
+  model step read is its tokens.contextTokens), and whether each compaction came at a good point.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -119,6 +122,49 @@ Write the report as one self-contained HTML page: no scripts, and nothing loaded
 images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-session.html in the system's temp
 folder, not in the project, and send it to the dashboard:
 curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-session.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/session"
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
+Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
+else.
+~~~
+
+### When to compact
+
+~~~text
+Analyse when a coding-agent session should have compacted its context, and how. It is exported
+as JSON; its about and docs fields say how to read it.
+1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
+   Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
+   trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).
+2. Read its steps without the tool output:
+   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&output=none"
+   If its eventCount is over 250, fetch a few turns at a time instead:
+   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>&output=none"
+   Each ModelStep's tokens.contextTokens is the context it read: follow it turn by turn.
+3. If you can read its workingDirectory, first read the instruction files, skills and settings the agent
+   works with there, so that you do not propose what is already in place.
+Look for:
+- the points where the context held more than the next turns needed: a task finished, a long tool output read, a
+  subtask a subagent could have run. At each, what compacting (/compact), starting afresh (/clear) or a subagent would
+  have saved: the context the later steps read again (their cacheReadTokens and costUsd);
+- for each compaction the session had: whether it came too late (auto, near the window's limit) or too early, and
+  what the agent had to find out again after it (fetch &compaction=<index> for its turns and its summary);
+- what /compact should be told to keep at each point you propose (its customInstructions), and whether a setting,
+  such as when compacting starts on its own, or a rule would make it happen without being asked.
+Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
+Report a table, ranked by estimated saving, with these columns:
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
+- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
+- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
+  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
+  person can open it in the dashboard;
+- estimated saving, in tokens, cost or minutes, from the export's numbers.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-context.html in the system's temp
+folder, not in the project, and send it to the dashboard:
+curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-context.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/context"
 It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
 sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
@@ -134,7 +180,10 @@ It is the turn a context compaction came in and the first turn after it, from a 
 contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
 - what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
-- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost.
+- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost;
+- whether compacting earlier or later, or with other customInstructions, would have cost less: name the turn where
+  you would compact instead, and what /compact should be told to keep. To see how the context grew, fetch
+  &turns=<from>-<to>&output=none and follow each ModelStep's tokens.contextTokens.
 For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction, and add
 &output=none to leave the tool output out.
 If you can read its workingDirectory, first read the instruction files, skills and settings the agent
@@ -143,9 +192,10 @@ What the agent lost that holds for every session belongs in a rule: the instruct
 summary may not keep it.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -173,9 +223,10 @@ If you can read its workingDirectory, first read the instruction files, skills a
 works with there, so that you do not propose what is already in place.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;

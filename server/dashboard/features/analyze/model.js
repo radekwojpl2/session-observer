@@ -28,13 +28,14 @@ function fetchAnalyzeSummary(sessionId, version) {
     .finally(() => { analyzeView.loading = false; viewNeedsDrawing = true; });
 }
 
-// the compaction and turn picked for this session: the first compaction and the last turn until one is picked
+// The compaction and turn picked for this session: the first compaction (or, without one, when to compact) and the
+// last turn until one is picked. compaction: null is "when to compact" (the picker's 0), for the whole session.
 function analyzeChoiceFor(sessionId, data) {
   if (analyzeChoice.sessionId !== sessionId) analyzeChoice = { sessionId, compaction: 1, turn: null };
   const compactions = data?.compactions || [];
   const turns = data?.turns || 0;
   return {
-    compaction: compactions.find(compaction => compaction.index === analyzeChoice.compaction) || compactions[0] || null,
+    compaction: analyzeChoice.compaction === 0 ? null : compactions.find(compaction => compaction.index === analyzeChoice.compaction) || compactions[0] || null,
     turn: Math.min(analyzeChoice.turn ?? turns, turns),
   };
 }
@@ -61,6 +62,7 @@ function reportKindText(kind) {
   const [, about, number] = /^(compaction|turn)-(\d+)$/.exec(kind) || [];
   if (about === 'compaction') return `${TEXT.analyze.compactionTitle} #${number}`;
   if (about === 'turn') return TEXT.analyze.turnOption(Number(number));
+  if (kind === 'context') return TEXT.analyze.contextTitle;
   return TEXT.analyze.wholeTitle;
 }
 
@@ -160,9 +162,10 @@ const CUT_SHORT = 'Long strings were cut short when they were recorded: draw no 
 // replaces the last.
 const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
 const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -182,7 +185,9 @@ const LOOK_FOR = `Look for:
 - friction: prompts where the person corrected or repeated themselves, permission waits (PermissionRequest events),
   interrupted calls, and questions the agent's instructions could have answered;
 - procedures that will come up again: step sequences the agent worked out, or the person spelled out (skills);
-- facts the agent had to find out, or be told, that hold for every session (rules).`;
+- facts the agent had to find out, or be told, that hold for every session (rules);
+- context: where a compaction, a fresh session or a subagent would have kept the context smaller (the context each
+  model step read is its tokens.contextTokens), and whether each compaction came at a good point.`;
 
 const ANALYZE_PROMPTS = {
   session: sessionId => `Analyse a coding-agent session to find how to run such sessions better and cheaper. It is exported
@@ -207,7 +212,10 @@ It is the turn a context compaction came in and the first turn after it, from a 
 contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
 - what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
-- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost.
+- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost;
+- whether compacting earlier or later, or with other customInstructions, would have cost less: name the turn where
+  you would compact instead, and what /compact should be told to keep. To see how the context grew, fetch
+  &turns=<from>-<to>&output=none and follow each ModelStep's tokens.contextTokens.
 For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction, and add
 &output=none to leave the tool output out.
 ${readSetup()}
@@ -215,6 +223,29 @@ What the agent lost that holds for every session belongs in a rule: the instruct
 summary may not keep it.
 ${CUT_SHORT}
 ${REPORT(sessionId, `compaction-${index}`)}`,
+
+  // when the session should have compacted, and what to keep: for a session with or without compactions
+  context: sessionId => `Analyse when a coding-agent session should have compacted its context, and how. It is exported
+as JSON; its about and docs fields say how to read it.
+1. Run: ${exportCurl(sessionId, '&turns=0')}
+   Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
+   trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).
+2. Read its steps without the tool output:
+   ${exportCurl(sessionId, '&output=none')}
+   If its eventCount is over ${ONE_READ_MAX_EVENTS}, fetch a few turns at a time instead:
+   ${exportCurl(sessionId, '&turns=<from>-<to>&output=none')}
+   Each ModelStep's tokens.contextTokens is the context it read: follow it turn by turn.
+3. ${readSetup('   ')}
+Look for:
+- the points where the context held more than the next turns needed: a task finished, a long tool output read, a
+  subtask a subagent could have run. At each, what compacting (/compact), starting afresh (/clear) or a subagent would
+  have saved: the context the later steps read again (their cacheReadTokens and costUsd);
+- for each compaction the session had: whether it came too late (auto, near the window's limit) or too early, and
+  what the agent had to find out again after it (fetch &compaction=<index> for its turns and its summary);
+- what /compact should be told to keep at each point you propose (its customInstructions), and whether a setting,
+  such as when compacting starts on its own, or a rule would make it happen without being asked.
+${CUT_SHORT}
+${REPORT(sessionId, 'context')}`,
 
   turn: (sessionId, turn) => `Run: ${exportCurl(sessionId, `&turns=${turn}`)}
 It is turn ${turn} of a coding-agent session exported as JSON (its about and docs fields say how to read it): its

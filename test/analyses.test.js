@@ -62,6 +62,10 @@ test('an agent sends a report, and the dashboard lists it and shows it in a sand
     await server.send('turn-8', REPORT.replace('T1', 'T2'));
     assert.match(await (await fetch(server.reports('turn-8'))).text(), /T2/);
     assert.equal((await (await fetch(server.reports())).json()).length, 1);
+    // when to compact: a report of its own, beside the others
+    assert.equal((await server.send('context', REPORT)).status, 201);
+    assert.deepEqual((await (await fetch(server.reports())).json()).map(report => report.kind).sort(), ['context', 'turn-8']);
+    await fetch(server.reports('context'), { method: 'DELETE', headers: { Origin: server.base } });
 
     // the dashboard page may frame it
     assert.match((await fetch(server.base + '/')).headers.get('content-security-policy'), /frame-src 'self'/);
