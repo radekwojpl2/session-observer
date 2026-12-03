@@ -41,6 +41,9 @@ test('an agent sends a report, and the dashboard lists it and shows it in a sand
 
     const list = await (await fetch(server.reports())).json();
     assert.deepEqual(list.map(report => report.kind), ['turn-8']);
+    // Home lists every session's reports, each with its session
+    const everyReport = await (await fetch(server.base + '/api/analyses')).json();
+    assert.deepEqual(everyReport.map(({ sessionId, kind }) => ({ sessionId, kind })), [{ sessionId: SESSION, kind: 'turn-8' }]);
 
     const shown = await fetch(server.reports('turn-8'));
     assert.equal(shown.status, 200);
@@ -88,10 +91,15 @@ test('a report is removed on its own, and with its session', async () => {
     assert.equal(removed.status, 200);
     assert.equal((await fetch(server.reports('compaction-1'))).status, 404);
     assert.deepEqual((await (await fetch(server.reports())).json()).map(report => report.kind), ['session']);
+    // the session's folder goes with its last report
+    await fetch(server.reports('session'), { method: 'DELETE', headers: { Origin: server.base } });
+    assert.equal(fs.existsSync(path.join(server.dataDir, 'analyses', sessionLogKey(SESSION))), false);
+    await server.send('session', REPORT);
 
     const deleted = await fetch(`${server.base}/api/sessions/${SESSION}`, { method: 'DELETE', headers: { Origin: server.base } });
     assert.equal(deleted.status, 200);
     assert.equal(fs.existsSync(path.join(server.dataDir, 'analyses', sessionLogKey(SESSION))), false);
+    assert.deepEqual(await (await fetch(server.base + '/api/analyses')).json(), []);
   } finally {
     await server.stop();
   }

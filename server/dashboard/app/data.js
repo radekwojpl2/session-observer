@@ -144,6 +144,7 @@ function connectLiveUpdates() {
 // the whole log changed (it was cleared, or the session in view is gone): back to every session
 function resetView() {
   state.sessions.clear();
+  forgetAnalyzeReports();
   forgetSessionLinks();
   state.events = [];
   state.frozenEvents = [];

@@ -68,13 +68,15 @@ How to read a session without filling the agent's context:
 
 ### The report the agent sends back
 
-Each prompt asks the agent for its report as one HTML page, sent back with `curl`. The Analyze view lists a session's
-reports and opens one as soon as it comes: its links (T8, a tool's name) open that turn or tool call in the dashboard.
+Each prompt asks the agent for its report as one HTML page, sent back with `curl`. Home lists the newest reports of
+every session, and the Analyze view a session's own; the Analyze view opens one as soon as it comes. Its links (T8, a
+tool's name) open that turn or tool call in the dashboard.
 
 | Request | What it does |
 |---|---|
 | `PUT /api/sessions/<session id>/analyses/<kind>` | Saves the body (one HTML page, at most 2 MB) as the session's report of that kind, in place of the last one. `<kind>` is `session`, `compaction-<n>` or `turn-<n>`. It needs this server's `Origin` header, as every write does, and answers `{ ok, kind, view }`: `view` opens the report in the dashboard. An unknown session answers 404. |
 | `GET /api/sessions/<session id>/analyses` | The session's reports, newest first: `[{ kind, savedAt, bytes }]`. |
+| `GET /api/analyses` | Every session's reports, newest first: `[{ sessionId, kind, savedAt, bytes }]`. |
 | `GET /api/sessions/<session id>/analyses/<kind>` | The report, in a sandbox: no scripts, no access to the dashboard or its API, nothing loaded from outside; its links open in the dashboard's window. |
 | `DELETE /api/sessions/<session id>/analyses/<kind>` | Removes it. Deleting the session, or clearing the log, removes its reports too. |
 

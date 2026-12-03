@@ -64,10 +64,35 @@ function reportKindText(kind) {
   return TEXT.analyze.wholeTitle;
 }
 
-// The live 'analyses' message: an agent sent a report, or one was removed. A report sent for the session the
-// Analyze view shows opens at once: the person is waiting for it.
+// every session's reports, newest first ({ sessionId, kind, savedAt, bytes }), for Home; null until read
+const allReports = { list: null };
+const byNewest = (a, b) => b.savedAt.localeCompare(a.savedAt);
+
+function fetchAllReports() {
+  allReports.list = [];
+  fetch('/api/analyses')
+    .then(response => response.json())
+    .then(list => { if (Array.isArray(list)) allReports.list = list.sort(byNewest); })
+    .catch(() => { /* none to show */ })
+    .finally(() => { viewNeedsDrawing = true; });
+}
+
+// the log was cleared: read every list again
+function forgetAnalyzeReports() {
+  allReports.list = null;
+  Object.assign(analyzeReports, { sessionId: null, list: [] });
+  openReport = null;
+}
+
+// The live 'analyses' message: an agent sent a report, or one was removed (or went with its session). A report sent
+// for the session the Analyze view shows opens at once: the person is waiting for it.
 function takeAnalyzeReports({ id, reports }) {
-  if (analyzeReports.sessionId !== id || !Array.isArray(reports)) return;
+  if (!Array.isArray(reports)) return;
+  if (allReports.list) {
+    allReports.list = [...allReports.list.filter(report => report.sessionId !== id), ...reports.map(report => ({ sessionId: id, ...report }))].sort(byNewest);
+    viewNeedsDrawing = true;
+  }
+  if (analyzeReports.sessionId !== id) return;
   const known = new Map(analyzeReports.list.map(report => [report.kind, report.savedAt]));
   analyzeReports.list = reports;
   const sent = reports.find(report => known.get(report.kind) !== report.savedAt);

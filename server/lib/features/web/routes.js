@@ -150,7 +150,8 @@ function readBody(request, maxBytes) {
   });
 }
 
-const reportsMessage = sessionId => ({ id: sessionId, reports: reports.listReports(sessionId) });
+// a report came or went: open pages hear of the session's reports (the Analyze view, Home's reports)
+const announceReports = sessionId => broadcast('analyses', { id: sessionId, reports: reports.listReports(sessionId) });
 
 // /api/sessions/<id>/analyses[/<kind>]: the reports agents send back (features/analyses). GET lists them or serves
 // one, in its sandbox; PUT, from the agent's curl, saves one; DELETE removes one. Open pages hear of each change.
@@ -169,7 +170,7 @@ async function serveReports(request, response, sessionId, kind) {
   }
   if (request.method === 'DELETE') {
     if (!reports.removeReport(sessionId, kind)) return sendError(response, 404, 'no such report');
-    broadcast('analyses', reportsMessage(sessionId));
+    announceReports(sessionId);
     return sendJson(response, 200, { ok: true });
   }
   if (request.method !== 'PUT') return sendError(response, 405, 'PUT the report as the request body');
@@ -178,7 +179,7 @@ async function serveReports(request, response, sessionId, kind) {
   if (html === null) return sendError(response, 413, `a report is at most ${reports.MAX_REPORT_BYTES} bytes`);
   if (!html.trim()) return sendError(response, 400, 'the body is the report: one HTML page');
   reports.saveReport(sessionId, kind, html);
-  broadcast('analyses', reportsMessage(sessionId));
+  announceReports(sessionId);
   const view = `${originOf(request)}/?layout=analyze#session=${encodeURIComponent(sessionId)}&report=${kind}`;
   sendJson(response, 201, { ok: true, kind, view });
 }
@@ -206,6 +207,7 @@ function createRequestHandler({ clearLog, deleteSession, logHistory, loadOlderDa
     '/api/agents': (request, response) => sendJson(response, 200, publicAgents()),
     '/api/context': (request, response, url) => serveContext(response, url),
     '/api/export': (request, response, url) => serveExport(request, response, url),
+    '/api/analyses': (request, response) => sendJson(response, 200, reports.listAllReports()), // every session's reports, for Home
     '/api/stream': (request, response) => addClient(request, response, { version: VERSION }),
   };
 

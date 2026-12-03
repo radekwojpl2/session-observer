@@ -13,28 +13,42 @@ const MAX_REPORT_BYTES = 2 * 1024 * 1024; // a report is a page of tables: far s
 const HTML_EXTENSION = '.html';
 
 const isReportKind = kind => REPORT_KIND.test(String(kind || ''));
-const sessionDir = sessionId => path.join(ANALYSES_DIR, sessionLogKey(sessionId));
+const keyDir = key => path.join(ANALYSES_DIR, key);
+const sessionDir = sessionId => keyDir(sessionLogKey(sessionId));
 const reportFile = (sessionId, kind) => path.join(sessionDir(sessionId), kind + HTML_EXTENSION);
+const readNames = directory => { try { return fs.readdirSync(directory); } catch { return []; } };
 
 // newest first: { kind, savedAt, bytes }
-function listReports(sessionId) {
-  let names;
-  try { names = fs.readdirSync(sessionDir(sessionId)); } catch { return []; }
-  return names
+function reportsIn(directory) {
+  return readNames(directory)
     .filter(name => name.endsWith(HTML_EXTENSION) && isReportKind(name.slice(0, -HTML_EXTENSION.length)))
     .map(name => {
-      const kind = name.slice(0, -HTML_EXTENSION.length);
       try {
-        const stat = fs.statSync(reportFile(sessionId, kind));
-        return { kind, savedAt: stat.mtime.toISOString(), bytes: stat.size };
+        const stat = fs.statSync(path.join(directory, name));
+        return { kind: name.slice(0, -HTML_EXTENSION.length), savedAt: stat.mtime.toISOString(), bytes: stat.size };
       } catch { return null; }
     })
     .filter(Boolean)
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
+const listReports = sessionId => reportsIn(sessionDir(sessionId));
+
+// The folder's name is a hash of the session id: this file beside the reports names the session, so Home can list
+// every session's reports
+const SESSION_ID_FILE = 'session-id';
+
+// every session's reports, newest first: { sessionId, kind, savedAt, bytes }
+function listAllReports() {
+  return readNames(ANALYSES_DIR).flatMap(key => {
+    let sessionId;
+    try { sessionId = fs.readFileSync(path.join(keyDir(key), SESSION_ID_FILE), 'utf8'); } catch { return []; }
+    return reportsIn(keyDir(key)).map(report => ({ sessionId, ...report }));
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+}
 
 function saveReport(sessionId, kind, html) {
   fs.mkdirSync(sessionDir(sessionId), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(sessionDir(sessionId), SESSION_ID_FILE), String(sessionId), { mode: 0o600 });
   const file = reportFile(sessionId, kind);
   fs.writeFileSync(file + '.tmp', html, { mode: 0o600 });
   fs.renameSync(file + '.tmp', file);
@@ -44,16 +58,21 @@ function readReport(sessionId, kind) {
   try { return fs.readFileSync(reportFile(sessionId, kind), 'utf8'); } catch { return null; }
 }
 
-// true when there was one to remove
+// true when there was one to remove; the session's folder goes with its last report
 function removeReport(sessionId, kind) {
   try { fs.unlinkSync(reportFile(sessionId, kind)); } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
-  try { fs.rmdirSync(sessionDir(sessionId)); } catch { /* other reports are left */ }
+  if (!listReports(sessionId).length) removeReportsOf(sessionId);
   return true;
 }
 
 // a deleted session takes its reports with it
 function removeReportsOf(sessionId) {
   fs.rmSync(sessionDir(sessionId), { recursive: true, force: true });
+}
+
+// a cleared log takes every report with it
+function removeAllReports() {
+  fs.rmSync(ANALYSES_DIR, { recursive: true, force: true });
 }
 
 // The report is the agent's page, shown in the dashboard: it runs in a sandbox (no scripts, an origin of its own, so
@@ -79,5 +98,5 @@ function withLinksToTop(html) {
 
 module.exports = {
   MAX_REPORT_BYTES, REPORT_POLICY,
-  isReportKind, listReports, saveReport, readReport, removeReport, removeReportsOf, withLinksToTop,
+  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports, withLinksToTop,
 };
