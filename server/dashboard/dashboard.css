@@ -542,13 +542,11 @@ svg.vchart { display: block; width: 100%; overflow: visible; }
 .anv .antitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
 .anv .cxs { gap: 10px; }
 .anc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.anc.sug { border-color: var(--accent); }
 .anc p { margin: 0; }
 .anh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .anh h3 { margin: 0; font-size: 14px; }
 .anh .grow { flex: 1; }
 .anh select { max-width: 100%; }
-.anbadge { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--accent-bg); color: var(--accent); }
 .anpre { margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 16em; overflow: auto; }
 .cxl { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
 .cxl .ic { width: 14px; height: 14px; }

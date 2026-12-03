@@ -1,12 +1,12 @@
 'use strict';
 // Session Observer dashboard — Analyze view: prompts that give the selected session's JSON export to an agent to
-// analyse — the whole session, a long one part by part, the turns around a compaction, or one turn — each with Copy.
+// analyse — the whole session, the turns around a compaction, or one turn — each with Copy.
 const analyzeMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
 
 // one prompt: its title, what it is for, the prompt itself, and Copy (data-anp names it for the controls)
-function analyzePromptHtml(kind, title, about, prompt, { picker = '', note = '', suggested = false } = {}) {
-  return `<section class="anc${suggested ? ' sug' : ''}" data-anp="${kind}">
-    <div class="anh"><h3>${escapeHtml(title)}</h3>${suggested ? `<span class="anbadge">${escapeHtml(TEXT.analyze.suggested)}</span>` : ''}<span class="grow"></span>${picker}<button data-anc="${kind}">${escapeHtml(TEXT.analyze.copyPrompt)}</button></div>
+function analyzePromptHtml(kind, title, about, prompt, { picker = '', note = '' } = {}) {
+  return `<section class="anc" data-anp="${kind}">
+    <div class="anh"><h3>${escapeHtml(title)}</h3><span class="grow"></span>${picker}<button data-anc="${kind}">${escapeHtml(TEXT.analyze.copyPrompt)}</button></div>
     <p class="muted">${escapeHtml(about)}</p>${note ? `<p class="cxnote">${escapeHtml(note)}</p>` : ''}
     ${prompt === null ? '' : `<pre class="anpre">${escapeHtml(prompt)}</pre>`}
   </section>`;
@@ -40,7 +40,6 @@ function analyzeTurnHtml(sessionId, turns, picked) {
 
 function analyzeBodyHtml(sessionId, data) {
   const { compaction, turn } = analyzeChoiceFor(sessionId, data);
-  const big = (data.eventCount || 0) > WHOLE_EXPORT_MAX_EVENTS;
   const stats = [countOf(data.turns || 0, 'turn'), countOf(data.toolCalls || 0, 'toolCall'), countOf(data.failures || 0, 'problem')];
   if (Number.isFinite(data.costUsd)) stats.push(formatUsd(data.costUsd));
   const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
@@ -49,8 +48,7 @@ function analyzeBodyHtml(sessionId, data) {
       <span class="grow"></span>${link('', TEXT.analyze.openExport)}${link('&turns=0', TEXT.analyze.totalsOnly)}</div>
     <div class="cxs">
       <p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}
-      ${analyzePromptHtml('whole', TEXT.analyze.wholeTitle, TEXT.analyze.wholeAbout, ANALYZE_PROMPTS.whole(sessionId), { suggested: !big, note: big ? TEXT.analyze.big(data.eventCount) : '' })}
-      ${analyzePromptHtml('parts', TEXT.analyze.partsTitle, TEXT.analyze.partsAbout, ANALYZE_PROMPTS.parts(sessionId), { suggested: big })}
+      ${analyzePromptHtml('session', TEXT.analyze.wholeTitle, TEXT.analyze.wholeAbout, ANALYZE_PROMPTS.session(sessionId))}
       ${analyzeCompactionHtml(sessionId, data.compactions || [], compaction)}
       ${analyzeTurnHtml(sessionId, data.turns || 0, turn)}
     </div></div>`;
