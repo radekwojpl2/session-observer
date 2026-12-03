@@ -28,7 +28,10 @@ TRANSLATIONS.pl = (() => {
       pickSession: 'Wybierz sesję po lewej, aby przeanalizować ją z agentem.',
       reading: 'Wczytywanie sesji…',
       cantRead: error => `Nie udało się wczytać eksportu sesji: ${error}`,
-      intro: 'Skopiuj prompt i przekaż go agentowi (Claude Code, Codex, …) na tym komputerze: pobierze tę sesję jako JSON przez curl i ją przeanalizuje. Prompty są po angielsku, bo czyta je agent.',
+      stepPick: 'Wybierz, co przeanalizować: całą sesję, kompaktowanie lub jedną turę.',
+      stepCopy: 'Skopiuj prompt i wklej go agentowi na tym komputerze (Claude Code, Codex, …).',
+      stepReport: 'Agent czyta sesję przez curl i odsyła raport: otworzy się tutaj.',
+      intro: 'Prompty są po angielsku, bo czyta je agent.',
       remote: 'Ta strona jest otwarta z innego komputera: w promptach wstaw OBSERVER_TOKEN serwera w miejsce <OBSERVER_TOKEN>.',
       openExport: 'Eksport (JSON)',
       totalsOnly: 'Tylko podsumowanie',
@@ -45,7 +48,8 @@ TRANSLATIONS.pl = (() => {
       turnsAround: (before, after) => (before === after ? `tura ${before}` : `tury ${before}–${after}`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: 'Raporty od agentów', reportOpen: 'Otwórz', reportRemove: 'Usuń', reportRemoveFailed: 'Nie udało się usunąć',
-      noReports: 'Nie ma jeszcze raportów. Agent, który wykona jeden z promptów poniżej, prześle tu raport i od razu się on otworzy.',
+      showPrompt: 'Pokaż prompt', hidePrompt: 'Ukryj prompt', reportReady: 'Raport gotowy', noReportYet: 'Brak raportu',
+      waiting: 'Oczekiwanie na raport agenta…', reportNew: 'nowy', newCount: n => `nowe: ${n}`,
       reportSent: time => `wysłano o ${time}`, reportBack: '← Prompty', reportNewTab: 'Nowa karta',
     },
     // the Compare view (features/compare)

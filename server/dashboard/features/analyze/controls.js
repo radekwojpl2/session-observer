@@ -1,25 +1,36 @@
 'use strict';
-// Session Observer dashboard — Analyze view, the controls: Copy on each prompt, picking the compaction or the turn a
-// prompt names, and opening, closing and removing the reports agents sent back.
-const ANALYZE_COPIED_MS = 1200; // how long the button says "copied"
+// Session Observer dashboard — Analyze view, the controls: Copy on each prompt (its report is then on its way), showing
+// a prompt's text, picking the compaction or the turn a prompt names, and opening, closing and removing the reports
+// agents sent back.
 
 function copyAnalyzePrompt(button) {
   const prompt = button.closest('.anc')?.querySelector('.anpre')?.textContent;
-  if (!prompt) return;
+  const sessionId = analyzeView.sessionId;
+  if (!prompt || !sessionId) return;
   navigator.clipboard?.writeText(prompt).then(
-    () => { button.textContent = TEXT.copied; setTimeout(() => { button.textContent = TEXT.analyze.copyPrompt; }, ANALYZE_COPIED_MS); },
+    () => {
+      analyzeWaiting = { sessionId, kind: button.dataset.reportKind, at: Date.now() };
+      viewNeedsDrawing = true;
+      setTimeout(() => { viewNeedsDrawing = true; }, ANALYZE_COPIED_MS); // "Copied" goes back to "Copy prompt"
+    },
     () => { button.textContent = TEXT.copyFailed; });
 }
 
-// a pick redraws its prompt at once: the view itself is not redrawn while a menu in it has the focus (app/views.js)
+// A pick redraws its card's prompt, Copy and status at once: the view itself is not redrawn while a menu in it has the
+// focus (app/views.js)
 function pickAnalyzeChoice(select) {
   const sessionId = analyzeView.sessionId, value = Number(select.value);
   if (!sessionId || !Number.isFinite(value)) return;
-  const kind = select.dataset.ans;
-  analyzeChoice = { ...analyzeChoice, sessionId, [kind]: value };
-  const prompt = kind === 'compaction' ? ANALYZE_PROMPTS.compaction(sessionId, value) : ANALYZE_PROMPTS.turn(sessionId, value);
-  const shown = select.closest('.anc')?.querySelector('.anpre');
-  if (shown) shown.textContent = prompt;
+  const card = select.dataset.ans;
+  analyzeChoice = { ...analyzeChoice, sessionId, [card]: value };
+  const prompt = card === 'compaction' ? ANALYZE_PROMPTS.compaction(sessionId, value) : ANALYZE_PROMPTS.turn(sessionId, value);
+  const reportKind = `${card}-${value}`;
+  const box = select.closest('.anc');
+  viewBox().querySelectorAll(`[data-anpre="${card}"]`).forEach(shown => { shown.textContent = prompt; });
+  const copy = box?.querySelector('[data-anc]');
+  if (copy) copy.dataset.reportKind = reportKind;
+  const status = box?.querySelector('.anstat');
+  if (status) status.outerHTML = analyzeStatusHtml(sessionId, reportKind);
   viewNeedsDrawing = true;
 }
 
@@ -27,10 +38,10 @@ function pickAnalyzeChoice(select) {
 function removeReport(sessionId, kind, button) {
   if (!sessionId || !kind) return;
   button.disabled = true;
-  // the live 'analyses' message updates the list, in every open page
+  // the live 'analyses' message updates the lists, in every open page
   fetch(reportsPath(sessionId, kind), { method: 'DELETE' })
     .then(response => { if (!response.ok) throw new Error(response.status); })
-    .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; if (button.dataset.anrRemove) button.textContent = TEXT.analyze.reportRemoveFailed; });
+    .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; button.classList.add('failed'); });
 }
 
 function initAnalyzeControls() {
@@ -39,9 +50,10 @@ function initAnalyzeControls() {
   if (address.get('session') && address.get('report')) openReport = { sessionId: address.get('session'), kind: address.get('report') };
   viewBox().addEventListener('click', event => {
     if (state.view !== 'analyze') return;
-    const target = event.target.closest('[data-anc], [data-anr-open], [data-anr-close], [data-anr-remove]');
+    const target = event.target.closest('[data-anc], [data-anshow], [data-anr-open], [data-anr-close], [data-anr-remove]');
     if (!target) return;
-    if (target.dataset.anc) copyAnalyzePrompt(target);
+    if (target.dataset.anc) return copyAnalyzePrompt(target);
+    if (target.dataset.anshow) analyzePromptShown = analyzePromptShown === target.dataset.anshow ? null : target.dataset.anshow;
     else if (target.dataset.anrOpen) openReport = { sessionId: analyzeReports.sessionId, kind: target.dataset.anrOpen };
     else if (target.hasAttribute('data-anr-close')) openReport = null;
     else if (target.dataset.anrRemove) removeReport(analyzeReports.sessionId, target.dataset.anrRemove, target);

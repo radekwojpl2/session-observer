@@ -26,7 +26,10 @@ TRANSLATIONS.fr = (() => {
       pickSession: 'Choisissez une session à gauche pour l’analyser avec un agent.',
       reading: 'Lecture de la session…',
       cantRead: error => `Impossible de lire l’export de la session : ${error}`,
-      intro: 'Copiez un prompt et donnez-le à un agent (Claude Code, Codex, …) sur cette machine : il récupère cette session en JSON avec curl et l’analyse. Les prompts restent en anglais : c’est l’agent qui les lit.',
+      stepPick: 'Choisissez quoi analyser : toute la session, un compactage ou un tour.',
+      stepCopy: 'Copiez son prompt et collez-le dans un agent sur cette machine (Claude Code, Codex, …).',
+      stepReport: 'L’agent lit la session avec curl et renvoie son rapport : il s’ouvre ici.',
+      intro: 'Les prompts restent en anglais : c’est l’agent qui les lit.',
       remote: 'Cette page est ouverte depuis une autre machine : dans les prompts, remplacez <OBSERVER_TOKEN> par l’OBSERVER_TOKEN du serveur.',
       openExport: 'Export (JSON)',
       totalsOnly: 'Totaux seuls',
@@ -43,7 +46,8 @@ TRANSLATIONS.fr = (() => {
       turnsAround: (before, after) => (before === after ? `tour ${before}` : `tours ${before}–${after}`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: 'Rapports des agents', reportOpen: 'Ouvrir', reportRemove: 'Retirer', reportRemoveFailed: 'Impossible de retirer',
-      noReports: 'Aucun rapport pour l’instant. Un agent qui exécute l’un des prompts ci-dessous envoie son rapport ici, et il s’ouvre aussitôt.',
+      showPrompt: 'Voir le prompt', hidePrompt: 'Masquer le prompt', reportReady: 'Rapport prêt', noReportYet: 'Pas encore de rapport',
+      waiting: 'En attente du rapport de l’agent…', reportNew: 'nouveau', newCount: n => `${n} nouveaux`,
       reportSent: time => `envoyé à ${time}`, reportBack: '← Prompts', reportNewTab: 'Nouvel onglet',
     },
     // the Compare view (features/compare)

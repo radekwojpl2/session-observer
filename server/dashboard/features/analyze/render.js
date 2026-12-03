@@ -1,16 +1,35 @@
 'use strict';
 // Session Observer dashboard — Analyze view: prompts that give the selected session's JSON export to an agent to
-// analyse — the whole session, the turns around a compaction, or one turn — each with Copy; and the reports the agents
-// send back, each shown in place of the prompts.
+// analyse — the whole session, the turns around a compaction, or one turn — and the reports the agents send back.
+// The page reads as three steps: pick a card, copy its prompt into an agent, and its report opens here. Each card says
+// where its report stands (none yet, on its way, ready); a report opens in place of the prompts.
 const analyzeMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
+const reportTimeHtml = report => `<span class="muted" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span>`;
+const newPillHtml = () => `<span class="newpill">${escapeHtml(TEXT.analyze.reportNew)}</span>`;
 
-// one prompt: its title, what it is for, the prompt itself, and Copy (data-anp names it for the controls)
-function analyzePromptHtml(kind, title, about, prompt, { picker = '', note = '' } = {}) {
-  return `<section class="anc" data-anp="${kind}">
-    <div class="anh"><h3>${escapeHtml(title)}</h3><span class="grow"></span>${picker}<button data-anc="${kind}">${escapeHtml(TEXT.analyze.copyPrompt)}</button></div>
-    <p class="muted">${escapeHtml(about)}</p>${note ? `<p class="cxnote">${escapeHtml(note)}</p>` : ''}
-    ${prompt === null ? '' : `<pre class="anpre">${escapeHtml(prompt)}</pre>`}
-  </section>`;
+// what a card's report has come to: none yet, on its way (its prompt was copied), or ready to open
+function analyzeStatusHtml(sessionId, kind) {
+  const { status, report } = reportStatus(sessionId, kind);
+  if (status === 'waiting') return `<div class="anstat wait" role="status"><span class="dot busy"></span>${escapeHtml(TEXT.analyze.waiting)}</div>`;
+  if (status === 'none') return `<div class="anstat muted">${escapeHtml(TEXT.analyze.noReportYet)}</div>`;
+  return `<button class="anstat ready" type="button" data-anr-open="${escapeHtml(kind)}"><span class="anok" aria-hidden="true">✓</span>`
+    + `<b>${escapeHtml(TEXT.analyze.reportReady)}</b>${isReportNew(sessionId, report) ? newPillHtml() : ''}${reportTimeHtml(report)}`
+    + `<span class="grow"></span><span class="anopen">${escapeHtml(TEXT.analyze.reportOpen)} →</span></button>`;
+}
+
+// One prompt as a card: what it is for, its picker, Copy, and its report's status. The prompt itself is in the card,
+// hidden (Copy takes it from there); Show prompt shows it under the cards. data-anp names the card for the controls;
+// reportKind is the report its prompt asks for.
+function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picker = '', note = '', reportKind = null }) {
+  const shown = analyzePromptShown === card;
+  const copied = analyzeWaiting?.sessionId === sessionId && analyzeWaiting.kind === reportKind && Date.now() - analyzeWaiting.at < ANALYZE_COPIED_MS;
+  const body = prompt === null ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : `${picker ? `<div class="anpick">${picker}</div>` : ''}
+    <div class="anact"><button class="anprimary" type="button" data-anc="${card}" data-report-kind="${escapeHtml(reportKind)}">${escapeHtml(copied ? TEXT.copied : TEXT.analyze.copyPrompt)}</button>
+      <button class="anshow" type="button" data-anshow="${card}" aria-expanded="${shown}">${escapeHtml(shown ? TEXT.analyze.hidePrompt : TEXT.analyze.showPrompt)}</button></div>
+    ${analyzeStatusHtml(sessionId, reportKind)}
+    <pre class="anpre" data-anpre="${card}" hidden>${escapeHtml(prompt)}</pre>`;
+  return `<section class="anc${shown ? ' shown' : ''}${prompt === null ? ' off' : ''}" data-anp="${card}">
+    <h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(about)}</p>${body}</section>`;
 }
 
 const tokensText = tokens => (Number.isFinite(tokens) ? formatCompactNumber(tokens) : '?');
@@ -22,62 +41,94 @@ function compactionOptionText(compaction) {
   return `#${compaction.index} · ${formatTime(compaction.startTime)}${compaction.trigger ? ` · ${compaction.trigger}` : ''}${tokens} · ${turns}`;
 }
 
+// a report already there is marked in the picker: ✓
+const reportMark = (sessionId, kind) => (reportOf(sessionId, kind) ? ' ✓' : '');
+
 function analyzeCompactionHtml(sessionId, compactions, picked) {
-  const title = TEXT.analyze.compactionTitle, about = TEXT.analyze.compactionAbout;
-  if (!compactions.length) return analyzePromptHtml('compaction', title, about, null, { note: TEXT.analyze.noCompactions });
-  const picker = `<select data-ans="compaction" aria-label="${escapeHtml(title)}">${compactions.map(compaction =>
-    `<option value="${compaction.index}"${compaction === picked ? ' selected' : ''}>${escapeHtml(compactionOptionText(compaction))}</option>`).join('')}</select>`;
-  return analyzePromptHtml('compaction', title, about, ANALYZE_PROMPTS.compaction(sessionId, picked.index), { picker });
+  const card = { title: TEXT.analyze.compactionTitle, about: TEXT.analyze.compactionAbout };
+  if (!compactions.length) return analyzePromptHtml(sessionId, 'compaction', { ...card, note: TEXT.analyze.noCompactions });
+  const picker = `<select data-ans="compaction" aria-label="${escapeHtml(card.title)}">${compactions.map(compaction =>
+    `<option value="${compaction.index}"${compaction === picked ? ' selected' : ''}>${escapeHtml(compactionOptionText(compaction) + reportMark(sessionId, `compaction-${compaction.index}`))}</option>`).join('')}</select>`;
+  return analyzePromptHtml(sessionId, 'compaction',
+    { ...card, prompt: ANALYZE_PROMPTS.compaction(sessionId, picked.index), picker, reportKind: `compaction-${picked.index}` });
 }
 
 function analyzeTurnHtml(sessionId, turns, picked) {
-  const title = TEXT.analyze.turnTitle, about = TEXT.analyze.turnAbout;
-  if (!turns) return analyzePromptHtml('turn', title, about, null, { note: TEXT.analyze.noTurns });
+  const card = { title: TEXT.analyze.turnTitle, about: TEXT.analyze.turnAbout };
+  if (!turns) return analyzePromptHtml(sessionId, 'turn', { ...card, note: TEXT.analyze.noTurns });
   const options = Array.from({ length: turns }, (_, index) => index + 1).reverse()
-    .map(turn => `<option value="${turn}"${turn === picked ? ' selected' : ''}>${escapeHtml(TEXT.analyze.turnOption(turn))}</option>`).join('');
-  const picker = `<select data-ans="turn" aria-label="${escapeHtml(title)}">${options}</select>`;
-  return analyzePromptHtml('turn', title, about, ANALYZE_PROMPTS.turn(sessionId, picked), { picker });
+    .map(turn => `<option value="${turn}"${turn === picked ? ' selected' : ''}>${escapeHtml(TEXT.analyze.turnOption(turn) + reportMark(sessionId, `turn-${turn}`))}</option>`).join('');
+  const picker = `<select data-ans="turn" aria-label="${escapeHtml(card.title)}">${options}</select>`;
+  return analyzePromptHtml(sessionId, 'turn', { ...card, prompt: ANALYZE_PROMPTS.turn(sessionId, picked), picker, reportKind: `turn-${picked}` });
+}
+
+// the prompt Show prompt asked for, in full, under the cards (pickAnalyzeChoice keeps it in step with its card)
+function analyzeShownPromptHtml(cards) {
+  const card = cards.find(shown => shown.card === analyzePromptShown);
+  if (!card?.prompt) return '';
+  return `<section class="anshown"><div class="anh"><h3>${escapeHtml(card.title)}</h3><span class="grow"></span>
+      <button type="button" class="anshow" data-anshow="${card.card}">${escapeHtml(TEXT.analyze.hidePrompt)}</button></div>
+    <pre class="anpre" data-anpre="${card.card}">${escapeHtml(card.prompt)}</pre></section>`;
+}
+
+// how the view works, as three numbered steps
+function analyzeStepsHtml() {
+  const steps = [TEXT.analyze.stepPick, TEXT.analyze.stepCopy, TEXT.analyze.stepReport];
+  return `<ol class="ansteps">${steps.map((step, index) => `<li><span class="ansn">${index + 1}</span><span>${escapeHtml(step)}</span></li>`).join('')}</ol>`;
 }
 
 function analyzeBodyHtml(sessionId, data) {
   const { compaction, turn } = analyzeChoiceFor(sessionId, data);
   const stats = [countOf(data.turns || 0, 'turn'), countOf(data.toolCalls || 0, 'toolCall'), countOf(data.failures || 0, 'problem')];
   if (Number.isFinite(data.costUsd)) stats.push(formatUsd(data.costUsd));
+  const compactions = data.compactions || [];
+  const cards = [
+    { card: 'session', title: TEXT.analyze.wholeTitle, prompt: ANALYZE_PROMPTS.session(sessionId),
+      html: analyzePromptHtml(sessionId, 'session', { title: TEXT.analyze.wholeTitle, about: TEXT.analyze.wholeAbout, prompt: ANALYZE_PROMPTS.session(sessionId), reportKind: 'session' }) },
+    { card: 'compaction', title: TEXT.analyze.compactionTitle, prompt: compaction && ANALYZE_PROMPTS.compaction(sessionId, compaction.index),
+      html: analyzeCompactionHtml(sessionId, compactions, compaction) },
+    { card: 'turn', title: TEXT.analyze.turnTitle, prompt: data.turns ? ANALYZE_PROMPTS.turn(sessionId, turn) : null, html: analyzeTurnHtml(sessionId, data.turns || 0, turn) },
+  ];
   const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
   return `<div class="ctxv anv">
     <div class="cxbar"><strong class="antitle">${escapeHtml(shorten(data.title || sessionId, TITLE_PREVIEW_MAX))}</strong><span class="muted">${escapeHtml(stats.join(' · '))}</span>
       <span class="grow"></span>${link('', TEXT.analyze.openExport)}${link('&turns=0', TEXT.analyze.totalsOnly)}</div>
     <div class="cxs">
+      ${analyzeStepsHtml()}
       <p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}
       ${analyzeReportsHtml(sessionId)}
-      ${analyzePromptHtml('session', TEXT.analyze.wholeTitle, TEXT.analyze.wholeAbout, ANALYZE_PROMPTS.session(sessionId))}
-      ${analyzeCompactionHtml(sessionId, data.compactions || [], compaction)}
-      ${analyzeTurnHtml(sessionId, data.turns || 0, turn)}
+      <div class="ancards">${cards.map(card => card.html).join('')}</div>
+      ${analyzeShownPromptHtml(cards)}
     </div></div>`;
 }
 
-// the reports agents sent back for this session, each with Open and Remove (data-anr-*, for the controls)
+// the reports agents sent back for this session, when there are any: a row opens one, × removes it (data-anr-*)
 function analyzeReportsHtml(sessionId) {
   const reports = analyzeReports.sessionId === sessionId ? analyzeReports.list : [];
-  const rows = reports.map(report => `<div class="anrow"><strong>${escapeHtml(reportKindText(report.kind))}</strong>
-      <span class="muted">${escapeHtml(TEXT.analyze.reportSent(formatTime(report.savedAt)))}</span><span class="grow"></span>
-      <button data-anr-open="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportOpen)}</button>
-      <button data-anr-remove="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportRemove)}</button></div>`).join('');
-  return `<section class="anc anreps"><div class="anh"><h3>${escapeHtml(TEXT.analyze.reportsTitle)}</h3></div>
-    ${rows || `<p class="muted">${escapeHtml(TEXT.analyze.noReports)}</p>`}</section>`;
+  if (!reports.length) return '';
+  const rows = reports.map(report => `<li class="anrep">
+      <button class="anrep-open" type="button" data-anr-open="${escapeHtml(report.kind)}"><b>${escapeHtml(reportKindText(report.kind))}</b>${isReportNew(sessionId, report) ? newPillHtml() : ''}
+        <span class="grow"></span>${reportTimeHtml(report)}<span class="anopen">${escapeHtml(TEXT.analyze.reportOpen)} →</span></button>
+      <button class="rep-remove" type="button" data-anr-remove="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`).join('');
+  return `<section class="anreps"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span></h3><ul>${rows}</ul></section>`;
 }
 
-// One report, in place of the prompts. Its frame is sandboxed twice (here, and by the policy the server sends with
-// it): no scripts, no access to this page or the API; a link opens in this window. Its HTML stays the same while the
-// session goes on, so the view's redraws leave the frame alone.
+// One report, in place of the prompts, with a tab for each of the session's reports. Its frame is sandboxed twice
+// (here, and by the policy the server sends with it): no scripts, no access to this page or the API; a link opens in
+// this window. Its HTML stays the same while the session goes on (no "5 min ago" in it), so redraws leave the frame alone.
 function analyzeReportPageHtml(sessionId, report) {
+  markReportSeen(sessionId, report);
   const src = `${reportsPath(sessionId, report.kind)}?v=${encodeURIComponent(report.savedAt)}`;
   const title = reportKindText(report.kind);
+  const tabs = analyzeReports.list.length > 1
+    ? `<div class="seg" role="tablist">${analyzeReports.list.map(listed => `<button type="button" role="tab" data-anr-open="${escapeHtml(listed.kind)}"`
+      + ` aria-selected="${listed.kind === report.kind}" class="${listed.kind === report.kind ? 'cur' : ''}">${escapeHtml(reportKindText(listed.kind))}</button>`).join('')}</div>`
+    : `<strong class="antitle">${escapeHtml(title)}</strong>`;
   return `<div class="ctxv anv anreport">
-    <div class="cxbar"><button data-anr-close>${escapeHtml(TEXT.analyze.reportBack)}</button><strong class="antitle">${escapeHtml(title)}</strong>
+    <div class="cxbar"><button type="button" data-anr-close>${escapeHtml(TEXT.analyze.reportBack)}</button>${tabs}
       <span class="muted">${escapeHtml(TEXT.analyze.reportSent(formatTime(report.savedAt)))}</span><span class="grow"></span>
       <a href="${escapeHtml(src)}" target="_blank" rel="noopener">${escapeHtml(TEXT.analyze.reportNewTab)} ↗</a>
-      <button data-anr-remove="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportRemove)}</button></div>
+      <button type="button" data-anr-remove="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportRemove)}</button></div>
     <iframe class="anframe" src="${escapeHtml(src)}" title="${escapeHtml(title)}"
       sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe></div>`;
 }
@@ -93,6 +144,8 @@ function restoreAnalyzeScroll(box, remembered) {
   if (scroller && remembered && remembered.sessionId === analyzeView.sessionId) scroller.scrollTop = remembered.top;
 }
 
+const ANALYZE_AGO_MS = 60 * 1000; // "5 min ago" moves on once a minute
+
 function analyzeViewHtml() {
   const sessionId = analyzeSessionId();
   if (!sessionId) return analyzeMessage(TEXT.analyze.pickSession);
@@ -105,8 +158,10 @@ function analyzeViewHtml() {
   if (analyzeView.sessionId !== sessionId || isStale) fetchAnalyzeSummary(sessionId, version);
   if (analyzeView.sessionId !== sessionId) return analyzeMessage(TEXT.analyze.reading);
   if (!analyzeView.data) return analyzeMessage(TEXT.analyze.cantRead(analyzeView.error));
-  const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt).join(',');
-  const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey].join('|');
+  const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt + (isReportNew(sessionId, listed) ? '*' : '')).join(',');
+  const waitingKey = analyzeWaiting ? [analyzeWaiting.kind, analyzeWaiting.at, Date.now() - analyzeWaiting.at < ANALYZE_COPIED_MS].join(':') : '';
+  const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey, waitingKey,
+    analyzePromptShown, Math.floor(Date.now() / ANALYZE_AGO_MS)].join('|');
   if (renderKey !== analyzeView.renderKey) {
     analyzeView.renderKey = renderKey;
     analyzeView.html = analyzeBodyHtml(sessionId, analyzeView.data);

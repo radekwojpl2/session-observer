@@ -27,7 +27,10 @@ TRANSLATIONS.en = (() => {
       pickSession: 'Pick a session on the left to analyse it with an agent.',
       reading: 'Reading the session…',
       cantRead: error => `Could not read the session’s export: ${error}`,
-      intro: 'Copy a prompt and give it to an agent (Claude Code, Codex, …) on this machine: it fetches this session as JSON with curl and analyses it. The prompts stay in English: the agent reads them.',
+      stepPick: 'Pick what to analyse: the whole session, a compaction or one turn.',
+      stepCopy: 'Copy its prompt and paste it into an agent on this machine (Claude Code, Codex, …).',
+      stepReport: 'The agent reads the session with curl and sends its report back: it opens here.',
+      intro: 'The prompts stay in English: the agent reads them.',
       remote: 'This page is open from another machine: in the prompts, put the server’s OBSERVER_TOKEN in place of <OBSERVER_TOKEN>.',
       openExport: 'Export (JSON)',
       totalsOnly: 'Totals only',
@@ -44,7 +47,8 @@ TRANSLATIONS.en = (() => {
       turnsAround: (before, after) => (before === after ? `turn ${before}` : `turns ${before}–${after}`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: 'Reports from agents', reportOpen: 'Open', reportRemove: 'Remove', reportRemoveFailed: 'Could not remove',
-      noReports: 'No reports yet. An agent that runs a prompt below sends its report here, and it opens at once.',
+      showPrompt: 'Show prompt', hidePrompt: 'Hide prompt', reportReady: 'Report ready', noReportYet: 'No report yet',
+      waiting: 'Waiting for the agent’s report…', reportNew: 'new', newCount: n => `${n} new`,
       reportSent: time => `sent at ${time}`, reportBack: '← Prompts', reportNewTab: 'New tab',
     },
     // the Compare view (features/compare)

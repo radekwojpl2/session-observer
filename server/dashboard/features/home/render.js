@@ -92,13 +92,15 @@ function projectHtml(project, startedUnder) {
 const HOME_REPORTS_SHOWN = 5;
 let homeAllReportsShown = false;
 
+// one report: what it covers, then its session, a mark while it is unopened, and when it came
 function homeReportRowHtml(report) {
   const session = state.sessions.get(report.sessionId);
   const name = homeSessionName(session);
   return `<li class="hrep-item"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
-      <span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}
-      <span class="hrep-about">${escapeHtml(reportKindText(report.kind))} · ${escapeHtml(formatAgo(report.savedAt))}</span></button>
-      <button class="hrep-remove" type="button" data-remove-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`;
+      <b class="hrep-kind">${escapeHtml(reportKindText(report.kind))}</b><span class="hrep-session" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}
+      ${isReportNew(report.sessionId, report) ? newPillHtml() : ''}<span class="grow"></span>
+      <span class="muted hrep-when" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span><span class="anopen">→</span></button>
+      <button class="rep-remove" type="button" data-remove-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`;
 }
 
 function homeReportsHtml() {
@@ -108,7 +110,8 @@ function homeReportsHtml() {
   const rest = reports.slice(HOME_REPORTS_SHOWN);
   const more = rest.length
     ? `<li><details data-home-reports${homeAllReportsShown ? ' open' : ''}><summary>${escapeHtml(TEXT.home.more(rest.length))}</summary><ul class="hreps">${rest.map(homeReportRowHtml).join('')}</ul></details></li>` : '';
-  return `<section class="hsec hreports"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount">${reports.length}</span></h3>
+  const unopened = reports.filter(report => isReportNew(report.sessionId, report)).length;
+  return `<section class="hsec hreports"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span>${unopened ? `<span class="newpill">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : ''}</h3>
     <ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul></section>`;
 }
 

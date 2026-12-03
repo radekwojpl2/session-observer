@@ -26,7 +26,10 @@ TRANSLATIONS.de = (() => {
       pickSession: 'Links eine Sitzung wählen, um sie mit einem Agenten zu analysieren.',
       reading: 'Sitzung wird gelesen…',
       cantRead: error => `Der Export der Sitzung ließ sich nicht lesen: ${error}`,
-      intro: 'Einen Prompt kopieren und einem Agenten (Claude Code, Codex, …) auf diesem Rechner geben: Er lädt diese Sitzung per curl als JSON und analysiert sie. Die Prompts bleiben auf Englisch, denn der Agent liest sie.',
+      stepPick: 'Wählen, was analysiert wird: die ganze Sitzung, eine Komprimierung oder eine Runde.',
+      stepCopy: 'Den Prompt kopieren und einem Agenten auf diesem Rechner geben (Claude Code, Codex, …).',
+      stepReport: 'Der Agent liest die Sitzung per curl und schickt seinen Bericht zurück: Er öffnet sich hier.',
+      intro: 'Die Prompts bleiben auf Englisch, denn der Agent liest sie.',
       remote: 'Diese Seite ist von einem anderen Rechner aus geöffnet: In den Prompts <OBSERVER_TOKEN> durch das OBSERVER_TOKEN des Servers ersetzen.',
       openExport: 'Export (JSON)',
       totalsOnly: 'Nur Summen',
@@ -43,7 +46,8 @@ TRANSLATIONS.de = (() => {
       turnsAround: (before, after) => (before === after ? `Runde ${before}` : `Runden ${before}–${after}`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: 'Berichte von Agenten', reportOpen: 'Öffnen', reportRemove: 'Entfernen', reportRemoveFailed: 'Entfernen fehlgeschlagen',
-      noReports: 'Noch keine Berichte. Ein Agent, der einen der Prompts unten ausführt, schickt seinen Bericht hierher, und er öffnet sich sofort.',
+      showPrompt: 'Prompt zeigen', hidePrompt: 'Prompt ausblenden', reportReady: 'Bericht da', noReportYet: 'Noch kein Bericht',
+      waiting: 'Warten auf den Bericht des Agenten…', reportNew: 'neu', newCount: n => `${n} neu`,
       reportSent: time => `gesendet um ${time}`, reportBack: '← Prompts', reportNewTab: 'Neuer Tab',
     },
     // the Compare view (features/compare)

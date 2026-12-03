@@ -24,7 +24,10 @@ TRANSLATIONS.ko = (() => {
       pickSession: '왼쪽에서 세션을 고르면 에이전트로 분석할 수 있습니다.',
       reading: '세션을 읽는 중…',
       cantRead: error => `세션 내보내기를 읽지 못했습니다: ${error}`,
-      intro: '프롬프트를 복사해 이 컴퓨터의 에이전트(Claude Code, Codex 등)에게 주세요. 에이전트가 curl로 이 세션을 JSON로 받아 분석합니다. 프롬프트는 에이전트가 읽으므로 영어로 둡니다.',
+      stepPick: '분석할 대상을 고르세요: 세션 전체, 압축, 또는 한 턴.',
+      stepCopy: '프롬프트를 복사해 이 컴퓨터의 에이전트(Claude Code, Codex 등)에 붙여 넣으세요.',
+      stepReport: '에이전트가 curl로 세션을 읽고 보고서를 보내면 여기에서 열립니다.',
+      intro: '프롬프트는 에이전트가 읽으므로 영어로 둡니다.',
       remote: '이 페이지는 다른 컴퓨터에서 열려 있습니다. 프롬프트의 <OBSERVER_TOKEN>을 서버의 OBSERVER_TOKEN으로 바꾸세요.',
       openExport: '내보내기 (JSON)',
       totalsOnly: '합계만',
@@ -41,7 +44,8 @@ TRANSLATIONS.ko = (() => {
       turnsAround: (before, after) => (before === after ? `${before}번째 턴` : `${before}–${after}번째 턴`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: '에이전트 보고서', reportOpen: '열기', reportRemove: '삭제', reportRemoveFailed: '삭제하지 못했습니다',
-      noReports: '아직 보고서가 없습니다. 아래 프롬프트를 실행한 에이전트가 여기로 보고서를 보내면 바로 열립니다.',
+      showPrompt: '프롬프트 보기', hidePrompt: '프롬프트 숨기기', reportReady: '보고서 도착', noReportYet: '아직 보고서 없음',
+      waiting: '에이전트의 보고서를 기다리는 중…', reportNew: '새로움', newCount: n => `새 보고서 ${n}개`,
       reportSent: time => `${time}에 보냄`, reportBack: '← 프롬프트', reportNewTab: '새 탭',
     },
     // the Compare view (features/compare)

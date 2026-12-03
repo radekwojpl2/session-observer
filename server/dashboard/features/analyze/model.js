@@ -64,6 +64,39 @@ function reportKindText(kind) {
   return TEXT.analyze.wholeTitle;
 }
 
+// The reports the person has opened: "<session id>/<kind>" → the savedAt they saw. Any other report is new: Home and
+// the Analyze view mark it.
+const REPORTS_SEEN_MAX = 300;
+let reportsSeen = null;
+function seenReports() {
+  if (!reportsSeen) {
+    try { reportsSeen = JSON.parse(storage.get(SETTING_KEYS.reportsSeen, '{}')) || {}; } catch { reportsSeen = {}; }
+  }
+  return reportsSeen;
+}
+const isReportNew = (sessionId, report) => seenReports()[`${sessionId}/${report.kind}`] !== report.savedAt;
+function markReportSeen(sessionId, report) {
+  const key = `${sessionId}/${report.kind}`, seen = seenReports();
+  if (seen[key] === report.savedAt) return;
+  delete seen[key]; // to the end: the oldest go first when there are too many
+  seen[key] = report.savedAt;
+  Object.keys(seen).slice(0, -REPORTS_SEEN_MAX).forEach(old => delete seen[old]);
+  storage.set(SETTING_KEYS.reportsSeen, JSON.stringify(seen));
+}
+
+// A prompt was copied: until its report comes, its card says it is on its way. { sessionId, kind, at }
+let analyzeWaiting = null;
+const ANALYZE_COPIED_MS = 1500; // how long Copy says "Copied"
+let analyzePromptShown = null; // the prompt whose text is shown under the cards: 'session', 'compaction' or 'turn'
+
+// where the report a prompt asks for stands: 'waiting' (copied, not come yet), 'ready' or 'none'
+function reportStatus(sessionId, kind) {
+  const report = reportOf(sessionId, kind);
+  const copied = analyzeWaiting?.sessionId === sessionId && analyzeWaiting.kind === kind;
+  if (copied && (!report || Date.parse(report.savedAt) < analyzeWaiting.at)) return { status: 'waiting', report };
+  return { status: report ? 'ready' : 'none', report };
+}
+
 // every session's reports, newest first ({ sessionId, kind, savedAt, bytes }), for Home; null until read
 const allReports = { list: null };
 const byNewest = (a, b) => b.savedAt.localeCompare(a.savedAt);

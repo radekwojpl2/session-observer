@@ -24,7 +24,10 @@ TRANSLATIONS.ja = (() => {
       pickSession: '左のセッションを選ぶと、エージェントで分析できます。',
       reading: 'セッションを読み込み中…',
       cantRead: error => `セッションのエクスポートを読めませんでした: ${error}`,
-      intro: 'プロンプトをコピーして、このマシンのエージェント (Claude Code、Codex など) に渡します。エージェントは curl でこのセッションを JSON として取得し、分析します。プロンプトはエージェントが読むので英語のままです。',
+      stepPick: '分析する対象を選びます: セッション全体、圧縮、または 1 つのターン。',
+      stepCopy: 'そのプロンプトをコピーし、このマシンのエージェント (Claude Code、Codex など) に貼り付けます。',
+      stepReport: 'エージェントが curl でセッションを読み、レポートを送り返します。レポートはここで開きます。',
+      intro: 'プロンプトはエージェントが読むため英語のままです。',
       remote: 'このページは別のマシンから開かれています。プロンプトの <OBSERVER_TOKEN> をサーバーの OBSERVER_TOKEN に置き換えてください。',
       openExport: 'エクスポート (JSON)',
       totalsOnly: '集計のみ',
@@ -41,7 +44,8 @@ TRANSLATIONS.ja = (() => {
       turnsAround: (before, after) => (before === after ? `ターン ${before}` : `ターン ${before}–${after}`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: 'エージェントからのレポート', reportOpen: '開く', reportRemove: '削除', reportRemoveFailed: '削除できませんでした',
-      noReports: 'まだレポートはありません。下のプロンプトを実行したエージェントがここにレポートを送ると、すぐに開きます。',
+      showPrompt: 'プロンプトを表示', hidePrompt: 'プロンプトを隠す', reportReady: 'レポートあり', noReportYet: 'レポートはまだありません',
+      waiting: 'エージェントのレポートを待っています…', reportNew: '新着', newCount: n => `新着 ${n} 件`,
       reportSent: time => `${time} に送信`, reportBack: '← プロンプト', reportNewTab: '新しいタブ',
     },
     // the Compare view (features/compare)

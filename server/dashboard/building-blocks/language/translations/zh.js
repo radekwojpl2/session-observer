@@ -24,7 +24,10 @@ TRANSLATIONS.zh = (() => {
       pickSession: '在左侧选择一个会话，用智能体分析它。',
       reading: '正在读取会话…',
       cantRead: error => `无法读取会话的导出：${error}`,
-      intro: '复制一个提示词交给这台电脑上的智能体（Claude Code、Codex 等）：它会用 curl 以 JSON 获取这个会话并分析。提示词保持英文，因为由智能体阅读。',
+      stepPick: '选择要分析的内容：整个会话、一次压缩或单个轮次。',
+      stepCopy: '复制它的提示词，粘贴给这台电脑上的智能体（Claude Code、Codex 等）。',
+      stepReport: '智能体用 curl 读取会话并发回报告：报告会在这里打开。',
+      intro: '提示词保持英文，因为由智能体阅读。',
       remote: '此页面是从另一台电脑打开的：请在提示词中把 <OBSERVER_TOKEN> 换成服务器的 OBSERVER_TOKEN。',
       openExport: '导出 (JSON)',
       totalsOnly: '仅汇总',
@@ -41,7 +44,8 @@ TRANSLATIONS.zh = (() => {
       turnsAround: (before, after) => (before === after ? `第 ${before} 轮` : `第 ${before}–${after} 轮`),
       // the reports agents send back (features/analyze, server: features/analyses)
       reportsTitle: '智能体的报告', reportOpen: '打开', reportRemove: '删除', reportRemoveFailed: '无法删除',
-      noReports: '还没有报告。运行下方提示词的智能体会把报告发到这里，并立即打开。',
+      showPrompt: '显示提示词', hidePrompt: '隐藏提示词', reportReady: '报告已到', noReportYet: '还没有报告',
+      waiting: '正在等待智能体的报告…', reportNew: '新', newCount: n => `${n} 个新报告`,
       reportSent: time => `${time} 发送`, reportBack: '← 提示词', reportNewTab: '新标签页',
     },
     // the Compare view (features/compare)
