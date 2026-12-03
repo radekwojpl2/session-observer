@@ -39,6 +39,10 @@ TRANSLATIONS.ko = (() => {
       noTurns: '이 세션에는 아직 프롬프트가 없습니다.',
       turnOption: turn => `${turn}번째 턴`,
       turnsAround: (before, after) => (before === after ? `${before}번째 턴` : `${before}–${after}번째 턴`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: '에이전트 보고서', reportOpen: '열기', reportRemove: '삭제', reportRemoveFailed: '삭제하지 못했습니다',
+      noReports: '아직 보고서가 없습니다. 아래 프롬프트를 실행한 에이전트가 여기로 보고서를 보내면 바로 열립니다.',
+      reportSent: time => `${time}에 보냄`, reportBack: '← 프롬프트', reportNewTab: '새 탭',
     },
     // the Compare view (features/compare)
     compare: {

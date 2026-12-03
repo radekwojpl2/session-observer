@@ -86,6 +86,7 @@ function contentSecurityPolicy(html) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "connect-src 'self'",
+    "frame-src 'self'", // the reports agents send back (features/analyses), each in its own sandbox
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",

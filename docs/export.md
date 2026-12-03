@@ -66,6 +66,20 @@ How to read a session without filling the agent's context:
    Add `&output=none` to see their steps without the tool output first.
 3. The whole session (no query) only when it is short: under about 100 KB, or a few turns.
 
+### The report the agent sends back
+
+Each prompt asks the agent for its report as one HTML page, sent back with `curl`. The Analyze view lists a session's
+reports and opens one as soon as it comes: its links (T8, a tool's name) open that turn or tool call in the dashboard.
+
+| Request | What it does |
+|---|---|
+| `PUT /api/sessions/<session id>/analyses/<kind>` | Saves the body (one HTML page, at most 2 MB) as the session's report of that kind, in place of the last one. `<kind>` is `session`, `compaction-<n>` or `turn-<n>`. It needs this server's `Origin` header, as every write does, and answers `{ ok, kind, view }`: `view` opens the report in the dashboard. An unknown session answers 404. |
+| `GET /api/sessions/<session id>/analyses` | The session's reports, newest first: `[{ kind, savedAt, bytes }]`. |
+| `GET /api/sessions/<session id>/analyses/<kind>` | The report, in a sandbox: no scripts, no access to the dashboard or its API, nothing loaded from outside; its links open in the dashboard's window. |
+| `DELETE /api/sessions/<session id>/analyses/<kind>` | Removes it. Deleting the session, or clearing the log, removes its reports too. |
+
+Reports are kept in `~/.claude/session-observer/analyses/` (`OBSERVER_DATA_DIR`), a folder per session.
+
 ### What to change, from the whole session
 
 ~~~text
@@ -99,9 +113,12 @@ Report a table, ranked by estimated saving, with these columns:
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page, with no outside scripts, styles or fonts, to session-analysis-<first 8 characters of the session id>.html in the
-system's temp folder, not in the project. In your answer, give that file's full path and the three largest savings,
-one line each.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-session.html in the system's temp
+folder, not in the project, and send it to the dashboard:
+curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-session.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/session"
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
 else.
 ~~~
@@ -131,9 +148,12 @@ Report a table, ranked by estimated saving, with these columns:
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page, with no outside scripts, styles or fonts, to session-analysis-<first 8 characters of the session id>-compaction-1.html in the
-system's temp folder, not in the project. In your answer, give that file's full path and the three largest savings,
-one line each.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-compaction-1.html in the system's temp
+folder, not in the project, and send it to the dashboard:
+curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-compaction-1.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/compaction-1"
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
 else.
 ~~~
@@ -158,9 +178,12 @@ Report a table, ranked by estimated saving, with these columns:
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page, with no outside scripts, styles or fonts, to session-analysis-<first 8 characters of the session id>-turn-<turn>.html in the
-system's temp folder, not in the project. In your answer, give that file's full path and the three largest savings,
-one line each.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-turn-<turn>.html in the system's temp
+folder, not in the project, and send it to the dashboard:
+curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-turn-<turn>.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/turn-<turn>"
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
 else.
 ~~~

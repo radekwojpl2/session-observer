@@ -42,6 +42,10 @@ TRANSLATIONS.en = (() => {
       noTurns: 'This session has no prompts yet.',
       turnOption: turn => `Turn ${turn}`,
       turnsAround: (before, after) => (before === after ? `turn ${before}` : `turns ${before}–${after}`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: 'Reports from agents', reportOpen: 'Open', reportRemove: 'Remove', reportRemoveFailed: 'Could not remove',
+      noReports: 'No reports yet. An agent that runs a prompt below sends its report here, and it opens at once.',
+      reportSent: time => `sent at ${time}`, reportBack: '← Prompts', reportNewTab: 'New tab',
     },
     // the Compare view (features/compare)
     compare: {

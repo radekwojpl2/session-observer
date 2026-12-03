@@ -39,13 +39,53 @@ function analyzeChoiceFor(sessionId, data) {
   };
 }
 
+// ---- the reports agents send back (server: features/analyses): one HTML page per session and kind ("session",
+// "compaction-<n>", "turn-<n>"), listed under the prompts; an open one takes the prompts' place
+const analyzeReports = { sessionId: null, list: [] }; // list: { kind, savedAt, bytes }, newest first
+let openReport = null; // { sessionId, kind }
+const reportsPath = (sessionId, kind = '') => `/api/sessions/${encodeURIComponent(sessionId)}/analyses${kind ? '/' + kind : ''}`;
+
+function fetchAnalyzeReports(sessionId) {
+  Object.assign(analyzeReports, { sessionId, list: [] });
+  fetch(reportsPath(sessionId))
+    .then(response => response.json())
+    .then(list => { if (analyzeReports.sessionId === sessionId && Array.isArray(list)) analyzeReports.list = list; })
+    .catch(() => { /* none to show */ })
+    .finally(() => { viewNeedsDrawing = true; });
+}
+
+const reportOf = (sessionId, kind) => (analyzeReports.sessionId === sessionId ? analyzeReports.list.find(report => report.kind === kind) : null);
+
+// what a report is about, in the page's language
+function reportKindText(kind) {
+  const [, about, number] = /^(compaction|turn)-(\d+)$/.exec(kind) || [];
+  if (about === 'compaction') return `${TEXT.analyze.compactionTitle} #${number}`;
+  if (about === 'turn') return TEXT.analyze.turnOption(Number(number));
+  return TEXT.analyze.wholeTitle;
+}
+
+// The live 'analyses' message: an agent sent a report, or one was removed. A report sent for the session the
+// Analyze view shows opens at once: the person is waiting for it.
+function takeAnalyzeReports({ id, reports }) {
+  if (analyzeReports.sessionId !== id || !Array.isArray(reports)) return;
+  const known = new Map(analyzeReports.list.map(report => [report.kind, report.savedAt]));
+  analyzeReports.list = reports;
+  const sent = reports.find(report => known.get(report.kind) !== report.savedAt);
+  if (sent && state.view === 'analyze' && analyzeSessionId() === id) openReport = { sessionId: id, kind: sent.kind };
+  if (openReport?.sessionId === id && !reportOf(id, openReport.kind)) openReport = null;
+  viewNeedsDrawing = true;
+}
+
 // ---- the prompts
 const exportPath = (sessionId, query = '') => `/api/export?session=${encodeURIComponent(sessionId)}${query}`;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);
 // the curl line the agent runs; from another machine it needs the server's OBSERVER_TOKEN
-const exportCurl = (sessionId, query = '') =>
-  `curl -s${isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : ''} "${location.origin}${exportPath(sessionId, query)}"`;
+const tokenHeader = () => (isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : '');
+const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${location.origin}${exportPath(sessionId, query)}"`;
+// the curl line that sends the report back: a write needs this server's Origin (features/web/request-guard.js)
+const reportCurl = (sessionId, kind, file) => `curl -s -X PUT --data-binary "@<temp folder>/${file}" -H "Content-Type: text/html"` +
+  ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportsPath(sessionId, kind)}"`;
 
 // The prompts ask an agent for changes to how such sessions run: rules, skills, hooks and settings for the agent, and
 // habits for the person prompting it, each ready to apply, with its evidence and what it would save. They name no
@@ -56,12 +96,12 @@ const ONE_READ_MAX_EVENTS = 250;
 const readSetup = (indent = '') => `If you can read its workingDirectory, first read the instruction files, skills and settings the agent
 ${indent}works with there, so that you do not propose what is already in place.`;
 const CUT_SHORT = 'Long strings were cut short when they were recorded: draw no conclusion from where a text ends.';
-// The report is an HTML file, which every agent can write and any browser opens with its links working: a terminal
-// shows a link's whole address, or none it can click. name: the file's name, made from the session id and what the
-// prompt is about, so one analysis replaces the last of its kind.
-const reportFileName = (sessionId, about = '') =>
-  `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}${about}.html`;
-const REPORT = name => `Report a table, ranked by estimated saving, with these columns:
+// The report is an HTML page, which every agent can write: the agent saves it in its temp folder and sends it to the
+// dashboard, which shows it in the Analyze view with its links working (a terminal shows a link's whole address, or
+// none it can click). kind: what it is about ("session", "compaction-<n>", "turn-<n>"); a new report of a kind
+// replaces the last.
+const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
+const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving, with these columns:
 - type: rule, skill, hook, permission, tool, prompt habit, or model/effort;
 - the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
   a setting and its value; or how to word the prompt; each in a <pre>, so it copies exactly;
@@ -69,9 +109,12 @@ const REPORT = name => `Report a table, ranked by estimated saving, with these c
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page, with no outside scripts, styles or fonts, to ${name} in the
-system's temp folder, not in the project. In your answer, give that file's full path and the three largest savings,
-one line each.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as ${reportFileName(sessionId, kind)} in the system's temp
+folder, not in the project, and send it to the dashboard:
+${reportCurl(sessionId, kind, reportFileName(sessionId, kind))}
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
 else.`;
 const LOOK_FOR = `Look for:
@@ -98,7 +141,7 @@ as JSON; its about and docs fields say how to read it.
 3. ${readSetup('   ')}
 ${LOOK_FOR}
 ${CUT_SHORT}
-${REPORT(reportFileName(sessionId))}`,
+${REPORT(sessionId, 'session')}`,
 
   compaction: (sessionId, index) => `Run: ${exportCurl(sessionId, `&compaction=${index}`)}
 It is the turn a context compaction came in and the first turn after it, from a coding-agent session exported as JSON
@@ -113,7 +156,7 @@ ${readSetup()}
 What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
 summary may not keep it.
 ${CUT_SHORT}
-${REPORT(reportFileName(sessionId, `-compaction-${index}`))}`,
+${REPORT(sessionId, `compaction-${index}`)}`,
 
   turn: (sessionId, turn) => `Run: ${exportCurl(sessionId, `&turns=${turn}`)}
 It is turn ${turn} of a coding-agent session exported as JSON (its about and docs fields say how to read it): its
@@ -123,5 +166,5 @@ person had to correct: ${exportCurl(sessionId, `&turns=${turn + 1}&output=none`)
 Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.
 ${readSetup()}
 ${CUT_SHORT}
-${REPORT(reportFileName(sessionId, `-turn-${turn}`))}`,
+${REPORT(sessionId, `turn-${turn}`)}`,
 };

@@ -39,6 +39,10 @@ TRANSLATIONS.ja = (() => {
       noTurns: 'このセッションにはまだプロンプトがありません。',
       turnOption: turn => `ターン ${turn}`,
       turnsAround: (before, after) => (before === after ? `ターン ${before}` : `ターン ${before}–${after}`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: 'エージェントからのレポート', reportOpen: '開く', reportRemove: '削除', reportRemoveFailed: '削除できませんでした',
+      noReports: 'まだレポートはありません。下のプロンプトを実行したエージェントがここにレポートを送ると、すぐに開きます。',
+      reportSent: time => `${time} に送信`, reportBack: '← プロンプト', reportNewTab: '新しいタブ',
     },
     // the Compare view (features/compare)
     compare: {

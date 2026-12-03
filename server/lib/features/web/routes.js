@@ -9,6 +9,8 @@ const { setPin } = require('../sessions/pins');
 const { sessionContext } = require('../context/session-context');
 const { sessionExport, exportOptions, withInspectLinks } = require('../export/session-export');
 const { exportFromLogProcess } = require('../export/log-export');
+const reports = require('../analyses/analyses');
+const { filesOfSession } = require('../../building-blocks/session-logs');
 const { publicAgents } = require('../../agents/registry');
 const { addClient, broadcast } = require('../../building-blocks/live-updates');
 
@@ -97,12 +99,15 @@ function serveEvents(response, url) {
   sendJson(response, 200, since ? session.events.filter(event => event.ts >= since) : session.events);
 }
 
+// the address the request came to (request-guard.js has checked its Host): links made with it open the dashboard the
+// client reached
+const originOf = request => 'http://' + (request.headers.host || '127.0.0.1:' + PORT);
+
 // compact, not indented: an agent reads it, and pays for every space. Its inspect links use the address the request
-// came to (request-guard.js has checked its Host), so they open the dashboard the agent reached.
+// came to, so they open the dashboard the agent reached.
 const sendExport = (request, response, document) => {
-  const origin = 'http://' + (request.headers.host || '127.0.0.1:' + PORT);
   response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  response.end(JSON.stringify(withInspectLinks(document, origin)));
+  response.end(JSON.stringify(withInspectLinks(document, originOf(request))));
 };
 
 // one session as JSON, for an agent to analyse, whole or some of its turns (features/export/session-export.js).
@@ -128,6 +133,54 @@ function serveExport(request, response, url) {
     if (parent?.id && parent.agent && !result.document.parentSession) result.document.parentSession = { agent: parent.agent, id: parent.id };
     sendExport(request, response, result.document);
   }, error => sendServerError(response, error));
+}
+
+// a request's body as text, or null past maxBytes: the rest is read and dropped, so the client still gets the answer
+function readBody(request, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let chunks = [];
+    let bytes = 0;
+    request.on('data', chunk => {
+      bytes += chunk.length;
+      if (bytes > maxBytes) chunks = null;
+      else chunks?.push(chunk);
+    });
+    request.on('end', () => resolve(chunks && Buffer.concat(chunks).toString('utf8')));
+    request.on('error', reject);
+  });
+}
+
+const reportsMessage = sessionId => ({ id: sessionId, reports: reports.listReports(sessionId) });
+
+// /api/sessions/<id>/analyses[/<kind>]: the reports agents send back (features/analyses). GET lists them or serves
+// one, in its sandbox; PUT, from the agent's curl, saves one; DELETE removes one. Open pages hear of each change.
+async function serveReports(request, response, sessionId, kind) {
+  if (kind === undefined) {
+    if (request.method !== 'GET') return sendError(response, 405, 'GET the list; PUT or DELETE one report');
+    return sendJson(response, 200, reports.listReports(sessionId));
+  }
+  if (!reports.isReportKind(kind)) return sendError(response, 400, 'a report is about "session", "compaction-<n>" or "turn-<n>"');
+  if (request.method === 'GET') {
+    const html = reports.readReport(sessionId, kind);
+    if (html === null) return sendError(response, 404, 'no such report');
+    response.setHeader('X-Frame-Options', 'SAMEORIGIN'); // the dashboard shows it in a frame
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': reports.REPORT_POLICY });
+    return response.end(reports.withLinksToTop(html));
+  }
+  if (request.method === 'DELETE') {
+    if (!reports.removeReport(sessionId, kind)) return sendError(response, 404, 'no such report');
+    broadcast('analyses', reportsMessage(sessionId));
+    return sendJson(response, 200, { ok: true });
+  }
+  if (request.method !== 'PUT') return sendError(response, 405, 'PUT the report as the request body');
+  if (!sessions.has(sessionId) && !filesOfSession(SESSION_LOG_DIR, sessionId).length) return sendError(response, 404, 'unknown session');
+  const html = await readBody(request, reports.MAX_REPORT_BYTES);
+  if (html === null) return sendError(response, 413, `a report is at most ${reports.MAX_REPORT_BYTES} bytes`);
+  if (!html.trim()) return sendError(response, 400, 'the body is the report: one HTML page');
+  reports.saveReport(sessionId, kind, html);
+  broadcast('analyses', reportsMessage(sessionId));
+  const view = `${originOf(request)}/?layout=analyze#session=${encodeURIComponent(sessionId)}&report=${kind}`;
+  sendJson(response, 201, { ok: true, kind, view });
 }
 
 function serveContext(response, url) {
@@ -174,6 +227,12 @@ function createRequestHandler({ clearLog, deleteSession, logHistory, loadOlderDa
     }
     if (url.pathname === '/api/history/older' && request.method === 'POST') {
       try { return sendJson(response, 200, loadOlderDays()); } catch (error) { return sendServerError(response, error); }
+    }
+    const reportMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)\/analyses(?:\/([^/]+))?$/);
+    if (reportMatch) {
+      let sessionId;
+      try { sessionId = decodeURIComponent(reportMatch[1]); } catch { return sendError(response, 400, 'bad session id'); }
+      return serveReports(request, response, sessionId, reportMatch[2]).catch(error => sendServerError(response, error));
     }
     const sessionMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)(\/pin)?$/);
     const pinChange = sessionMatch?.[2] && (request.method === 'PUT' || request.method === 'DELETE');

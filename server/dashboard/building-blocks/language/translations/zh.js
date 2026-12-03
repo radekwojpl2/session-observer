@@ -39,6 +39,10 @@ TRANSLATIONS.zh = (() => {
       noTurns: '这个会话还没有提示词。',
       turnOption: turn => `第 ${turn} 轮`,
       turnsAround: (before, after) => (before === after ? `第 ${before} 轮` : `第 ${before}–${after} 轮`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: '智能体的报告', reportOpen: '打开', reportRemove: '删除', reportRemoveFailed: '无法删除',
+      noReports: '还没有报告。运行下方提示词的智能体会把报告发到这里，并立即打开。',
+      reportSent: time => `${time} 发送`, reportBack: '← 提示词', reportNewTab: '新标签页',
     },
     // the Compare view (features/compare)
     compare: {

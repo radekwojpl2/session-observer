@@ -43,6 +43,10 @@ TRANSLATIONS.pl = (() => {
       noTurns: 'Ta sesja nie ma jeszcze promptów.',
       turnOption: turn => `Tura ${turn}`,
       turnsAround: (before, after) => (before === after ? `tura ${before}` : `tury ${before}–${after}`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: 'Raporty od agentów', reportOpen: 'Otwórz', reportRemove: 'Usuń', reportRemoveFailed: 'Nie udało się usunąć',
+      noReports: 'Nie ma jeszcze raportów. Agent, który wykona jeden z promptów poniżej, prześle tu raport i od razu się on otworzy.',
+      reportSent: time => `wysłano o ${time}`, reportBack: '← Prompty', reportNewTab: 'Nowa karta',
     },
     // the Compare view (features/compare)
     compare: {

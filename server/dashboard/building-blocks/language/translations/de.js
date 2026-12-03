@@ -41,6 +41,10 @@ TRANSLATIONS.de = (() => {
       noTurns: 'Diese Sitzung hat noch keine Prompts.',
       turnOption: turn => `Runde ${turn}`,
       turnsAround: (before, after) => (before === after ? `Runde ${before}` : `Runden ${before}–${after}`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: 'Berichte von Agenten', reportOpen: 'Öffnen', reportRemove: 'Entfernen', reportRemoveFailed: 'Entfernen fehlgeschlagen',
+      noReports: 'Noch keine Berichte. Ein Agent, der einen der Prompts unten ausführt, schickt seinen Bericht hierher, und er öffnet sich sofort.',
+      reportSent: time => `gesendet um ${time}`, reportBack: '← Prompts', reportNewTab: 'Neuer Tab',
     },
     // the Compare view (features/compare)
     compare: {

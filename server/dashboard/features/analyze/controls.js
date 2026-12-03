@@ -1,6 +1,6 @@
 'use strict';
-// Session Observer dashboard — Analyze view, the controls: Copy on each prompt, and picking the compaction or the turn
-// a prompt names.
+// Session Observer dashboard — Analyze view, the controls: Copy on each prompt, picking the compaction or the turn a
+// prompt names, and opening, closing and removing the reports agents sent back.
 const ANALYZE_COPIED_MS = 1200; // how long the button says "copied"
 
 function copyAnalyzePrompt(button) {
@@ -23,10 +23,29 @@ function pickAnalyzeChoice(select) {
   viewNeedsDrawing = true;
 }
 
+function removeAnalyzeReport(button) {
+  const sessionId = analyzeReports.sessionId, kind = button.dataset.anrRemove;
+  if (!sessionId) return;
+  button.disabled = true;
+  // the live 'analyses' message updates the list, in every open page
+  fetch(reportsPath(sessionId, kind), { method: 'DELETE' })
+    .then(response => { if (!response.ok) throw new Error(response.status); })
+    .catch(() => { button.disabled = false; button.textContent = TEXT.analyze.reportRemoveFailed; });
+}
+
 function initAnalyzeControls() {
+  // &report=<kind> after #session=<id> (the link the server gives the agent that sent it): open that report
+  const address = new URLSearchParams(location.hash.slice(1));
+  if (address.get('session') && address.get('report')) openReport = { sessionId: address.get('session'), kind: address.get('report') };
   viewBox().addEventListener('click', event => {
-    const button = state.view === 'analyze' && event.target.closest('[data-anc]');
-    if (button) copyAnalyzePrompt(button);
+    if (state.view !== 'analyze') return;
+    const target = event.target.closest('[data-anc], [data-anr-open], [data-anr-close], [data-anr-remove]');
+    if (!target) return;
+    if (target.dataset.anc) copyAnalyzePrompt(target);
+    else if (target.dataset.anrOpen) openReport = { sessionId: analyzeReports.sessionId, kind: target.dataset.anrOpen };
+    else if (target.hasAttribute('data-anr-close')) openReport = null;
+    else if (target.dataset.anrRemove) removeAnalyzeReport(target);
+    viewNeedsDrawing = true;
   });
   viewBox().addEventListener('change', event => {
     const select = state.view === 'analyze' && event.target.closest('select[data-ans]');

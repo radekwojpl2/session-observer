@@ -41,6 +41,10 @@ TRANSLATIONS.pt = (() => {
       noTurns: 'Esta sessão ainda não tem prompts.',
       turnOption: turn => `Turno ${turn}`,
       turnsAround: (before, after) => (before === after ? `turno ${before}` : `turnos ${before}–${after}`),
+      // the reports agents send back (features/analyze, server: features/analyses)
+      reportsTitle: 'Relatórios dos agentes', reportOpen: 'Abrir', reportRemove: 'Remover', reportRemoveFailed: 'Não foi possível remover',
+      noReports: 'Ainda não há relatórios. Um agente que executa um dos prompts abaixo envia o relatório para cá, e ele abre na hora.',
+      reportSent: time => `enviado às ${time}`, reportBack: '← Prompts', reportNewTab: 'Nova aba',
     },
     // the Compare view (features/compare)
     compare: {

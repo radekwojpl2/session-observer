@@ -137,6 +137,7 @@ function connectLiveUpdates() {
       return loadScope();
     });
   });
+  stream.addEventListener('analyses', message => takeAnalyzeReports(JSON.parse(message.data))); // features/analyze
   stream.addEventListener('reset', () => resetView());
 }
 

@@ -7,7 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, LOAD_DAYS, TOKEN } = require('./lib/building-blocks/config');
+const { PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS, TOKEN } = require('./lib/building-blocks/config');
 const {
   MIGRATED_FIELD, sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession,
   migrateLegacyLog,
@@ -21,6 +21,7 @@ const { broadcast, pingClients, startBroadcasting, withoutBroadcasting } = requi
 const transcripts = require('./lib/features/sessions/transcript-steps');
 const { clearTranscriptRowsCache } = require('./lib/building-blocks/transcript-rows');
 const { createRequestHandler } = require('./lib/features/web/routes');
+const { removeReportsOf } = require('./lib/features/analyses/analyses');
 
 const LOG_POLL_MS = 400;
 const PING_MS = 15000;
@@ -156,6 +157,7 @@ function clearLog() {
     try { fs.rmSync(path.join(SESSION_LOG_DIR, name), { recursive: true, force: true }); } catch { /* ignore */ }
   }
   try { fs.writeFileSync(DELETED_SESSIONS_FILE, ''); } catch { /* ignore */ }
+  try { fs.rmSync(ANALYSES_DIR, { recursive: true, force: true }); } catch { /* ignore */ } // the sessions' reports
   // an interrupted import's leftovers, or the next start brings the cleared events back
   let dataNames = [];
   try { dataNames = fs.readdirSync(DATA_DIR); } catch { /* no data folder */ }
@@ -176,6 +178,7 @@ function reloadAfterSessionDelete(sessionId) {
   readNewLogEvents(); // take in what was appended just before this delete, so it isn't read again afterwards
   setPin(sessionId, false);
   removeObservedContext(sessionId);
+  removeReportsOf(sessionId);
   for (const file of filesOfSession(SESSION_LOG_DIR, sessionId)) {
     try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
