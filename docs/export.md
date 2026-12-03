@@ -174,9 +174,10 @@ else.
 ### Before and after a compaction
 
 ~~~text
+Analyse compaction #1 of a coding-agent session: what its summary lost, and what that cost.
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&compaction=1"
-It is the turn a context compaction came in and the first turn after it, from a coding-agent session exported as JSON
-(its about and docs fields say how to read it). The Compaction node has the summary the agent made, tokensBefore and
+It is the turn the compaction came in and the first turn after it, exported as JSON (its about and docs fields say how
+to read it). The Compaction node has the summary the agent made, tokensBefore and
 contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
 - what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
@@ -213,9 +214,10 @@ else.
 ### One turn that went wrong
 
 ~~~text
+Analyse turn <turn> of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn>"
-It is turn <turn> of a coding-agent session exported as JSON (its about and docs fields say how to read it): its
-prompt and everything until the next prompt. Go through it step by step: what the agent tried, which tool calls failed
+It is the turn's prompt and everything until the next prompt, exported as JSON (its about and docs fields say how to
+read it). Go through it step by step: what the agent tried, which tool calls failed
 or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
 person had to correct: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn + 1>&output=none"
 Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.

@@ -86,16 +86,19 @@ function markReportSeen(sessionId, report) {
   storage.set(SETTING_KEYS.reportsSeen, JSON.stringify(seen));
 }
 
-// A prompt was copied: until its report comes, its card says it is on its way. { sessionId, kind, at }
-let analyzeWaiting = null;
+// The prompts copied, '<session id> <kind>' → when: until its report comes, a card says it is on its way. Each prompt
+// keeps its own, since one may go to an agent while another's report is still on its way.
+const analyzeWaiting = new Map();
 const ANALYZE_COPIED_MS = 1500; // how long Copy says "Copied"
+const copiedAt = (sessionId, kind) => analyzeWaiting.get(sessionId + ' ' + kind) || 0;
+const markCopied = (sessionId, kind) => analyzeWaiting.set(sessionId + ' ' + kind, Date.now());
 let analyzePromptShown = null; // the prompt whose text is shown under the cards: 'session', 'compaction' or 'turn'
 
 // where the report a prompt asks for stands: 'waiting' (copied, not come yet), 'ready' or 'none'
 function reportStatus(sessionId, kind) {
   const report = reportOf(sessionId, kind);
-  const copied = analyzeWaiting?.sessionId === sessionId && analyzeWaiting.kind === kind;
-  if (copied && (!report || Date.parse(report.savedAt) < analyzeWaiting.at)) return { status: 'waiting', report };
+  const copied = copiedAt(sessionId, kind);
+  if (copied && (!report || Date.parse(report.savedAt) < copied)) return { status: 'waiting', report };
   return { status: report ? 'ready' : 'none', report };
 }
 
@@ -206,9 +209,11 @@ ${LOOK_FOR}
 ${CUT_SHORT}
 ${REPORT(sessionId, 'session')}`,
 
-  compaction: (sessionId, index) => `Run: ${exportCurl(sessionId, `&compaction=${index}`)}
-It is the turn a context compaction came in and the first turn after it, from a coding-agent session exported as JSON
-(its about and docs fields say how to read it). The Compaction node has the summary the agent made, tokensBefore and
+  // Each prompt's first line says what it analyses: the agent's session takes its title from it
+  compaction: (sessionId, index) => `Analyse compaction #${index} of a coding-agent session: what its summary lost, and what that cost.
+Run: ${exportCurl(sessionId, `&compaction=${index}`)}
+It is the turn the compaction came in and the first turn after it, exported as JSON (its about and docs fields say how
+to read it). The Compaction node has the summary the agent made, tokensBefore and
 contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
 - what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
 - what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
@@ -247,9 +252,10 @@ Look for:
 ${CUT_SHORT}
 ${REPORT(sessionId, 'context')}`,
 
-  turn: (sessionId, turn) => `Run: ${exportCurl(sessionId, `&turns=${turn}`)}
-It is turn ${turn} of a coding-agent session exported as JSON (its about and docs fields say how to read it): its
-prompt and everything until the next prompt. Go through it step by step: what the agent tried, which tool calls failed
+  turn: (sessionId, turn) => `Analyse turn ${turn} of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
+Run: ${exportCurl(sessionId, `&turns=${turn}`)}
+It is the turn's prompt and everything until the next prompt, exported as JSON (its about and docs fields say how to
+read it). Go through it step by step: what the agent tried, which tool calls failed
 or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
 person had to correct: ${exportCurl(sessionId, `&turns=${turn + 1}&output=none`)}
 Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.

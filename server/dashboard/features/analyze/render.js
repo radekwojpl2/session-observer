@@ -22,7 +22,7 @@ function analyzeStatusHtml(sessionId, kind) {
 // reportKind is the report its prompt asks for.
 function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picker = '', note = '', reportKind = null }) {
   const shown = analyzePromptShown === card;
-  const copied = analyzeWaiting?.sessionId === sessionId && analyzeWaiting.kind === reportKind && Date.now() - analyzeWaiting.at < ANALYZE_COPIED_MS;
+  const copied = Date.now() - copiedAt(sessionId, reportKind) < ANALYZE_COPIED_MS;
   const body = prompt === null ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : `${picker ? `<div class="anpick">${picker}</div>` : ''}${note ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : ''}
     <div class="anact"><button class="anprimary" type="button" data-anc="${card}" data-report-kind="${escapeHtml(reportKind)}">${escapeHtml(copied ? TEXT.copied : TEXT.analyze.copyPrompt)}</button>
       <button class="anshow" type="button" data-anshow="${card}" aria-expanded="${shown}">${escapeHtml(shown ? TEXT.analyze.hidePrompt : TEXT.analyze.showPrompt)}</button></div>
@@ -165,7 +165,7 @@ function analyzeViewHtml() {
   if (analyzeView.sessionId !== sessionId) return analyzeMessage(TEXT.analyze.reading);
   if (!analyzeView.data) return analyzeMessage(TEXT.analyze.cantRead(analyzeView.error));
   const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt + (isReportNew(sessionId, listed) ? '*' : '')).join(',');
-  const waitingKey = analyzeWaiting ? [analyzeWaiting.kind, analyzeWaiting.at, Date.now() - analyzeWaiting.at < ANALYZE_COPIED_MS].join(':') : '';
+  const waitingKey = [...analyzeWaiting].map(([key, at]) => key + '@' + at + (Date.now() - at < ANALYZE_COPIED_MS ? '!' : '')).join(',');
   const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey, waitingKey,
     analyzePromptShown, Math.floor(Date.now() / ANALYZE_AGO_MS)].join('|');
   if (renderKey !== analyzeView.renderKey) {

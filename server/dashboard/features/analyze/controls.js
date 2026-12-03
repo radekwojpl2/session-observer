@@ -9,7 +9,7 @@ function copyAnalyzePrompt(button) {
   if (!prompt || !sessionId) return;
   navigator.clipboard?.writeText(prompt).then(
     () => {
-      analyzeWaiting = { sessionId, kind: button.dataset.reportKind, at: Date.now() };
+      markCopied(sessionId, button.dataset.reportKind);
       viewNeedsDrawing = true;
       setTimeout(() => { viewNeedsDrawing = true; }, ANALYZE_COPIED_MS); // "Copied" goes back to "Copy prompt"
     },
