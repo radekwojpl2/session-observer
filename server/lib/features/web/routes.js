@@ -166,7 +166,7 @@ async function serveReports(request, response, sessionId, kind) {
     if (html === null) return sendError(response, 404, 'no such report');
     response.setHeader('X-Frame-Options', 'SAMEORIGIN'); // the dashboard shows it in a frame
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': reports.REPORT_POLICY });
-    return response.end(reports.withLinksToTop(html));
+    return response.end(reports.reportAsShown(html));
   }
   if (request.method === 'DELETE') {
     if (!reports.removeReport(sessionId, kind)) return sendError(response, 404, 'no such report');

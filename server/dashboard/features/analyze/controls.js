@@ -23,14 +23,14 @@ function pickAnalyzeChoice(select) {
   viewNeedsDrawing = true;
 }
 
-function removeAnalyzeReport(button) {
-  const sessionId = analyzeReports.sessionId, kind = button.dataset.anrRemove;
-  if (!sessionId) return;
+// Remove here, and on Home's reports (features/home)
+function removeReport(sessionId, kind, button) {
+  if (!sessionId || !kind) return;
   button.disabled = true;
   // the live 'analyses' message updates the list, in every open page
   fetch(reportsPath(sessionId, kind), { method: 'DELETE' })
     .then(response => { if (!response.ok) throw new Error(response.status); })
-    .catch(() => { button.disabled = false; button.textContent = TEXT.analyze.reportRemoveFailed; });
+    .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; if (button.dataset.anrRemove) button.textContent = TEXT.analyze.reportRemoveFailed; });
 }
 
 function initAnalyzeControls() {
@@ -44,7 +44,7 @@ function initAnalyzeControls() {
     if (target.dataset.anc) copyAnalyzePrompt(target);
     else if (target.dataset.anrOpen) openReport = { sessionId: analyzeReports.sessionId, kind: target.dataset.anrOpen };
     else if (target.hasAttribute('data-anr-close')) openReport = null;
-    else if (target.dataset.anrRemove) removeAnalyzeReport(target);
+    else if (target.dataset.anrRemove) removeReport(analyzeReports.sessionId, target.dataset.anrRemove, target);
     viewNeedsDrawing = true;
   });
   viewBox().addEventListener('change', event => {

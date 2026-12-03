@@ -22,6 +22,8 @@ function initHomeControls() {
       homeAllReportsShown = !event.target.closest('details').open; // (the click toggles it after this)
       return;
     }
+    const removeButton = event.target.closest('[data-remove-report]');
+    if (removeButton) return removeReport(removeButton.dataset.removeReport, removeButton.dataset.reportKind, removeButton);
     // a report opens in the Analyze view, in place of its prompts
     const report = event.target.closest('[data-home-report]');
     if (report) {

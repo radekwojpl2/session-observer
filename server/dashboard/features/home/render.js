@@ -95,9 +95,10 @@ let homeAllReportsShown = false;
 function homeReportRowHtml(report) {
   const session = state.sessions.get(report.sessionId);
   const name = homeSessionName(session);
-  return `<li><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
+  return `<li class="hrep-item"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
       <span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}
-      <span class="hrep-about">${escapeHtml(reportKindText(report.kind))} · ${escapeHtml(formatAgo(report.savedAt))}</span></button></li>`;
+      <span class="hrep-about">${escapeHtml(reportKindText(report.kind))} · ${escapeHtml(formatAgo(report.savedAt))}</span></button>
+      <button class="hrep-remove" type="button" data-remove-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`;
 }
 
 function homeReportsHtml() {

@@ -12,7 +12,11 @@ const { sessionLogPath, sessionLogKey } = require('../server/lib/building-blocks
 
 const SERVER = path.join(__dirname, '..', 'server', 'server.js');
 const SESSION = 'analysed-session';
-const REPORT = '<!DOCTYPE html><html><head><title>Report</title></head><body><a href="http://127.0.0.1/?layout=route#session=x&turn=1">T1</a></body></html>';
+const REPORT = '<!DOCTYPE html><html><head><title>Report</title></head><body><a href="http://127.0.0.1:4779/?layout=route#session=x&turn=1">T1</a>'
+  + '<a href="http://localhost:4777/#session=x">x</a><a href="https://example.com/">elsewhere</a></body></html>';
+// as the dashboard shows it: links to a dashboard on this machine, whatever its port, open this one, in its window
+const SHOWN = '<!DOCTYPE html><html><head><base target="_top"><title>Report</title></head><body><a href="/?layout=route#session=x&turn=1">T1</a>'
+  + '<a href="/#session=x">x</a><a href="https://example.com/">elsewhere</a></body></html>';
 
 async function startServer() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'so-analyses-'));
@@ -52,7 +56,7 @@ test('an agent sends a report, and the dashboard lists it and shows it in a sand
     assert.match(policy, /default-src 'none'/);
     assert.doesNotMatch(policy, /allow-scripts|allow-same-origin/);
     assert.equal(shown.headers.get('x-frame-options'), 'SAMEORIGIN');
-    assert.equal(await shown.text(), REPORT.replace('<head>', '<head><base target="_top">'), 'its links open in the dashboard\'s window');
+    assert.equal(await shown.text(), SHOWN);
 
     // a second report of the same kind replaces the first
     await server.send('turn-8', REPORT.replace('T1', 'T2'));

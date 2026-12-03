@@ -367,9 +367,9 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 .session-pin:hover, .session-pin[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
 .session-pin[aria-pressed="true"] svg { fill: currentColor; }
 .session-pin:focus-visible { outline: 2px solid var(--accent); }
-.session-delete, .home-session-delete { flex: none; width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; line-height: 1; cursor: pointer; opacity: .35; }
-.session-delete:hover, .home-session-delete:hover { border-color: color-mix(in srgb, var(--err) 50%, var(--line)); color: var(--err); opacity: 1; }
-.session-delete:focus-visible, .home-session-delete:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
+.session-delete, .home-session-delete, .hrep-remove { flex: none; width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; line-height: 1; cursor: pointer; opacity: .35; }
+.session-delete:hover, .home-session-delete:hover, .hrep-remove:hover { border-color: color-mix(in srgb, var(--err) 50%, var(--line)); color: var(--err); opacity: 1; }
+.session-delete:focus-visible, .home-session-delete:focus-visible, .hrep-remove:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 .sess-list .card .session-delete { opacity: 1; }
 #sesstip { display: none; position: fixed; z-index: 50; width: 280px; pointer-events: none; padding: 10px 12px; background: var(--panel); color: var(--text);
   border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); overflow-wrap: anywhere; }
@@ -704,6 +704,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .hreports { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .hreports .hcount { background: var(--accent); }
 .hreps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hrep-item { display: flex; align-items: center; gap: 4px; }
 .hrep { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .hrep:hover { border-color: var(--accent); }
 .hrep:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

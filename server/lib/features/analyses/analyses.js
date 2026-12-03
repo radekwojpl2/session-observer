@@ -87,16 +87,23 @@ const REPORT_POLICY = [
   "frame-ancestors 'self'",
 ].join('; ');
 
-// <base target="_top"> as the head's first element, before any base the page has: the first one counts
-function withLinksToTop(html) {
+// A link to a dashboard on this machine (the export's inspect links: http://127.0.0.1:<port>/?layout=…#session=…),
+// whatever its port: the agent wrote the address of the dashboard it reached, which may not be the one showing it.
+const LOCAL_DASHBOARD_LINK = /(\bhref\s*=\s*["']?)https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/(?=[?#"'\s>]|$)/gi;
+
+// The report as the dashboard serves it. Its links to a dashboard on this machine become links to this one (relative to
+// the report's own address, which this server serves), and <base target="_top">, as the head's first element (the
+// first base counts), opens them in the dashboard's window, not in the frame.
+function reportAsShown(html) {
+  const here = html.replace(LOCAL_DASHBOARD_LINK, '$1/');
   const base = '<base target="_top">';
-  const head = /<head\b[^>]*>/i.exec(html);
-  if (head) return html.slice(0, head.index + head[0].length) + base + html.slice(head.index + head[0].length);
-  const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
-  return doctype ? doctype[0] + base + html.slice(doctype[0].length) : base + html;
+  const head = /<head\b[^>]*>/i.exec(here);
+  if (head) return here.slice(0, head.index + head[0].length) + base + here.slice(head.index + head[0].length);
+  const doctype = /^\s*<!doctype[^>]*>/i.exec(here);
+  return doctype ? doctype[0] + base + here.slice(doctype[0].length) : base + here;
 }
 
 module.exports = {
   MAX_REPORT_BYTES, REPORT_POLICY,
-  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports, withLinksToTop,
+  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports, reportAsShown,
 };
