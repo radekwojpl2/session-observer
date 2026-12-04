@@ -99,7 +99,8 @@ A proof shows the change working on real data, with annotations that point at wh
 - **Check for private data.** Crop or blur email addresses, tokens, private paths and project names you don't want
   public before you upload anything.
 
-Drag the images into the pull request description on GitHub; don't commit proof images to the repository.
+Drag the images into the pull request description on GitHub; don't commit proof images to the repository
+(`node test/check.js` fails on files under `docs/pr/`).
 If the change alters the dashboard visibly, also update the README screenshots in `docs/`.
 
 ## Review
