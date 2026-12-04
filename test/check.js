@@ -113,6 +113,22 @@ for (const [name, bin] of Object.entries(pkg.bin || {})) {
   if (!(pkg.files || []).includes(bin)) fail(`package.json: "files" must list ${bin}, or npm leaves bin "${name}" out of the package`);
 }
 
+// 5c. The command installs and updates every agent: it names the registered agents (it ships alone, so it keeps its
+//     own list), and each agent but Claude Code, which installs as a plugin, has an installer (its setup.js).
+{
+  const registry = require(path.join(ROOT, 'server', 'lib', 'agents', 'registry.js'));
+  const listed = /const AGENT_IDS = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(ROOT, 'scripts', 'cli.js'), 'utf8'));
+  if (!listed || JSON.stringify(JSON.parse(listed[1].replace(/'/g, '"'))) !== JSON.stringify(registry.AGENT_IDS)) {
+    fail(`scripts/cli.js: AGENT_IDS must be ${JSON.stringify(registry.AGENT_IDS)}, as in agents/registry.js`);
+  }
+  for (const id of registry.AGENT_IDS.filter(agent => agent !== 'claude')) {
+    const installer = registry.agentInstaller(id);
+    if (!installer || !['isSetUp', 'installed', 'install'].every(name => typeof installer[name] === 'function') || typeof installer.next !== 'string') {
+      fail(`server/lib/agents/${id}/setup.js: needs an "installer" ({ isSetUp, installed, install, next }) for "session-observer install ${id}"`);
+    }
+  }
+}
+
 // 6. Every dashboard language has exactly the English keys, each the same kind of value (text, function or group),
 //    and every function returns text. LANGUAGE_NAMES (the language menu) and the tables name the same languages.
 {

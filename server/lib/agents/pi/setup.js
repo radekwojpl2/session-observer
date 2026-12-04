@@ -1,9 +1,10 @@
 // Installs or removes the Session Observer extension for pi and omp: a one-line ES module, extensions/
 // session-observer.js in the agent's folder, that loads capture/extension.js from this copy with its agent's name.
-// CLI: scripts/setup-pi.js.
+// CLIs: scripts/setup-pi.js, and `session-observer install pi|omp` (scripts/cli.js) through `installerFor`.
 //
 // pi's folder follows PI_CODING_AGENT_DIR. An omp profile's follows OMP_PROFILE; OMP_AGENT_DIR names another.
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { writeOwnFile, removeOwnFile } = require('../kit/own-file');
 const os = require('os');
@@ -39,6 +40,8 @@ const loaderSource = (agent, dataDir = null, writer = 'scripts/setup-pi.js', ext
 ].join('\r\n');
 
 const isOurs = text => text.startsWith(MARK);
+const ROOT = path.join(__dirname, '..', '..', '..', '..'); // this copy of Session Observer
+const EXTENSION_IN_COPY = path.relative(ROOT, EXTENSION); // server/lib/agents/pi/capture/extension.js
 const targetOf = agent => path.join(agent.dir, 'extensions', FILE_NAME);
 
 // writes the loader; throws when a file of that name is someone else's
@@ -56,4 +59,29 @@ function remove(agent) {
   return removed === 'removed' ? target : null;
 }
 
-module.exports = { agentDirs, install, remove, loaderSource, FILE_NAME };
+// whether the agent is set up on this machine: its home or its agent folder exists
+const isSetUp = agent => fs.existsSync(agent.home) || fs.existsSync(agent.dir);
+
+// the copy of Session Observer the agent's loader loads, and the log folder it sets ({ root, dataDir }), or null when
+// there is no loader of ours
+function installed(agent) {
+  let text;
+  try { text = fs.readFileSync(targetOf(agent), 'utf8'); } catch { return null; }
+  const extension = isOurs(text) && /createRequire\(import\.meta\.url\)\(("(?:[^"\\]|\\.)*")\)/.exec(text);
+  if (!extension) return null;
+  const extensionPath = JSON.parse(extension[1]);
+  if (!extensionPath.endsWith(EXTENSION_IN_COPY)) return null;
+  const dataDir = /OBSERVER_DATA_DIR \|\|= ("(?:[^"\\]|\\.)*");/.exec(text);
+  return { root: extensionPath.slice(0, -EXTENSION_IN_COPY.length - 1), dataDir: dataDir ? JSON.parse(dataDir[1]) : null };
+}
+
+// what `session-observer install` and `update` use (scripts/cli.js) for pi or omp: an update keeps the log folder
+const installerFor = name => ({
+  isSetUp: (env = process.env) => isSetUp(agentDirs(env)[name]),
+  installed: (env = process.env) => installed(agentDirs(env)[name]),
+  install: (env = process.env, { dataDir = null } = {}) => install(agentDirs(env)[name], dataDir),
+  next: `Restart ${name}, or run /reload in it, to load it.`,
+});
+const installer = installerFor('pi');
+
+module.exports = { agentDirs, install, remove, installed, isSetUp, loaderSource, FILE_NAME, installerFor, installer };

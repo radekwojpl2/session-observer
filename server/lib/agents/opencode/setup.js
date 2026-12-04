@@ -1,7 +1,8 @@
 // Installs or removes the Session Observer plugin for OpenCode: a small ES module in OpenCode's global plugin folder
 // ($XDG_CONFIG_HOME/opencode/plugin, else ~/.config/opencode/plugin) that loads capture/plugin.js from this copy.
-// CLI: scripts/setup-opencode.js.
+// CLIs: scripts/setup-opencode.js, and `session-observer install opencode` (scripts/cli.js) through `installer`.
 'use strict';
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { writeOwnFile, removeOwnFile } = require('../kit/own-file');
@@ -10,6 +11,8 @@ const PLUGIN_FILE = 'session-observer.js';
 const MARKER = 'session-observer: OpenCode plugin loader';
 const PLUGIN_MODULE = path.join(__dirname, 'capture', 'plugin.js');
 const isOurs = text => text.includes(MARKER);
+const ROOT = path.join(__dirname, '..', '..', '..', '..'); // this copy of Session Observer
+const MODULE_IN_COPY = path.relative(ROOT, PLUGIN_MODULE); // server/lib/agents/opencode/capture/plugin.js
 
 const pluginDir = (env = process.env) => path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode', 'plugin');
 
@@ -42,4 +45,22 @@ function remove(env = process.env) {
   return removed === 'removed' ? file : null;
 }
 
-module.exports = { install, remove, pluginDir, loaderSource, PLUGIN_FILE };
+// the copy of Session Observer the installed loader loads ({ root }), or null when there is no loader of ours
+function installed(env = process.env) {
+  let text;
+  try { text = fs.readFileSync(path.join(pluginDir(env), PLUGIN_FILE), 'utf8'); } catch { return null; }
+  const match = isOurs(text) && /require\(("(?:[^"\\]|\\.)*")\)/.exec(text);
+  if (!match) return null;
+  const modulePath = JSON.parse(match[1]);
+  return modulePath.endsWith(MODULE_IN_COPY) ? { root: modulePath.slice(0, -MODULE_IN_COPY.length - 1) } : null;
+}
+
+// what `session-observer install` and `update` use (scripts/cli.js); every agent installed that way has one
+const installer = {
+  isSetUp: (env = process.env) => fs.existsSync(path.dirname(pluginDir(env))),
+  installed,
+  install: (env = process.env) => install(env),
+  next: 'Restart OpenCode to load it.',
+};
+
+module.exports = { install, remove, installed, pluginDir, loaderSource, PLUGIN_FILE, installer };

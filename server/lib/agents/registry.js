@@ -40,4 +40,15 @@ const eventsOf = id => Object.keys(EVENTS).filter(name => EVENTS[name].agents.in
 const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey, instructionsInSystemPrompt }) =>
   ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey: noSystemNoteKey || null, instructionsInSystemPrompt: !!instructionsInSystemPrompt }));
 
-module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer, allAgentServers };
+// how `session-observer install` and `update` (scripts/cli.js) put an agent's capture in place: its setup.js `installer`
+// ({ isSetUp(env), installed(env) → { root, … } | null, install(env, options), next }). null for Claude Code, which
+// installs as a plugin, and for an agent with no setup.js.
+function agentInstaller(id) {
+  if (!isKnownAgent(id)) return null;
+  try { return require(`./${id}/setup`).installer || null; } catch (error) {
+    if (error.code === 'MODULE_NOT_FOUND' && String(error.message).includes(`${id}/setup`)) return null;
+    throw error;
+  }
+}
+
+module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer, allAgentServers, agentInstaller };

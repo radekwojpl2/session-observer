@@ -39,7 +39,23 @@ the features, add it to the kit. `node test/check.js` fails when an agent requir
 Keep each event's own form as `native`. Map what has a real equivalent, pass the rest through as `AgentEvent`
 (`recorder.passThrough`), and drop only noise. List what you drop in `FIDELITY.md`.
 
-## 3. Record real sessions
+## 3. Let `session-observer install` install it
+
+`npx session-observer install <id>` and `update` (`scripts/cli.js`) put an agent's capture in place through the
+`installer` its `setup.js` exports, found with `agentInstaller(id)` in the registry:
+
+| Field | What it does |
+| --- | --- |
+| `isSetUp(env)` | Whether the agent is on this machine, for `install` with no agent named |
+| `installed(env)` | The copy of Session Observer its hook or loader runs (`{ root, … }`), or `null` |
+| `install(env, options)` | Points the agent at this copy; `options` is what `installed` returned, kept on update |
+| `next` | What to do after installing, such as restarting the agent |
+
+Add the id to `AGENT_IDS` in `scripts/cli.js` too: it ships alone in the npm package, so it keeps its own list.
+`node test/check.js` fails until both are done. OpenCode's `setup.js` is the example; a script such as
+`scripts/setup-opencode.js` can use the same functions.
+
+## 4. Record real sessions
 
 Run the agent for real on a throwaway project, with its events going to a scratch folder:
 
@@ -55,7 +71,7 @@ key-like string is still there. Add `--keep-parents` for a subagent session whos
 Then add the fixture to `fixtures.json`: the agent version, what the session did, and `expect`, the session the server
 must make of it (`turns`, `toolCalls`, `tools`, `modelSteps`, `usage`, `parent`, …).
 
-## 4. Pass the checks
+## 5. Pass the checks
 
 ~~~sh
 node test/check.js                  # the folder is complete and registered

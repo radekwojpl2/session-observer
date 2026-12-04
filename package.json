@@ -1,7 +1,7 @@
 {
   "name": "session-observer",
   "version": "0.26.0",
-  "description": "Update Session Observer, the live local dashboard of your Claude Code, Codex and OpenCode sessions, from a terminal: npx session-observer@latest update",
+  "description": "Install and update Session Observer, the live local dashboard of your Claude Code, Codex, OpenCode, pi and omp sessions, from a terminal: npx session-observer@latest install",
   "license": "MIT",
   "author": "Radek",
   "homepage": "https://github.com/radekwojpl2/session-observer#readme",
@@ -16,6 +16,8 @@
     "claude-code",
     "codex",
     "opencode",
+    "pi",
+    "omp",
     "observability",
     "dashboard"
   ],
