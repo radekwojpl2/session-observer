@@ -225,7 +225,7 @@ function filesReadByCommand(command) {
 
 // ---- how a session's work went, from its events: the time it waited on you and how often it asked (permissions,
 // questions, MCP servers asking), failed calls and retries (a failed call followed by another call to the same tool,
-// from the same agent), compactions, the lines its edits added and removed, and each tool's calls and failures.
+// from the same agent), the lines its edits added and removed, and each tool's calls and failures. Compactions: compactionsOfSession.
 const eventMs = event => Date.parse(event.ts);
 const agentOfStep = event => event.data?.agent_id ?? '';
 
@@ -266,9 +266,8 @@ function addWait(work, start, end) {
 }
 
 function measureWork(events) {
-  const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, compactions: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
+  const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
   const questionsAsked = new Map(), failedToolByAgent = new Map();
-  let preCompacts = 0, postCompacts = 0;
   const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
   events.forEach((event, index) => {
     const data = event.data || {}, tool = data.tool_name;
@@ -294,10 +293,8 @@ function measureWork(events) {
         work.failedCalls++;
         if (tool) { toolStats(toolDisplayName(tool)).failed++; failedToolByAgent.set(agentOfStep(event), tool); }
       }
-    } else if (event.event === 'PreCompact') preCompacts++;
-    else if (event.event === 'PostCompact') postCompacts++;
+    }
   });
-  work.compactions = preCompacts || postCompacts; // an agent may send only one of the two
   return work;
 }
 
@@ -310,10 +307,11 @@ function filesReadBy(tool, input) {
 }
 
 function compactionsOfSession(events, folder) {
-  const list = [], bySeq = new Map(), againSeqs = new Set(), known = new Set();
+  const list = [], bySeq = new Map(), againSeqs = new Set(), known = new Set(), abandoned = abandonedCompactions(events);
   let open = null, latest = null, lastContext = null;
   for (const event of events) {
     const data = event.data || {};
+    if (abandoned.has(event.seq)) continue; // a PreCompact no compaction came of
     if (event.event === 'PreCompact' || (event.event === 'PostCompact' && !open)) {
       latest = open = { seq: event.seq, ts: event.ts, trigger: data.trigger || null, ms: null, before: data.tokens_before ?? lastContext, after: null, known: new Set(known), readAgain: new Set() };
       list.push(open);
@@ -394,7 +392,7 @@ function measureSessionEvents(events, folder) {
   const work = measureWork(events);
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
   return {
-    ...work, ...compactionTotals(compacted.list), turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
+    ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
     edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };

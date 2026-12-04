@@ -335,3 +335,23 @@ test('a session never compacted has nothing compacted, and an agent that sends o
   const measure = vm.runInContext('measureSessionEvents(events, "")', sandbox);
   assert.deepEqual([measure.compactingMs, measure.contextFreed], [null, 65000], 'no PreCompact: how long it took is unknown');
 });
+
+test('a PreCompact the agent works on after (a summary started in the background) is no compaction', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }], read('D:/app/a.js'), step(300000),
+    ['PreCompact', { trigger: 'auto' }], read('D:/app/a.js'), step(320000), ['Stop', {}],
+    ['UserPromptSubmit', { prompt: '/compact' }], ['PreCompact', { trigger: 'manual' }], ['PostCompact', { trigger: 'manual' }],
+    ['UserPromptSubmit', { prompt: 'go on' }], step(50000), read('D:/app/a.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.compactingMs, 1000);
+  assert.equal(measure.contextFreed, 270000, 'from the context the compaction found, not the one the first PreCompact saw');
+  assert.equal(measure.readAgain, 1, 'only the read after the compaction');
+  const compactStops = measure.turns.map(turn => turn.stops.filter(stop => stop.kind === 'compact').length);
+  assert.deepEqual([...compactStops], [0, 1, 0]);
+  assert.equal(measure.turns[0].stops.filter(stop => stop.again).length, 0);
+});

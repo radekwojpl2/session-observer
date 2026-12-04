@@ -124,7 +124,11 @@ function addChatTurn(chat, turn) {
       case 'PermissionDenied':
         chips.push(chipHtml(event, { classes: 'fail', icon: iconSvg('you'), body: `${escapeHtml(TEXT.event.deniedLc)} ${escapeHtml(toolDisplayName(data.tool_name))}` }));
         break;
-      case 'PreCompact': flushChips(); compactionStart = event; break;
+      case 'PreCompact':
+        if (turn.abandonedCompactions?.has(event.seq)) break; // no compaction came of it
+        flushChips();
+        compactionStart = event;
+        break;
       case 'PostCompact':
         flushChips();
         chat.html += chatCompactionHtml(compactionStart, event);

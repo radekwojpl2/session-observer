@@ -55,6 +55,31 @@ test('a compaction inside a turn is counted in it, once for its PreCompact and P
   assert.equal(turns[0].between, false);
 });
 
+// Claude Code sends a PreCompact when it starts a summary in the background, and works on; it sends another, with its
+// PostCompact, when it compacts
+test('a PreCompact the agent works on after, with no PostCompact, is no compaction', () => {
+  const turns = turnsOf([
+    ['UserPromptSubmit', { prompt: 'first' }], ['ModelStep'], ['PreCompact', { trigger: 'auto' }], ['PreToolUse'], ['Stop'],
+    ['UserPromptSubmit', { prompt: '/compact' }], ['PreCompact', { trigger: 'manual' }], ['PostCompact', { trigger: 'manual' }],
+  ]);
+  assert.deepEqual([...turns.map(turn => turn.compactions)], [0, 1]);
+});
+
+test('of two PreCompacts with no PostCompact between them, the first is no compaction', () => {
+  const turns = turnsOf([['UserPromptSubmit', { prompt: 'first' }], ['ModelStep'], ['PreCompact'], ['PreCompact'], ['PostCompact'], ['Stop']]);
+  assert.equal(turns[0].compactions, 1);
+});
+
+test('a PreCompact with nothing after it yet is a compaction still running', () => {
+  const turns = turnsOf([['UserPromptSubmit', { prompt: 'first' }], ['ModelStep'], ['PreCompact', { trigger: 'auto' }], ['SessionStart', { source: 'compact' }]]);
+  assert.equal(turns[0].compactions, 1);
+});
+
+test('a PreCompact the agent stopped after leaves no "Between turns" turn', () => {
+  const turns = turnsOf([...FIRST_TURN, ['PreCompact', { trigger: 'auto' }], ['SessionEnd']]);
+  assert.deepEqual([...turns.map(turn => turn.title)], ['first']);
+});
+
 test('a session start alone is still no turn', () => {
   assert.equal(turnsOf([['SessionStart'], ['InstructionsLoaded']]).length, 0);
 });
