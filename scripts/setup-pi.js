@@ -13,10 +13,9 @@
 //
 // The file points at this copy: run this again after moving it. Restart pi / omp, or run /reload, to load it.
 'use strict';
-const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { agentDirs, install, remove } = require('../server/lib/agents/pi/setup');
+const { agentDirs, install, remove, isSetUp } = require('../server/lib/agents/pi/setup');
 
 // a folder as given on the command line: ~ is the home folder, and a relative path is from here
 const expandHome = dir => path.resolve(dir === '~' || /^~[\\/]/.test(dir) ? path.join(os.homedir(), dir.slice(1)) : dir);
@@ -39,7 +38,7 @@ function main() {
   }
   let agents = named.length ? named.map(name => AGENTS[name]) : Object.values(AGENTS);
   if (!named.length && !removing) {
-    agents = agents.filter(agent => fs.existsSync(agent.home) || fs.existsSync(agent.dir));
+    agents = agents.filter(isSetUp);
     if (!agents.length) {
       console.error('Neither pi (~/.pi) nor omp (~/.omp) is set up here. Name one to install anyway: node scripts/setup-pi.js pi');
       process.exit(1);

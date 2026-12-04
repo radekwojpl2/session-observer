@@ -113,7 +113,36 @@ flowchart TD
 
 ## Install
 
-Needs Node.js 18 or newer. There is no npm install and no build step.
+Needs Node.js 18 or newer. There is no build step, and nothing to clone.
+
+One command installs Session Observer for every agent set up on your machine, or for the ones you name
+(`claude`, `codex`, `opencode`, `pi`, `omp`):
+
+~~~sh
+npx session-observer@latest install
+npx session-observer@latest install codex opencode
+~~~
+
+Claude Code gets the plugin from the marketplace. Codex, OpenCode, pi and omp load a copy of the latest release, which
+the command downloads into `~/.claude/session-observer/app/<version>` and checks against the release's checksum. The
+command then starts the dashboard and says what to restart in each agent.
+
+To update every agent later:
+
+~~~sh
+npx session-observer@latest update
+~~~
+
+It updates the Claude Code plugin (reinstalling it if the version did not change) and moves each agent installed with
+`install` onto the latest release, keeping a `--data-dir` you gave pi or omp. Then it stops the old dashboard server
+and starts the newest version on `OBSERVER_PORT` (4777 by default). An agent you set up from a clone with its setup
+script is left alone and named in the output: update it there (`git pull`), or run `install` for it to let `update`
+keep it current. In Claude Code, `/session-observer:update` runs the same update.
+
+`pnpm dlx`, `yarn dlx` and `bunx` run the same commands. To run them straight from GitHub, without npm:
+`npx github:radekwojpl2/session-observer install`.
+
+The sections below install each agent by hand instead.
 
 ### Claude Code
 
@@ -132,9 +161,7 @@ Or install from the marketplace:
 /plugin install session-observer@session-observer-marketplace
 ~~~
 
-Restart Claude Code after installing so the hooks load.
-
-To update later, run `/session-observer:update` in Claude Code. It updates the marketplace and the plugin (reinstalling if the version did not change), stops the old dashboard server and starts the new one.
+Restart Claude Code after installing so the hooks load. To update later, run `/session-observer:update` in Claude Code, or `npx session-observer@latest update` in a terminal.
 
 #### Optional: report the exact Claude Code context window
 
@@ -161,7 +188,7 @@ Codex can load the hooks as a desktop plugin or from its CLI hook config.
 codex plugin marketplace add radekwojpl2/session-observer
 ~~~
 
-**Codex CLI:** from this repository, add the hooks to your Codex config:
+**Codex CLI:** `npx session-observer@latest install codex` adds the hooks to your Codex config. Or, from this repository:
 
 ~~~sh
 node scripts/setup-codex.js
@@ -177,7 +204,7 @@ On first use, open /hooks in Codex and trust the Session Observer hooks. The das
 
 ### OpenCode
 
-OpenCode has no hook commands, so Session Observer adds a plugin that runs inside it. From this repository:
+OpenCode has no hook commands, so Session Observer adds a plugin that runs inside it: `npx session-observer@latest install opencode`. Or, from this repository:
 
 ~~~sh
 node scripts/setup-opencode.js
@@ -193,7 +220,7 @@ The plugin starts the dashboard with the `node` on your PATH. What it records, p
 
 ### pi and omp
 
-[pi](https://github.com/earendil-works/pi) and [omp (oh-my-pi)](https://github.com/can1357/oh-my-pi) have no hook commands. They load extensions instead, so Session Observer ships one. From this repository, install it:
+[pi](https://github.com/earendil-works/pi) and [omp (oh-my-pi)](https://github.com/can1357/oh-my-pi) have no hook commands. They load extensions instead, so Session Observer ships one: `npx session-observer@latest install pi omp`. Or, from this repository:
 
 ~~~sh
 node scripts/setup-pi.js
