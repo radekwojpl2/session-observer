@@ -20,7 +20,13 @@ function describeRouteActivity(model, now) {
   return parts.join(' · ');
 }
 
-function routeStateHtml(isLive, endEvent) {
+// a prelude that holds only a compaction (a /compact after the last turn) says so, not that it is unfinished; one whose
+// compaction never ended, in a session that went quiet, is unfinished
+function routeStateHtml(isLive, endEvent, turn) {
+  if (!endEvent && isBetweenTurns(turn)) {
+    if (!turn.compacting) return `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
+    if (isCompactionRunning(turn)) return `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}`;
+  }
   if (isLive) return `<span class="dot busy"></span>${escapeHtml(TEXT.running)}`;
   if (!endEvent) return `<span class="dot"></span>${escapeHtml(TEXT.unfinished)}`;
   if (endEvent.event === 'StopFailure') return `<span class="err">✕</span> ${escapeHtml(TEXT.failedLc)}`;
@@ -37,7 +43,7 @@ function routeNowHtml(model) {
 }
 
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
-  const prompt = turn.prompt !== null ? escapeHtml(shorten(stripTags(turn.prompt), 240)) : `<span class="muted">${escapeHtml(TEXT.sessionStart)}</span>`;
+  const prompt = turn.prompt !== null ? escapeHtml(shorten(stripTags(turn.prompt), 240)) : `<span class="muted">${escapeHtml(preludeTitle(turn))}</span>`;
   const subagents = model.branches.length;
   const counts = `${escapeHtml(countOf(model.stepCount, 'step'))} · ${escapeHtml(countOf(model.toolCount, 'tool'))}${subagents ? ` · ${escapeHtml(countOf(subagents, 'subagent'))}` : ''}`;
   const problems = model.problemCount ? `·<span class="err">${escapeHtml(countOf(model.problemCount, 'problem'))}</span>` : '';
@@ -45,7 +51,7 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const runAs = modelBadgeHtml(turnModel(turn) || state.sessions.get(turn.sessionId)?.model) + effortBadgeHtml(turnEffort(turn));
   const effort = runAs ? `·<span class="effs">${runAs}</span>` : '';
   return `<div class="lhead${isLive ? ' live' : ''}"><div class="lp">${prompt}</div>
-    <div class="lm"><span class="state">${routeStateHtml(isLive, model.endEvent)}</span>·<span>${escapeHtml(baseName(state.sessions.get(turn.sessionId)?.cwd))}</span>·<span>${formatTime(turn.start)}</span>${effort}·<span>${counts}</span>${contextBadgeHtml(turnContextInfo(sessionTurns, turn))}${problems}
+    <div class="lm"><span class="state">${routeStateHtml(isLive, model.endEvent, turn)}</span>·<span>${escapeHtml(baseName(state.sessions.get(turn.sessionId)?.cwd))}</span>·<span>${formatTime(turn.start)}</span>${effort}·<span>${counts}</span>${contextBadgeHtml(turnContextInfo(sessionTurns, turn))}${problems}
 </div>${isLive ? routeNowHtml(model) : ''}</div>`;
 }
 
@@ -53,7 +59,7 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
 function turnNavigatorHtml(turn, pinned, sessionTurns) {
   const index = sessionTurns.indexOf(turn);
   const navButton = (target, label) => (target
-    ? `<button class="seg" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? TEXT.sessionStart, 120))}">${label}</button>`
+    ? `<button class="seg" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? preludeTitle(target), 120))}">${label}</button>`
     : `<button class="seg" disabled>${label}</button>`);
   const position = TEXT.turnOf('<b style="color:var(--text)">' + (index + 1) + '</b>', sessionTurns.length);
   const follow = pinned

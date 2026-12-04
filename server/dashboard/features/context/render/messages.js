@@ -64,14 +64,19 @@ function blockHtml(item, id, searchText, hasSteps) {
 
 // ---- messages
 // items → messages: { role, step, change (context since the step before), ts, prompt, items, blocks, size } or
-// { compaction }
+// { compaction, summary } (summary: the html of the summary the agent wrote, when it comes right after)
 function groupIntoMessages(items, idPrefix, searchText) {
   const messages = [];
   let current = null, lastContextTokens = null, hasSteps = false;
   items.forEach((item, index) => {
     if (item.kind === 'compact') {
-      messages.push({ compaction: item });
+      messages.push({ compaction: item, summary: '' });
       current = null;
+      return;
+    }
+    const previous = messages.at(-1);
+    if (item.kind === 'summary' && !current && previous?.compaction && !previous.summary) {
+      previous.summary = blockHtml(item, idPrefix + index, searchText, hasSteps);
       return;
     }
     const role = ASSISTANT_ITEM_KINDS.has(item.kind) ? 'assistant' : 'user';
@@ -95,9 +100,13 @@ function groupIntoMessages(items, idPrefix, searchText) {
   return messages;
 }
 
-function compactionHtml(item, oldestFirst) {
-  const details = (item.trigger ? ' (' + escapeHtml(item.trigger) + ')' : '') + (item.preTokens ? ' ' + escapeHtml(TEXT.atTokens(formatCompactNumber(item.preTokens))) : '') + (item.ts ? ' · ' + formatTime(item.ts) : '');
-  return `<div class="cxcomp">${iconSvg('context')} ${escapeHtml(TEXT.compacted)}${details} — ${escapeHtml(oldestFirst ? TEXT.replacedAbove : TEXT.replacedBelow)}</div>`;
+// the compaction line, with the summary on the side its words point to; tokens: before → after, when known
+function compactionHtml(message, oldestFirst) {
+  const item = message.compaction;
+  const tokens = item.preTokens ? formatCompactNumber(item.preTokens) + (item.postTokens ? ' → ' + formatCompactNumber(item.postTokens) : '') : '';
+  const details = (item.trigger ? ' (' + escapeHtml(item.trigger) + ')' : '') + (tokens ? ' ' + escapeHtml(TEXT.atTokens(tokens)) : '') + (item.ts ? ' · ' + formatTime(item.ts) : '');
+  const line = `<div class="cxcomp">${iconSvg('context')} ${escapeHtml(TEXT.compacted)}${details} — ${escapeHtml(oldestFirst ? TEXT.replacedAbove : TEXT.replacedBelow)}</div>`;
+  return oldestFirst ? line + message.summary : message.summary + line;
 }
 
 function messageHtml(message, number, isSubagent) {
@@ -123,7 +132,7 @@ function contextMessagesHtml(items, idPrefix, searchText, isSubagent = false) {
   const oldestFirst = contextOrder === 'old';
   let number = 0;
   const html = messages.map(message => {
-    if (message.compaction) return compactionHtml(message.compaction, oldestFirst);
+    if (message.compaction) return compactionHtml(message, oldestFirst);
     number++;
     return message.blocks.length ? messageHtml(message, number, isSubagent) : '';
   });
@@ -165,12 +174,20 @@ function contextTurnsHtml(messages, messagesHtml, oldestFirst) {
   const groups = [];
   let group = null;
   messages.forEach((message, index) => {
+    // a compaction between turns (a /compact: what follows opens a turn, or nothing follows yet) stands between the
+    // turn boxes, so collapsing a turn does not hide it
+    if (message.compaction && (index === messages.length - 1 || messages[index + 1].prompt != null)) {
+      groups.push({ divider: messagesHtml[index] });
+      group = null;
+      return;
+    }
     if (!group || message.prompt != null) groups.push(group = { prompt: message.prompt ?? null, ts: message.ts || message.step?.ts, messages: [], html: [] });
     group.messages.push(message);
     group.html.push(messagesHtml[index]);
   });
   let number = 0;
   const html = groups.map(turnGroup => {
+    if (turnGroup.divider != null) return turnGroup.divider;
     if (turnGroup.prompt != null) number++;
     if (!turnGroup.html.some(Boolean)) return '';
     const key = detailsTurnKeyOf(turnGroup.messages), isSelected = key && key === state.selectedTurnKey;

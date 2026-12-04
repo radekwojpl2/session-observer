@@ -10,7 +10,7 @@ TRANSLATIONS.zh = (() => {
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),
-      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'),
+      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'),
     },
     groups: { you: '你', model: '模型', files: '文件', shell: 'Shell', git: 'Git', mcp: 'MCP', network: '网络', browser: '浏览器', agents: '代理', skills: '技能', context: '上下文', other: '其他' },
     categories: {
@@ -66,8 +66,8 @@ TRANSLATIONS.zh = (() => {
       toolMix: '按组划分的工具调用', toolMixHint: '条形长度 = 调用次数', noTools: '暂无工具调用。',
       files: '文件', noFiles: '没有读取或编辑文件。', filesHint: (edited, read, all) => `编辑 ${edited} 个 · 仅读取 ${read} 个 · 每个会话都涉及 ${all} 个`,
       fileEdited: '已编辑', fileRead: '已读取', showAllFiles: n => `显示全部 ${n} 个文件`,
-      turnsTitle: '逐轮对比', turnsHint: '圆点 = 这一轮的路线：● 工具调用，◇ 模型步骤，■ 子代理 · 点击某一轮查看每一步', openOnRoute: '在路线中打开', expandAll: '全部展开', collapseAll: '全部收起', showAllTurns: n => `显示全部 ${n} 轮`, inSubagent: '在子代理中', turnN: n => `第 ${n} 轮`,
-      metrics: { activeTime: '工作时间', cost: '成本（估算）', span: '从第一个到最后一个事件', turns: '轮次', modelSteps: '模型步骤', toolCalls: '工具调用', toolTime: '工具耗时', problems: '问题', subagents: '子代理', inputTokens: '输入 token', outputTokens: '输出 token', context: '已用上下文', filesEdited: '编辑的文件', filesRead: '读取的文件', commands: 'Shell 命令', outcome: '结果', waitTime: '等待你的回应', failedCalls: '失败的工具调用', retries: '重试', interventions: '需要你介入的次数', compactions: '上下文压缩', cacheRead: '缓存读取（令牌）', cacheWrite: '缓存写入（令牌）', linesAdded: '新增行', linesRemoved: '删除行' },
+      turnsTitle: '逐轮对比', turnsHint: '圆点 = 这一轮的路线：● 工具调用，◇ 模型步骤，■ 子代理 · 点击某一轮查看每一步', openOnRoute: '在路线中打开', readAgain: '重读', readAgainTitle: '压缩前已读过此文件，压缩后又读了一次', readAgainAfter: n => `压缩后重读的文件：${n}`, expandAll: '全部展开', collapseAll: '全部收起', showAllTurns: n => `显示全部 ${n} 轮`, inSubagent: '在子代理中', turnN: n => `第 ${n} 轮`,
+      metrics: { activeTime: '工作时间', cost: '成本（估算）', span: '从第一个到最后一个事件', turns: '轮次', modelSteps: '模型步骤', toolCalls: '工具调用', toolTime: '工具耗时', problems: '问题', subagents: '子代理', inputTokens: '输入 token', outputTokens: '输出 token', context: '已用上下文', filesEdited: '编辑的文件', filesRead: '读取的文件', commands: 'Shell 命令', outcome: '结果', waitTime: '等待你的回应', failedCalls: '失败的工具调用', retries: '重试', interventions: '需要你介入的次数', compactions: '上下文压缩', compactingTime: '压缩耗时', contextFreed: '释放的上下文', readAgain: '重读的文件', cacheRead: '缓存读取（令牌）', cacheWrite: '缓存写入（令牌）', linesAdded: '新增行', linesRemoved: '删除行' },
       setup: '配置', setupHint: '每个会话开始时的配置 · 琥珀色 = 与 A 不同',
       setupRows: { prompt: '第一个提示', model: '模型', effort: '推理强度', permission: '权限模式', instructions: '指令文件', skills: '使用的技能', mcp: '使用的 MCP 服务器' },
       notRecorded: '不适用', notRecordedTitle: '此代理不记录这一项',
@@ -147,7 +147,7 @@ TRANSLATIONS.zh = (() => {
     onlyProblems: '只看问题', filters: '筛选', resetFilters: '重置筛选', view: '视图',
 
     subagent: '子代理', subagentLc: '子代理', mainAgent: '主代理', mainAgentLc: '主代理',
-    turn: '轮次', turnN: n => `第 ${n} 轮`, sessionStart: '会话开始',
+    turn: '轮次', turnN: n => `第 ${n} 轮`, sessionStart: '会话开始', betweenTurns: '轮次之间',
     running: '运行中', runningEll: '运行中…', workingEll: '工作中…', failedLc: '失败', unfinished: '未完成',
     promptLc: '提示词', tokens: '个 token', outX: x => `输出 ${x}`, outTokens: x => `${x} 个输出 token`,
     ofPct: (a, b, p) => `${a} / ${b}（${p}%）`, ctxLc: '上下文', nowLc: '当前',

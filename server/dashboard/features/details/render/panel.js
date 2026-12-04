@@ -86,7 +86,7 @@ function renderDetails() {
   // beside the Context view, the events follow its order (newest first unless switched); elsewhere they read top down
   const besideContext = state.view === 'context', newestFirst = besideContext && contextOrder !== 'old';
   if (newestFirst) rows.reverse();
-  const prompt = turn.prompt !== null ? escapeHtml(turn.prompt) : `<span class="muted">${escapeHtml(TEXT.noPrompt)}</span>`;
+  const prompt = turn.prompt !== null ? escapeHtml(turn.prompt) : `<span class="muted">${escapeHtml(isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.noPrompt)}</span>`;
   const eventsTitle = `${escapeHtml(TEXT.events)} <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· ${newestFirst ? escapeHtml(TEXT.newestFirst) + ' · ' : ''}${escapeHtml(besideContext ? TEXT.eventsCtxHint : TEXT.eventsHint)}</span>`;
   panel.innerHTML = `${detailsHeaderHtml(turn)}
     ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `<div class="q">${prompt}</div>`)}

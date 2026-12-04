@@ -9,7 +9,7 @@ function itemMarkdown(item, depth) {
     case 'text': return `${heading} ${agentShortName(contextView.data?.agent)}\n\n${item.text}\n`;
     case 'thinking': return `${heading} Thinking\n\n${markdownFence(item.text)}`;
     case 'summary': return `${heading} Compaction summary\n\n${item.text}\n`;
-    case 'compact': return `---\n\n*Compacted${item.preTokens ? ` at ${item.preTokens} tokens` : ''}*\n`;
+    case 'compact': return `---\n\n*Compacted${item.preTokens ? ` at ${item.preTokens}${item.postTokens ? ` → ${item.postTokens}` : ''} tokens` : ''}*\n`;
     case 'meta': return `${heading} Injected\n\n${markdownFence(item.text)}`;
     case 'attachment':
       if (item.role === 'meta' && !showBookkeeping) return '';

@@ -299,3 +299,88 @@ test("a session that went back to its model's default level shows it as a defaul
   const badges = [...html.matchAll(/<span class="effb lv-(\d)" title="([^"]*)">.*?<\/svg>([^<]*)<\/span>/g)].map(match => match.slice(1));
   assert.deepEqual(badges, [['3', 'Thinking level: high', 'high'], ['0', 'Thinking level: default', 'default']]);
 });
+
+test('a compaction is measured: its time, the context before and after it, and the files read again after it', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }],
+    read('D:/app/a.js'), ['PreToolUse', { tool_name: 'Edit', tool_input: { file_path: 'D:/app/b.js' } }], step(90000),
+    ['ModelStep', { tokens: { context: 5000 }, agent_id: 'sub' }], // a subagent's context is not the session's
+    ['PreCompact', { trigger: 'auto' }], ['PostCompact', { trigger: 'auto' }], step(20000),
+    read('D:/app/a.js'), read('D:/app/b.js'), read('D:/app/new.js'), read('D:/app/a.js'),
+    ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.compactingMs, 1000);
+  assert.equal(measure.contextFreed, 70000);
+  assert.equal(measure.readAgain, 2, 'a.js and b.js, each once; new.js was never seen before');
+  const stops = measure.turns[0].stops;
+  const compaction = stops.find(stop => stop.kind === 'compact').compaction;
+  assert.deepEqual({ trigger: compaction.trigger, before: compaction.before, after: compaction.after, ms: compaction.ms, readAgain: [...compaction.readAgain] },
+    { trigger: 'auto', before: 90000, after: 20000, ms: 1000, readAgain: ['a.js', 'b.js'] });
+  assert.equal(stops.filter(stop => stop.kind === 'compact').length, 1, 'PreCompact and PostCompact are one stop');
+  assert.deepEqual([...stops.filter(stop => stop.again).map(stop => stop.argument)], ['a.js', 'b.js', 'a.js']);
+  assert.equal(measure.turns[0].stopCount, 9, 'a compaction is not counted as a step');
+});
+
+test('a session never compacted has nothing compacted, and an agent that sends only PostCompact still has its compaction', () => {
+  const sandbox = compareSandbox();
+  sandbox.events = eventsOf('s1', [['UserPromptSubmit', { prompt: 'go' }], ['ModelStep', { tokens: { context: 1000 } }], ['Stop', {}]]);
+  const never = vm.runInContext('measureSessionEvents(events, "")', sandbox);
+  assert.deepEqual([never.compactingMs, never.contextFreed, never.readAgain], [0, 0, 0]);
+  sandbox.events = eventsOf('s2', [['UserPromptSubmit', { prompt: 'go' }], ['PostCompact', { tokens_before: 95000 }], ['ModelStep', { tokens: { context: 30000 } }], ['Stop', {}]]);
+  const measure = vm.runInContext('measureSessionEvents(events, "")', sandbox);
+  assert.deepEqual([measure.compactingMs, measure.contextFreed], [null, 65000], 'no PreCompact: how long it took is unknown');
+});
+
+test('a PreCompact the agent works on after (a summary started in the background) is no compaction', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }], read('D:/app/a.js'), step(300000),
+    ['PreCompact', { trigger: 'auto' }], read('D:/app/a.js'), step(320000), ['Stop', {}],
+    ['UserPromptSubmit', { prompt: '/compact' }], ['PreCompact', { trigger: 'manual' }], ['PostCompact', { trigger: 'manual' }],
+    ['UserPromptSubmit', { prompt: 'go on' }], step(50000), read('D:/app/a.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.compactingMs, 1000);
+  assert.equal(measure.contextFreed, 270000, 'from the context the compaction found, not the one the first PreCompact saw');
+  assert.equal(measure.readAgain, 1, 'only the read after the compaction');
+  const compactStops = measure.turns.map(turn => turn.stops.filter(stop => stop.kind === 'compact').length);
+  assert.deepEqual([...compactStops], [0, 1, 0]);
+  assert.equal(measure.turns[0].stops.filter(stop => stop.again).length, 0);
+});
+
+test("a compaction is the main agent’s: a subagent’s reads and compactions are left out", () => {
+  const sandbox = compareSandbox();
+  const read = (file, extra) => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file }, ...extra }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }], read('D:/app/a.js'), read('D:/app/b.js', { agent_id: 'sub' }), step(90000),
+    ['PreCompact', { trigger: 'auto' }], ['PostCompact', { trigger: 'auto' }],
+    ['PreCompact', { agent_id: 'sub' }], // a subagent's, never closed
+    step(20000), read('D:/app/a.js', { agent_id: 'sub' }), read('D:/app/b.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.contextFreed, 70000, "the subagent’s open PreCompact does not keep the main compaction open");
+  assert.equal(measure.readAgain, 0, 'a.js was read again by a subagent, b.js had been read by one');
+});
+
+test('a file read before an earlier compaction is not read again after a later one', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'go' }], read('D:/app/a.js'), read('D:/app/b.js'),
+    ['PreCompact', {}], ['PostCompact', {}], read('D:/app/b.js'),
+    ['PreCompact', {}], ['PostCompact', {}], read('D:/app/a.js'), read('D:/app/b.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  const compactions = measure.turns[0].stops.filter(stop => stop.kind === 'compact').map(stop => [...stop.compaction.readAgain]);
+  assert.equal(JSON.stringify(compactions), JSON.stringify([['b.js'], ['b.js']]), 'b.js, read after each; a.js not since the first');
+});

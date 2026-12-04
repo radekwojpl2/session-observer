@@ -10,7 +10,7 @@ TRANSLATIONS.ja = (() => {
     nouns: {
       tool: noun('ツール'), toolCall: noun('ツール呼び出し'), call: noun('呼び出し'), step: noun('ステップ'), modelStep: noun('モデルステップ'),
       turn: noun('ターン'), problem: noun('問題'), edit: noun('編集'), read: noun('読み取り'), run: noun('実行'), program: noun('プログラム'),
-      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'),
+      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'),
     },
     groups: { you: 'あなた', model: 'モデル', files: 'ファイル', shell: 'シェル', git: 'Git', mcp: 'MCP', network: 'ネットワーク', browser: 'ブラウザ', agents: 'エージェント', skills: 'スキル', context: 'コンテキスト', other: 'その他' },
     categories: {
@@ -66,8 +66,8 @@ TRANSLATIONS.ja = (() => {
       toolMix: 'グループ別のツール呼び出し', toolMixHint: 'バーの長さ = 呼び出し数', noTools: 'まだツール呼び出しはありません。',
       files: 'ファイル', noFiles: '読んだり編集したりしたファイルはありません。', filesHint: (edited, read, all) => `編集 ${edited} 件 · 読み取りのみ ${read} 件 · すべてのセッションで ${all} 件`,
       fileEdited: '編集', fileRead: '読み取り', showAllFiles: n => `${n} 件すべてを表示`,
-      turnsTitle: 'ターンごと', turnsHint: '点 = ターンのルート: ● ツール呼び出し、◇ モデルステップ、■ サブエージェント · ターンをクリックすると全ステップを表示', openOnRoute: 'ルートで開く', expandAll: 'すべて開く', collapseAll: 'すべて閉じる', showAllTurns: n => `${n} ターンすべてを表示`, inSubagent: 'サブエージェント内', turnN: n => `ターン ${n}`,
-      metrics: { activeTime: '作業時間', cost: 'コスト (推定)', span: '最初から最後のイベントまで', turns: 'ターン', modelSteps: 'モデルステップ', toolCalls: 'ツール呼び出し', toolTime: 'ツール内の時間', problems: '問題', subagents: 'サブエージェント', inputTokens: '入力トークン', outputTokens: '出力トークン', context: '使用コンテキスト', filesEdited: '編集したファイル', filesRead: '読んだファイル', commands: 'シェルコマンド', outcome: '結果', waitTime: 'あなたの応答待ち', failedCalls: '失敗したツール呼び出し', retries: '再試行', interventions: 'あなたが必要だった回数', compactions: 'コンテキストの圧縮', cacheRead: 'キャッシュ読み取り (トークン)', cacheWrite: 'キャッシュ書き込み (トークン)', linesAdded: '追加した行', linesRemoved: '削除した行' },
+      turnsTitle: 'ターンごと', turnsHint: '点 = ターンのルート: ● ツール呼び出し、◇ モデルステップ、■ サブエージェント · ターンをクリックすると全ステップを表示', openOnRoute: 'ルートで開く', readAgain: '再読', readAgainTitle: 'このファイルは圧縮前に読まれ、圧縮後にもう一度読まれました', readAgainAfter: n => `圧縮後に再読したファイル: ${n}`, expandAll: 'すべて開く', collapseAll: 'すべて閉じる', showAllTurns: n => `${n} ターンすべてを表示`, inSubagent: 'サブエージェント内', turnN: n => `ターン ${n}`,
+      metrics: { activeTime: '作業時間', cost: 'コスト (推定)', span: '最初から最後のイベントまで', turns: 'ターン', modelSteps: 'モデルステップ', toolCalls: 'ツール呼び出し', toolTime: 'ツール内の時間', problems: '問題', subagents: 'サブエージェント', inputTokens: '入力トークン', outputTokens: '出力トークン', context: '使用コンテキスト', filesEdited: '編集したファイル', filesRead: '読んだファイル', commands: 'シェルコマンド', outcome: '結果', waitTime: 'あなたの応答待ち', failedCalls: '失敗したツール呼び出し', retries: '再試行', interventions: 'あなたが必要だった回数', compactions: 'コンテキストの圧縮', compactingTime: '圧縮にかかった時間', contextFreed: '空いたコンテキスト', readAgain: '再読したファイル', cacheRead: 'キャッシュ読み取り (トークン)', cacheWrite: 'キャッシュ書き込み (トークン)', linesAdded: '追加した行', linesRemoved: '削除した行' },
       setup: 'セットアップ', setupHint: '各セッションの開始時の設定 · 琥珀色 = A と異なる',
       setupRows: { prompt: '最初のプロンプト', model: 'モデル', effort: '思考レベル', permission: '権限モード', instructions: '指示ファイル', skills: '使ったスキル', mcp: '使った MCP サーバー' },
       notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
@@ -147,7 +147,7 @@ TRANSLATIONS.ja = (() => {
     onlyProblems: '問題のみ', filters: 'フィルター', resetFilters: 'フィルターをリセット', view: '表示',
 
     subagent: 'サブエージェント', subagentLc: 'サブエージェント', mainAgent: 'メインエージェント', mainAgentLc: 'メインエージェント',
-    turn: 'ターン', turnN: n => `ターン ${n}`, sessionStart: 'セッション開始',
+    turn: 'ターン', turnN: n => `ターン ${n}`, sessionStart: 'セッション開始', betweenTurns: 'ターンの間',
     running: '実行中', runningEll: '実行中…', workingEll: '作業中…', failedLc: '失敗', unfinished: '未完了',
     promptLc: 'プロンプト', tokens: 'トークン', outX: x => `出力 ${x}`, outTokens: x => `出力トークン ${x}`,
     ofPct: (a, b, p) => `${a} / ${b}（${p}%）`, ctxLc: 'コンテキスト', nowLc: '現在',

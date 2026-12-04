@@ -174,6 +174,7 @@ function buildRouteModel(turn) {
       case 'SessionStart': addMainStop(event, 'context', describeEvent(event)[0], data.source || TEXT.event.startedSession); break;
       case 'ConfigChange': addMainStop(event, 'context', describeEvent(event)[0], underscoresToSpaces(data.source) || TEXT.event.changedConfig); break;
       case 'PreCompact': case 'InstructionsLoaded': {
+        if (turn.abandonedCompactions?.has(event.seq)) break; // a PreCompact no compaction came of
         const [label, detail] = describeEvent(event);
         addMainStop(event, 'context', label, baseName(detail));
         break;

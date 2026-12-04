@@ -13,7 +13,7 @@ TRANSLATIONS.en = (() => {
       modelStep: noun('model step', 'model steps'), turn: noun('turn', 'turns'), problem: noun('problem', 'problems'), edit: noun('edit', 'edits'),
       read: noun('read', 'reads'), run: noun('run', 'runs'), program: noun('program', 'programs'), subagent: noun('subagent', 'subagents'),
       prompt: noun('prompt', 'prompts'), skill: noun('skill', 'skills'), plugin: noun('plugin', 'plugins'), mcpServer: noun('MCP server', 'MCP servers'),
-      item: noun('item', 'items'),
+      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'),
     },
     groups: { you: 'You', model: 'Model', files: 'Files', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Network', browser: 'Browser', agents: 'Agents', skills: 'Skills', context: 'Context', other: 'Other' },
     categories: {
@@ -69,8 +69,8 @@ TRANSLATIONS.en = (() => {
       toolMix: 'Tool calls by group', toolMixHint: 'bar length = number of calls', noTools: 'No tool calls yet.',
       files: 'Files', noFiles: 'No files read or edited.', filesHint: (edited, read, all) => `${edited} edited · ${read} only read · ${all} by every session`,
       fileEdited: 'edited', fileRead: 'read', showAllFiles: n => `Show all ${n} files`,
-      turnsTitle: 'Turn by turn', turnsHint: 'dots = the turn\'s route: ● tool call, ◇ model step, ■ subagent · click a turn to see every step', openOnRoute: 'Open on the Route', expandAll: 'Open all', collapseAll: 'Close all', showAllTurns: n => `Show all ${n} turns`, inSubagent: 'in a subagent', turnN: n => `Turn ${n}`,
-      metrics: { activeTime: 'Working time', cost: 'Cost (est.)', span: 'First to last event', turns: 'Turns', modelSteps: 'Model steps', toolCalls: 'Tool calls', toolTime: 'Time in tools', problems: 'Problems', subagents: 'Subagents', inputTokens: 'Input tokens', outputTokens: 'Output tokens', context: 'Context used', filesEdited: 'Files edited', filesRead: 'Files read', commands: 'Shell commands', outcome: 'Outcome', waitTime: 'Waiting for you', failedCalls: 'Failed tool calls', retries: 'Retries', interventions: 'Times it needed you', compactions: 'Context compactions', cacheRead: 'Cache reads (tokens)', cacheWrite: 'Cache writes (tokens)', linesAdded: 'Lines added', linesRemoved: 'Lines removed' },
+      turnsTitle: 'Turn by turn', turnsHint: 'dots = the turn\'s route: ● tool call, ◇ model step, ■ subagent · click a turn to see every step', openOnRoute: 'Open on the Route', readAgain: 'read again', readAgainTitle: 'The agent had this file before a compaction and read it again after it', readAgainAfter: n => `files read again after it: ${n}`, expandAll: 'Open all', collapseAll: 'Close all', showAllTurns: n => `Show all ${n} turns`, inSubagent: 'in a subagent', turnN: n => `Turn ${n}`,
+      metrics: { activeTime: 'Working time', cost: 'Cost (est.)', span: 'First to last event', turns: 'Turns', modelSteps: 'Model steps', toolCalls: 'Tool calls', toolTime: 'Time in tools', problems: 'Problems', subagents: 'Subagents', inputTokens: 'Input tokens', outputTokens: 'Output tokens', context: 'Context used', filesEdited: 'Files edited', filesRead: 'Files read', commands: 'Shell commands', outcome: 'Outcome', waitTime: 'Waiting for you', failedCalls: 'Failed tool calls', retries: 'Retries', interventions: 'Times it needed you', compactions: 'Context compactions', compactingTime: 'Time compacting', contextFreed: 'Context freed', readAgain: 'Files read again', cacheRead: 'Cache reads (tokens)', cacheWrite: 'Cache writes (tokens)', linesAdded: 'Lines added', linesRemoved: 'Lines removed' },
       setup: 'Setup', setupHint: 'what each session started with · amber = not the same as A',
       setupRows: { prompt: 'First prompt', model: 'Model', effort: 'Thinking level', permission: 'Permission mode', instructions: 'Instruction files', skills: 'Skills used', mcp: 'MCP servers used' },
       notRecorded: 'n/a', notRecordedTitle: 'This agent does not record it',
@@ -152,7 +152,7 @@ TRANSLATIONS.en = (() => {
 
     // shared words
     subagent: 'Subagent', subagentLc: 'subagent', mainAgent: 'Main agent', mainAgentLc: 'main agent',
-    turn: 'Turn', turnN: n => `Turn ${n}`, sessionStart: 'Session start',
+    turn: 'Turn', turnN: n => `Turn ${n}`, sessionStart: 'Session start', betweenTurns: 'Between turns',
     running: 'running', runningEll: 'running…', workingEll: 'working…', failedLc: 'failed', unfinished: 'unfinished',
     promptLc: 'prompt', tokens: 'tokens', outX: x => `${x} out`, outTokens: x => `${x} output tokens`,
     ofPct: (a, b, p) => `${a} of ${b} (${p}%)`, ctxLc: 'context', nowLc: 'now',

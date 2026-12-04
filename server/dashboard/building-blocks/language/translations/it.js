@@ -12,7 +12,7 @@ TRANSLATIONS.it = (() => {
       step: noun('passo', 'passi'), modelStep: noun('passo del modello', 'passi del modello'), turn: noun('turno', 'turni'), problem: noun('problema', 'problemi'),
       edit: noun('modifica', 'modifiche'), read: noun('lettura', 'letture'), run: noun('esecuzione', 'esecuzioni'), program: noun('programma', 'programmi'),
       subagent: noun('subagente', 'subagenti'), prompt: noun('prompt', 'prompt'), skill: noun('skill', 'skill'), plugin: noun('plugin', 'plugin'),
-      mcpServer: noun('server MCP', 'server MCP'), item: noun('elemento', 'elementi'),
+      mcpServer: noun('server MCP', 'server MCP'), item: noun('elemento', 'elementi'), compaction: noun('compattazione', 'compattazioni'),
     },
     groups: { you: 'Tu', model: 'Modello', files: 'File', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Rete', browser: 'Browser', agents: 'Agenti', skills: 'Skill', context: 'Contesto', other: 'Altro' },
     categories: {
@@ -68,8 +68,8 @@ TRANSLATIONS.it = (() => {
       toolMix: 'Chiamate agli strumenti per gruppo', toolMixHint: 'lunghezza della barra = numero di chiamate', noTools: 'Ancora nessuna chiamata agli strumenti.',
       files: 'File', noFiles: 'Nessun file letto o modificato.', filesHint: (edited, read, all) => `${edited} modificati · ${read} solo letti · ${all} da ogni sessione`,
       fileEdited: 'modificato', fileRead: 'letto', showAllFiles: n => `Mostra tutti i ${n} file`,
-      turnsTitle: 'Turno per turno', turnsHint: 'punti = percorso del turno: ● chiamata a strumento, ◇ passo del modello, ■ subagente · clic su un turno per vedere ogni passo', openOnRoute: 'Apri nel Percorso', expandAll: 'Apri tutti', collapseAll: 'Chiudi tutti', showAllTurns: n => `Mostra tutti i ${n} turni`, inSubagent: 'in un subagente', turnN: n => `Turno ${n}`,
-      metrics: { activeTime: 'Tempo di lavoro', cost: 'Costo (stima)', span: 'Dal primo all’ultimo evento', turns: 'Turni', modelSteps: 'Passi del modello', toolCalls: 'Chiamate agli strumenti', toolTime: 'Tempo negli strumenti', problems: 'Problemi', subagents: 'Subagenti', inputTokens: 'Token in ingresso', outputTokens: 'Token in uscita', context: 'Contesto usato', filesEdited: 'File modificati', filesRead: 'File letti', commands: 'Comandi shell', outcome: 'Esito', waitTime: 'In attesa di una risposta', failedCalls: 'Chiamate fallite', retries: 'Tentativi ripetuti', interventions: 'Volte in cui servivi tu', compactions: 'Compattazioni del contesto', cacheRead: 'Letture dalla cache (token)', cacheWrite: 'Scritture nella cache (token)', linesAdded: 'Righe aggiunte', linesRemoved: 'Righe rimosse' },
+      turnsTitle: 'Turno per turno', turnsHint: 'punti = percorso del turno: ● chiamata a strumento, ◇ passo del modello, ■ subagente · clic su un turno per vedere ogni passo', openOnRoute: 'Apri nel Percorso', readAgain: 'riletto', readAgainTitle: 'L’agente aveva questo file prima di una compattazione e lo ha riletto dopo', readAgainAfter: n => `file riletti dopo: ${n}`, expandAll: 'Apri tutti', collapseAll: 'Chiudi tutti', showAllTurns: n => `Mostra tutti i ${n} turni`, inSubagent: 'in un subagente', turnN: n => `Turno ${n}`,
+      metrics: { activeTime: 'Tempo di lavoro', cost: 'Costo (stima)', span: 'Dal primo all’ultimo evento', turns: 'Turni', modelSteps: 'Passi del modello', toolCalls: 'Chiamate agli strumenti', toolTime: 'Tempo negli strumenti', problems: 'Problemi', subagents: 'Subagenti', inputTokens: 'Token in ingresso', outputTokens: 'Token in uscita', context: 'Contesto usato', filesEdited: 'File modificati', filesRead: 'File letti', commands: 'Comandi shell', outcome: 'Esito', waitTime: 'In attesa di una risposta', failedCalls: 'Chiamate fallite', retries: 'Tentativi ripetuti', interventions: 'Volte in cui servivi tu', compactions: 'Compattazioni del contesto', compactingTime: 'Tempo di compattazione', contextFreed: 'Contesto liberato', readAgain: 'File riletti', cacheRead: 'Letture dalla cache (token)', cacheWrite: 'Scritture nella cache (token)', linesAdded: 'Righe aggiunte', linesRemoved: 'Righe rimosse' },
       setup: 'Configurazione', setupHint: 'con cosa è partita ogni sessione · ambra = diverso da A',
       setupRows: { prompt: 'Primo prompt', model: 'Modello', effort: 'Livello di ragionamento', permission: 'Modalità permessi', instructions: 'File di istruzioni', skills: 'Skill usate', mcp: 'Server MCP usati' },
       notRecorded: 'n/d', notRecordedTitle: 'Questo agente non lo registra',
@@ -149,7 +149,7 @@ TRANSLATIONS.it = (() => {
     onlyProblems: 'solo problemi', filters: 'Filtri', resetFilters: 'Azzera filtri', view: 'Vista',
 
     subagent: 'Subagente', subagentLc: 'subagente', mainAgent: 'Agente principale', mainAgentLc: 'agente principale',
-    turn: 'Turno', turnN: n => `Turno ${n}`, sessionStart: 'Inizio sessione',
+    turn: 'Turno', turnN: n => `Turno ${n}`, sessionStart: 'Inizio sessione', betweenTurns: 'Tra i turni',
     running: 'in corso', runningEll: 'in corso…', workingEll: 'al lavoro…', failedLc: 'fallito', unfinished: 'non finito',
     promptLc: 'prompt', tokens: 'token', outX: x => `${x} in uscita`, outTokens: x => `${x} token in uscita`,
     ofPct: (a, b, p) => `${a} su ${b} (${p}%)`, ctxLc: 'contesto', nowLc: 'ora',

@@ -223,12 +223,12 @@ function turnDividerSvg(row, drawing) {
   const roomColumns = Math.floor((usableWidth - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns;
   const promptColumns = Math.max(DIVIDER.minPromptColumns, context ? roomColumns
     : effort.width ? Math.min(DIVIDER.promptColumnsWithoutBadge - effortColumns, roomColumns) : DIVIDER.promptColumnsWithoutBadge);
-  const label = `${TEXT.turnN(number)} · ${formatTime(turn.start)} · ${truncateToColumns(stripTags(turn.prompt ?? TEXT.sessionStart), promptColumns)}${summary}`;
+  const label = `${TEXT.turnN(number)} · ${formatTime(turn.start)} · ${truncateToColumns(stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}${summary}`;
   const chevron = row.collapsed ? `M13 ${y + 11}l4 4l-4 4` : `M11 ${y + 13}l4 4l4 -4`;
   // the chevron toggles the turn open / collapsed; the rest of the divider selects the turn
   return `<g class="tdiv ${isFocused ? 'cur' : ''}${pinned && !isFocused ? ' dim' : ''}" data-key="${escapeHtml(turn.key)}"><line x1="${DIVIDER.sideInset}" y1="${y}" x2="${fullWidth - DIVIDER.sideInset}" y2="${y}"/>`
     + `<g class="ttog" data-tog="${escapeHtml(turn.key)}" data-open="${row.collapsed ? 0 : 1}"><rect x="${DIVIDER.sideInset}" y="${y + DIVIDER.toggleTop}" width="${DIVIDER.toggleSize}" height="${DIVIDER.toggleSize}" rx="${DIVIDER.toggleRadius}"/><path d="${chevron}"/><title>${escapeHtml(row.collapsed ? TEXT.expandTurn : TEXT.collapseTurn)}</title></g>`
-    + `<text x="${DIVIDER.labelX}" y="${baseline}">${escapeHtml(label)}</text>${effort.svg}${contextBadgeSvg(context, rightX, baseline)}<title>${escapeHtml(shorten(turn.prompt ?? TEXT.sessionStart, 300))}</title></g>`;
+    + `<text x="${DIVIDER.labelX}" y="${baseline}">${escapeHtml(label)}</text>${effort.svg}${contextBadgeSvg(context, rightX, baseline)}<title>${escapeHtml(shorten(turn.prompt ?? preludeTitle(turn), 300))}</title></g>`;
 }
 
 // Draw order: subagent lanes, then the forks / merges (over a background-coloured halo, so where one has to cross

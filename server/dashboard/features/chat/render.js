@@ -56,6 +56,17 @@ const subagentChip = (event, word) => chipHtml(event, {
   body: `<b>${escapeHtml(event.data?.agent_type || TEXT.subagentLc)}</b> ${escapeHtml(word)}`,
 });
 
+// a compaction, from its PreCompact and PostCompact (an agent may send only one): when, why, from how many tokens; the
+// summary the agent kept, when it sends it, on hover. running: no PostCompact yet, and the session is live.
+function chatCompactionHtml(pre, post, running = false) {
+  const event = post || pre, data = { ...pre?.data, ...post?.data };
+  const details = (data.trigger ? ` (${escapeHtml(data.trigger)})` : '') + (data.tokens_before ? ' ' + escapeHtml(TEXT.atTokens(formatCompactNumber(data.tokens_before))) : '');
+  const seqs = [pre?.seq, post?.seq].filter(seq => seq != null).join(' ');
+  const summary = data.compact_summary ? ` title="${escapeHtml(shorten(data.compact_summary, TOOLTIP_PREVIEW_MAX))}"` : '';
+  const label = running ? `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}` : escapeHtml(TEXT.compacted);
+  return `<div class="ccomp" data-seq="${event.seq}" data-seqs="${seqs}"${summary}>${iconSvg('context')} ${label}${details}${bubbleTime(event.ts)}</div>`;
+}
+
 const bubbleTime = ts => `<span class="bt">${formatTime(ts)}</span>`;
 
 // One turn as bubbles and chips, added to chat.html. A text bubble belongs to the model step it came from: hovering /
@@ -65,7 +76,7 @@ function addChatTurn(chat, turn) {
   const stepSeqByMessage = new Map(turn.events.filter(event => event.event === 'ModelStep' && event.data?.msg_id).map(event => [event.data.msg_id, event.seq]));
   const seqsOfText = event => [event.seq, stepSeqByMessage.get(event.data?.msg_id)].filter(seq => seq != null).join(' ');
   const runningToolIds = new Set();
-  let chips = [], modelSaidSomething = false, stopEvent = null;
+  let chips = [], modelSaidSomething = false, stopEvent = null, compactionStart = null;
   chat.html += chatTurnHeader(turn);
 
   const flushChips = () => {
@@ -114,10 +125,21 @@ function addChatTurn(chat, turn) {
       case 'PermissionDenied':
         chips.push(chipHtml(event, { classes: 'fail', icon: iconSvg('you'), body: `${escapeHtml(TEXT.event.deniedLc)} ${escapeHtml(toolDisplayName(data.tool_name))}` }));
         break;
+      case 'PreCompact':
+        if (turn.abandonedCompactions?.has(event.seq)) break; // no compaction came of it
+        flushChips();
+        compactionStart = event;
+        break;
+      case 'PostCompact':
+        flushChips();
+        chat.html += chatCompactionHtml(compactionStart, event);
+        compactionStart = null;
+        break;
       case 'Stop': case 'StopFailure': stopEvent = event; break;
     }
   }
   flushChips();
+  if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null, isCompactionRunning(turn));
   chat.html += finalReplyBubble(stopEvent, modelSaidSomething);
   if (!stopEvent && isTurnRunning(turn)) {
     chat.html += `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;
