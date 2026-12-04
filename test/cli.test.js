@@ -119,19 +119,21 @@ function zip(files) {
 // this repository's server/lib/ (without recorded sessions), scripts/ and plugin manifests, as release `version`
 function releaseZip(version) {
   const files = [{ name: 'session-observer/' }];
-  const add = (relative) => {
-    const full = path.join(ROOT, relative);
-    if (fs.statSync(full).isDirectory()) {
-      for (const name of fs.readdirSync(full)) if (name !== 'fixtures') add(path.join(relative, name));
-      return;
+  const addFolder = (folder) => {
+    for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
+      const relative = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'fixtures') addFolder(relative);
+        continue;
+      }
+      const name = relative.split(path.sep).join('/');
+      let data = fs.readFileSync(path.join(ROOT, relative));
+      if (name === 'scripts/start.js') data = Buffer.from(STUB.replace(/SCRIPT/g, 'started').replace(/VERSION/g, version));
+      if (name === 'scripts/restart.js') data = Buffer.from(RESTART_STUB.replace(/VERSION/g, version));
+      files.push({ name: `session-observer/${name}`, data });
     }
-    const name = relative.split(path.sep).join('/');
-    let data = fs.readFileSync(full);
-    if (name === 'scripts/start.js') data = Buffer.from(STUB.replace(/SCRIPT/g, 'started').replace(/VERSION/g, version));
-    if (name === 'scripts/restart.js') data = Buffer.from(RESTART_STUB.replace(/VERSION/g, version));
-    files.push({ name: `session-observer/${name}`, data });
   };
-  for (const relative of ['scripts', path.join('server', 'lib'), '.codex-plugin', '.claude-plugin']) add(relative);
+  for (const folder of ['scripts', path.join('server', 'lib'), '.codex-plugin', '.claude-plugin']) addFolder(folder);
   return zip(files);
 }
 const ZIPS = new Map(); // version → zip, built once
@@ -142,12 +144,17 @@ const releaseOf = (version) => {
 
 // ---- one test's machine
 
-async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false } = {}) {
+async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false, linkedHome = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'so-cli-'));
   const home = path.join(dir, 'home');
   const bin = path.join(dir, 'bin');
   const cache = path.join(dir, 'cache');
-  fs.mkdirSync(home);
+  if (linkedHome) { // HOME reached through a link, as macOS's /var is /private/var
+    fs.mkdirSync(path.join(dir, 'home-target'));
+    fs.symlinkSync(path.join(dir, 'home-target'), home, process.platform === 'win32' ? 'junction' : 'dir');
+  } else {
+    fs.mkdirSync(home);
+  }
   fs.mkdirSync(bin);
   const fake = path.join(dir, 'fake-claude.js');
   fs.writeFileSync(fake, FAKE_CLAUDE);
@@ -197,6 +204,8 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
   return {
     home, app, releases, cli, state,
     copy: (version) => path.join(app, version),
+    // a release copy as an agent's loader names it: Node resolves links when it loads a module
+    loaded: (version) => fs.realpathSync(path.join(app, version)),
     plugin: (version) => path.join(cache, version),
     restarted: (version) => readJson(path.join(cache, version, 'scripts', 'restarted.json')),
     copyServer: (version, script) => readJson(path.join(app, version, 'scripts', `${script}.json`)),
@@ -209,6 +218,7 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
     cleanup: () => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); },
   };
 }
+
 
 // where the agents keep their files under a test's home, for the installers run in this process
 const agentEnv = (home) => ({
@@ -309,7 +319,7 @@ test('install puts Codex, OpenCode and pi on the latest release, checked against
   try {
     const { code, out } = await t.cli(['install', 'codex', 'opencode', 'pi'], { OBSERVER_PORT: '4790' });
     assert.equal(code, 0, out);
-    for (const id of ['codex', 'opencode', 'pi']) assert.equal(t.loads(id), t.copy('0.23.0'), `${id} loads the release copy`);
+    for (const id of ['codex', 'opencode', 'pi']) assert.equal(t.loads(id), t.loaded('0.23.0'), `${id} loads the release copy`);
     assert.equal(t.loads('omp'), null, 'an agent not named is not installed');
     assert.deepEqual(t.releases.requests.sort(), ['/download/v0.23.0/session-observer-v0.23.0.zip', '/download/v0.23.0/session-observer-v0.23.0.zip.sha256', '/latest']);
     assert.deepEqual(t.copyServer('0.23.0', 'started'), { version: '0.23.0', port: '4790' });
@@ -330,8 +340,8 @@ test('install with no agent named installs for each agent set up on this machine
     assert.equal(code, 0, out);
     assert.deepEqual(t.state().calls.filter(notListing), ['plugin marketplace add radekwojpl2/session-observer', `plugin install ${PLUGIN}`]);
     assert.equal(t.state().installed, '0.23.0');
-    assert.equal(t.loads('codex'), t.copy('0.23.0'));
-    assert.equal(t.loads('pi'), t.copy('0.23.0'));
+    assert.equal(t.loads('codex'), t.loaded('0.23.0'));
+    assert.equal(t.loads('pi'), t.loaded('0.23.0'));
     assert.equal(t.loads('opencode'), null, 'OpenCode is not set up here');
     assert.equal(t.loads('omp'), null);
     assert.match(out, /Claude Code: installed Session Observer 0\.23\.0/);
@@ -384,12 +394,24 @@ test('update moves every agent on a release copy to the latest release, keeps it
 
     const { code, out } = await t.cli(['update'], { OBSERVER_PORT: '4791' });
     assert.equal(code, 0, out);
-    for (const id of ['codex', 'opencode', 'pi', 'omp']) assert.equal(t.loads(id), t.copy('0.23.0'), `${id} is on 0.23.0`);
+    for (const id of ['codex', 'opencode', 'pi', 'omp']) assert.equal(t.loads(id), t.loaded('0.23.0'), `${id} is on 0.23.0`);
     assert.match(fs.readFileSync(path.join(t.home, '.pi', 'agent', 'extensions', 'session-observer.js'), 'utf8'), new RegExp(`OBSERVER_DATA_DIR \\|\\|= ${JSON.stringify(logs).replace(/\\/g, '\\\\')}`));
     assert.match(out, /OpenCode: Session Observer 0\.22\.0 → 0\.23\.0/);
     assert.match(out, /Next: Restart OpenCode/);
     assert.deepEqual(t.copyServer('0.23.0', 'restarted'), { version: '0.23.0', port: '4791' });
     assert.ok(fs.existsSync(t.copy('0.22.0')), 'the copy before stays, for an agent still running it');
+  } finally { t.cleanup(); }
+});
+
+test('update finds the agents it installed when the home folder is reached through a link', async () => {
+  const t = await setup({ installed: null, withClaude: false, latest: '0.22.0', linkedHome: true });
+  try {
+    assert.equal((await t.cli(['install', 'opencode'])).code, 0);
+    t.releases.latest = '0.23.0';
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.23.0'));
+    assert.match(out, /OpenCode: Session Observer 0.22.0 → 0.23.0/);
   } finally { t.cleanup(); }
 });
 
@@ -400,7 +422,7 @@ test('update restarts the dashboard from the newer of the plugin and the release
     t.releases.latest = '0.24.0'; // the plugin's marketplace still says 0.22.0
     const { code, out } = await t.cli(['update']);
     assert.equal(code, 0, out);
-    assert.equal(t.loads('opencode'), t.copy('0.24.0'));
+    assert.equal(t.loads('opencode'), t.loaded('0.24.0'));
     assert.ok(t.copyServer('0.24.0', 'restarted'), 'the 0.24.0 copy restarted the dashboard');
     assert.equal(t.restarted('0.22.0'), null, 'the plugin did not');
   } finally { t.cleanup(); }

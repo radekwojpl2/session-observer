@@ -68,8 +68,11 @@ function copies() {
     .sort(compareVersions).reverse();
 }
 
+// a folder with its links resolved: a loader names its copy as Node found it (macOS's /var is /private/var, say)
+const realPath = (folder) => { try { return fs.realpathSync(folder); } catch { return path.resolve(folder); } };
+
 const isInAppDir = (root) => {
-  const relative = path.relative(APP_DIR, root);
+  const relative = path.relative(realPath(APP_DIR), realPath(root));
   return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
 };
 
