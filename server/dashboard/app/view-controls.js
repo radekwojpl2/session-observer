@@ -31,13 +31,15 @@ function initViewClicks() {
     if (detailSize === 'wide') setDetailSize('side');
     setView(tab.dataset.layout);
   };
-  // also on a new #… in the same tab: following a second inspect link opens its turn
+  // also on a new #… in the same tab: following a second inspect link opens its turn, a report link its report
   addEventListener('popstate', () => {
     const sessionId = sessionFromAddress();
     const scope = sessionId || ALL_SESSIONS;
-    const target = targetFromAddress();
+    // both read before selectScope, which rewrites the address
+    const target = targetFromAddress(), report = reportFromAddress();
     if (scope !== state.scope) void selectScope(scope).then(() => selectTarget(target));
     else selectTarget(target);
+    openReportFrom(report);
     setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'none');
   });
   viewBox().addEventListener('click', event => {

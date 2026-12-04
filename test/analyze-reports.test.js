@@ -40,7 +40,7 @@ function page({ stored = {} } = {}) {
     copy: kind => run(`markCopied(${JSON.stringify(SESSION)}, ${JSON.stringify(kind)})`),
     open: () => run('openReport && openReport.kind'),
     // the address changes to this #…, in the same tab
-    goTo: hash => { context.location.hash = hash; run('openReportFromAddress()'); },
+    goTo: hash => { context.location.hash = hash; run('openReportFrom(reportFromAddress())'); },
   };
 }
 

@@ -112,13 +112,15 @@ const sendExport = (request, response, document) => {
 
 // one session as JSON, for an agent to analyse, whole or some of its turns (features/export/session-export.js).
 // A session held whole is exported from memory; one the server has not loaded (older than its days) or has dropped
-// events of (OBSERVER_MAX_EVENTS) is read from its log files on disk, in a process of its own (log-export.js).
+// events of (OBSERVER_MAX_EVENTS) is read from its log files on disk, in a process of its own (log-export.js). One
+// with no log files starts no process: any page may send this GET, as a navigation, with any id.
 function serveExport(request, response, url) {
   const sessionId = url.searchParams.get('session');
   if (!sessionId) return sendError(response, 400, 'session: its id');
   const options = exportOptions(url.searchParams);
   if (options.error) return sendError(response, 400, options.error);
   const session = sessions.get(sessionId);
+  if (!session && !filesOfSession(SESSION_LOG_DIR, sessionId).length) return sendError(response, 404, 'unknown session');
   if (session && !session.droppedEvents) {
     let document;
     try { document = sessionExport(session, options); } catch (error) { return sendServerError(response, error); }

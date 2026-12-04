@@ -45,18 +45,23 @@ function removeReport(sessionId, kind, button) {
     .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; button.classList.add('failed'); });
 }
 
-// &report=<kind> after #session=<id> (the link the server gives the agent that sent it): open that report
-function openReportFromAddress() {
+// &report=<kind> after #session=<id> (the link the server gives the agent that sent it): the report it names, or null.
+// Read it before selectScope, which rewrites the address. When only the #… changes (the link followed in a tab that
+// already shows the dashboard), app/view-controls.js reads it so.
+function reportFromAddress() {
   const address = new URLSearchParams(location.hash.slice(1));
-  if (!address.get('session') || !address.get('report')) return;
-  openReport = { sessionId: address.get('session'), kind: address.get('report') };
+  const sessionId = address.get('session'), kind = address.get('report');
+  return sessionId && kind ? { sessionId, kind } : null;
+}
+
+function openReportFrom(report) {
+  if (!report) return;
+  openReport = report;
   viewNeedsDrawing = true;
 }
 
 function initAnalyzeControls() {
-  openReportFromAddress();
-  // also when only the #… changes: the link followed in a tab that already shows the dashboard
-  addEventListener('popstate', openReportFromAddress);
+  openReportFrom(reportFromAddress());
   // another tab opened a report: its "new" mark goes here too
   addEventListener('storage', event => {
     if (event.key !== SETTING_KEYS.reportsSeen) return;
