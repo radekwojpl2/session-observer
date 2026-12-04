@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/radekwojpl2/session-observer/compare/v0.25.1...v0.26.0) (2026-12-04)
+
+
+### Features
+
+* show compactions in Route, Chat, Context and Compare ([#153](https://github.com/radekwojpl2/session-observer/issues/153)) ([f5d188d](https://github.com/radekwojpl2/session-observer/commit/f5d188d1b90ebfc496545ab2e4a55484703fa4a6))
+
 ## [0.25.1](https://github.com/radekwojpl2/session-observer/compare/v0.25.0...v0.25.1) (2026-12-04)
 
 
