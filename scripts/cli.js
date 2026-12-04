@@ -119,9 +119,9 @@ async function download(url) {
 // the latest release's version: GitHub redirects …/releases/latest to …/releases/tag/v<version>
 async function latestVersion() {
   const { status, headers } = await request(`${RELEASES}/latest`, { follow: false });
-  const match = /\/tag\/v(\d+\.\d+\.\d+)\/?$/.exec(headers.location || '');
+  const match = /\/tag\/v(?<version>\d+\.\d+\.\d+)\/?$/.exec(headers.location || '');
   if (!match) throw new CliError(`Could not find the latest release at ${RELEASES}/latest (HTTP ${status}).`);
-  return match[1];
+  return match.groups.version;
 }
 
 // The files of a zip archive, as [{ name, data }], from its central directory. A release archive (`git archive
@@ -209,7 +209,7 @@ function findOnPath(name) {
 // Runs claude with fixed arguments. Its output goes to the terminal, or is returned with `capture`. A .cmd or .bat
 // file runs only through the shell; the arguments are this file's constants, so joining them is safe.
 function claude(bin, args, { capture = false } = {}) {
-  const shell = /\.(cmd|bat)$/i.test(bin);
+  const shell = /\.(?:cmd|bat)$/i.test(bin);
   const options = { encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', shell };
   const result = shell ? spawnSync(`"${bin}" ${args.join(' ')}`, options) : spawnSync(bin, args, options);
   const command = `claude ${args.join(' ')}`;
@@ -229,8 +229,8 @@ function claudeJson(bin, args) {
   }
 }
 
-// Session Observer as `claude plugin list --json` lists it ({ id, version, scope, installPath, … }), or null. Of more
-// than one install, the user-scope one.
+// Session Observer as `claude plugin list --json` lists it (with its id, version, scope and installPath), or null. Of
+// more than one install, the user-scope one.
 function installedPlugin(bin) {
   const installs = claudeJson(bin, ['plugin', 'list', '--json']).filter((plugin) => plugin.id === PLUGIN);
   return installs.find((plugin) => plugin.scope === 'user') || installs[0] || null;
@@ -317,9 +317,13 @@ async function install(names) {
     if (installClaude(bin)) next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
   }
   for (const id of chosen.filter((name) => name !== 'claude')) {
-    const installer = registry.agentInstaller(id);
+    const installer = registry?.agentInstaller(id);
+    if (!installer) {
+      console.error(`${agentName(registry, id)}: this version of Session Observer cannot install it (${copy})`);
+      failed = true;
+      continue;
+    }
     try {
-      if (!installer) throw new Error(`this version of Session Observer cannot install it (${copy})`);
       console.log(`${agentName(registry, id)}: installed ${installer.install(process.env)}`);
       next.push(installer.next);
     } catch (error) {
@@ -371,9 +375,13 @@ async function update() {
     next.push(RESTART_CLAUDE);
   }
   for (const agent of managed) {
-    const installer = registry.agentInstaller(agent.id);
+    const installer = registry?.agentInstaller(agent.id);
+    if (!installer) {
+      report.push(`${agent.name}: not updated: version ${latest} cannot install it`);
+      failed = true;
+      continue;
+    }
     try {
-      if (!installer) throw new Error(`version ${latest} cannot install it`);
       installer.install(process.env, agent.at);
       report.push(agent.version === latest ? `${agent.name}: Session Observer ${latest} (the latest)` : `${agent.name}: Session Observer ${agent.version} → ${latest}`);
       if (agent.version !== latest) next.push(installer.next);

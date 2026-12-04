@@ -67,12 +67,12 @@ const isSetUp = agent => fs.existsSync(agent.home) || fs.existsSync(agent.dir);
 function installed(agent) {
   let text;
   try { text = fs.readFileSync(targetOf(agent), 'utf8'); } catch { return null; }
-  const extension = isOurs(text) && /createRequire\(import\.meta\.url\)\(("(?:[^"\\]|\\.)*")\)/.exec(text);
+  const extension = isOurs(text) && /createRequire\(import\.meta\.url\)\((?<path>"(?:[^"\\]|\\.)*")\)/.exec(text);
   if (!extension) return null;
-  const extensionPath = JSON.parse(extension[1]);
+  const extensionPath = JSON.parse(extension.groups.path);
   if (!extensionPath.endsWith(EXTENSION_IN_COPY)) return null;
-  const dataDir = /OBSERVER_DATA_DIR \|\|= ("(?:[^"\\]|\\.)*");/.exec(text);
-  return { root: extensionPath.slice(0, -EXTENSION_IN_COPY.length - 1), dataDir: dataDir ? JSON.parse(dataDir[1]) : null };
+  const dataDir = /OBSERVER_DATA_DIR \|\|= (?<path>"(?:[^"\\]|\\.)*");/.exec(text);
+  return { root: extensionPath.slice(0, -EXTENSION_IN_COPY.length - 1), dataDir: dataDir ? JSON.parse(dataDir.groups.path) : null };
 }
 
 // what `session-observer install` and `update` use (scripts/cli.js) for pi or omp: an update keeps the log folder

@@ -70,7 +70,7 @@ const RESTART_STUB = STUB.replace(/SCRIPT/g, 'restarted');
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+  for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
   return c >>> 0;
 });
 const crc32 = (data) => {
@@ -120,14 +120,17 @@ function zip(files) {
 function releaseZip(version) {
   const files = [{ name: 'session-observer/' }];
   const addFolder = (folder) => {
-    for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
-      const relative = path.join(folder, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'fixtures') addFolder(relative);
+    for (const entry of fs.readdirSync(path.join(ROOT, folder))) {
+      const relative = path.join(folder, entry);
+      let data;
+      try {
+        data = fs.readFileSync(path.join(ROOT, relative)); // read, not checked first: a folder fails with EISDIR
+      } catch (error) {
+        if (error.code !== 'EISDIR') throw error;
+        if (entry !== 'fixtures') addFolder(relative);
         continue;
       }
       const name = relative.split(path.sep).join('/');
-      let data = fs.readFileSync(path.join(ROOT, relative));
       if (name === 'scripts/start.js') data = Buffer.from(STUB.replace(/SCRIPT/g, 'started').replace(/VERSION/g, version));
       if (name === 'scripts/restart.js') data = Buffer.from(RESTART_STUB.replace(/VERSION/g, version));
       files.push({ name: `session-observer/${name}`, data });
@@ -179,13 +182,13 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
   const releases = { latest, badChecksum, requests: [] };
   const server = http.createServer((req, res) => {
     releases.requests.push(req.url);
-    const zipUrl = /^\/download\/v(\d+\.\d+\.\d+)\/session-observer-v\1\.zip(\.sha256)?$/.exec(req.url);
+    const zipUrl = /^\/download\/v(?<version>\d+\.\d+\.\d+)\/session-observer-v\k<version>\.zip(?<checksum>\.sha256)?$/.exec(req.url);
     if (req.url === '/latest') {
       res.writeHead(302, { Location: `http://127.0.0.1:${server.address().port}/tag/v${releases.latest}` }).end();
     } else if (zipUrl) {
-      const archive = releaseOf(zipUrl[1]);
+      const archive = releaseOf(zipUrl.groups.version);
       const hash = crypto.createHash('sha256').update(releases.badChecksum ? 'not it' : archive).digest('hex');
-      res.writeHead(200).end(zipUrl[2] ? `${hash}  session-observer-v${zipUrl[1]}.zip\n` : archive);
+      res.writeHead(200).end(zipUrl.groups.checksum ? `${hash}  session-observer-v${zipUrl.groups.version}.zip\n` : archive);
     } else {
       res.writeHead(404).end();
     }
@@ -194,7 +197,7 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
 
   function env(extra = {}) {
     const result = {};
-    const theirs = /^(path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_releases)$/i;
+    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_releases)$/i;
     for (const [key, value] of Object.entries(process.env)) if (!theirs.test(key)) result[key] = value;
     return { ...result, PATH: bin, HOME: home, USERPROFILE: home, FAKE_CLAUDE_STATE: stateFile, ...extra };
   }
@@ -456,7 +459,7 @@ for (const [args, code] of [[['--help'], 0], [[], 0], [['upgrade'], 1]]) {
     try {
       const result = await t.cli(args);
       assert.equal(result.code, code, result.out);
-      assert.match(result.out, /^\s+install \[agent…\]\s+Install Session Observer/m);
+      assert.match(result.out, /^\s+install \[agent…]\s+Install Session Observer/m);
       assert.match(result.out, /^\s+update\s+Update Session Observer for every agent/m);
       assert.deepEqual(t.state().calls, [], 'claude is not run');
     } finally { t.cleanup(); }

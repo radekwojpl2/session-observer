@@ -13,7 +13,7 @@ const HOOK_SCRIPT = path.join(ROOT, 'scripts', 'hook.js');
 const PLUGIN_MANIFEST = path.join(ROOT, '.codex-plugin', 'plugin.json'); // its "hooks" are the Codex hooks
 // our hook commands end with this, which is how a later run finds (and replaces) them
 const OUR_COMMAND = /scripts[\\/]+hook\.js"?\s+\w+\s+--agent codex\s*$/;
-const COPY_OF_COMMAND = /^node "(.+?)[\\/]+scripts[\\/]+hook\.js"/; // the copy an installed command runs
+const COPY_OF_COMMAND = /^node "(?<root>.+?)[\\/]+scripts[\\/]+hook\.js"/; // the copy an installed command runs
 
 const codexHome = (env = process.env) => env.CODEX_HOME || path.join(os.homedir(), '.codex');
 const hooksFile = (env = process.env) => path.join(codexHome(env), 'hooks.json');
@@ -73,7 +73,7 @@ function installed(env = process.env) {
     for (const group of Array.isArray(groups) ? groups : []) {
       for (const handler of group.hooks || []) {
         const match = isOurHook(handler) && COPY_OF_COMMAND.exec(handler.command);
-        if (match) return { root: match[1] };
+        if (match) return { root: match.groups.root };
       }
     }
   }

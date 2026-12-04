@@ -4,7 +4,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer } = require('../server/lib/agents/registry');
+const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer, agentInstaller } = require('../server/lib/agents/registry');
 
 const ROLES = ['command', 'subagentCall', 'subagent', 'question', 'asyncQuestion', 'task', 'patch', 'read', 'edit'];
 const sorted = set => [...set].sort();
@@ -83,4 +83,14 @@ test('each agent has server hooks for its session files and Context view; an unk
   assert.equal(codex.modelStepFrom(request), true);
   assert.equal(request.event, 'ModelStep');
   assert.equal(codex.modelStepFrom({ event: 'Stop', agent: 'codex', data: {} }), false);
+});
+
+test('each agent but Claude Code has an installer for the npx command; Claude Code and an unknown agent have none', () => {
+  for (const id of AGENT_IDS.filter(agent => agent !== 'claude')) {
+    const installer = agentInstaller(id);
+    for (const part of ['isSetUp', 'installed', 'install']) assert.equal(typeof installer[part], 'function', `${id}.${part}`);
+    assert.equal(typeof installer.next, 'string', `${id}.next`);
+  }
+  assert.equal(agentInstaller('claude'), null, 'Claude Code installs as a plugin');
+  assert.equal(agentInstaller('nobody'), null);
 });

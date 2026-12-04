@@ -49,9 +49,9 @@ function remove(env = process.env) {
 function installed(env = process.env) {
   let text;
   try { text = fs.readFileSync(path.join(pluginDir(env), PLUGIN_FILE), 'utf8'); } catch { return null; }
-  const match = isOurs(text) && /require\(("(?:[^"\\]|\\.)*")\)/.exec(text);
+  const match = isOurs(text) && /require\((?<path>"(?:[^"\\]|\\.)*")\)/.exec(text);
   if (!match) return null;
-  const modulePath = JSON.parse(match[1]);
+  const modulePath = JSON.parse(match.groups.path);
   return modulePath.endsWith(MODULE_IN_COPY) ? { root: modulePath.slice(0, -MODULE_IN_COPY.length - 1) } : null;
 }
 
