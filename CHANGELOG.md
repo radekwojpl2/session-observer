@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/radekwojpl2/session-observer/compare/v0.25.0...v0.25.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* a call refused in a headless run no longer stays under "Needs you" ([#165](https://github.com/radekwojpl2/session-observer/issues/165)) ([d1b2b47](https://github.com/radekwojpl2/session-observer/commit/d1b2b4795b95b15dbb1f127b4023935ca3b99f9f))
+
 ## [0.25.0](https://github.com/radekwojpl2/session-observer/compare/v0.24.0...v0.25.0) (2026-12-04)
 
 
