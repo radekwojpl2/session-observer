@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.25.1](https://github.com/radekwojpl2/session-observer/compare/v0.25.0...v0.25.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* a call refused in a headless run no longer stays under "Needs you" ([#165](https://github.com/radekwojpl2/session-observer/issues/165)) ([d1b2b47](https://github.com/radekwojpl2/session-observer/commit/d1b2b4795b95b15dbb1f127b4023935ca3b99f9f))
+
+## [0.25.0](https://github.com/radekwojpl2/session-observer/compare/v0.24.0...v0.25.0) (2026-12-04)
+
+
+### Features
+
+* **analyze:** export a session for an agent to analyse, and show the report it sends back ([#162](https://github.com/radekwojpl2/session-observer/issues/162)) ([0fe6fc3](https://github.com/radekwojpl2/session-observer/commit/0fe6fc38a92cb05d48987d1d03df5e9d6f9e84e2))
+
+## [0.24.0](https://github.com/radekwojpl2/session-observer/compare/v0.23.1...v0.24.0) (2026-12-02)
+
+
+### Features
+
+* **compare:** clear A, B and C in one go; centered letters; list buttons clear of the agent badge ([#155](https://github.com/radekwojpl2/session-observer/issues/155)) ([9432df1](https://github.com/radekwojpl2/session-observer/commit/9432df1d30e7759f5dc1704864bd092d7048fd45))
+
+## [0.23.1](https://github.com/radekwojpl2/session-observer/compare/v0.23.0...v0.23.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* restart.js stops only the dashboard on its port ([#146](https://github.com/radekwojpl2/session-observer/issues/146)) ([872dbf2](https://github.com/radekwojpl2/session-observer/commit/872dbf2bdacbe9e4313c1a8dcc238325a2639413)), closes [#41](https://github.com/radekwojpl2/session-observer/issues/41)
+* stop reading the former events.jsonl while the server runs ([#145](https://github.com/radekwojpl2/session-observer/issues/145)) ([98e085c](https://github.com/radekwojpl2/session-observer/commit/98e085c8cb0e44f6877f4980cbd1363331fbe3e0))
+
 ## [0.23.0](https://github.com/radekwojpl2/session-observer/compare/v0.22.0...v0.23.0) (2026-12-01)
 
 
