@@ -10,6 +10,8 @@ const analyzeView = {
 // the compaction and the turn the prompts name, for the session they were picked in
 let analyzeChoice = { sessionId: null, compaction: 1, turn: null };
 const ANALYZE_REFETCH_MS = 5000;
+// a session that dropped its oldest events is exported from its log files, by a process of its own: read it less often
+const ANALYZE_LOG_REFETCH_MS = 60000;
 
 // the session the view shows: the selected one, or the only one there is
 function analyzeSessionId() {
@@ -42,15 +44,22 @@ function analyzeChoiceFor(sessionId, data) {
 
 // ---- the reports agents send back (server: features/analyses): one HTML page per session and kind ("session",
 // "compaction-<n>", "turn-<n>"), listed under the prompts; an open one takes the prompts' place
-const analyzeReports = { sessionId: null, list: [] }; // list: { kind, savedAt, bytes }, newest first
+// list: { kind, savedAt, bytes }, newest first. loaded: the list has come, by the fetch or a live message; until then
+// a live message cannot tell a report just sent from one that was there before.
+const analyzeReports = { sessionId: null, list: [], loaded: false };
 let openReport = null; // { sessionId, kind }
 const reportsPath = (sessionId, kind = '') => `/api/sessions/${encodeURIComponent(sessionId)}/analyses${kind ? '/' + kind : ''}`;
 
 function fetchAnalyzeReports(sessionId) {
-  Object.assign(analyzeReports, { sessionId, list: [] });
+  Object.assign(analyzeReports, { sessionId, list: [], loaded: false });
   fetch(reportsPath(sessionId))
     .then(response => response.json())
-    .then(list => { if (analyzeReports.sessionId === sessionId && Array.isArray(list)) analyzeReports.list = list; })
+    .then(list => {
+      // (a live message that came first is newer than this answer)
+      if (analyzeReports.sessionId !== sessionId || analyzeReports.loaded || !Array.isArray(list)) return;
+      Object.assign(analyzeReports, { list, loaded: true });
+      forgetArrivedWaits(sessionId, list);
+    })
     .catch(() => { /* none to show */ })
     .finally(() => { viewNeedsDrawing = true; });
 }
@@ -67,9 +76,10 @@ function reportKindText(kind) {
 }
 
 // The reports the person has opened: "<session id>/<kind>" → the savedAt they saw. Any other report is new: Home and
-// the Analyze view mark it.
+// the Analyze view mark it. Other tabs write it too: it is read again before each write, and when they change it.
 const REPORTS_SEEN_MAX = 300;
 let reportsSeen = null;
+const forgetSeenReports = () => { reportsSeen = null; };
 function seenReports() {
   if (!reportsSeen) {
     try { reportsSeen = JSON.parse(storage.get(SETTING_KEYS.reportsSeen, '{}')) || {}; } catch { reportsSeen = {}; }
@@ -78,27 +88,41 @@ function seenReports() {
 }
 const isReportNew = (sessionId, report) => seenReports()[`${sessionId}/${report.kind}`] !== report.savedAt;
 function markReportSeen(sessionId, report) {
-  const key = `${sessionId}/${report.kind}`, seen = seenReports();
-  if (seen[key] === report.savedAt) return;
+  const key = `${sessionId}/${report.kind}`;
+  if (seenReports()[key] === report.savedAt) return;
+  forgetSeenReports();
+  const seen = seenReports();
   delete seen[key]; // to the end: the oldest go first when there are too many
   seen[key] = report.savedAt;
   Object.keys(seen).slice(0, -REPORTS_SEEN_MAX).forEach(old => delete seen[old]);
   storage.set(SETTING_KEYS.reportsSeen, JSON.stringify(seen));
 }
 
-// The prompts copied, '<session id> <kind>' → when: until its report comes, a card says it is on its way. Each prompt
-// keeps its own, since one may go to an agent while another's report is still on its way.
+// The prompts copied, '<session id> <kind>' → { at: when, before: the savedAt of the report there was then, or null }:
+// until a report of another savedAt comes, a card says it is on its way. (The savedAt the server gave, not this
+// browser's clock, which may not be the server's.) Each prompt keeps its own, since one may go to an agent while
+// another's report is still on its way. A wait ends when its report comes, or after ANALYZE_WAIT_MAX_MS.
 const analyzeWaiting = new Map();
 const ANALYZE_COPIED_MS = 1500; // how long Copy says "Copied"
-const copiedAt = (sessionId, kind) => analyzeWaiting.get(sessionId + ' ' + kind) || 0;
-const markCopied = (sessionId, kind) => analyzeWaiting.set(sessionId + ' ' + kind, Date.now());
+const ANALYZE_WAIT_MAX_MS = 30 * 60 * 1000;
+const copiedAt = (sessionId, kind) => analyzeWaiting.get(sessionId + ' ' + kind)?.at || 0;
+const markCopied = (sessionId, kind) => analyzeWaiting.set(sessionId + ' ' + kind, { at: Date.now(), before: reportOf(sessionId, kind)?.savedAt ?? null });
+
+// the waits whose reports are in a session's list, which came after the prompt was copied: over
+function forgetArrivedWaits(sessionId, reports) {
+  for (const report of reports) {
+    const key = sessionId + ' ' + report.kind;
+    if (analyzeWaiting.has(key) && analyzeWaiting.get(key).before !== report.savedAt) analyzeWaiting.delete(key);
+  }
+}
 let analyzePromptShown = null; // the prompt whose text is shown under the cards: 'session', 'compaction' or 'turn'
 
 // where the report a prompt asks for stands: 'waiting' (copied, not come yet), 'ready' or 'none'
 function reportStatus(sessionId, kind) {
   const report = reportOf(sessionId, kind);
-  const copied = copiedAt(sessionId, kind);
-  if (copied && (!report || Date.parse(report.savedAt) < copied)) return { status: 'waiting', report };
+  const waiting = analyzeWaiting.get(sessionId + ' ' + kind);
+  const came = report && report.savedAt !== waiting?.before;
+  if (waiting && !came && Date.now() - waiting.at < ANALYZE_WAIT_MAX_MS) return { status: 'waiting', report };
   return { status: report ? 'ready' : 'none', report };
 }
 
@@ -118,22 +142,26 @@ function fetchAllReports() {
 // the log was cleared: read every list again
 function forgetAnalyzeReports() {
   allReports.list = null;
-  Object.assign(analyzeReports, { sessionId: null, list: [] });
+  Object.assign(analyzeReports, { sessionId: null, list: [], loaded: false });
   openReport = null;
+  analyzeWaiting.clear();
 }
 
 // The live 'analyses' message: an agent sent a report, or one was removed (or went with its session). A report sent
-// for the session the Analyze view shows opens at once: the person is waiting for it.
+// for the session the Analyze view shows opens at once: the person is waiting for it. (Not before its list has come:
+// then every report would look just sent.)
 function takeAnalyzeReports({ id, reports }) {
   if (!Array.isArray(reports)) return;
   if (allReports.list) {
     allReports.list = [...allReports.list.filter(report => report.sessionId !== id), ...reports.map(report => ({ sessionId: id, ...report }))].sort(byNewest);
     viewNeedsDrawing = true;
   }
+  forgetArrivedWaits(id, reports);
   if (analyzeReports.sessionId !== id) return;
+  const wasLoaded = analyzeReports.loaded;
   const known = new Map(analyzeReports.list.map(report => [report.kind, report.savedAt]));
-  analyzeReports.list = reports;
-  const sent = reports.find(report => known.get(report.kind) !== report.savedAt);
+  Object.assign(analyzeReports, { list: reports, loaded: true });
+  const sent = wasLoaded && reports.find(report => known.get(report.kind) !== report.savedAt);
   if (sent && state.view === 'analyze' && analyzeSessionId() === id) openReport = { sessionId: id, kind: sent.kind };
   if (openReport?.sessionId === id && !reportOf(id, openReport.kind)) openReport = null;
   viewNeedsDrawing = true;

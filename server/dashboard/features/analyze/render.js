@@ -157,7 +157,8 @@ function analyzeViewHtml() {
   if (!sessionId) return analyzeMessage(TEXT.analyze.pickSession);
   const session = state.sessions.get(sessionId);
   const version = session ? `${session.eventCount}:${session.last}` : '';
-  const isStale = analyzeView.version !== version && Date.now() - analyzeView.fetchedAt > ANALYZE_REFETCH_MS;
+  const refetchMs = session?.droppedEvents ? ANALYZE_LOG_REFETCH_MS : ANALYZE_REFETCH_MS;
+  const isStale = analyzeView.version !== version && Date.now() - analyzeView.fetchedAt > refetchMs;
   if (analyzeReports.sessionId !== sessionId) fetchAnalyzeReports(sessionId);
   const report = openReport?.sessionId === sessionId && reportOf(sessionId, openReport.kind);
   if (report) return analyzeReportPageHtml(sessionId, report);
@@ -165,7 +166,7 @@ function analyzeViewHtml() {
   if (analyzeView.sessionId !== sessionId) return analyzeMessage(TEXT.analyze.reading);
   if (!analyzeView.data) return analyzeMessage(TEXT.analyze.cantRead(analyzeView.error));
   const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt + (isReportNew(sessionId, listed) ? '*' : '')).join(',');
-  const waitingKey = [...analyzeWaiting].map(([key, at]) => key + '@' + at + (Date.now() - at < ANALYZE_COPIED_MS ? '!' : '')).join(',');
+  const waitingKey = [...analyzeWaiting].map(([key, { at }]) => key + '@' + at + (Date.now() - at < ANALYZE_COPIED_MS ? '!' : '')).join(',');
   const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey, waitingKey,
     analyzePromptShown, Math.floor(Date.now() / ANALYZE_AGO_MS)].join('|');
   if (renderKey !== analyzeView.renderKey) {

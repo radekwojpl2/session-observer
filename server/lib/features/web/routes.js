@@ -126,7 +126,8 @@ function serveExport(request, response, url) {
     return sendExport(request, response, document);
   }
   const query = new URLSearchParams([...url.searchParams].filter(([key]) => key !== 'session')).toString();
-  exportFromLogProcess(sessionId, query).then(result => {
+  const version = session ? `${session.droppedEvents}:${session.events.length}:${session.last}` : null;
+  exportFromLogProcess(sessionId, query, version).then(result => {
     if (result.status !== 200) return result.status === 500 ? sendServerError(response, new Error(result.error)) : sendError(response, result.status, result.error);
     // the session that started it is known only to this server, which holds the others
     const parent = session && sessionSummary(session).parent;

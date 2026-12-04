@@ -45,10 +45,24 @@ function removeReport(sessionId, kind, button) {
     .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; button.classList.add('failed'); });
 }
 
-function initAnalyzeControls() {
-  // &report=<kind> after #session=<id> (the link the server gives the agent that sent it): open that report
+// &report=<kind> after #session=<id> (the link the server gives the agent that sent it): open that report
+function openReportFromAddress() {
   const address = new URLSearchParams(location.hash.slice(1));
-  if (address.get('session') && address.get('report')) openReport = { sessionId: address.get('session'), kind: address.get('report') };
+  if (!address.get('session') || !address.get('report')) return;
+  openReport = { sessionId: address.get('session'), kind: address.get('report') };
+  viewNeedsDrawing = true;
+}
+
+function initAnalyzeControls() {
+  openReportFromAddress();
+  // also when only the #… changes: the link followed in a tab that already shows the dashboard
+  addEventListener('popstate', openReportFromAddress);
+  // another tab opened a report: its "new" mark goes here too
+  addEventListener('storage', event => {
+    if (event.key !== SETTING_KEYS.reportsSeen) return;
+    forgetSeenReports();
+    viewNeedsDrawing = true;
+  });
   viewBox().addEventListener('click', event => {
     if (state.view !== 'analyze') return;
     const target = event.target.closest('[data-anc], [data-anshow], [data-anr-open], [data-anr-close], [data-anr-remove]');

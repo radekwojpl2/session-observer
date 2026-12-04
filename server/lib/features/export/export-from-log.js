@@ -43,8 +43,10 @@ function exportFromLog(sessionId, query) {
   for (const event of events) transcripts.ingestEvent(event);
   const session = sessions.get(sessionId);
   refreshObservedContexts([session]);
-  transcripts.cancelScheduledReads();
   try { transcripts.readTranscripts(session); } catch { /* its transcript is gone: the hook events alone */ }
+  // (after the read: a session that waits on you schedules its transcript to be read again, every 1.5 s, and that
+  // timer would keep this process alive until the server's timeout kills it)
+  transcripts.cancelScheduledReads();
   const document = sessionExport(session, options);
   return document ? { exit: 0, document } : { exit: EXIT.noCompaction };
 }
@@ -57,8 +59,8 @@ if (require.main === module) {
   }
   const result = exportFromLog(sessionId, query);
   if (result.message) process.stderr.write(result.message + '\n');
-  if (result.document) process.stdout.write(JSON.stringify(result.document));
-  process.exitCode = result.exit;
+  // (it ends once its answer is written, so nothing left running can hold it open)
+  process.stdout.write(result.document ? JSON.stringify(result.document) : '', () => process.exit(result.exit));
 }
 
 module.exports = { EXIT };

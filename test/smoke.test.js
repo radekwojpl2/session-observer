@@ -243,6 +243,29 @@ test('a session older than the days the server loaded exports from its log file,
   assert.ok(!(await getJson('/api/sessions')).some(session => session.id === sessionId), 'the export does not load it into the server');
 });
 
+test('the export from a log ends even when its session waits on you (no read of its transcript is left scheduled)', () => {
+  const sessionId = 'waiting-one';
+  const transcript = path.join(DATA_DIR, 'waiting-one.jsonl');
+  fs.writeFileSync(transcript, '');
+  const now = Date.now();
+  const line = (secondsAgo, event, data = {}) => JSON.stringify({ ts: new Date(now - secondsAgo * 1000).toISOString(), event, session_id: sessionId, agent: 'claude', v: 1, data: { session_id: sessionId, cwd: '/tmp/waiting', transcript_path: transcript, hook_event_name: event, ...data } });
+  const day = new Date(now).toISOString().slice(0, 10);
+  fs.mkdirSync(path.join(SESSION_LOGS, day), { recursive: true });
+  const name = require('node:crypto').createHash('sha256').update(sessionId).digest('hex') + '.jsonl';
+  fs.writeFileSync(path.join(SESSION_LOGS, day, name), [
+    line(4, 'SessionStart', { source: 'startup' }),
+    line(3, 'UserPromptSubmit', { prompt: 'clean the build' }),
+    line(2, 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'rm -rf build' }, tool_use_id: 'wait-call' }),
+    line(1, 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }),
+  ].join('\n') + '\n');
+
+  const script = path.join(ROOT, 'server', 'lib', 'features', 'export', 'export-from-log.js');
+  const run = spawnSync(process.execPath, [script, sessionId, '?turns=0'], { env: env(), timeout: 15000, encoding: 'utf8' });
+  assert.equal(run.signal, null, 'it ended by itself, not by the timeout');
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).id, sessionId);
+});
+
 test('a session that dropped its oldest events from memory exports every event from its log file', async () => {
   const port = await freePort();
   const small = spawn(process.execPath, [SERVER], { env: { ...env(), OBSERVER_PORT: String(port), OBSERVER_MAX_EVENTS: '4' }, stdio: 'ignore' });
