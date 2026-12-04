@@ -20,10 +20,12 @@ function describeRouteActivity(model, now) {
   return parts.join(' · ');
 }
 
-// a prelude that holds only a compaction (a /compact after the last turn) says so, not that it is unfinished
+// a prelude that holds only a compaction (a /compact after the last turn) says so, not that it is unfinished; one whose
+// compaction never ended, in a session that went quiet, is unfinished
 function routeStateHtml(isLive, endEvent, turn) {
   if (!endEvent && isBetweenTurns(turn)) {
-    return turn.compacting ? `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}` : `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
+    if (!turn.compacting) return `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
+    if (isCompactionRunning(turn)) return `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}`;
   }
   if (isLive) return `<span class="dot busy"></span>${escapeHtml(TEXT.running)}`;
   if (!endEvent) return `<span class="dot"></span>${escapeHtml(TEXT.unfinished)}`;

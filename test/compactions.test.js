@@ -80,6 +80,24 @@ test('a PreCompact the agent stopped after leaves no "Between turns" turn', () =
   assert.deepEqual([...turns.map(turn => turn.title)], ['first']);
 });
 
+test('a subagent compacting its own context is not a compaction of the session', () => {
+  const turns = turnsOf([['UserPromptSubmit', { prompt: 'first' }], ['ModelStep'], ['PreCompact', { agent_id: 'sub' }], ['PostCompact', { agent_id: 'sub' }], ['Stop']]);
+  assert.equal(turns[0].compactions, 0);
+});
+
+test('a compaction with no PostCompact runs while its session is live, and not in a session that went quiet', () => {
+  const sessions = new Map([['s', { activity: 'working' }]]);
+  const context = load(vm.createContext({
+    TEXT, turnBySeq: new Map(), toolGroupOfEvent: () => 'other', isProblemEvent: () => false, eventTime: event => Date.parse(event.ts),
+    state: { sessions }, sessionActivity: session => session.activity,
+  }), ['features/events/model/turns.js']);
+  context.events = [...FIRST_TURN, ['PreCompact', { trigger: 'manual' }]].map(([event, data = {}], seq) => ({ event, data, seq, session_id: 's', ts: new Date(seq * 1000).toISOString() }));
+  const running = () => vm.runInContext('isCompactionRunning(buildTurns(events).at(-1))', context);
+  assert.equal(running(), true);
+  sessions.get('s').activity = 'inactive';
+  assert.equal(running(), false);
+});
+
 test('a session start alone is still no turn', () => {
   assert.equal(turnsOf([['SessionStart'], ['InstructionsLoaded']]).length, 0);
 });

@@ -57,13 +57,14 @@ const subagentChip = (event, word) => chipHtml(event, {
 });
 
 // a compaction, from its PreCompact and PostCompact (an agent may send only one): when, why, from how many tokens; the
-// summary the agent kept, when it sends it, on hover
-function chatCompactionHtml(pre, post) {
+// summary the agent kept, when it sends it, on hover. running: no PostCompact yet, and the session is live.
+function chatCompactionHtml(pre, post, running = false) {
   const event = post || pre, data = { ...pre?.data, ...post?.data };
   const details = (data.trigger ? ` (${escapeHtml(data.trigger)})` : '') + (data.tokens_before ? ' ' + escapeHtml(TEXT.atTokens(formatCompactNumber(data.tokens_before))) : '');
   const seqs = [pre?.seq, post?.seq].filter(seq => seq != null).join(' ');
   const summary = data.compact_summary ? ` title="${escapeHtml(shorten(data.compact_summary, TOOLTIP_PREVIEW_MAX))}"` : '';
-  return `<div class="ccomp" data-seq="${event.seq}" data-seqs="${seqs}"${summary}>${iconSvg('context')} ${escapeHtml(TEXT.compacted)}${details}${bubbleTime(event.ts)}</div>`;
+  const label = running ? `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}` : escapeHtml(TEXT.compacted);
+  return `<div class="ccomp" data-seq="${event.seq}" data-seqs="${seqs}"${summary}>${iconSvg('context')} ${label}${details}${bubbleTime(event.ts)}</div>`;
 }
 
 const bubbleTime = ts => `<span class="bt">${formatTime(ts)}</span>`;
@@ -138,7 +139,7 @@ function addChatTurn(chat, turn) {
     }
   }
   flushChips();
-  if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null);
+  if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null, isCompactionRunning(turn));
   chat.html += finalReplyBubble(stopEvent, modelSaidSomething);
   if (!stopEvent && isTurnRunning(turn)) {
     chat.html += `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;

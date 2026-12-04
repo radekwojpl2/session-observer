@@ -15,11 +15,13 @@ const AFTER_WORK_EVENTS = new Set([...BETWEEN_TURN_EVENTS, 'SessionEnd', 'Notifi
 // nothing after it yet may still be running: it counts.
 const COMPACTION_ABANDONED_BY = new Set(['PreToolUse', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Interrupt', 'SessionEnd', 'PreCompact']);
 
+const isMainAgentEvent = event => event.data?.agent_id == null && !event.data?.subagent;
+
 // events → the seqs of the PreCompacts that were no compaction
 function abandonedCompactions(events) {
   const open = new Map(), abandoned = new Set(); // session id → its PreCompact still waiting for a PostCompact
   for (const event of events) {
-    if (event.data?.agent_id != null || event.data?.subagent) continue;
+    if (!isMainAgentEvent(event)) continue;
     const pre = open.get(event.session_id);
     if (pre && COMPACTION_ABANDONED_BY.has(event.event)) abandoned.add(pre.seq);
     if (pre && (event.event === 'PostCompact' || COMPACTION_ABANDONED_BY.has(event.event))) open.delete(event.session_id);
@@ -37,7 +39,7 @@ function newTurn(event, prompt, awaitingPrompt, abandoned) {
     awaitingPrompt,         // opened by a slash command's expansion; its UserPromptSubmit is still to come
     events: [],
     toolCount: 0, stepCount: 0, problemCount: 0,
-    compactions: 0, compacting: false, // compactions: PreCompact and its PostCompact are one (an agent may send only one)
+    compactions: 0, compacting: false, // the main agent's: PreCompact and its PostCompact are one (an agent may send only one)
     abandonedCompactions: abandoned,   // the seqs of the PreCompacts that were no compaction (abandonedCompactions)
     toolGroupCounts: {},
     answer: null, done: false, failed: false,
@@ -64,10 +66,10 @@ function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
   } else if (event.event === 'SubagentStart') {
     turn.toolGroupCounts.agents = (turn.toolGroupCounts.agents || 0) + 1;
     if (subagentKey) turnBySubagent.set(subagentKey, turn);
-  } else if (event.event === 'PreCompact' && !turn.abandonedCompactions.has(event.seq)) {
+  } else if (event.event === 'PreCompact' && isMainAgentEvent(event) && !turn.abandonedCompactions.has(event.seq)) {
     turn.compactions++;
     turn.compacting = true;
-  } else if (event.event === 'PostCompact') {
+  } else if (event.event === 'PostCompact' && isMainAgentEvent(event)) {
     if (!turn.compacting) turn.compactions++;
     turn.compacting = false;
   }
@@ -134,6 +136,12 @@ function turnMatchesFilters(turn) {
 }
 
 // the session's latest turn, while the session is busy with it
+// a compaction with no PostCompact yet is running while its session is live; in a session that went quiet it never ended
+function isCompactionRunning(turn) {
+  const session = state.sessions.get(turn.sessionId);
+  return turn.compacting && !!session && !['ended', 'inactive'].includes(sessionActivity(session));
+}
+
 function isTurnRunning(turn) {
   const session = state.sessions.get(turn.sessionId);
   if (turn.done || !session || session.ended || !session.busy) return false;

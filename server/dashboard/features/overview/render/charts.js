@@ -26,7 +26,7 @@ function turnChartHtml(matchingTurns, width, filterNote) {
   turns.forEach((turn, index) => {
     const duration = durationOf(turn), x = left + index * columnWidth + (columnWidth - barWidth) / 2;
     const barTop = Math.min(plotHeight - 2, yOf(duration)), running = isTurnRunning(turn), selected = state.selectedTurnKey === turn.key;
-    const tooltip = `${shorten(stripTags(turn.prompt) || TEXT.sessionStartParen, TITLE_PREVIEW_MAX)}\n${formatTime(turn.start)} · ${formatDuration(duration)}${running ? ' · ' + TEXT.running : ''}\n`
+    const tooltip = `${shorten(stripTags(turn.prompt) || (isBetweenTurns(turn) ? `(${TEXT.betweenTurns})` : TEXT.sessionStartParen), TITLE_PREVIEW_MAX)}\n${formatTime(turn.start)} · ${formatDuration(duration)}${running ? ' · ' + TEXT.running : ''}\n`
       + `${countOf(turn.stepCount, 'modelStep')} · ${countOf(turn.toolCount, 'toolCall')}${turn.problemCount ? ` · ✕ ${countOf(turn.problemCount, 'problem')}` : ''}`;
     svg += `<g class="col ${selected ? 'sel' : ''}" data-key="${escapeHtml(turn.key)}" ${tooltipAttribute(tooltip)}><rect class="hit" x="${(left + index * columnWidth).toFixed(1)}" y="0" width="${columnWidth.toFixed(1)}" height="${plotHeight}"/>
       <rect class="bar ${running ? 'run' : ''} ${selected ? 'sel' : ''}" x="${x.toFixed(1)}" y="${barTop.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${(plotHeight - barTop).toFixed(1)}" rx="${Math.min(3, barWidth / 2)}"/>

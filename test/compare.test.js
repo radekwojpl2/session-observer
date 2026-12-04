@@ -355,3 +355,32 @@ test('a PreCompact the agent works on after (a summary started in the background
   assert.deepEqual([...compactStops], [0, 1, 0]);
   assert.equal(measure.turns[0].stops.filter(stop => stop.again).length, 0);
 });
+
+test("a compaction is the main agent’s: a subagent’s reads and compactions are left out", () => {
+  const sandbox = compareSandbox();
+  const read = (file, extra) => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file }, ...extra }];
+  const step = context => ['ModelStep', { tokens: { context } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'review it' }], read('D:/app/a.js'), read('D:/app/b.js', { agent_id: 'sub' }), step(90000),
+    ['PreCompact', { trigger: 'auto' }], ['PostCompact', { trigger: 'auto' }],
+    ['PreCompact', { agent_id: 'sub' }], // a subagent's, never closed
+    step(20000), read('D:/app/a.js', { agent_id: 'sub' }), read('D:/app/b.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  assert.equal(measure.compactions, 1);
+  assert.equal(measure.contextFreed, 70000, "the subagent’s open PreCompact does not keep the main compaction open");
+  assert.equal(measure.readAgain, 0, 'a.js was read again by a subagent, b.js had been read by one');
+});
+
+test('a file read before an earlier compaction is not read again after a later one', () => {
+  const sandbox = compareSandbox();
+  const read = file => ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: file } }];
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'go' }], read('D:/app/a.js'), read('D:/app/b.js'),
+    ['PreCompact', {}], ['PostCompact', {}], read('D:/app/b.js'),
+    ['PreCompact', {}], ['PostCompact', {}], read('D:/app/a.js'), read('D:/app/b.js'), ['Stop', {}],
+  ]);
+  const measure = vm.runInContext("measureSessionEvents(events, 'D:/app')", sandbox);
+  const compactions = measure.turns[0].stops.filter(stop => stop.kind === 'compact').map(stop => [...stop.compaction.readAgain]);
+  assert.equal(JSON.stringify(compactions), JSON.stringify([['b.js'], ['b.js']]), 'b.js, read after each; a.js not since the first');
+});

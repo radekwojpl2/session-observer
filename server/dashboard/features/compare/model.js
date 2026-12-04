@@ -298,22 +298,25 @@ function measureWork(events) {
   return work;
 }
 
-// ---- what each compaction cost and freed. Context before: the agent's own count (tokens_before), else the main
-// agent's last model step before it; after: the main agent's first model step after it. Read again: a file read or
-// edited before the compaction and read again after it (until the next one): what the summary did not keep.
+// ---- what each compaction of the main agent's context cost and freed (a subagent works in a context of its own, so its
+// events are left out). Context before: the agent's own count (tokens_before), else the main agent's last model step
+// before it; after: the main agent's first model step after it. Read again: a file read or edited since the compaction
+// before it and read again after it (until the next one): what the summary did not keep.
 function filesReadBy(tool, input) {
   if (COMMAND_TOOLS.has(tool)) return filesReadByCommand(input.command);
   return READ_TOOLS.has(tool) ? filesOfToolCall(tool, input) : [];
 }
 
 function compactionsOfSession(events, folder) {
-  const list = [], bySeq = new Map(), againSeqs = new Set(), known = new Set(), abandoned = abandonedCompactions(events);
-  let open = null, latest = null, lastContext = null;
+  const list = [], bySeq = new Map(), againSeqs = new Set(), abandoned = abandonedCompactions(events);
+  let open = null, latest = null, lastContext = null, known = new Set(); // known: the files read or edited since the last compaction
   for (const event of events) {
     const data = event.data || {};
+    if (data.agent_id != null || data.subagent) continue;
     if (abandoned.has(event.seq)) continue; // a PreCompact no compaction came of
     if (event.event === 'PreCompact' || (event.event === 'PostCompact' && !open)) {
-      latest = open = { seq: event.seq, ts: event.ts, trigger: data.trigger || null, ms: null, before: data.tokens_before ?? lastContext, after: null, known: new Set(known), readAgain: new Set() };
+      latest = open = { seq: event.seq, ts: event.ts, trigger: data.trigger || null, ms: null, before: data.tokens_before ?? lastContext, after: null, known, readAgain: new Set() };
+      known = new Set();
       list.push(open);
       bySeq.set(event.seq, open);
     }
@@ -323,8 +326,7 @@ function compactionsOfSession(events, folder) {
       if (data.tokens_before) open.before = data.tokens_before;
       open = null;
     }
-    const isMain = data.agent_id == null && !data.subagent;
-    if (event.event === 'ModelStep' && isMain && data.tokens?.context) {
+    if (event.event === 'ModelStep' && data.tokens?.context) {
       if (latest && !open && latest.after == null) latest.after = data.tokens.context;
       lastContext = data.tokens.context;
     }
