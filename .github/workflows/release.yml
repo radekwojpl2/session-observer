@@ -83,8 +83,11 @@ jobs:
       # npm trades the run's OIDC token for a one-time token and adds provenance on its own. The staged version goes
       # live once a maintainer approves it with 2FA (npmjs.com → Staged Packages, or `npm stage approve`), so a stolen
       # workflow cannot publish alone. `npm stage` needs npm 11.15.0 or later.
+      # npm shows the package's README.md, so the package gets docs/npm-readme.md (about the command) in its place. The
+      # archive above was made from git, so it keeps the full README.
       - name: Stage the npm release
         if: ${{ steps.release.outputs.release_created }}
         run: |
+          cp docs/npm-readme.md README.md
           npm install -g npm@^11.15.0
           npm stage publish
