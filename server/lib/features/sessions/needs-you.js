@@ -2,6 +2,9 @@
 // MCP server asking for input. Each wait ends when its own answer arrives (the tool's result, the elicitation's
 // result), or when the turn ends one way or another (Stop, an interrupt, a new prompt, the session ending).
 // A call refused at its prompt, and an interrupt, send no hook at all: the transcript shows them (endWaitsFromTranscript).
+// A headless run (claude -p) refuses a call at once, and writes the refusal before the PermissionRequest hook is
+// logged: a call's result ends its own wait whenever it was written, and a permission asked about a call whose result
+// was already read never waits.
 //
 // A PermissionRequest carries no tool_use_id (Claude Code's and Codex's alike). Such a permission is tied to the call it
 // asks about: the latest PreToolUse of the same agent and tool, with no result yet, whose input fields all come back
@@ -68,6 +71,7 @@ const asksAbout = (call, permission) =>
 // permissions that found none, so a later result can end them
 const openCalls = new WeakMap();       // session → [{ id, agentId, tool, input }]
 const unlinkedPermissions = new WeakMap(); // session → Map(wait key → { agentId, tool, input })
+const finishedCalls = new WeakMap(); // session → Set(call id): the calls whose result the transcript showed
 const listOf = (map, session, empty) => {
   if (!map.has(session)) map.set(session, empty());
   return map.get(session);
@@ -124,7 +128,7 @@ function trackNeedsYou(session, event, data) {
     const turnStopped = name === 'Stop' || name === 'StopFailure';
     session.needsYou = name === 'SessionEnd' ? [] : session.needsYou.filter(wait => isRunningBackgroundSubagent(session, wait.agentId)
       || (turnStopped && ASYNC_QUESTION_TOOLS.has(wait.tool)));
-    if (name === 'SessionEnd') { openCalls.delete(session); unlinkedPermissions.delete(session); }
+    if (name === 'SessionEnd') { openCalls.delete(session); unlinkedPermissions.delete(session); finishedCalls.delete(session); }
     return;
   }
   if (name === 'PreToolUse' && toolUseId) noteOpenCall(session, data);
@@ -136,7 +140,9 @@ function trackNeedsYou(session, event, data) {
     addWait(session, { key: 'tool:' + (toolUseId || event.seq), kind: 'question', tool: data.tool_name, text: clip(questionText(data.tool_input)), ...waitFields(event, data) });
   } else if (name === 'PermissionRequest' && !QUESTION_TOOLS.has(data.tool_name)) {
     // (Claude Code asks permission for AskUserQuestion too: its question is already the wait)
-    addWait(session, { key: permissionKey(session, data), kind: 'permission', tool: data.tool_name || null, text: clip(callArgument(data.tool_input)), ...waitFields(event, data) });
+    const key = permissionKey(session, data);
+    if (finishedCalls.get(session)?.has(key.slice('tool:'.length))) return; // its call has finished: refused already
+    addWait(session, { key, kind: 'permission', tool: data.tool_name || null, text: clip(callArgument(data.tool_input)), ...waitFields(event, data) });
   } else if (name === 'Elicitation') {
     addWait(session, { key: 'elicitation:' + (data.server_name || ''), kind: 'mcp', tool: data.server_name || null, text: clip(data.message), ...waitFields(event, data) });
   } else if (name === 'ElicitationResult') {
@@ -156,9 +162,10 @@ function trackNeedsYou(session, event, data) {
 }
 
 // what only the transcript shows: a call's tool_result (also when you refused the call at its prompt: no hook comes
-// then), or an interrupt ("[Request interrupted by user…]"). Each ends the waits that began before it, of the same
-// agent (an interrupt of the main agent: every wait); the transcript is read late, so a newer wait stays. A subagent's
-// row without an agentId stands for any subagent, never for the main agent.
+// then), or an interrupt ("[Request interrupted by user…]"). A result ends its own call's wait, and the notices of the
+// same agent that began before it; an interrupt ends the waits that began before it, of the same agent (of the main
+// agent: every wait). The transcript is read late, so a newer wait stays. A subagent's row without an agentId stands
+// for any subagent, never for the main agent.
 function endWaitsFromTranscript(session, { ts, toolUseId = null, agentId = null, subagent = agentId != null, interrupted = false }) {
   const beganBefore = wait => !ts || wait.since <= ts;
   const sameAgent = wait => (subagent ? wait.agentId != null && (agentId == null || wait.agentId === agentId) : wait.agentId == null);
@@ -166,8 +173,14 @@ function endWaitsFromTranscript(session, { ts, toolUseId = null, agentId = null,
     removeWaits(session, wait => beganBefore(wait) && (!subagent || sameAgent(wait)));
     return;
   }
-  removeWaits(session, wait => beganBefore(wait) && ((toolUseId && wait.key === 'tool:' + toolUseId)
-    || (wait.key === 'notification' && sameAgent(wait))));
+  if (toolUseId) {
+    const finished = listOf(finishedCalls, session, () => new Set());
+    finished.add(toolUseId);
+    if (finished.size > CALLS_KEPT_MAX) finished.delete(finished.values().next().value);
+  }
+  // (a call's own result ends its wait whenever it was written; a notice names no call, so only a result after it does)
+  removeWaits(session, wait => (toolUseId && wait.key === 'tool:' + toolUseId)
+    || (beganBefore(wait) && wait.key === 'notification' && sameAgent(wait)));
 }
 
 module.exports = { trackNeedsYou, endWaitsFromTranscript };

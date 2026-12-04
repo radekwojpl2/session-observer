@@ -538,6 +538,46 @@ test('a call refused at its prompt, or an interrupt, ends its wait though no hoo
   await waits([]);
 });
 
+test('a call refused in a headless run leaves no wait, whichever comes first: its refusal or its permission', async () => {
+  const id = 'sess-headless', tp = path.join(DATA_DIR, 'headless.jsonl');
+  const hook = (eventName, fields) => runHook(eventName, { hook_event_name: eventName, session_id: id, cwd: '/tmp/waits', transcript_path: tp, ...fields });
+  const session = () => getJson('/api/sessions').then(list => list.find(s => s.id === id));
+  const waitTexts = expected => waitFor(async () => JSON.stringify((await session())?.needsYou.map(wait => wait.text)) === JSON.stringify(expected));
+  const refused = (toolUseId, ts) => JSON.stringify({ type: 'user', timestamp: ts, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, is_error: true, content: 'This command requires approval' }] } }) + '\n';
+  fs.writeFileSync(tp, '');
+  hook('UserPromptSubmit', { prompt: 'analyse it' });
+
+  // claude -p writes the refusal before the permission hook is logged: its result is older than its wait
+  const askedAt = new Date().toISOString();
+  hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'hb1', tool_input: { command: 'python a.py' } });
+  hook('PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'python a.py' } });
+  await waitTexts(['python a.py']);
+  fs.appendFileSync(tp, refused('hb1', new Date(Date.parse(askedAt) - 1000).toISOString()));
+  await waitTexts([]);
+
+  // the refusal is read before the permission hook arrives: the permission never waits
+  hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'hb2', tool_input: { command: 'jq --version' } });
+  fs.appendFileSync(tp, refused('hb2', new Date().toISOString()) + JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(),
+    message: { role: 'assistant', id: 'headless-reply', model: 'claude-test', usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: 'text', text: 'Refused.' }] } }) + '\n');
+  await waitFor(async () => (await session())?.context); // the transcript was read up to here
+  hook('PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'jq --version' } });
+  // (a later permission, still asked, shows the one before it was taken and left no wait)
+  hook('PreToolUse', { tool_name: 'Bash', tool_use_id: 'hb3', tool_input: { command: 'make' } });
+  hook('PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'make' } });
+  await waitTexts(['make']);
+
+  // a notice names no call: a result written before it leaves it waiting
+  hook('PostToolUse', { tool_name: 'Bash', tool_use_id: 'hb3', tool_response: 'ok' });
+  await waitTexts([]);
+  const noticeAt = new Date().toISOString();
+  hook('Notification', { notification_type: 'permission_prompt', message: 'Claude needs your permission' });
+  await waitTexts(['Claude needs your permission']);
+  fs.appendFileSync(tp, refused('hb0', new Date(Date.parse(noticeAt) - 1000).toISOString()) + JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(),
+    message: { role: 'assistant', id: 'headless-reply-2', model: 'claude-test', usage: { input_tokens: 99, output_tokens: 5 }, content: [{ type: 'text', text: 'Waiting.' }] } }) + '\n');
+  await waitFor(async () => (await session())?.context?.tokens === 99);
+  assert.deepEqual((await session()).needsYou.map(wait => wait.text), ['Claude needs your permission']);
+});
+
 test("a session lists its subagents: each one's type, task and whether it still runs", async () => {
   waitHook('UserPromptSubmit', { prompt: 'look around' });
   waitHook('PreToolUse', { tool_name: 'Agent', tool_use_id: 'a1', tool_input: { description: 'Find the config', subagent_type: 'Explore' } });
