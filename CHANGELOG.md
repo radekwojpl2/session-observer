@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/radekwojpl2/session-observer/compare/v0.26.0...v0.27.0) (2026-12-04)
+
+
+### Features
+
+* install and update Session Observer for every agent with npx ([#172](https://github.com/radekwojpl2/session-observer/issues/172)) ([ced3000](https://github.com/radekwojpl2/session-observer/commit/ced30007c7a0fddb3adc8f3371b26f3ae0eb5010))
+
 ## [0.26.0](https://github.com/radekwojpl2/session-observer/compare/v0.25.1...v0.26.0) (2026-12-04)
 
 
