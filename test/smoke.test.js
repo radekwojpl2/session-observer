@@ -98,6 +98,202 @@ test('server ingests hook events and serves the API', async () => {
   assert.equal((await get('/api/nope')).status, 404);
 });
 
+test('a session exports as JSON: its summary and a timeline with each tool call joined to its result', async () => {
+  const sessionId = 'export-me';
+  const at = { session_id: sessionId, cwd: '/tmp/export-me' };
+  runHook('SessionStart', { hook_event_name: 'SessionStart', ...at, source: 'startup', model: 'claude-opus-5-5' });
+  runHook('UserPromptSubmit', { hook_event_name: 'UserPromptSubmit', ...at, prompt: 'count the files' });
+  runHook('PreToolUse', { hook_event_name: 'PreToolUse', ...at, tool_name: 'Bash', tool_input: { command: 'ls | wc -l' }, tool_use_id: 'ok-call' });
+  runHook('PostToolUse', { hook_event_name: 'PostToolUse', ...at, tool_name: 'Bash', tool_input: { command: 'ls | wc -l' }, tool_use_id: 'ok-call', tool_response: '3' });
+  runHook('PreToolUse', { hook_event_name: 'PreToolUse', ...at, tool_name: 'Read', tool_input: { file_path: '/nope' }, tool_use_id: 'bad-call' });
+  runHook('PostToolUseFailure', { hook_event_name: 'PostToolUseFailure', ...at, tool_name: 'Read', tool_use_id: 'bad-call', error: 'no such file' });
+  runHook('Stop', { hook_event_name: 'Stop', ...at, last_assistant_message: 'There are 3 files.' });
+  await waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === sessionId)?.eventCount >= 7);
+
+  const response = await get('/api/export?session=' + sessionId);
+  assert.equal(response.status, 200);
+  assert.match(response.type, /^application\/json/);
+  assert.ok(!response.body.includes('\n'), 'compact: no indentation for the agent to pay for');
+  const doc = JSON.parse(response.body);
+  assert.equal(doc.format, 'session-observer-export/1');
+  assert.equal(doc['@context'], undefined);
+  assert.equal(doc.id, sessionId);
+  const page = `http://127.0.0.1:${PORT}/?layout=route#session=${sessionId}`;
+  assert.deepEqual(doc.inspect, { turn: page + '&turn={turn}', toolCall: page + '&tool={id}' });
+  assert.deepEqual(Object.keys(doc).slice(0, 4), ['format', 'about', 'docs', 'inspect'], 'the links come in the header, once');
+  assert.equal(doc.title, 'count the files');
+  assert.deepEqual(doc.agent, { id: 'claude', name: 'Claude Code' });
+  assert.equal(doc.workingDirectory, '/tmp/export-me');
+  assert.equal(doc.model, 'claude-opus-5-5');
+  assert.equal(doc.status, 'idle');
+  assert.equal(doc.toolCalls, 2);
+  assert.equal(doc.failures, 1);
+  assert.deepEqual(doc.toolUses, { Bash: 1, Read: 1 });
+
+  const kinds = doc.timeline.map(node => node.type + (node.eventName ? ':' + node.eventName : ''));
+  assert.deepEqual(kinds, ['Event:SessionStart', 'Prompt', 'ToolCall', 'ToolCall', 'Event:Stop']);
+  assert.equal(doc.timeline[1].text, 'count the files');
+  const [done, failed] = doc.timeline.filter(node => node.tool);
+  assert.deepEqual(done.input, { command: 'ls | wc -l' });
+  assert.equal(done.output, '3');
+  assert.equal(done.status, 'completed');
+  assert.ok(done.durationMs >= 0);
+  assert.equal(done.id, 'ok-call');
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.error, 'no such file');
+  // the fields every hook event repeats are said once, on the session
+  assert.deepEqual(doc.timeline[4].details, { last_assistant_message: 'There are 3 files.' });
+
+  // without the tool output: each call says how long its output is instead, and its error stays
+  const lean = JSON.parse((await get(`/api/export?session=${sessionId}&output=none`)).body);
+  assert.equal(lean.toolOutput, 'omitted');
+  const [leanDone, leanFailed] = lean.timeline.filter(node => node.tool);
+  assert.equal(leanDone.output, undefined);
+  assert.equal(leanDone.outputChars, 1);
+  assert.deepEqual(leanDone.input, { command: 'ls | wc -l' });
+  assert.equal(leanFailed.error, 'no such file');
+  assert.equal((await get(`/api/export?session=${sessionId}&output=some`)).status, 400);
+
+  assert.equal((await get('/api/export?session=nope')).status, 404);
+});
+
+test('an export lists its compactions with the turns either side, and gives the turns around one, or any turns', async () => {
+  const sessionId = 'compact-me';
+  const send = (eventName, fields = {}) => runHook(eventName, { hook_event_name: eventName, session_id: sessionId, cwd: '/tmp/compact-me', ...fields });
+  send('SessionStart', { source: 'startup' });
+  send('UserPromptSubmit', { prompt: 'first' });
+  send('Stop');
+  send('PreCompact', { trigger: 'manual', custom_instructions: 'keep the file count' });
+  send('PostCompact', { trigger: 'manual', compact_summary: 'We counted the files.', tokens_before: 1000 });
+  send('SessionStart', { source: 'compact' });
+  send('UserPromptSubmit', { prompt: 'second' });
+  send('PreCompact', { trigger: 'auto' }); // inside the turn: the turn goes on after it
+  send('PostCompact', { trigger: 'auto' });
+  send('Stop');
+  send('UserPromptSubmit', { prompt: 'third' });
+  send('Stop');
+  await waitFor(async () => (await getJson('/api/sessions')).find(session => session.id === sessionId)?.eventCount >= 12);
+  const exported = async query => JSON.parse((await get(`/api/export?session=${sessionId}${query}`)).body);
+  const prompts = doc => doc.timeline.filter(node => node.type === 'Prompt').map(node => node.text);
+
+  const whole = await exported('');
+  assert.equal(whole.selection, undefined);
+  assert.deepEqual(whole.compactions.map(({ startTime, endTime, durationMs, ...rest }) => rest), [
+    { index: 1, trigger: 'manual', customInstructions: 'keep the file count', tokensBefore: 1000, turnBefore: 1, turnAfter: 2 },
+    { index: 2, trigger: 'auto', turnBefore: 2, turnAfter: 3 },
+  ]);
+  const first = whole.timeline.find(node => node.type === 'Compaction' && node.index === 1);
+  assert.equal(first.summary, 'We counted the files.');
+  assert.equal(first.turn, 1);
+  assert.deepEqual(whole.timeline.map(node => node.turn), [0, 1, 1, 1, 1, 2, 2, 2, 3, 3]);
+
+  const around1 = await exported('&compaction=1');
+  assert.deepEqual(prompts(around1), ['first', 'second']);
+  assert.deepEqual(around1.selection, { fromTurn: 1, toTurn: 2, compaction: 1, selectedNodes: 7, timelineNodes: 10 });
+  assert.equal(around1.turns, 3, 'the summary stays the whole session\'s');
+  assert.deepEqual(prompts(await exported('&compaction=2')), ['second', 'third']);
+  assert.deepEqual(prompts(await exported('&turns=3')), ['third']);
+  const fromSecond = await exported('&turns=2-');
+  assert.deepEqual(prompts(fromSecond), ['second', 'third']);
+  assert.equal(fromSecond.selection.toTurn, undefined);
+
+  assert.equal((await get(`/api/export?session=${sessionId}&compaction=3`)).status, 404);
+  for (const query of ['turns=x', 'turns=3-1', 'compaction=0', 'turns=1&compaction=1']) {
+    assert.equal((await get(`/api/export?session=${sessionId}&${query}`)).status, 400, query);
+  }
+});
+
+test('a session older than the days the server loaded exports from its log file, and stays unloaded', async () => {
+  const sessionId = 'old-session';
+  const day = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const at = minute => `${day}T10:${String(minute).padStart(2, '0')}:00.000Z`;
+  const line = (minute, event, data = {}) => JSON.stringify({ ts: at(minute), event, session_id: sessionId, agent: 'claude', v: 1, data: { session_id: sessionId, cwd: '/tmp/old', hook_event_name: event, ...data } });
+  const folder = path.join(SESSION_LOGS, day);
+  fs.mkdirSync(folder, { recursive: true });
+  const name = require('node:crypto').createHash('sha256').update(sessionId).digest('hex') + '.jsonl';
+  fs.writeFileSync(path.join(folder, name), [
+    line(0, 'SessionStart', { source: 'startup' }),
+    line(1, 'UserPromptSubmit', { prompt: 'old question' }),
+    line(2, 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' }, tool_use_id: 'old-call' }),
+    line(3, 'PostToolUse', { tool_name: 'Bash', tool_use_id: 'old-call', tool_response: 'a.txt' }),
+    line(4, 'Stop'),
+    line(5, 'PreCompact', { trigger: 'manual' }),
+    line(6, 'PostCompact', { trigger: 'manual', compact_summary: 'We listed the files.' }),
+    line(7, 'UserPromptSubmit', { prompt: 'old follow-up' }),
+    line(8, 'Stop'),
+  ].join('\n') + '\n');
+
+  const response = await get('/api/export?session=' + sessionId);
+  assert.equal(response.status, 200);
+  assert.match(response.type, /^application\/json/);
+  const doc = JSON.parse(response.body);
+  assert.equal(doc.id, sessionId);
+  assert.equal(doc.inspect.turn, `http://127.0.0.1:${PORT}/?layout=route#session=${sessionId}&turn={turn}`, 'an export read from the log has the links too');
+  assert.equal(doc.title, 'old question');
+  assert.equal(doc.turns, 2);
+  assert.deepEqual(doc.timeline.filter(node => node.type === 'Prompt').map(node => node.text), ['old question', 'old follow-up']);
+  assert.equal(doc.timeline.find(node => node.tool === 'Bash').output, 'a.txt');
+  assert.equal(doc.compactions[0].summary, undefined);
+  assert.deepEqual([doc.compactions[0].turnBefore, doc.compactions[0].turnAfter], [1, 2]);
+
+  const around = JSON.parse((await get(`/api/export?session=${sessionId}&compaction=1`)).body);
+  assert.equal(around.selection.compaction, 1);
+  assert.equal((await get(`/api/export?session=${sessionId}&compaction=2`)).status, 404);
+  assert.equal((await get(`/api/export?session=${sessionId}&turns=x`)).status, 400);
+  assert.ok(!(await getJson('/api/sessions')).some(session => session.id === sessionId), 'the export does not load it into the server');
+});
+
+test('the export from a log ends even when its session waits on you (no read of its transcript is left scheduled)', () => {
+  const sessionId = 'waiting-one';
+  const transcript = path.join(DATA_DIR, 'waiting-one.jsonl');
+  fs.writeFileSync(transcript, '');
+  const now = Date.now();
+  const line = (secondsAgo, event, data = {}) => JSON.stringify({ ts: new Date(now - secondsAgo * 1000).toISOString(), event, session_id: sessionId, agent: 'claude', v: 1, data: { session_id: sessionId, cwd: '/tmp/waiting', transcript_path: transcript, hook_event_name: event, ...data } });
+  const day = new Date(now).toISOString().slice(0, 10);
+  fs.mkdirSync(path.join(SESSION_LOGS, day), { recursive: true });
+  const name = require('node:crypto').createHash('sha256').update(sessionId).digest('hex') + '.jsonl';
+  fs.writeFileSync(path.join(SESSION_LOGS, day, name), [
+    line(4, 'SessionStart', { source: 'startup' }),
+    line(3, 'UserPromptSubmit', { prompt: 'clean the build' }),
+    line(2, 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'rm -rf build' }, tool_use_id: 'wait-call' }),
+    line(1, 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }),
+  ].join('\n') + '\n');
+
+  const script = path.join(ROOT, 'server', 'lib', 'features', 'export', 'export-from-log.js');
+  const run = spawnSync(process.execPath, [script, sessionId, '?turns=0'], { env: env(), timeout: 15000, encoding: 'utf8' });
+  assert.equal(run.signal, null, 'it ended by itself, not by the timeout');
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).id, sessionId);
+});
+
+test('a session that dropped its oldest events from memory exports every event from its log file', async () => {
+  const port = await freePort();
+  const small = spawn(process.execPath, [SERVER], { env: { ...env(), OBSERVER_PORT: String(port), OBSERVER_MAX_EVENTS: '4' }, stdio: 'ignore' });
+  const smallBase = `http://127.0.0.1:${port}`;
+  try {
+    await waitFor(async () => (await fetch(smallBase + '/api/health')).ok);
+    const sessionId = 'long-one';
+    const send = (eventName, fields = {}) => runHook(eventName, { hook_event_name: eventName, session_id: sessionId, cwd: '/tmp/long', ...fields });
+    for (const prompt of ['one', 'two', 'three', 'four']) {
+      send('UserPromptSubmit', { prompt });
+      send('Stop');
+    }
+    // the last Stop may come in after the fourth prompt: wait for it to push out the fourth oldest event
+    await waitFor(async () => (await (await fetch(smallBase + '/api/sessions')).json()).find(session => session.id === sessionId)?.droppedEvents === 4);
+    const held = (await (await fetch(smallBase + '/api/sessions')).json()).find(session => session.id === sessionId);
+    assert.equal(held.eventCount, 4, 'memory keeps the newest 4');
+    assert.equal(held.droppedEvents, 4);
+
+    const doc = await (await fetch(`${smallBase}/api/export?session=${sessionId}`)).json();
+    assert.equal(doc.eventCount, 8);
+    assert.deepEqual(doc.timeline.filter(node => node.type === 'Prompt').map(node => node.text), ['one', 'two', 'three', 'four']);
+    const first = await (await fetch(`${smallBase}/api/export?session=${sessionId}&turns=1`)).json();
+    assert.deepEqual(first.timeline.map(node => node.eventName || node.text), ['one', 'Stop']);
+  } finally {
+    await stopProcess(small);
+  }
+});
+
 test('the server reports its version: in the health check and first on the live stream', async () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.equal((await getJson('/api/health')).version, version);

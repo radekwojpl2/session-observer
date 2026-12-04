@@ -367,9 +367,9 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 .session-pin:hover, .session-pin[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
 .session-pin[aria-pressed="true"] svg { fill: currentColor; }
 .session-pin:focus-visible { outline: 2px solid var(--accent); }
-.session-delete, .home-session-delete { flex: none; width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; line-height: 1; cursor: pointer; opacity: .35; }
-.session-delete:hover, .home-session-delete:hover { border-color: color-mix(in srgb, var(--err) 50%, var(--line)); color: var(--err); opacity: 1; }
-.session-delete:focus-visible, .home-session-delete:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
+.session-delete, .home-session-delete, .rep-remove { flex: none; width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; line-height: 1; cursor: pointer; opacity: .35; }
+.session-delete:hover, .home-session-delete:hover, .rep-remove:hover { border-color: color-mix(in srgb, var(--err) 50%, var(--line)); color: var(--err); opacity: 1; }
+.session-delete:focus-visible, .home-session-delete:focus-visible, .rep-remove:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 .sess-list .card .session-delete { opacity: 1; }
 #sesstip { display: none; position: fixed; z-index: 50; width: 280px; pointer-events: none; padding: 10px 12px; background: var(--panel); color: var(--text);
   border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); overflow-wrap: anywhere; }
@@ -536,6 +536,56 @@ svg.vchart { display: block; width: 100%; overflow: visible; }
 .cxs { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 24px; display: flex; flex-direction: column; gap: 6px; }
 .cxs .cempty { margin: 24px auto; color: var(--muted); }
 .cxnote { font-size: 12.5px; padding: 4px 2px; }
+/* the Analyze view (features/analyze): three steps, the reports, and a card per prompt with its report's status */
+.anv .cxbar a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.anv .cxbar a:hover { text-decoration: underline; }
+.anv .antitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
+.anv .cxs { gap: 12px; padding-top: 14px; }
+.anv .cxs > .cxnote { padding: 0 2px; margin: -4px 0 0; }
+.ansteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.ansteps li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); font-size: 12.5px; line-height: 1.45; }
+.ansn { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-weight: 700; font-size: 11.5px; }
+.ancards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: stretch; }
+.anc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.anc.shown { border-color: var(--accent); }
+.anshown { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); }
+.anh { display: flex; align-items: center; gap: 8px; }
+.anh h3 { margin: 0; font-size: 14px; }
+.anh .grow { flex: 1; }
+.anc.off { opacity: .7; }
+.anc h3 { margin: 0; font-size: 14px; }
+.anc p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.anpick select { width: 100%; }
+.anact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
+.anprimary { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; padding: 5px 14px; }
+.anprimary:hover { border-color: var(--text); }
+.anshow { background: transparent; border-color: transparent; color: var(--accent); padding: 5px 6px; }
+.anshow:hover { border-color: transparent; text-decoration: underline; }
+.anstat { display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 5px 10px; border: 1px dashed var(--line); border-radius: 6px; font-size: 12.5px; }
+.anstat.wait { border-style: solid; border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); color: var(--text); }
+.anstat.ready { width: 100%; border-style: solid; border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--panel)); color: inherit; text-align: left; white-space: normal; }
+.anstat.ready:hover { border-color: var(--ok); }
+.anstat .grow, .anrep .grow, .hrep .grow { flex: 1; }
+.anok { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: var(--panel); font-size: 10.5px; font-weight: 700; }
+.anopen { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.anpre { margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 24em; overflow: auto; }
+/* the reports agents sent back: a row each above the cards, and one open in place of the prompts, in its sandboxed frame */
+.anreps { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.anreps h3, .hreports h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; }
+.anreps h3 svg { width: 14px; height: 14px; }
+.anreps ul, .hreps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.anrep, .hrep-item { display: flex; align-items: center; gap: 4px; }
+.anrep-open, .hrep { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.anrep-open:hover, .hrep:hover { border-color: var(--accent); }
+.anrep .anopen, .hrep .anopen { opacity: 0; transition: opacity .12s; }
+.anrep-open:hover .anopen, .anrep-open:focus-visible .anopen, .hrep:hover .anopen, .hrep:focus-visible .anopen { opacity: 1; }
+.anrep-open:hover + .rep-remove, .anrep:hover .rep-remove, .hrep-item:hover .rep-remove { opacity: .8; }
+.rep-remove.failed { color: var(--err); opacity: 1; }
+.newpill { flex: none; padding: 0 7px; border-radius: 9px; background: var(--accent-bg); color: var(--accent); font-size: 11px; font-weight: 600; line-height: 17px; }
+.hcount.info { background: var(--accent); }
+.anreport .seg { max-width: 60%; overflow-x: auto; }
+.anreport .seg button { white-space: nowrap; }
+.anframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
 .cxl { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
 .cxl .ic { width: 14px; height: 14px; }
 .cxt { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; }
@@ -683,6 +733,15 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .hwait svg { width: 13px; height: 13px; color: var(--warn); }
 .hwait-text { flex-basis: 100%; padding: 4px 8px; border-radius: 4px; background: var(--panel-2); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 .home .hrow { display: flex; align-items: center; gap: 7px; min-width: 0; }
+/* Home's reports agents sent back (features/analyze): one row each (what it covers, its session, when), opening it in the
+   Analyze view; the rows share the Analyze view's styles above */
+.hreports { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.hreports h3 svg { width: 14px; height: 14px; }
+.hrep-kind { flex: none; white-space: nowrap; }
+.hrep-session { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.hrep-when { flex: none; font-size: 12px; white-space: nowrap; }
+.hreports details > summary { margin-top: 4px; padding: 2px 10px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.hreports details > .hreps { margin-top: 4px; }
 .home .hname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .home .hpath { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; min-width: 0; }
 .home .grow { flex: 1; }

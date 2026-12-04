@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/radekwojpl2/session-observer/compare/v0.24.0...v0.25.0) (2026-12-04)
+
+
+### Features
+
+* **analyze:** export a session for an agent to analyse, and show the report it sends back ([#162](https://github.com/radekwojpl2/session-observer/issues/162)) ([0fe6fc3](https://github.com/radekwojpl2/session-observer/commit/0fe6fc38a92cb05d48987d1d03df5e9d6f9e84e2))
+
 ## [0.24.0](https://github.com/radekwojpl2/session-observer/compare/v0.23.1...v0.24.0) (2026-12-02)
 
 

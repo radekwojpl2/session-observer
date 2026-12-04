@@ -1,0 +1,293 @@
+'use strict';
+// Session Observer dashboard — Analyze view, its data: the selected session's JSON export (/api/export,
+// docs/export.md) read with &turns=0, so its totals and compactions without its timeline, and the prompts that hand the
+// export to an agent. The prompts are in English whatever the page's language: they are for the agent to read.
+const analyzeView = {
+  sessionId: null, version: null, fetchedAt: 0, loading: false,
+  data: null, error: null, // the export's session fields (turns, toolCalls, failures, costUsd, eventCount, compactions)
+  html: '', renderKey: '',
+};
+// the compaction and the turn the prompts name, for the session they were picked in
+let analyzeChoice = { sessionId: null, compaction: 1, turn: null };
+const ANALYZE_REFETCH_MS = 5000;
+// a session that dropped its oldest events is exported from its log files, by a process of its own: read it less often
+const ANALYZE_LOG_REFETCH_MS = 60000;
+
+// the session the view shows: the selected one, or the only one there is
+function analyzeSessionId() {
+  if (state.scope !== ALL_SESSIONS) return state.scope;
+  return state.sessions.size === 1 ? [...state.sessions.keys()][0] : null;
+}
+
+function fetchAnalyzeSummary(sessionId, version) {
+  if (analyzeView.loading) return;
+  analyzeView.loading = true;
+  const loaded = fields => Object.assign(analyzeView, { sessionId, version, fetchedAt: Date.now(), renderKey: '', ...fields });
+  fetch(exportPath(sessionId, '&turns=0'))
+    .then(response => response.json())
+    .then(data => loaded({ data: data.error ? null : data, error: data.error || null }))
+    .catch(error => loaded({ data: null, error: String(error.message || error) }))
+    .finally(() => { analyzeView.loading = false; viewNeedsDrawing = true; });
+}
+
+// The compaction and turn picked for this session: the first compaction (or, without one, when to compact) and the
+// last turn until one is picked. compaction: null is "when to compact" (the picker's 0), for the whole session.
+function analyzeChoiceFor(sessionId, data) {
+  if (analyzeChoice.sessionId !== sessionId) analyzeChoice = { sessionId, compaction: 1, turn: null };
+  const compactions = data?.compactions || [];
+  const turns = data?.turns || 0;
+  return {
+    compaction: analyzeChoice.compaction === 0 ? null : compactions.find(compaction => compaction.index === analyzeChoice.compaction) || compactions[0] || null,
+    turn: Math.min(analyzeChoice.turn ?? turns, turns),
+  };
+}
+
+// ---- the reports agents send back (server: features/analyses): one HTML page per session and kind ("session",
+// "compaction-<n>", "turn-<n>"), listed under the prompts; an open one takes the prompts' place
+// list: { kind, savedAt, bytes }, newest first. loaded: the list has come, by the fetch or a live message; until then
+// a live message cannot tell a report just sent from one that was there before.
+const analyzeReports = { sessionId: null, list: [], loaded: false };
+let openReport = null; // { sessionId, kind }
+const reportsPath = (sessionId, kind = '') => `/api/sessions/${encodeURIComponent(sessionId)}/analyses${kind ? '/' + kind : ''}`;
+
+function fetchAnalyzeReports(sessionId) {
+  Object.assign(analyzeReports, { sessionId, list: [], loaded: false });
+  fetch(reportsPath(sessionId))
+    .then(response => response.json())
+    .then(list => {
+      // (a live message that came first is newer than this answer)
+      if (analyzeReports.sessionId !== sessionId || analyzeReports.loaded || !Array.isArray(list)) return;
+      Object.assign(analyzeReports, { list, loaded: true });
+      forgetArrivedWaits(sessionId, list);
+    })
+    .catch(() => { /* none to show */ })
+    .finally(() => { viewNeedsDrawing = true; });
+}
+
+const reportOf = (sessionId, kind) => (analyzeReports.sessionId === sessionId ? analyzeReports.list.find(report => report.kind === kind) : null);
+
+// what a report is about, in the page's language
+function reportKindText(kind) {
+  const [, about, number] = /^(compaction|turn)-(\d+)$/.exec(kind) || [];
+  if (about === 'compaction') return `${TEXT.analyze.compactionTitle} #${number}`;
+  if (about === 'turn') return TEXT.analyze.turnOption(Number(number));
+  if (kind === 'context') return TEXT.analyze.contextTitle;
+  return TEXT.analyze.wholeTitle;
+}
+
+// The reports the person has opened: "<session id>/<kind>" → the savedAt they saw. Any other report is new: Home and
+// the Analyze view mark it. Other tabs write it too: it is read again before each write, and when they change it.
+const REPORTS_SEEN_MAX = 300;
+let reportsSeen = null;
+const forgetSeenReports = () => { reportsSeen = null; };
+function seenReports() {
+  if (!reportsSeen) {
+    try { reportsSeen = JSON.parse(storage.get(SETTING_KEYS.reportsSeen, '{}')) || {}; } catch { reportsSeen = {}; }
+  }
+  return reportsSeen;
+}
+const isReportNew = (sessionId, report) => seenReports()[`${sessionId}/${report.kind}`] !== report.savedAt;
+function markReportSeen(sessionId, report) {
+  const key = `${sessionId}/${report.kind}`;
+  if (seenReports()[key] === report.savedAt) return;
+  forgetSeenReports();
+  const seen = seenReports();
+  delete seen[key]; // to the end: the oldest go first when there are too many
+  seen[key] = report.savedAt;
+  Object.keys(seen).slice(0, -REPORTS_SEEN_MAX).forEach(old => delete seen[old]);
+  storage.set(SETTING_KEYS.reportsSeen, JSON.stringify(seen));
+}
+
+// The prompts copied, '<session id> <kind>' → { at: when, before: the savedAt of the report there was then, or null }:
+// until a report of another savedAt comes, a card says it is on its way. (The savedAt the server gave, not this
+// browser's clock, which may not be the server's.) Each prompt keeps its own, since one may go to an agent while
+// another's report is still on its way. A wait ends when its report comes, or after ANALYZE_WAIT_MAX_MS.
+const analyzeWaiting = new Map();
+const ANALYZE_COPIED_MS = 1500; // how long Copy says "Copied"
+const ANALYZE_WAIT_MAX_MS = 30 * 60 * 1000;
+const copiedAt = (sessionId, kind) => analyzeWaiting.get(sessionId + ' ' + kind)?.at || 0;
+const markCopied = (sessionId, kind) => analyzeWaiting.set(sessionId + ' ' + kind, { at: Date.now(), before: reportOf(sessionId, kind)?.savedAt ?? null });
+
+// the waits whose reports are in a session's list, which came after the prompt was copied: over
+function forgetArrivedWaits(sessionId, reports) {
+  for (const report of reports) {
+    const key = sessionId + ' ' + report.kind;
+    if (analyzeWaiting.has(key) && analyzeWaiting.get(key).before !== report.savedAt) analyzeWaiting.delete(key);
+  }
+}
+let analyzePromptShown = null; // the prompt whose text is shown under the cards: 'session', 'compaction' or 'turn'
+
+// where the report a prompt asks for stands: 'waiting' (copied, not come yet), 'ready' or 'none'
+function reportStatus(sessionId, kind) {
+  const report = reportOf(sessionId, kind);
+  const waiting = analyzeWaiting.get(sessionId + ' ' + kind);
+  const came = report && report.savedAt !== waiting?.before;
+  if (waiting && !came && Date.now() - waiting.at < ANALYZE_WAIT_MAX_MS) return { status: 'waiting', report };
+  return { status: report ? 'ready' : 'none', report };
+}
+
+// every session's reports, newest first ({ sessionId, kind, savedAt, bytes }), for Home; null until read
+const allReports = { list: null };
+const byNewest = (a, b) => b.savedAt.localeCompare(a.savedAt);
+
+function fetchAllReports() {
+  allReports.list = [];
+  fetch('/api/analyses')
+    .then(response => response.json())
+    .then(list => { if (Array.isArray(list)) allReports.list = list.sort(byNewest); })
+    .catch(() => { /* none to show */ })
+    .finally(() => { viewNeedsDrawing = true; });
+}
+
+// the log was cleared: read every list again
+function forgetAnalyzeReports() {
+  allReports.list = null;
+  Object.assign(analyzeReports, { sessionId: null, list: [], loaded: false });
+  openReport = null;
+  analyzeWaiting.clear();
+}
+
+// The live 'analyses' message: an agent sent a report, or one was removed (or went with its session). A report sent
+// for the session the Analyze view shows opens at once: the person is waiting for it. (Not before its list has come:
+// then every report would look just sent.)
+function takeAnalyzeReports({ id, reports }) {
+  if (!Array.isArray(reports)) return;
+  if (allReports.list) {
+    allReports.list = [...allReports.list.filter(report => report.sessionId !== id), ...reports.map(report => ({ sessionId: id, ...report }))].sort(byNewest);
+    viewNeedsDrawing = true;
+  }
+  forgetArrivedWaits(id, reports);
+  if (analyzeReports.sessionId !== id) return;
+  const wasLoaded = analyzeReports.loaded;
+  const known = new Map(analyzeReports.list.map(report => [report.kind, report.savedAt]));
+  Object.assign(analyzeReports, { list: reports, loaded: true });
+  const sent = wasLoaded && reports.find(report => known.get(report.kind) !== report.savedAt);
+  if (sent && state.view === 'analyze' && analyzeSessionId() === id) openReport = { sessionId: id, kind: sent.kind };
+  if (openReport?.sessionId === id && !reportOf(id, openReport.kind)) openReport = null;
+  viewNeedsDrawing = true;
+}
+
+// ---- the prompts
+const exportPath = (sessionId, query = '') => `/api/export?session=${encodeURIComponent(sessionId)}${query}`;
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);
+// the curl line the agent runs; from another machine it needs the server's OBSERVER_TOKEN
+const tokenHeader = () => (isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : '');
+const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${location.origin}${exportPath(sessionId, query)}"`;
+// the curl line that sends the report back: a write needs this server's Origin (features/web/request-guard.js)
+const reportCurl = (sessionId, kind, file) => `curl -s -X PUT --data-binary "@<temp folder>/${file}" -H "Content-Type: text/html"` +
+  ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportsPath(sessionId, kind)}"`;
+
+// The prompts ask an agent for changes to how such sessions run: rules, skills, hooks and settings for the agent, and
+// habits for the person prompting it, each ready to apply, with its evidence and what it would save. They name no
+// project, agent or file of its own: the export's about and docs fields tell the agent how to read it.
+// how much of a session the steps without their tool output (&output=none) fit at once: about 450 bytes an event
+const ONE_READ_MAX_EVENTS = 250;
+// indent: for its second line, under a numbered step
+const readSetup = (indent = '') => `If you can read its workingDirectory, first read the instruction files, skills and settings the agent
+${indent}works with there, so that you do not propose what is already in place.`;
+const CUT_SHORT = 'Long strings were cut short when they were recorded: draw no conclusion from where a text ends.';
+// The report is an HTML page, which every agent can write: the agent saves it in its temp folder and sends it to the
+// dashboard, which shows it in the Analyze view with its links working (a terminal shows a link's whole address, or
+// none it can click). kind: what it is about ("session", "compaction-<n>", "turn-<n>"); a new report of a kind
+// replaces the last.
+const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
+const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving, with these columns:
+- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
+- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
+  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
+  prompt; each in a <pre>, so it copies exactly;
+- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
+  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
+  person can open it in the dashboard;
+- estimated saving, in tokens, cost or minutes, from the export's numbers.
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+images), since the dashboard shows it in a sandbox. Save it as ${reportFileName(sessionId, kind)} in the system's temp
+folder, not in the project, and send it to the dashboard:
+${reportCurl(sessionId, kind, reportFileName(sessionId, kind))}
+It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
+sending failed) and the three largest savings, one line each.
+Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
+else.`;
+const LOOK_FOR = `Look for:
+- token use: what drove the cost (the context read again at every model step shows as cacheReadTokens), large
+  outputs (outputChars), files read more than once, searches that found nothing, failed calls tried again, and a
+  costly model or effort for simple steps;
+- friction: prompts where the person corrected or repeated themselves, permission waits (PermissionRequest events),
+  interrupted calls, and questions the agent's instructions could have answered;
+- procedures that will come up again: step sequences the agent worked out, or the person spelled out (skills);
+- facts the agent had to find out, or be told, that hold for every session (rules);
+- context: where a compaction, a fresh session or a subagent would have kept the context smaller (the context each
+  model step read is its tokens.contextTokens), and whether each compaction came at a good point.`;
+
+const ANALYZE_PROMPTS = {
+  session: sessionId => `Analyse a coding-agent session to find how to run such sessions better and cheaper. It is exported
+as JSON; its about and docs fields say how to read it.
+1. Run: ${exportCurl(sessionId, '&turns=0')}
+   Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd, context), toolUses and
+   compactions.
+2. Read its steps without the tool output:
+   ${exportCurl(sessionId, '&output=none')}
+   If its eventCount is over ${ONE_READ_MAX_EVENTS}, fetch a few turns at a time instead:
+   ${exportCurl(sessionId, '&turns=<from>-<to>&output=none')}
+   Each tool call has outputChars in place of its output: fetch a turn again without &output=none only when a call's
+   output matters.
+3. ${readSetup('   ')}
+${LOOK_FOR}
+${CUT_SHORT}
+${REPORT(sessionId, 'session')}`,
+
+  // Each prompt's first line says what it analyses: the agent's session takes its title from it
+  compaction: (sessionId, index) => `Analyse compaction #${index} of a coding-agent session: what its summary lost, and what that cost.
+Run: ${exportCurl(sessionId, `&compaction=${index}`)}
+It is the turn the compaction came in and the first turn after it, exported as JSON (its about and docs fields say how
+to read it). The Compaction node has the summary the agent made, tokensBefore and
+contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
+- what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
+- what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
+- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost;
+- whether compacting earlier or later, or with other customInstructions, would have cost less: name the turn where
+  you would compact instead, and what /compact should be told to keep. To see how the context grew, fetch
+  &turns=<from>-<to>&output=none and follow each ModelStep's tokens.contextTokens.
+For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction, and add
+&output=none to leave the tool output out.
+${readSetup()}
+What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
+summary may not keep it.
+${CUT_SHORT}
+${REPORT(sessionId, `compaction-${index}`)}`,
+
+  // when the session should have compacted, and what to keep: for a session with or without compactions
+  context: sessionId => `Analyse when a coding-agent session should have compacted its context, and how. It is exported
+as JSON; its about and docs fields say how to read it.
+1. Run: ${exportCurl(sessionId, '&turns=0')}
+   Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
+   trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).
+2. Read its steps without the tool output:
+   ${exportCurl(sessionId, '&output=none')}
+   If its eventCount is over ${ONE_READ_MAX_EVENTS}, fetch a few turns at a time instead:
+   ${exportCurl(sessionId, '&turns=<from>-<to>&output=none')}
+   Each ModelStep's tokens.contextTokens is the context it read: follow it turn by turn.
+3. ${readSetup('   ')}
+Look for:
+- the points where the context held more than the next turns needed: a task finished, a long tool output read, a
+  subtask a subagent could have run. At each, what compacting (/compact), starting afresh (/clear) or a subagent would
+  have saved: the context the later steps read again (their cacheReadTokens and costUsd);
+- for each compaction the session had: whether it came too late (auto, near the window's limit) or too early, and
+  what the agent had to find out again after it (fetch &compaction=<index> for its turns and its summary);
+- what /compact should be told to keep at each point you propose (its customInstructions), and whether a setting,
+  such as when compacting starts on its own, or a rule would make it happen without being asked.
+${CUT_SHORT}
+${REPORT(sessionId, 'context')}`,
+
+  turn: (sessionId, turn) => `Analyse turn ${turn} of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
+Run: ${exportCurl(sessionId, `&turns=${turn}`)}
+It is the turn's prompt and everything until the next prompt, exported as JSON (its about and docs fields say how to
+read it). Go through it step by step: what the agent tried, which tool calls failed
+or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
+person had to correct: ${exportCurl(sessionId, `&turns=${turn + 1}&output=none`)}
+Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.
+${readSetup()}
+${CUT_SHORT}
+${REPORT(sessionId, `turn-${turn}`)}`,
+};
