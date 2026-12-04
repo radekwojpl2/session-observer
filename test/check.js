@@ -113,6 +113,24 @@ for (const [name, bin] of Object.entries(pkg.bin || {})) {
   if (!(pkg.files || []).includes(bin)) fail(`package.json: "files" must list ${bin}, or npm leaves bin "${name}" out of the package`);
 }
 
+// 5b'. npm shows docs/npm-readme.md (release.yml puts it in place of README.md). The package holds no docs/, so its
+//      links and images are full URLs; and it shows both commands and every agent.
+{
+  const npmReadme = path.join(ROOT, 'docs', 'npm-readme.md');
+  if (!fs.existsSync(npmReadme)) fail('docs/npm-readme.md: missing; release.yml publishes it as the npm README');
+  else {
+    const text = fs.readFileSync(npmReadme, 'utf8');
+    for (const [, target] of text.matchAll(/\]\((?<target>[^)\s]+)\)/g)) {
+      if (!/^(?:https:\/\/|#)/.test(target)) fail(`docs/npm-readme.md: link "${target}" must be a full https URL; the npm package has no other files`);
+    }
+    for (const command of ['npx session-observer@latest install', 'npx session-observer@latest update']) {
+      if (!text.includes(command)) fail(`docs/npm-readme.md: must show "${command}"`);
+    }
+    const { AGENT_IDS } = require(path.join(ROOT, 'server', 'lib', 'agents', 'registry.js'));
+    for (const id of AGENT_IDS) if (!text.includes(`\`${id}\``)) fail(`docs/npm-readme.md: must name the agent \`${id}\``);
+  }
+}
+
 // 5c. The command installs and updates every agent: it names the registered agents (it ships alone, so it keeps its
 //     own list), and each agent but Claude Code, which installs as a plugin, has an installer (its setup.js).
 {
