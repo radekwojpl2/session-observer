@@ -12,6 +12,7 @@ const DATA_DIR = process.env.OBSERVER_DATA_DIR || path.join(os.homedir(), '.clau
 const LOG_FILE = path.join(DATA_DIR, 'events.jsonl');
 const SESSION_LOG_DIR = path.join(DATA_DIR, 'sessions');
 const DELETED_SESSIONS_FILE = path.join(DATA_DIR, 'deleted-sessions.jsonl');
+const ANALYSES_DIR = path.join(DATA_DIR, 'analyses'); // the reports agents send back (features/analyses)
 // days of session folders read at start, today included; the dashboard can load older ones (0: every day)
 const LOAD_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days) : 7))(Number(process.env.OBSERVER_LOAD_DAYS || 7));
 
@@ -40,7 +41,7 @@ function readPluginVersion() {
 const VERSION = readPluginVersion();
 
 module.exports = {
-  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, LOAD_DAYS,
+  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS,
   MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS, CONTEXT_WINDOW, CONTEXT_FIELD_MAX,
   TOKEN, EXTRA_ALLOWED_HOSTS, DASHBOARD_PAGE, DASHBOARD_ASSETS_DIR, VERSION,
 };

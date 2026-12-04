@@ -35,6 +35,7 @@ function newSession(id) {
     subagentList: [], // [{ id, type, callId, description, background, started, ended }]
     parentCandidates: null, // the agent sessions it may have been started from: [{ agent, id, callId }] (session-links.js)
     events: [],
+    droppedEvents: 0, // its oldest events, dropped to keep MAX_EVENTS_PER_SESSION (its log file still has them)
     // its newest InstructionsLoaded, which outlives the older events trimmed away: pi and omp record the system prompt
     // there only when it changes, often once, at the start
     latestInstructions: null,
@@ -189,7 +190,7 @@ function ingest(event) {
   if (event.event === 'InstructionsLoaded' && !(session.latestInstructions?.ts > event.ts)) session.latestInstructions = event;
 
   insertByTime(session.events, event);
-  if (session.events.length > MAX_EVENTS_PER_SESSION) session.events.splice(0, session.events.length - MAX_EVENTS_PER_SESSION);
+  if (session.events.length > MAX_EVENTS_PER_SESSION) session.droppedEvents += session.events.splice(0, session.events.length - MAX_EVENTS_PER_SESSION).length;
   return session;
 }
 

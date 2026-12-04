@@ -87,6 +87,34 @@ function projectHtml(project, startedUnder) {
     <ul>${current.map(session => sessionRowHtml(session, startedUnder)).join('')}${archived}</ul></li>`;
 }
 
+// The reports agents sent back (features/analyze), newest first: each opens in the Analyze view. Only sessions the
+// dashboard holds; the rest of the list opens on request.
+const HOME_REPORTS_SHOWN = 5;
+let homeAllReportsShown = false;
+
+// one report: what it covers, then its session, a mark while it is unopened, and when it came
+function homeReportRowHtml(report) {
+  const session = state.sessions.get(report.sessionId);
+  const name = homeSessionName(session);
+  return `<li class="hrep-item"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
+      <b class="hrep-kind">${escapeHtml(reportKindText(report.kind))}</b><span class="hrep-session" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}
+      ${isReportNew(report.sessionId, report) ? newPillHtml() : ''}<span class="grow"></span>
+      <span class="muted hrep-when" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span><span class="anopen">→</span></button>
+      <button class="rep-remove" type="button" data-remove-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`;
+}
+
+function homeReportsHtml() {
+  if (allReports.list === null) fetchAllReports();
+  const reports = (allReports.list || []).filter(report => state.sessions.has(report.sessionId));
+  if (!reports.length) return '';
+  const rest = reports.slice(HOME_REPORTS_SHOWN);
+  const more = rest.length
+    ? `<li><details data-home-reports${homeAllReportsShown ? ' open' : ''}><summary>${escapeHtml(TEXT.home.more(rest.length))}</summary><ul class="hreps">${rest.map(homeReportRowHtml).join('')}</ul></details></li>` : '';
+  const unopened = reports.filter(report => isReportNew(report.sessionId, report)).length;
+  return `<section class="hsec hreports"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span>${unopened ? `<span class="newpill">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : ''}</h3>
+    <ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul></section>`;
+}
+
 function homeViewHtml() {
   const matching = homeMatchingSessions();
   const cutoff = rangeCutoffIso();
@@ -99,5 +127,5 @@ function homeViewHtml() {
   const tree = top.length
     ? `<ul class="htree">${projectTree(top).map(project => projectHtml(project, startedUnder)).join('')}</ul>`
     : `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
-  return `<div class="home">${needsYouHtml([...state.sessions.values()])}${pins}<section class="hsec hsessions"><div class="home-heading"><h2>${escapeHtml(TEXT.sessions)}</h2><span class="muted">${shown.length}</span></div>${tree}</section></div>`;
+  return `<div class="home">${needsYouHtml([...state.sessions.values()])}${homeReportsHtml()}${pins}<section class="hsec hsessions"><div class="home-heading"><h2>${escapeHtml(TEXT.sessions)}</h2><span class="muted">${shown.length}</span></div>${tree}</section></div>`;
 }

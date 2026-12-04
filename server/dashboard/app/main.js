@@ -16,6 +16,7 @@ function initControls() {
   initSessionsControls();
   initOverviewControls();
   initHomeControls();
+  initAnalyzeControls();
   initCompareControls();
   initAlertControls();
   initShortcutControls();
@@ -45,6 +46,7 @@ async function boot() {
   await loadSessions();
   state.scope = sessionFromAddress() || state.scope;
   await loadScope();
+  selectTarget(targetFromAddress());
   connectLiveUpdates();
   requestAnimationFrame(animationLoop);
 }

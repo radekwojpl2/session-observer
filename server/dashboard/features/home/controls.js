@@ -1,5 +1,6 @@
 'use strict';
-// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route.
+// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; a report opens in
+// the Analyze view.
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const pinButton = event.target.closest('[data-pin-session]');
@@ -16,6 +17,19 @@ function initHomeControls() {
       const disclosure = summary.parentElement;
       homePastShown.set(disclosure.dataset.homeProject, !disclosure.open); // (the click toggles it after this)
       return;
+    }
+    if (event.target.closest('details[data-home-reports] > summary')) {
+      homeAllReportsShown = !event.target.closest('details').open; // (the click toggles it after this)
+      return;
+    }
+    const removeButton = event.target.closest('[data-remove-report]');
+    if (removeButton) return removeReport(removeButton.dataset.removeReport, removeButton.dataset.reportKind, removeButton);
+    // a report opens in the Analyze view, in place of its prompts
+    const report = event.target.closest('[data-home-report]');
+    if (report) {
+      setView('analyze');
+      openReport = { sessionId: report.dataset.homeReport, kind: report.dataset.reportKind };
+      return void selectScope(report.dataset.homeReport);
     }
     const row = event.target.closest('[data-home-session]');
     if (!row) return;
