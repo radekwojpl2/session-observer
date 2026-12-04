@@ -134,7 +134,13 @@ Or install from the marketplace:
 
 Restart Claude Code after installing so the hooks load.
 
-To update later, run `/session-observer:update` in Claude Code. It updates the marketplace and the plugin (reinstalling if the version did not change), stops the old dashboard server and starts the new one.
+To update later, run `/session-observer:update` in Claude Code, or this in a terminal:
+
+~~~sh
+npx session-observer@latest update
+~~~
+
+Both update the marketplace and the plugin (reinstalling if the version did not change), stop the old dashboard server and start the new one on `OBSERVER_PORT` (4777 by default). Restart Claude Code afterwards so the new hooks load. `pnpm dlx`, `yarn dlx` and `bunx` run the same command. To run it straight from GitHub, without npm: `npx github:radekwojpl2/session-observer update`.
 
 #### Optional: report the exact Claude Code context window
 

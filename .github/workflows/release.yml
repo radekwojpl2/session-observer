@@ -2,9 +2,10 @@ name: Release
 
 # release-please keeps one "release PR" open against main. It reads the Conventional Commits merged since the
 # last release (feat: → minor, fix: / perf: / refactor: → patch, "!" → breaking), works out the next version,
-# and in that PR sets "version" in .claude-plugin/plugin.json (plus .release-please-manifest.json and
-# CHANGELOG.md). Merging the PR tags that same commit vX.Y.Z and publishes the GitHub release; this workflow
-# then attaches the plugin zip. Nobody edits the version or pushes a tag by hand.
+# and in that PR sets "version" in .claude-plugin/plugin.json, .codex-plugin/plugin.json and package.json (plus
+# .release-please-manifest.json and CHANGELOG.md). Merging the PR tags that same commit vX.Y.Z and publishes the
+# GitHub release; this workflow then attaches the plugin zip and publishes the npm package (the `session-observer`
+# command, scripts/cli.js) when the NPM_TOKEN secret is set. Nobody edits the version or pushes a tag by hand.
 # Config: release-please-config.json
 on:
   push:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # npm provenance: the package says which workflow run built it
   issues: write
   pull-requests: write
 
@@ -46,6 +48,11 @@ jobs:
             echo "::error::Tag $TAG does not match plugin.json version $VERSION"
             exit 1
           fi
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          if [ "$PACKAGE_VERSION" != "$VERSION" ]; then
+            echo "::error::package.json version $PACKAGE_VERSION does not match plugin.json version $VERSION"
+            exit 1
+          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build plugin archive
@@ -62,3 +69,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag_name }}
         run: gh release upload "$TAG" "session-observer-v${VERSION}.zip" "session-observer-v${VERSION}.zip.sha256"
+
+      # `npx session-observer@latest update` (and pnpm dlx, yarn dlx, bunx) runs the package published here.
+      - uses: actions/setup-node@v7
+        if: ${{ steps.release.outputs.release_created }}
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Publish to npm
+        if: ${{ steps.release.outputs.release_created }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}   # an npm automation token that can publish session-observer
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN is not set, so v${VERSION} was not published to npm"
+            exit 0
+          fi
+          npm publish --provenance --access public

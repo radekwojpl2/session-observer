@@ -98,6 +98,21 @@ if (plugin.version !== released) {
 if (codexPlugin.version !== plugin.version) fail(`.codex-plugin/plugin.json: version "${codexPlugin.version}" differs from "${plugin.version}"`);
 if (codexPlugin.name !== plugin.name) fail('.codex-plugin/plugin.json: name differs from .claude-plugin/plugin.json');
 
+// 5b. The npm package (the `session-observer` command, run with npx) has the plugin's version and name, no
+//     dependencies, and ships its command: npm publishes only the files in "files".
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+if (pkg.version !== plugin.version) fail(`package.json: version "${pkg.version}" differs from "${plugin.version}"`);
+if (pkg.name !== plugin.name) fail('package.json: name differs from .claude-plugin/plugin.json');
+for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
+  if (pkg[field] && Object.keys(pkg[field]).length) fail(`package.json: has ${field}; the project uses Node built-ins only`);
+}
+if (pkg.scripts && Object.keys(pkg.scripts).length) fail('package.json: has scripts; there is no build step, and npx would run an install script');
+for (const [name, bin] of Object.entries(pkg.bin || {})) {
+  if (!fs.existsSync(path.join(ROOT, bin))) fail(`package.json: bin "${name}" points at ${bin}, which does not exist`);
+  else if (!fs.readFileSync(path.join(ROOT, bin), 'utf8').startsWith('#!/usr/bin/env node')) fail(`${bin}: must start with "#!/usr/bin/env node" to run as a command`);
+  if (!(pkg.files || []).includes(bin)) fail(`package.json: "files" must list ${bin}, or npm leaves bin "${name}" out of the package`);
+}
+
 // 6. Every dashboard language has exactly the English keys, each the same kind of value (text, function or group),
 //    and every function returns text. LANGUAGE_NAMES (the language menu) and the tables name the same languages.
 {
