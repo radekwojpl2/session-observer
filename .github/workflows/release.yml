@@ -5,7 +5,9 @@ name: Release
 # and in that PR sets "version" in .claude-plugin/plugin.json, .codex-plugin/plugin.json and package.json (plus
 # .release-please-manifest.json and CHANGELOG.md). Merging the PR tags that same commit vX.Y.Z and publishes the
 # GitHub release; this workflow then attaches the plugin zip and publishes the npm package (the `session-observer`
-# command, scripts/cli.js) when the NPM_TOKEN secret is set. Nobody edits the version or pushes a tag by hand.
+# command, scripts/cli.js) through npm Trusted Publishing: no token, npm trusts this workflow through OIDC. The workflow
+# only stages the version; a maintainer approves it on npm with 2FA. A stage npm refuses fails the run. Nobody edits the
+# version or pushes a tag by hand.
 # Config: release-please-config.json
 on:
   push:
@@ -13,7 +15,7 @@ on:
 
 permissions:
   contents: write
-  id-token: write   # npm provenance: the package says which workflow run built it
+  id-token: write   # npm Trusted Publishing and provenance: npm checks which workflow run publishes
   issues: write
   pull-requests: write
 
@@ -71,19 +73,18 @@ jobs:
         run: gh release upload "$TAG" "session-observer-v${VERSION}.zip" "session-observer-v${VERSION}.zip.sha256"
 
       # `npx session-observer@latest update` (and pnpm dlx, yarn dlx, bunx) runs the package published here.
+      # No registry-url: setup-node would then write an auth-token line to .npmrc, and Trusted Publishing needs none.
       - uses: actions/setup-node@v7
         if: ${{ steps.release.outputs.release_created }}
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          node-version: 24
 
-      - name: Publish to npm
+      # The package's npm settings name this repository and release.yml as its trusted publisher, allowed to stage only.
+      # npm trades the run's OIDC token for a one-time token and adds provenance on its own. The staged version goes
+      # live once a maintainer approves it with 2FA (npmjs.com → Staged Packages, or `npm stage approve`), so a stolen
+      # workflow cannot publish alone. `npm stage` needs npm 11.15.0 or later.
+      - name: Stage the npm release
         if: ${{ steps.release.outputs.release_created }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}   # an npm automation token that can publish session-observer
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::warning::NPM_TOKEN is not set, so v${VERSION} was not published to npm"
-            exit 0
-          fi
-          npm publish --provenance --access public
+          npm install -g npm@^11.15.0
+          npm stage publish
