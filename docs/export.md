@@ -97,23 +97,41 @@ as JSON; its about and docs fields say how to read it.
    Each tool call has outputChars in place of its output: fetch a turn again without &output=none only when a call's
    output matters.
 3. If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-   works with there, so that you do not propose what is already in place.
-Look for:
-- token use: what drove the cost (the context read again at every model step shows as cacheReadTokens), large
-  outputs (outputChars), files read more than once, searches that found nothing, failed calls tried again, and a
-  costly model or effort for simple steps;
-- friction: prompts where the person corrected or repeated themselves, permission waits (PermissionRequest events),
-  interrupted calls, and questions the agent's instructions could have answered;
-- procedures that will come up again: step sequences the agent worked out, or the person spelled out (skills);
-- facts the agent had to find out, or be told, that hold for every session (rules);
-- context: where a compaction, a fresh session or a subagent would have kept the context smaller (the context each
-  model step read is its tokens.contextTokens), and whether each compaction came at a good point.
+   works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
+   that you do not propose what is already in place.
+Go through these areas. Take one up only when the session shows its sign:
+- finding the way. Sign: long searches, files opened for nothing, a file found late. Propose a pointer: where a
+  thing lives, or which files change together;
+- mistakes a tool could catch. Sign: a type, lint or test error, or a fault the person or a later step found. A
+  check that exists but did not run is the finding, and so is a project with no check at all. A mechanical rule
+  (a banned call, a code pattern, where a file goes) becomes a check or a hook, not a sentence;
+- token use. Sign: a costly turn or step. What drove the cost (the context read again at every model step shows as
+  cacheReadTokens), large outputs (outputChars), files read more than once, searches that found nothing, failed
+  calls tried again, a tool or MCP server whose output is larger than its use, a costly model or effort for simple
+  steps;
+- friction. Sign: the person corrected or repeated themselves, waited on a permission (PermissionRequest events) or
+  interrupted a call. Find the instruction or setting that would have answered it;
+- missing information. Sign: the agent guessed, asked, or worked blind. What it could be given: a log file, a
+  command, read-only access to a service;
+- work that will come again. Sign: a step sequence the agent worked out, or the person spelled out (a skill), or a
+  fact it had to find out, or be told, that holds for every session (a rule);
+- instructions that do nothing. Sign: long instruction files, or an instruction the agent broke or never needed.
+  Propose to remove it, shorten it, or turn it into a check;
+- context. Sign: the context grew past what the next turns needed (each model step's tokens.contextTokens). Where a
+  compaction, a fresh session or a subagent would have kept it smaller, and whether each compaction came at a good
+  point.
+Put each change where it costs least. The instruction file the agent loads in every session (such as
+AGENTS.md or CLAUDE.md) is read at every step: keep it short, mostly pointers. Put detail in a doc it points to,
+a procedure in a skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists
+to adding a new one.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
-- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
-  prompt; each in a <pre>, so it copies exactly;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
+  model/effort;
+- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
+  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
+  the prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -142,7 +160,8 @@ as JSON; its about and docs fields say how to read it.
    curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>&output=none"
    Each ModelStep's tokens.contextTokens is the context it read: follow it turn by turn.
 3. If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-   works with there, so that you do not propose what is already in place.
+   works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
+   that you do not propose what is already in place.
 Look for:
 - the points where the context held more than the next turns needed: a task finished, a long tool output read, a
   subtask a subagent could have run. At each, what compacting (/compact), starting afresh (/clear) or a subagent would
@@ -153,10 +172,12 @@ Look for:
   such as when compacting starts on its own, or a rule would make it happen without being asked.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
-- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
-  prompt; each in a <pre>, so it copies exactly;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
+  model/effort;
+- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
+  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
+  the prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -188,15 +209,18 @@ contextTokensAfter. The agent kept only that summary from the turns before it. C
 For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction, and add
 &output=none to leave the tool output out.
 If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-works with there, so that you do not propose what is already in place.
+works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
+that you do not propose what is already in place.
 What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
 summary may not keep it.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
-- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
-  prompt; each in a <pre>, so it copies exactly;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
+  model/effort;
+- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
+  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
+  the prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -220,15 +244,22 @@ It is the turn's prompt and everything until the next prompt, exported as JSON (
 read it). Go through it step by step: what the agent tried, which tool calls failed
 or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
 person had to correct: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn + 1>&output=none"
-Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.
+Find the one sentence in the prompt, the one rule, or the one check that would have kept the agent on track.
 If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-works with there, so that you do not propose what is already in place.
+works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
+that you do not propose what is already in place.
+Put each change where it costs least. The instruction file the agent loads in every session (such as
+AGENTS.md or CLAUDE.md) is read at every step: keep it short, mostly pointers. Put detail in a doc it points to,
+a procedure in a skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists
+to adding a new one.
 Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
-- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
-  prompt; each in a <pre>, so it copies exactly;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
+  model/effort;
+- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
+  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
+  the prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
