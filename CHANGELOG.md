@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/radekwojpl2/session-observer/compare/v0.27.0...v0.28.0) (2026-12-05)
+
+
+### Features
+
+* analyze prompts look for checks, pointers and dead instructions ([#176](https://github.com/radekwojpl2/session-observer/issues/176)) ([70c38a8](https://github.com/radekwojpl2/session-observer/commit/70c38a8424676d19dec199c6c4872a3eb7f6e34b))
+
 ## [0.27.0](https://github.com/radekwojpl2/session-observer/compare/v0.26.0...v0.27.0) (2026-12-04)
 
 
