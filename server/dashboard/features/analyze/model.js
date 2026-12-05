@@ -178,25 +178,33 @@ const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${locati
 const reportCurl = (sessionId, kind, file) => `curl -s -X PUT --data-binary "@<temp folder>/${file}" -H "Content-Type: text/html"` +
   ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportsPath(sessionId, kind)}"`;
 
-// The prompts ask an agent for changes to how such sessions run: rules, skills, hooks and settings for the agent, and
-// habits for the person prompting it, each ready to apply, with its evidence and what it would save. They name no
+// The prompts ask an agent for changes to how such sessions run: checks, pointers, rules, skills, hooks and settings
+// for the agent, and habits for the person prompting it, each ready to apply, with its evidence and what it would save. They name no
 // project, agent or file of its own: the export's about and docs fields tell the agent how to read it.
 // how much of a session the steps without their tool output (&output=none) fit at once: about 450 bytes an event
 const ONE_READ_MAX_EVENTS = 250;
 // indent: for its second line, under a numbered step
 const readSetup = (indent = '') => `If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-${indent}works with there, so that you do not propose what is already in place.`;
+${indent}works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
+${indent}that you do not propose what is already in place.`;
 const CUT_SHORT = 'Long strings were cut short when they were recorded: draw no conclusion from where a text ends.';
+// where each kind of change belongs, so that the always-loaded instruction file stays short
+const WHERE_IT_GOES = `Put each change where it costs least. The instruction file the agent loads in every session (such as
+AGENTS.md or CLAUDE.md) is read at every step: keep it short, mostly pointers. Put detail in a doc it points to,
+a procedure in a skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists
+to adding a new one.`;
 // The report is an HTML page, which every agent can write: the agent saves it in its temp folder and sends it to the
 // dashboard, which shows it in the Analyze view with its links working (a terminal shows a link's whole address, or
 // none it can click). kind: what it is about ("session", "compaction-<n>", "turn-<n>"); a new report of a kind
 // replaces the last.
 const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
 const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving, with these columns:
-- type: rule, skill, hook, permission, tool, compaction, prompt habit, or model/effort;
-- the change, ready to apply: a rule's text; a skill's name, when-to-use line and steps; a hook's event and command;
-  a setting and its value; where to compact (or start afresh) and what /compact should keep; or how to word the
-  prompt; each in a <pre>, so it copies exactly;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
+  model/effort;
+- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
+  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
+  the prompt; each in a <pre>, so it copies exactly;
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
@@ -209,16 +217,30 @@ It answers with JSON whose view link opens the report. In your answer, give that
 sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
 else.`;
-const LOOK_FOR = `Look for:
-- token use: what drove the cost (the context read again at every model step shows as cacheReadTokens), large
-  outputs (outputChars), files read more than once, searches that found nothing, failed calls tried again, and a
-  costly model or effort for simple steps;
-- friction: prompts where the person corrected or repeated themselves, permission waits (PermissionRequest events),
-  interrupted calls, and questions the agent's instructions could have answered;
-- procedures that will come up again: step sequences the agent worked out, or the person spelled out (skills);
-- facts the agent had to find out, or be told, that hold for every session (rules);
-- context: where a compaction, a fresh session or a subagent would have kept the context smaller (the context each
-  model step read is its tokens.contextTokens), and whether each compaction came at a good point.`;
+// Each area has a sign: the agent takes an area up only when the session shows its sign, so a report holds findings,
+// not a checklist.
+const LOOK_FOR = `Go through these areas. Take one up only when the session shows its sign:
+- finding the way. Sign: long searches, files opened for nothing, a file found late. Propose a pointer: where a
+  thing lives, or which files change together;
+- mistakes a tool could catch. Sign: a type, lint or test error, or a fault the person or a later step found. A
+  check that exists but did not run is the finding, and so is a project with no check at all. A mechanical rule
+  (a banned call, a code pattern, where a file goes) becomes a check or a hook, not a sentence;
+- token use. Sign: a costly turn or step. What drove the cost (the context read again at every model step shows as
+  cacheReadTokens), large outputs (outputChars), files read more than once, searches that found nothing, failed
+  calls tried again, a tool or MCP server whose output is larger than its use, a costly model or effort for simple
+  steps;
+- friction. Sign: the person corrected or repeated themselves, waited on a permission (PermissionRequest events) or
+  interrupted a call. Find the instruction or setting that would have answered it;
+- missing information. Sign: the agent guessed, asked, or worked blind. What it could be given: a log file, a
+  command, read-only access to a service;
+- work that will come again. Sign: a step sequence the agent worked out, or the person spelled out (a skill), or a
+  fact it had to find out, or be told, that holds for every session (a rule);
+- instructions that do nothing. Sign: long instruction files, or an instruction the agent broke or never needed.
+  Propose to remove it, shorten it, or turn it into a check;
+- context. Sign: the context grew past what the next turns needed (each model step's tokens.contextTokens). Where a
+  compaction, a fresh session or a subagent would have kept it smaller, and whether each compaction came at a good
+  point.
+${WHERE_IT_GOES}`;
 
 const ANALYZE_PROMPTS = {
   session: sessionId => `Analyse a coding-agent session to find how to run such sessions better and cheaper. It is exported
@@ -286,8 +308,9 @@ It is the turn's prompt and everything until the next prompt, exported as JSON (
 read it). Go through it step by step: what the agent tried, which tool calls failed
 or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
 person had to correct: ${exportCurl(sessionId, `&turns=${turn + 1}&output=none`)}
-Find the one sentence in the prompt, or the one rule, that would have kept the agent on track.
+Find the one sentence in the prompt, the one rule, or the one check that would have kept the agent on track.
 ${readSetup()}
+${WHERE_IT_GOES}
 ${CUT_SHORT}
 ${REPORT(sessionId, `turn-${turn}`)}`,
 };
