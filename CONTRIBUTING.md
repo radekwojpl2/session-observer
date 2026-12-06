@@ -99,8 +99,9 @@ A proof shows the change working on real data, with annotations that point at wh
 - **Check for private data.** Crop or blur email addresses, tokens, private paths and project names you don't want
   public before you upload anything.
 
-Drag the images into the pull request description on GitHub; don't commit proof images to the repository
-(`node test/check.js` fails on files under `docs/pr/`).
+Commit the images on your branch under `docs/pr/<topic>/`, numbered in the order the description shows them
+(`1-….jpg`), and link each from the description by its commit, so the link outlives the branch:
+`![What it shows](https://github.com/<owner>/session-observer/blob/<commit sha>/docs/pr/<topic>/1-….jpg?raw=true)`.
 If the change alters the dashboard visibly, also update the README screenshots in `docs/`.
 
 ## Review
