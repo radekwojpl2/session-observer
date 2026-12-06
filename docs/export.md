@@ -102,62 +102,52 @@ Reports are kept in `~/.claude/session-observer/analyses/` (`OBSERVER_DATA_DIR`)
 Analyse a coding-agent session to find how to run such sessions better and cheaper.
 It is exported as JSON; its about and docs fields say how to read it.
 1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
-   Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd, context), toolUses and
-   compactions.
-2. Read its steps without the tool output:
+   Read its totals, toolUses and compactions.
+2. Read its steps without tool output (each tool call has outputChars instead):
    curl -s "http://127.0.0.1:4777/api/export?session=<session id>&output=none"
-   If its eventCount is over 250, fetch a few turns at a time instead:
-   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>&output=none"
-   Each tool call has outputChars in place of its output: fetch a turn again without &output=none only when a call's
-   output matters.
-3. If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-   works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
-   that you do not propose what is already in place.
-Go through these areas. Take one up only when the session shows its sign:
-- finding the way. Sign: long searches, files opened for nothing, a file found late. Propose a pointer: where a
-  thing lives, or which files change together;
-- mistakes a tool could catch. Sign: a type, lint or test error, or a fault the person or a later step found. A
-  check that exists but did not run is the finding, and so is a project with no check at all. A mechanical rule
-  (a banned call, a code pattern, where a file goes) becomes a check or a hook, not a sentence;
-- token use. Sign: a costly turn or step. What drove the cost (the context read again at every model step shows as
-  cacheReadTokens), large outputs (outputChars), files read more than once, searches that found nothing, failed
-  calls tried again, a tool or MCP server whose output is larger than its use, a costly model or effort for simple
-  steps;
-- friction. Sign: the person corrected or repeated themselves, waited on a permission (PermissionRequest events) or
-  interrupted a call. Find the instruction or setting that would have answered it;
-- missing information. Sign: the agent guessed, asked, or worked blind. What it could be given: a log file, a
-  command, read-only access to a service;
-- work that will come again. Sign: a step sequence the agent worked out, or the person spelled out (a skill), or a
-  fact it had to find out, or be told, that holds for every session (a rule);
-- instructions that do nothing. Sign: long instruction files, or an instruction the agent broke or never needed.
-  Propose to remove it, shorten it, or turn it into a check;
-- context. Sign: the context grew past what the next turns needed (each model step's tokens.contextTokens). Where a
-  compaction, a fresh session or a subagent would have kept it smaller, and whether each compaction came at a good
-  point.
-Put each change where it costs least. The instruction file the agent loads in every session (such as
-AGENTS.md or CLAUDE.md) is read at every step: keep it short, mostly pointers. Put detail in a doc it points to,
-a procedure in a skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists
-to adding a new one.
-Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
+   If its eventCount is over 250, add &turns=<from>-<to> and read a few turns at a time.
+   Fetch a turn without &output=none only when a call's output matters.
+3. If you can read its workingDirectory, first read the agent's instruction files, skills and settings
+   there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks): propose nothing
+   already in place.
+Take up each area below only when the session shows its sign, in parentheses:
+- finding the way (long searches, files opened for nothing, a file found late): a pointer to where a thing lives, or
+  which files change together;
+- mistakes a tool could catch (a type, lint or test error; a fault the person or a later step found): a check that
+  exists but did not run is the finding, and so is a project with no check. A mechanical rule (a banned call, a code
+  pattern, where a file goes) becomes a check or a hook, not a sentence;
+- token use (a costly turn or step): what drove it, such as the context read again at every step (cacheReadTokens),
+  large outputs (outputChars), files read twice, searches that found nothing, failed calls tried again, a tool or MCP
+  server whose output outweighs its use, a costly model or effort for simple steps;
+- friction (the person corrected or repeated themselves, waited on a permission (PermissionRequest), or interrupted a
+  call): the instruction or setting that would have answered it;
+- missing information (the agent guessed, asked or worked blind): what to give it, such as a log file, a command or
+  read-only access to a service;
+- work that will come again (steps the agent worked out or the person spelled out; a fact it found out or was told
+  that holds for every session): a skill for the steps, a rule for the fact;
+- instructions that do nothing (long instruction files; an instruction broken or never needed): remove it, shorten it
+  or make it a check;
+- context (tokens.contextTokens grew past what the next turns needed): where a compaction, a fresh session or a
+  subagent would have kept it smaller, and whether each compaction came at a good point.
+Put each change where it costs least. The instruction file loaded in every session (such as AGENTS.md or
+CLAUDE.md) is read at every step: keep it short, mostly pointers. Detail goes in a doc it points to, a procedure in a
+skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists to adding one.
+Draw no conclusion from where a cut-short string ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
-  model/effort;
-- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
-  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
-  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
-  the prompt; each in a <pre>, so it copies exactly;
-- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
-  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
-  person can open it in the dashboard;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or model/effort;
+- the change, ready to apply, in a <pre>: a check's command and where it runs; a pointer's or rule's text and file;
+  the text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or the prompt's
+  wording;
+- evidence: links to the turns and tool calls that show the need, made from the export's inspect templates, each with
+  a short label such as T8 or the tool's name;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
-images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-session.html in the system's temp
-folder, not in the project, and send it to the dashboard:
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (the dashboard shows it
+in a sandbox). Save it in the system's temp folder, not in the project, and send it:
 curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-session.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/session"
-It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
-sending failed) and the three largest savings, one line each.
-Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
-else.
+In your answer, give the view link from its JSON reply (or the file's full path, if sending failed) and the three
+largest savings, one line each.
+Only what the session shows: no type without evidence, no generic advice. Propose; change nothing else.
 ~~~
 
 ### When to compact
@@ -166,44 +156,38 @@ else.
 Analyse when a coding-agent session should have compacted its context, and how.
 It is exported as JSON; its about and docs fields say how to read it.
 1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
-   Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
-   trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).
-2. Read its steps without the tool output:
+   Read its context, tokens, costUsd and compactions.
+2. Read its steps without tool output (each tool call has outputChars instead):
    curl -s "http://127.0.0.1:4777/api/export?session=<session id>&output=none"
-   If its eventCount is over 250, fetch a few turns at a time instead:
-   curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<from>-<to>&output=none"
-   Each ModelStep's tokens.contextTokens is the context it read: follow it turn by turn.
-3. If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-   works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
-   that you do not propose what is already in place.
+   If its eventCount is over 250, add &turns=<from>-<to> and read a few turns at a time.
+   Follow each ModelStep's tokens.contextTokens turn by turn.
+3. If you can read its workingDirectory, first read the agent's instruction files, skills and settings
+   there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks): propose nothing
+   already in place.
 Look for:
-- the points where the context held more than the next turns needed: a task finished, a long tool output read, a
-  subtask a subagent could have run. At each, what compacting (/compact), starting afresh (/clear) or a subagent would
-  have saved: the context the later steps read again (their cacheReadTokens and costUsd);
-- for each compaction the session had: whether it came too late (auto, near the window's limit) or too early, and
-  what the agent had to find out again after it (fetch &compaction=<index> for its turns and its summary);
-- what /compact should be told to keep at each point you propose (its customInstructions), and whether a setting,
-  such as when compacting starts on its own, or a rule would make it happen without being asked.
-Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
+- the points where the context held more than the next turns needed (a task finished, a long tool output read, a
+  subtask a subagent could have run), and what /compact, /clear or a subagent would have saved there: the context the
+  later steps read again (their cacheReadTokens and costUsd);
+- for each compaction: whether it came too late (auto, near the window's limit) or too early, and what the agent had to
+  find out again after it (&compaction=<index> has its turns and summary);
+- what /compact should keep at each point you propose (its customInstructions), and whether a setting (such as when
+  auto-compact starts) or a rule would make it happen unasked.
+Draw no conclusion from where a cut-short string ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
-  model/effort;
-- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
-  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
-  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
-  the prompt; each in a <pre>, so it copies exactly;
-- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
-  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
-  person can open it in the dashboard;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or model/effort;
+- the change, ready to apply, in a <pre>: a check's command and where it runs; a pointer's or rule's text and file;
+  the text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or the prompt's
+  wording;
+- evidence: links to the turns and tool calls that show the need, made from the export's inspect templates, each with
+  a short label such as T8 or the tool's name;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
-images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-context.html in the system's temp
-folder, not in the project, and send it to the dashboard:
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (the dashboard shows it
+in a sandbox). Save it in the system's temp folder, not in the project, and send it:
 curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-context.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/context"
-It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
-sending failed) and the three largest savings, one line each.
-Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
-else.
+In your answer, give the view link from its JSON reply (or the file's full path, if sending failed) and the three
+largest savings, one line each.
+Only what the session shows: no type without evidence, no generic advice. Propose; change nothing else.
 ~~~
 
 ### Before and after a compaction
@@ -211,42 +195,34 @@ else.
 ~~~text
 Analyse compaction #1 of a coding-agent session: what its summary lost, and what that cost.
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&compaction=1"
-It is the turn the compaction came in and the first turn after it, exported as JSON (its about and docs fields say how
-to read it). The Compaction node has the summary the agent made, tokensBefore and
-contextTokensAfter. The agent kept only that summary from the turns before it. Compare the two sides:
+It is the turn the compaction came in and the turn after, as JSON (its about and docs fields say how to read it). The
+agent kept only the Compaction node's summary of the turns before (see tokensBefore, contextTokensAfter). Find:
 - what the agent knew before (files read, decisions, the person's corrections) that the summary leaves out;
-- what it had to read, ask or run again after it, and what that cost (ModelStep costUsd and tokens);
-- whether the compaction came at a good point, and whether its customInstructions would have kept what was lost;
-- whether compacting earlier or later, or with other customInstructions, would have cost less: name the turn where
-  you would compact instead, and what /compact should be told to keep. To see how the context grew, fetch
-  &turns=<from>-<to>&output=none and follow each ModelStep's tokens.contextTokens.
-For more turns on either side, fetch &turns=<from>-<to> with turnBefore and turnAfter from the compaction, and add
-&output=none to leave the tool output out.
-If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
-that you do not propose what is already in place.
-What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
-summary may not keep it.
-Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
+- what it had to read, ask or run again after, and what that cost (ModelStep costUsd and tokens);
+- whether compacting at another turn, or with other customInstructions, would have kept that or cost less: name the
+  turn and what /compact should keep. To see the context grow, follow each ModelStep's tokens.contextTokens.
+For more turns either side, fetch &turns=<from>-<to> around its turnBefore and turnAfter (with &output=none, no tool
+output).
+If you can read its workingDirectory, first read the agent's instruction files, skills and settings
+there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks): propose nothing
+already in place.
+What was lost that holds for every session belongs in a rule: the instruction files outlast a compaction.
+Draw no conclusion from where a cut-short string ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
-  model/effort;
-- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
-  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
-  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
-  the prompt; each in a <pre>, so it copies exactly;
-- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
-  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
-  person can open it in the dashboard;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or model/effort;
+- the change, ready to apply, in a <pre>: a check's command and where it runs; a pointer's or rule's text and file;
+  the text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or the prompt's
+  wording;
+- evidence: links to the turns and tool calls that show the need, made from the export's inspect templates, each with
+  a short label such as T8 or the tool's name;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
-images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-compaction-1.html in the system's temp
-folder, not in the project, and send it to the dashboard:
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (the dashboard shows it
+in a sandbox). Save it in the system's temp folder, not in the project, and send it:
 curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-compaction-1.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/compaction-1"
-It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
-sending failed) and the three largest savings, one line each.
-Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
-else.
+In your answer, give the view link from its JSON reply (or the file's full path, if sending failed) and the three
+largest savings, one line each.
+Only what the session shows: no type without evidence, no generic advice. Propose; change nothing else.
 ~~~
 
 ### One turn that went wrong
@@ -254,38 +230,33 @@ else.
 ~~~text
 Analyse turn <turn> of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
 Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn>"
-It is the turn's prompt and everything until the next prompt, exported as JSON (its about and docs fields say how to
-read it). Go through it step by step: what the agent tried, which tool calls failed
-or were interrupted and why, and where it went the wrong way. The next prompt, if there is one, often says what the
-person had to correct: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn + 1>&output=none"
-Find the one sentence in the prompt, the one rule, or the one check that would have kept the agent on track.
-If you can read its workingDirectory, first read the instruction files, skills and settings the agent
-works with there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks), so
-that you do not propose what is already in place.
-Put each change where it costs least. The instruction file the agent loads in every session (such as
-AGENTS.md or CLAUDE.md) is read at every step: keep it short, mostly pointers. Put detail in a doc it points to,
-a procedure in a skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists
-to adding a new one.
-Long strings were cut short when they were recorded: draw no conclusion from where a text ends.
+It is the turn's prompt and all until the next prompt, as JSON (its about and docs fields say how to read it). Go
+through it step by step: what the agent tried, which tool calls failed or were interrupted and why, and where it went
+wrong. The next prompt, if any, often says what the person had to correct:
+curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=<turn + 1>&output=none"
+Find the one sentence in the prompt, rule or check that would have kept the agent on track.
+If you can read its workingDirectory, first read the agent's instruction files, skills and settings
+there, and the project's checks (package scripts, lint and test tasks, CI workflows, git hooks): propose nothing
+already in place.
+Put each change where it costs least. The instruction file loaded in every session (such as AGENTS.md or
+CLAUDE.md) is read at every step: keep it short, mostly pointers. Detail goes in a doc it points to, a procedure in a
+skill, and what a machine can check in a check or a hook. Prefer fixing a check that exists to adding one.
+Draw no conclusion from where a cut-short string ends.
 Report a table, ranked by estimated saving, with these columns:
-- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
-  model/effort;
-- the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
-  text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
-  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
-  the prompt; each in a <pre>, so it copies exactly;
-- evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
-  (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
-  person can open it in the dashboard;
+- type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or model/effort;
+- the change, ready to apply, in a <pre>: a check's command and where it runs; a pointer's or rule's text and file;
+  the text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
+  what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or the prompt's
+  wording;
+- evidence: links to the turns and tool calls that show the need, made from the export's inspect templates, each with
+  a short label such as T8 or the tool's name;
 - estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
-images), since the dashboard shows it in a sandbox. Save it as session-analysis-<first 8 characters of the session id>-turn-<turn>.html in the system's temp
-folder, not in the project, and send it to the dashboard:
+Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (the dashboard shows it
+in a sandbox). Save it in the system's temp folder, not in the project, and send it:
 curl -s -X PUT --data-binary "@<temp folder>/session-analysis-<first 8 characters of the session id>-turn-<turn>.html" -H "Content-Type: text/html" -H "Origin: http://127.0.0.1:4777" "http://127.0.0.1:4777/api/sessions/<session id>/analyses/turn-<turn>"
-It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
-sending failed) and the three largest savings, one line each.
-Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
-else.
+In your answer, give the view link from its JSON reply (or the file's full path, if sending failed) and the three
+largest savings, one line each.
+Only what the session shows: no type without evidence, no generic advice. Propose; change nothing else.
 ~~~
 
 ## The document
