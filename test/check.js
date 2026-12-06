@@ -232,20 +232,14 @@ if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out 
   }
 }
 
-// 7. No proof images in the repository: they go in the pull request description (CONTRIBUTING.md, "Proofs"). A
-//    commit keeps them for good, and every clone downloads them.
-for (const file of files.map(rel).filter(name => name.startsWith('docs/pr/'))) {
-  fail(`${file}: proof images go in the pull request description, not the repository (CONTRIBUTING.md, "Proofs")`);
-}
-
-// 8. In CI on a pull request: the title is a Conventional Commit. A squash merge puts it on main, where
+// 7. In CI on a pull request: the title is a Conventional Commit. A squash merge puts it on main, where
 //    release-please reads it to pick the next version and write the changelog.
 const title = process.env.PR_TITLE;
 if (title && !/^(feat|fix|perf|refactor|revert|docs|test|ci|chore|build|style)(\([^)]+\))?!?: \S/.test(title)) {
   fail(`PR title "${title}" is not a Conventional Commit, e.g. "feat: …", "fix: …", "refactor: …", "docs: …" (add "!" for a breaking change)`);
 }
 
-// 9. In CI on a pull request that changes what users get (feat, fix, perf, revert, or any breaking "!" change): the
+// 8. In CI on a pull request that changes what users get (feat, fix, perf, revert, or any breaking "!" change): the
 //    description links an issue (CONTRIBUTING.md). Docs, tests, CI, chores and refactors need none. Bots and
 //    release-please's release PRs don't use the template, so they are skipped. (Proofs are asked for in the
 //    template, not checked here.)

@@ -50,6 +50,20 @@ TRANSLATIONS.ja = (() => {
       waiting: 'エージェントのレポートを待っています…', reportNew: '新着', newCount: n => `新着 ${n} 件`,
       reportSent: time => `${time} に送信`, reportBack: '← プロンプト', reportNewTab: '新しいタブ',
     },
+    preferences: {
+      label: '設定プロファイル', none: 'なし', edit: '編集', hint: '下の各プロンプトに追加されます。このブラウザーにだけ保存されます。',
+      title: '設定プロファイル', close: '閉じる', add: '追加', done: '完了', empty: 'プロファイルはまだありません。',
+      stored: 'あなたについてと、求めるレポートを分析プロンプトに追加します。プロファイルはこのブラウザーに残り、サーバーには送られません。',
+      newName: n => `プロファイル ${n}`, name: '名前', nameProblems: { empty: 'プロファイルに名前を付けてください。', taken: '同じ名前のプロファイルがあります。' },
+      about: 'あなたについて', aboutHint: '役割、経験、技術スタックを自分の言葉で。',
+      priority: '優先すること', priorities: { cost: 'コスト', speed: '速さ', interruptions: '中断を減らす', quality: '品質' },
+      typesLabel: '変更の種類',
+      types: { check: 'チェック', pointer: '参照先', rule: 'ルール', removal: '削除', skill: 'スキル', hook: 'フック', permission: '権限', tool: 'ツール', information: '情報', compaction: '圧縮', 'prompt habit': 'プロンプトの習慣', 'model/effort': 'モデル/努力度' },
+      language: 'レポートの言語', dashboardLanguage: name => `ダッシュボードの言語 (${name})`,
+      length: 'レポートの長さ', lengths: { brief: '短い: 大きい変更 3 つ', standard: '標準', detailed: '詳しい' },
+      layout: 'レポートのレイアウト', layouts: { table: '表', cards: 'カード' },
+      delete: 'プロファイルを削除', deleteConfirm: name => `「${name}」を削除しますか? もう一度クリック`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: '概要', answers: '回答', steps: 'ステップ' },
