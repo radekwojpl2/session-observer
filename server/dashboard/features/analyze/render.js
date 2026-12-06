@@ -46,26 +46,26 @@ const reportMark = (sessionId, kind) => (reportOf(sessionId, kind) ? ' ✓' : ''
 
 // The compaction card: when the session should have compacted (picked: null, the picker's 0), or the turns around one
 // of its compactions. A session never compacted gets the first, with a note saying so.
-const compactionCardPrompt = (sessionId, picked) => (picked ? ANALYZE_PROMPTS.compaction(sessionId, picked.index) : ANALYZE_PROMPTS.context(sessionId));
+const compactionCardPrompt = (sessionId, picked, profile) => (picked ? ANALYZE_PROMPTS.compaction(sessionId, picked.index, profile) : ANALYZE_PROMPTS.context(sessionId, profile));
 const compactionCardKind = picked => (picked ? `compaction-${picked.index}` : 'context');
 
-function analyzeCompactionHtml(sessionId, compactions, picked, turns) {
+function analyzeCompactionHtml(sessionId, compactions, picked, turns, prompt) {
   const card = { title: TEXT.analyze.compactionCard, about: TEXT.analyze.compactionAbout };
   if (!turns) return analyzePromptHtml(sessionId, 'compaction', { ...card, note: TEXT.analyze.noTurns });
   const options = [`<option value="0"${picked ? '' : ' selected'}>${escapeHtml(TEXT.analyze.contextTitle + reportMark(sessionId, 'context'))}</option>`,
     ...compactions.map(compaction => `<option value="${compaction.index}"${compaction === picked ? ' selected' : ''}>${escapeHtml(compactionOptionText(compaction) + reportMark(sessionId, `compaction-${compaction.index}`))}</option>`)];
   const picker = `<select data-ans="compaction" aria-label="${escapeHtml(card.title)}">${options.join('')}</select>`;
-  return analyzePromptHtml(sessionId, 'compaction', { ...card, prompt: compactionCardPrompt(sessionId, picked), picker,
+  return analyzePromptHtml(sessionId, 'compaction', { ...card, prompt, picker,
     note: compactions.length ? '' : TEXT.analyze.noCompactions, reportKind: compactionCardKind(picked) });
 }
 
-function analyzeTurnHtml(sessionId, turns, picked) {
+function analyzeTurnHtml(sessionId, turns, picked, prompt) {
   const card = { title: TEXT.analyze.turnTitle, about: TEXT.analyze.turnAbout };
   if (!turns) return analyzePromptHtml(sessionId, 'turn', { ...card, note: TEXT.analyze.noTurns });
   const options = Array.from({ length: turns }, (_, index) => index + 1).reverse()
     .map(turn => `<option value="${turn}"${turn === picked ? ' selected' : ''}>${escapeHtml(TEXT.analyze.turnOption(turn) + reportMark(sessionId, `turn-${turn}`))}</option>`).join('');
   const picker = `<select data-ans="turn" aria-label="${escapeHtml(card.title)}">${options}</select>`;
-  return analyzePromptHtml(sessionId, 'turn', { ...card, prompt: ANALYZE_PROMPTS.turn(sessionId, picked), picker, reportKind: `turn-${picked}` });
+  return analyzePromptHtml(sessionId, 'turn', { ...card, prompt, picker, reportKind: `turn-${picked}` });
 }
 
 // the prompt Show prompt asked for, in full, under the cards (pickAnalyzeChoice keeps it in step with its card)
@@ -83,17 +83,29 @@ function analyzeStepsHtml() {
   return `<ol class="ansteps">${steps.map((step, index) => `<li><span class="ansn">${index + 1}</span><span>${escapeHtml(step)}</span></li>`).join('')}</ol>`;
 }
 
+// each card's prompt, with the selected preference profile (preferences/model.js); null for a card that has none yet
+function analyzeCardPrompts(sessionId, data) {
+  const { compaction, turn } = analyzeChoiceFor(sessionId, data);
+  const profile = selectedProfile();
+  return {
+    session: ANALYZE_PROMPTS.session(sessionId, profile),
+    compaction: data.turns ? compactionCardPrompt(sessionId, compaction, profile) : null,
+    turn: data.turns ? ANALYZE_PROMPTS.turn(sessionId, turn, profile) : null,
+  };
+}
+
 function analyzeBodyHtml(sessionId, data) {
   const { compaction, turn } = analyzeChoiceFor(sessionId, data);
+  const prompts = analyzeCardPrompts(sessionId, data);
   const stats = [countOf(data.turns || 0, 'turn'), countOf(data.toolCalls || 0, 'toolCall'), countOf(data.failures || 0, 'problem')];
   if (Number.isFinite(data.costUsd)) stats.push(formatUsd(data.costUsd));
   const compactions = data.compactions || [];
   const cards = [
-    { card: 'session', title: TEXT.analyze.wholeTitle, prompt: ANALYZE_PROMPTS.session(sessionId),
-      html: analyzePromptHtml(sessionId, 'session', { title: TEXT.analyze.wholeTitle, about: TEXT.analyze.wholeAbout, prompt: ANALYZE_PROMPTS.session(sessionId), reportKind: 'session' }) },
+    { card: 'session', title: TEXT.analyze.wholeTitle, prompt: prompts.session,
+      html: analyzePromptHtml(sessionId, 'session', { title: TEXT.analyze.wholeTitle, about: TEXT.analyze.wholeAbout, prompt: prompts.session, reportKind: 'session' }) },
     { card: 'compaction', title: compaction ? `${TEXT.analyze.compactionTitle} #${compaction.index}` : TEXT.analyze.contextTitle,
-      prompt: data.turns ? compactionCardPrompt(sessionId, compaction) : null, html: analyzeCompactionHtml(sessionId, compactions, compaction, data.turns || 0) },
-    { card: 'turn', title: TEXT.analyze.turnTitle, prompt: data.turns ? ANALYZE_PROMPTS.turn(sessionId, turn) : null, html: analyzeTurnHtml(sessionId, data.turns || 0, turn) },
+      prompt: prompts.compaction, html: analyzeCompactionHtml(sessionId, compactions, compaction, data.turns || 0, prompts.compaction) },
+    { card: 'turn', title: TEXT.analyze.turnTitle, prompt: prompts.turn, html: analyzeTurnHtml(sessionId, data.turns || 0, turn, prompts.turn) },
   ];
   const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
   return `<div class="ctxv anv">
@@ -103,6 +115,7 @@ function analyzeBodyHtml(sessionId, data) {
       ${analyzeStepsHtml()}
       <p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}
       ${analyzeReportsHtml(sessionId)}
+      ${analyzeProfileBarHtml(selectedProfile())}
       <div class="ancards">${cards.map(card => card.html).join('')}</div>
       ${analyzeShownPromptHtml(cards)}
     </div></div>`;
@@ -168,7 +181,7 @@ function analyzeViewHtml() {
   const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt + (isReportNew(sessionId, listed) ? '*' : '')).join(',');
   const waitingKey = [...analyzeWaiting].map(([key, { at }]) => key + '@' + at + (Date.now() - at < ANALYZE_COPIED_MS ? '!' : '')).join(',');
   const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey, waitingKey,
-    analyzePromptShown, Math.floor(Date.now() / ANALYZE_AGO_MS)].join('|');
+    analyzePromptShown, profilesVersion, Math.floor(Date.now() / ANALYZE_AGO_MS)].join('|');
   if (renderKey !== analyzeView.renderKey) {
     analyzeView.renderKey = renderKey;
     analyzeView.html = analyzeBodyHtml(sessionId, analyzeView.data);

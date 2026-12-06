@@ -52,6 +52,20 @@ TRANSLATIONS.fr = (() => {
       waiting: 'En attente du rapport de l’agent…', reportNew: 'nouveau', newCount: n => `${n} nouveaux`,
       reportSent: time => `envoyé à ${time}`, reportBack: '← Prompts', reportNewTab: 'Nouvel onglet',
     },
+    preferences: {
+      label: 'Préférences', none: 'Aucune', edit: 'Modifier', hint: 'Ajouté à chaque prompt ci-dessous. Gardé dans ce navigateur uniquement.',
+      title: 'Profils de préférences', close: 'Fermer', add: 'Ajouter', done: 'Terminé', empty: 'Aucun profil pour l’instant.',
+      stored: 'Qui vous êtes et quel rapport vous voulez, ajouté aux prompts d’analyse. Les profils restent dans ce navigateur : le serveur ne les reçoit jamais.',
+      newName: n => `Profil ${n}`, name: 'Nom', nameProblems: { empty: 'Donnez un nom au profil.', taken: 'Un autre profil porte ce nom.' },
+      about: 'À propos de vous', aboutHint: 'Votre rôle, votre expérience et votre stack, avec vos mots.',
+      priority: 'Priorité', priorities: { cost: 'Coût', speed: 'Rapidité', interruptions: 'Moins d’interruptions', quality: 'Qualité' },
+      typesLabel: 'Types de changement',
+      types: { check: 'Vérification', pointer: 'Indication', rule: 'Règle', removal: 'Suppression', skill: 'Skill', hook: 'Hook', permission: 'Permission', tool: 'Outil', information: 'Information', compaction: 'Compactage', 'prompt habit': 'Habitude de prompt', 'model/effort': 'Modèle/effort' },
+      language: 'Langue du rapport', dashboardLanguage: name => `La langue du tableau de bord (${name})`,
+      length: 'Longueur du rapport', lengths: { brief: 'Bref : les 3 plus grands changements', standard: 'Standard', detailed: 'Détaillé' },
+      layout: 'Présentation du rapport', layouts: { table: 'Tableau', cards: 'Cartes' },
+      delete: 'Supprimer le profil', deleteConfirm: name => `Supprimer « ${name} » ? Cliquez à nouveau`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Résumé', answers: 'Réponses', steps: 'Étapes' },

@@ -50,6 +50,20 @@ TRANSLATIONS.zh = (() => {
       waiting: '正在等待智能体的报告…', reportNew: '新', newCount: n => `${n} 个新报告`,
       reportSent: time => `${time} 发送`, reportBack: '← 提示词', reportNewTab: '新标签页',
     },
+    preferences: {
+      label: '偏好', none: '无', edit: '编辑', hint: '会加到下方每个提示词中。仅保存在此浏览器。',
+      title: '偏好配置', close: '关闭', add: '添加', done: '完成', empty: '还没有配置。',
+      stored: '你的身份和想要的报告，会加到分析提示词中。配置保存在此浏览器：服务器不会收到。',
+      newName: n => `配置 ${n}`, name: '名称', nameProblems: { empty: '请为配置命名。', taken: '已有同名配置。' },
+      about: '关于你', aboutHint: '你的角色、经验和技术栈，用你自己的话写。',
+      priority: '优先', priorities: { cost: '成本', speed: '速度', interruptions: '更少打断', quality: '质量' },
+      typesLabel: '改动类型',
+      types: { check: '检查', pointer: '指引', rule: '规则', removal: '删除', skill: '技能', hook: '钩子', permission: '权限', tool: '工具', information: '信息', compaction: '压缩', 'prompt habit': '提示习惯', 'model/effort': '模型/投入' },
+      language: '报告语言', dashboardLanguage: name => `仪表板的语言（${name}）`,
+      length: '报告长度', lengths: { brief: '简短：最大的 3 项改动', standard: '标准', detailed: '详细' },
+      layout: '报告版式', layouts: { table: '表格', cards: '卡片' },
+      delete: '删除配置', deleteConfirm: name => `删除“${name}”？再点一次`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: '摘要', answers: '回答', steps: '步骤' },

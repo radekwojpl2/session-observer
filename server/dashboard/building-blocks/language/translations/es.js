@@ -52,6 +52,20 @@ TRANSLATIONS.es = (() => {
       waiting: 'Esperando el informe del agente…', reportNew: 'nuevo', newCount: n => `${n} nuevos`,
       reportSent: time => `enviado a las ${time}`, reportBack: '← Prompts', reportNewTab: 'Pestaña nueva',
     },
+    preferences: {
+      label: 'Preferencias', none: 'Ninguna', edit: 'Editar', hint: 'Se añade a cada prompt de abajo. Solo en este navegador.',
+      title: 'Perfiles de preferencias', close: 'Cerrar', add: 'Añadir', done: 'Listo', empty: 'Aún no hay perfiles.',
+      stored: 'Quién eres y qué informe quieres, añadido a los prompts de análisis. Los perfiles se quedan en este navegador: el servidor nunca los recibe.',
+      newName: n => `Perfil ${n}`, name: 'Nombre', nameProblems: { empty: 'Pon un nombre al perfil.', taken: 'Otro perfil tiene este nombre.' },
+      about: 'Sobre ti', aboutHint: 'Tu función, experiencia y stack, con tus palabras.',
+      priority: 'Prioridad', priorities: { cost: 'Coste', speed: 'Rapidez', interruptions: 'Menos interrupciones', quality: 'Calidad' },
+      typesLabel: 'Tipos de cambio',
+      types: { check: 'Comprobación', pointer: 'Indicación', rule: 'Regla', removal: 'Eliminación', skill: 'Skill', hook: 'Hook', permission: 'Permiso', tool: 'Herramienta', information: 'Información', compaction: 'Compactación', 'prompt habit': 'Hábito de prompt', 'model/effort': 'Modelo/esfuerzo' },
+      language: 'Idioma del informe', dashboardLanguage: name => `El idioma del panel (${name})`,
+      length: 'Extensión del informe', lengths: { brief: 'Breve: los 3 cambios mayores', standard: 'Estándar', detailed: 'Detallado' },
+      layout: 'Formato del informe', layouts: { table: 'Tabla', cards: 'Tarjetas' },
+      delete: 'Eliminar perfil', deleteConfirm: name => `¿Eliminar «${name}»? Haz clic otra vez`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Resumen', answers: 'Respuestas', steps: 'Pasos' },

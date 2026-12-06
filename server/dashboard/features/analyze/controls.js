@@ -24,7 +24,8 @@ function pickAnalyzeChoice(select) {
   const card = select.dataset.ans;
   analyzeChoice = { ...analyzeChoice, sessionId, [card]: value };
   const picked = card === 'compaction' && value ? { index: value } : null; // the compaction picker's 0: when to compact
-  const prompt = card === 'compaction' ? compactionCardPrompt(sessionId, picked) : ANALYZE_PROMPTS.turn(sessionId, value);
+  const profile = selectedProfile();
+  const prompt = card === 'compaction' ? compactionCardPrompt(sessionId, picked, profile) : ANALYZE_PROMPTS.turn(sessionId, value, profile);
   const reportKind = card === 'compaction' ? compactionCardKind(picked) : `turn-${value}`;
   const box = select.closest('.anc');
   viewBox().querySelectorAll(`[data-anpre="${card}"]`).forEach(shown => { shown.textContent = prompt; });

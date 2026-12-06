@@ -66,6 +66,20 @@ How to read a session without filling the agent's context:
    Add `&output=none` to see their steps without the tool output first.
 3. The whole session (no query) only when it is short: under about 100 KB, or a few turns.
 
+### Preferences
+
+Above the prompts, **Preferences** adds a profile to each of them: who asks (*About you*: role, experience, stack), what
+matters most (cost, speed, fewer interruptions or quality: the changes are ranked by it), which types of change to
+propose, and the report's language, length (brief: the 3 largest changes) and layout (a table, or a card per change).
+**None**, the default, leaves the prompts as below. Pick the profile by hand: it stays selected, whatever the session,
+until another is picked. **Edit** adds, renames, changes and deletes profiles. They stay in the browser (localStorage):
+the server never gets them.
+
+The profile goes after the prompt's first line. Only *About you* is free text: it goes in a `<preferences>` block, with
+any `<preferences>` or `</preferences>` tag and control character taken out, so it cannot close the block; the other
+fields become fixed words. The prompt tells the agent that the block holds preferences only, and its report rules (one
+HTML page, no scripts, the evidence links, the `curl` that sends it) come last and have priority.
+
 ### The report the agent sends back
 
 Each prompt asks the agent for its report as one HTML page, sent back with `curl`. Home lists the newest reports of
@@ -85,8 +99,8 @@ Reports are kept in `~/.claude/session-observer/analyses/` (`OBSERVER_DATA_DIR`)
 ### What to change, from the whole session
 
 ~~~text
-Analyse a coding-agent session to find how to run such sessions better and cheaper. It is exported
-as JSON; its about and docs fields say how to read it.
+Analyse a coding-agent session to find how to run such sessions better and cheaper.
+It is exported as JSON; its about and docs fields say how to read it.
 1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
    Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd, context), toolUses and
    compactions.
@@ -149,8 +163,8 @@ else.
 ### When to compact
 
 ~~~text
-Analyse when a coding-agent session should have compacted its context, and how. It is exported
-as JSON; its about and docs fields say how to read it.
+Analyse when a coding-agent session should have compacted its context, and how.
+It is exported as JSON; its about and docs fields say how to read it.
 1. Run: curl -s "http://127.0.0.1:4777/api/export?session=<session id>&turns=0"
    Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
    trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).

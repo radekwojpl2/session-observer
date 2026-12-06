@@ -87,6 +87,7 @@
 </section>
 
 <dialog id="shortcuts" class="panel"></dialog>
+<dialog id="analyzePrefs" class="panel"></dialog>
 
 <!-- Plain scripts sharing one global scope (no modules, no build). Order matters: a file uses names from the ones above it.
      building-blocks/ know nothing about the features; features/<feature>/ are grouped by function (model, render, controls);
@@ -155,9 +156,12 @@
 <script src="dashboard/features/context/render/view.js"></script>
 <script src="dashboard/features/context/export.js"></script>
 <script src="dashboard/features/context/controls.js"></script>
+<script src="dashboard/features/analyze/preferences/model.js"></script>
 <script src="dashboard/features/analyze/model.js"></script>
 <script src="dashboard/features/analyze/render.js"></script>
+<script src="dashboard/features/analyze/preferences/render.js"></script>
 <script src="dashboard/features/analyze/controls.js"></script>
+<script src="dashboard/features/analyze/preferences/controls.js"></script>
 <script src="dashboard/features/home/model.js"></script>
 <script src="dashboard/features/home/render.js"></script>
 <script src="dashboard/features/home/controls.js"></script>
