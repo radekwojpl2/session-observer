@@ -52,6 +52,20 @@ TRANSLATIONS.it = (() => {
       waiting: 'In attesa del rapporto dell’agente…', reportNew: 'nuovo', newCount: n => `${n} nuovi`,
       reportSent: time => `inviato alle ${time}`, reportBack: '← Prompt', reportNewTab: 'Nuova scheda',
     },
+    preferences: {
+      label: 'Preferenze', none: 'Nessuna', edit: 'Modifica', hint: 'Aggiunto a ogni prompt qui sotto. Resta solo in questo browser.',
+      title: 'Profili di preferenze', close: 'Chiudi', add: 'Aggiungi', done: 'Fatto', empty: 'Ancora nessun profilo.',
+      stored: 'Chi sei e che report vuoi, aggiunto ai prompt di analisi. I profili restano in questo browser: il server non li riceve mai.',
+      newName: n => `Profilo ${n}`, name: 'Nome', nameProblems: { empty: 'Dai un nome al profilo.', taken: 'Un altro profilo ha questo nome.' },
+      about: 'Su di te', aboutHint: 'Il tuo ruolo, la tua esperienza e il tuo stack, con parole tue.',
+      priority: 'Priorità', priorities: { cost: 'Costo', speed: 'Velocità', interruptions: 'Meno interruzioni', quality: 'Qualità' },
+      typesLabel: 'Tipi di modifica',
+      types: { check: 'Controllo', pointer: 'Rimando', rule: 'Regola', removal: 'Rimozione', skill: 'Skill', hook: 'Hook', permission: 'Permesso', tool: 'Strumento', information: 'Informazione', compaction: 'Compattazione', 'prompt habit': 'Abitudine nei prompt', 'model/effort': 'Modello/impegno' },
+      language: 'Lingua del report', dashboardLanguage: name => `La lingua della dashboard (${name})`,
+      length: 'Lunghezza del report', lengths: { brief: 'Breve: le 3 modifiche maggiori', standard: 'Standard', detailed: 'Dettagliato' },
+      layout: 'Impaginazione del report', layouts: { table: 'Tabella', cards: 'Schede' },
+      delete: 'Elimina profilo', deleteConfirm: name => `Eliminare «${name}»? Fai clic di nuovo`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Riepilogo', answers: 'Risposte', steps: 'Passi' },

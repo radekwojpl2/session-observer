@@ -17,6 +17,7 @@ function initControls() {
   initOverviewControls();
   initHomeControls();
   initAnalyzeControls();
+  initAnalyzePreferenceControls();
   initCompareControls();
   initAlertControls();
   initShortcutControls();

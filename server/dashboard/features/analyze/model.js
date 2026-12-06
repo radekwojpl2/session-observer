@@ -198,9 +198,11 @@ to adding a new one.`;
 // none it can click). kind: what it is about ("session", "compaction-<n>", "turn-<n>"); a new report of a kind
 // replaces the last.
 const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
-const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving, with these columns:
+// profile: the preference profile the prompt carries (preferences/model.js), or null for "None"
+const REPORT = (sessionId, kind, profile = null) => `${profile ? `${reportOpening(profile)}
+${reportTypesLine(profile)}` : `Report a table, ranked by estimated saving, with these columns:
 - type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or
-  model/effort;
+  model/effort;`}
 - the change, ready to apply: a check's command and where it runs; a pointer's or a rule's text and its file; the
   text to remove; a skill's name, when-to-use line and steps; a hook's event and command; a setting and its value;
   what to give the agent and how; where to compact (or start afresh) and what /compact should keep; or how to word
@@ -208,15 +210,16 @@ const REPORT = (sessionId, kind) => `Report a table, ranked by estimated saving,
 - evidence: the turns and tool calls that show the need for it, each a link made from the export's inspect templates
   (a turn's number in {turn}, a tool call's id in {id}) with a short label, such as T8 or the tool's name, so the
   person can open it in the dashboard;
-- estimated saving, in tokens, cost or minutes, from the export's numbers.
-Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
+${profile ? `${reportSavingLine(profile)}
+${reportStyleLines(profile)}` : `- estimated saving, in tokens, cost or minutes, from the export's numbers.
+`}Write the report as one self-contained HTML page: no scripts, and nothing loaded from outside (styles, fonts,
 images), since the dashboard shows it in a sandbox. Save it as ${reportFileName(sessionId, kind)} in the system's temp
 folder, not in the project, and send it to the dashboard:
 ${reportCurl(sessionId, kind, reportFileName(sessionId, kind))}
 It answers with JSON whose view link opens the report. In your answer, give that link (or the file's full path, if
 sending failed) and the three largest savings, one line each.
 Only what the session shows: leave out a type it gives no evidence for, and generic advice. Propose; change nothing
-else.`;
+else.${profile ? `\n${REPORT_RULES_FIRST}` : ''}`;
 // Each area has a sign: the agent takes an area up only when the session shows its sign, so a report holds findings,
 // not a checklist.
 const LOOK_FOR = `Go through these areas. Take one up only when the session shows its sign:
@@ -242,9 +245,11 @@ const LOOK_FOR = `Go through these areas. Take one up only when the session show
   point.
 ${WHERE_IT_GOES}`;
 
+// Each prompt's first line says what it analyses, in one sentence: the agent's session takes its title from it, and a
+// preference profile goes after it. profile: the one the prompts carry (preferences/model.js), or null for "None".
 const ANALYZE_PROMPTS = {
-  session: sessionId => `Analyse a coding-agent session to find how to run such sessions better and cheaper. It is exported
-as JSON; its about and docs fields say how to read it.
+  session: (sessionId, profile = null) => withPreferences(`Analyse a coding-agent session to find how to run such sessions better and cheaper.
+It is exported as JSON; its about and docs fields say how to read it.
 1. Run: ${exportCurl(sessionId, '&turns=0')}
    Read its totals (turns, modelSteps, toolCalls, failures, toolTimeMs, tokens, costUsd, context), toolUses and
    compactions.
@@ -257,10 +262,9 @@ as JSON; its about and docs fields say how to read it.
 3. ${readSetup('   ')}
 ${LOOK_FOR}
 ${CUT_SHORT}
-${REPORT(sessionId, 'session')}`,
+${REPORT(sessionId, 'session', profile)}`, profile),
 
-  // Each prompt's first line says what it analyses: the agent's session takes its title from it
-  compaction: (sessionId, index) => `Analyse compaction #${index} of a coding-agent session: what its summary lost, and what that cost.
+  compaction: (sessionId, index, profile = null) => withPreferences(`Analyse compaction #${index} of a coding-agent session: what its summary lost, and what that cost.
 Run: ${exportCurl(sessionId, `&compaction=${index}`)}
 It is the turn the compaction came in and the first turn after it, exported as JSON (its about and docs fields say how
 to read it). The Compaction node has the summary the agent made, tokensBefore and
@@ -277,11 +281,11 @@ ${readSetup()}
 What the agent lost that holds for every session belongs in a rule: the instruction files outlast a compaction, and the
 summary may not keep it.
 ${CUT_SHORT}
-${REPORT(sessionId, `compaction-${index}`)}`,
+${REPORT(sessionId, `compaction-${index}`, profile)}`, profile),
 
   // when the session should have compacted, and what to keep: for a session with or without compactions
-  context: sessionId => `Analyse when a coding-agent session should have compacted its context, and how. It is exported
-as JSON; its about and docs fields say how to read it.
+  context: (sessionId, profile = null) => withPreferences(`Analyse when a coding-agent session should have compacted its context, and how.
+It is exported as JSON; its about and docs fields say how to read it.
 1. Run: ${exportCurl(sessionId, '&turns=0')}
    Read its context (contextTokens, contextWindow, contextFill), tokens, costUsd and compactions (each with its
    trigger, tokensBefore, contextTokensAfter, turnBefore and turnAfter).
@@ -300,9 +304,9 @@ Look for:
 - what /compact should be told to keep at each point you propose (its customInstructions), and whether a setting,
   such as when compacting starts on its own, or a rule would make it happen without being asked.
 ${CUT_SHORT}
-${REPORT(sessionId, 'context')}`,
+${REPORT(sessionId, 'context', profile)}`, profile),
 
-  turn: (sessionId, turn) => `Analyse turn ${turn} of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
+  turn: (sessionId, turn, profile = null) => withPreferences(`Analyse turn ${turn} of a coding-agent session: where the agent went the wrong way, and what would have kept it on track.
 Run: ${exportCurl(sessionId, `&turns=${turn}`)}
 It is the turn's prompt and everything until the next prompt, exported as JSON (its about and docs fields say how to
 read it). Go through it step by step: what the agent tried, which tool calls failed
@@ -312,5 +316,5 @@ Find the one sentence in the prompt, the one rule, or the one check that would h
 ${readSetup()}
 ${WHERE_IT_GOES}
 ${CUT_SHORT}
-${REPORT(sessionId, `turn-${turn}`)}`,
+${REPORT(sessionId, `turn-${turn}`, profile)}`, profile),
 };

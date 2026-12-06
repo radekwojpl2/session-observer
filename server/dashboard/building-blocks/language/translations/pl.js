@@ -54,6 +54,20 @@ TRANSLATIONS.pl = (() => {
       waiting: 'Oczekiwanie na raport agenta…', reportNew: 'nowy', newCount: n => `nowe: ${n}`,
       reportSent: time => `wysłano o ${time}`, reportBack: '← Prompty', reportNewTab: 'Nowa karta',
     },
+    preferences: {
+      label: 'Preferencje', none: 'Brak', edit: 'Edytuj', hint: 'Dodawane do każdego promptu poniżej. Tylko w tej przeglądarce.',
+      title: 'Profile preferencji', close: 'Zamknij', add: 'Dodaj', done: 'Gotowe', empty: 'Nie ma jeszcze profili.',
+      stored: 'Kim jesteś i jakiego raportu chcesz — dodawane do promptów analizy. Profile zostają w tej przeglądarce: serwer ich nie dostaje.',
+      newName: n => `Profil ${n}`, name: 'Nazwa', nameProblems: { empty: 'Nadaj profilowi nazwę.', taken: 'Inny profil ma już tę nazwę.' },
+      about: 'O Tobie', aboutHint: 'Twoja rola, doświadczenie i stos technologiczny, własnymi słowami.',
+      priority: 'Priorytet', priorities: { cost: 'Koszt', speed: 'Szybkość', interruptions: 'Mniej przerw', quality: 'Jakość' },
+      typesLabel: 'Rodzaje zmian',
+      types: { check: 'Sprawdzenie', pointer: 'Wskazówka', rule: 'Reguła', removal: 'Usunięcie', skill: 'Skill', hook: 'Hook', permission: 'Uprawnienie', tool: 'Narzędzie', information: 'Informacja', compaction: 'Kompaktowanie', 'prompt habit': 'Nawyk w promptach', 'model/effort': 'Model/wysiłek' },
+      language: 'Język raportu', dashboardLanguage: name => `Język panelu (${name})`,
+      length: 'Długość raportu', lengths: { brief: 'Krótki: 3 największe zmiany', standard: 'Standardowy', detailed: 'Szczegółowy' },
+      layout: 'Układ raportu', layouts: { table: 'Tabela', cards: 'Karty' },
+      delete: 'Usuń profil', deleteConfirm: name => `Usunąć „${name}”? Kliknij ponownie`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Podsumowanie', answers: 'Odpowiedzi', steps: 'Kroki' },

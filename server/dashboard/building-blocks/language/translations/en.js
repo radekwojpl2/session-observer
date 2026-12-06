@@ -53,6 +53,21 @@ TRANSLATIONS.en = (() => {
       waiting: 'Waiting for the agent’s report…', reportNew: 'new', newCount: n => `${n} new`,
       reportSent: time => `sent at ${time}`, reportBack: '← Prompts', reportNewTab: 'New tab',
     },
+    // the preference profiles the Analyze prompts carry (features/analyze/preferences)
+    preferences: {
+      label: 'Preferences', none: 'None', edit: 'Edit', hint: 'Added to every prompt below. Kept in this browser only.',
+      title: 'Preference profiles', close: 'Close', add: 'Add', done: 'Done', empty: 'No profiles yet.',
+      stored: 'Who you are and what report you want, added to the Analyze prompts. The profiles stay in this browser: the server never gets them.',
+      newName: n => `Profile ${n}`, name: 'Name', nameProblems: { empty: 'Give the profile a name.', taken: 'Another profile has this name.' },
+      about: 'About you', aboutHint: 'Your role, experience and stack, in your own words.',
+      priority: 'Priority', priorities: { cost: 'Cost', speed: 'Speed', interruptions: 'Fewer interruptions', quality: 'Quality' },
+      typesLabel: 'Types of change',
+      types: { check: 'Check', pointer: 'Pointer', rule: 'Rule', removal: 'Removal', skill: 'Skill', hook: 'Hook', permission: 'Permission', tool: 'Tool', information: 'Information', compaction: 'Compaction', 'prompt habit': 'Prompt habit', 'model/effort': 'Model/effort' },
+      language: 'Report language', dashboardLanguage: name => `The dashboard’s language (${name})`,
+      length: 'Report length', lengths: { brief: 'Brief: the 3 largest changes', standard: 'Standard', detailed: 'Detailed' },
+      layout: 'Report layout', layouts: { table: 'Table', cards: 'Cards' },
+      delete: 'Delete profile', deleteConfirm: name => `Delete “${name}”? Click again`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Summary', answers: 'Answers', steps: 'Steps' },

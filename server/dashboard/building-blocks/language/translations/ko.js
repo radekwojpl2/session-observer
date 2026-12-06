@@ -50,6 +50,20 @@ TRANSLATIONS.ko = (() => {
       waiting: '에이전트의 보고서를 기다리는 중…', reportNew: '새로움', newCount: n => `새 보고서 ${n}개`,
       reportSent: time => `${time}에 보냄`, reportBack: '← 프롬프트', reportNewTab: '새 탭',
     },
+    preferences: {
+      label: '선호 프로필', none: '없음', edit: '편집', hint: '아래 모든 프롬프트에 추가됩니다. 이 브라우저에만 저장됩니다.',
+      title: '선호 프로필', close: '닫기', add: '추가', done: '완료', empty: '아직 프로필이 없습니다.',
+      stored: '나에 대한 정보와 원하는 보고서를 분석 프롬프트에 추가합니다. 프로필은 이 브라우저에만 남고 서버로 보내지지 않습니다.',
+      newName: n => `프로필 ${n}`, name: '이름', nameProblems: { empty: '프로필 이름을 입력하세요.', taken: '같은 이름의 프로필이 있습니다.' },
+      about: '나에 대해', aboutHint: '역할, 경험, 기술 스택을 직접 적어 주세요.',
+      priority: '우선순위', priorities: { cost: '비용', speed: '속도', interruptions: '중단 줄이기', quality: '품질' },
+      typesLabel: '변경 유형',
+      types: { check: '검사', pointer: '안내', rule: '규칙', removal: '제거', skill: '스킬', hook: '훅', permission: '권한', tool: '도구', information: '정보', compaction: '압축', 'prompt habit': '프롬프트 습관', 'model/effort': '모델/노력' },
+      language: '보고서 언어', dashboardLanguage: name => `대시보드 언어 (${name})`,
+      length: '보고서 길이', lengths: { brief: '짧게: 가장 큰 변경 3개', standard: '보통', detailed: '자세히' },
+      layout: '보고서 형식', layouts: { table: '표', cards: '카드' },
+      delete: '프로필 삭제', deleteConfirm: name => `"${name}"을(를) 삭제할까요? 한 번 더 클릭`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: '요약', answers: '답변', steps: '단계' },

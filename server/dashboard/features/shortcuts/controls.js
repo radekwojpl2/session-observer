@@ -17,7 +17,7 @@ function handleShortcutKey(event) {
     event.preventDefault();
     return toggleShortcutsDialog();
   }
-  if (elementById('shortcuts').open) return;
+  if (document.querySelector('dialog[open]')) return; // the shortcuts, or another dialog
   if (isTypingIn(event.target)) {
     if (event.key === 'Escape' && event.target.id === 'q') event.target.blur(); // Esc leaves the search
     return;

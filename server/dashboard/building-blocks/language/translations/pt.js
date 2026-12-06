@@ -52,6 +52,20 @@ TRANSLATIONS.pt = (() => {
       waiting: 'Aguardando o relatório do agente…', reportNew: 'novo', newCount: n => `${n} novos`,
       reportSent: time => `enviado às ${time}`, reportBack: '← Prompts', reportNewTab: 'Nova aba',
     },
+    preferences: {
+      label: 'Preferências', none: 'Nenhuma', edit: 'Editar', hint: 'Acrescentado a cada prompt abaixo. Fica só neste navegador.',
+      title: 'Perfis de preferências', close: 'Fechar', add: 'Adicionar', done: 'Concluir', empty: 'Ainda não há perfis.',
+      stored: 'Quem você é e que relatório quer, acrescentado aos prompts de análise. Os perfis ficam neste navegador: o servidor nunca os recebe.',
+      newName: n => `Perfil ${n}`, name: 'Nome', nameProblems: { empty: 'Dê um nome ao perfil.', taken: 'Outro perfil tem este nome.' },
+      about: 'Sobre você', aboutHint: 'Sua função, experiência e stack, com suas palavras.',
+      priority: 'Prioridade', priorities: { cost: 'Custo', speed: 'Rapidez', interruptions: 'Menos interrupções', quality: 'Qualidade' },
+      typesLabel: 'Tipos de mudança',
+      types: { check: 'Verificação', pointer: 'Indicação', rule: 'Regra', removal: 'Remoção', skill: 'Skill', hook: 'Hook', permission: 'Permissão', tool: 'Ferramenta', information: 'Informação', compaction: 'Compactação', 'prompt habit': 'Hábito de prompt', 'model/effort': 'Modelo/esforço' },
+      language: 'Idioma do relatório', dashboardLanguage: name => `O idioma do painel (${name})`,
+      length: 'Tamanho do relatório', lengths: { brief: 'Breve: as 3 maiores mudanças', standard: 'Padrão', detailed: 'Detalhado' },
+      layout: 'Formato do relatório', layouts: { table: 'Tabela', cards: 'Cartões' },
+      delete: 'Excluir perfil', deleteConfirm: name => `Excluir “${name}”? Clique de novo`,
+    },
     // the Compare view (features/compare)
     compare: {
       tabs: { summary: 'Resumo', answers: 'Respostas', steps: 'Passos' },
