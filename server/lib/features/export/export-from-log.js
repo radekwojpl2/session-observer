@@ -16,7 +16,7 @@ const transcripts = require('../sessions/transcript-steps');
 const { sessionExport, exportOptions } = require('./session-export');
 
 const EXIT = { badUse: 2, noLog: 3, noCompaction: 4 };
-const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset']; // (as server.js drops them)
+const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset']; // (as event-log-repository.js drops them)
 
 function logEvents(sessionId) {
   const events = [];

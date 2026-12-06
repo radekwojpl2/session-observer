@@ -8,6 +8,7 @@
 'use strict';
 const crypto = require('crypto');
 const { PORT, HOST, TOKEN, EXTRA_ALLOWED_HOSTS } = require('../../building-blocks/config');
+const { sendError } = require('./http');
 
 const LOOPBACK_NAMES = new Set(['localhost', '127.0.0.1', '::1']);
 const WILDCARD_ADDRESSES = new Set(['0.0.0.0', '::', '']);
@@ -93,7 +94,40 @@ function contentSecurityPolicy(html) {
   ].join('; ');
 }
 
+// Why a request that isn't from this server's own pages is refused, or null when it is fine.
+function foreignRequestRefusal(request) {
+  if (!isAllowedHost(request.headers.host)) return 'forbidden host';
+  const origin = request.headers.origin;
+  if (origin !== undefined && !isAllowedOrigin(origin)) return 'forbidden origin';
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !origin) return 'origin required';
+  // a browser marks a request another site's page makes; a link from another site (a navigation) may still open the page
+  if (request.headers['sec-fetch-site'] === 'cross-site' && request.headers['sec-fetch-mode'] !== 'navigate') return 'cross-site request';
+  return null;
+}
+
+// Another machine needs the token. Returns true when the request was answered here (refused, or redirected).
+function answeredPeerWithoutToken(request, response, url) {
+  if (isLoopbackPeer(request)) return false;
+  if (!TOKEN) {
+    sendError(response, 403, 'access from another machine needs OBSERVER_TOKEN');
+    return true;
+  }
+  const tokenInUrl = url.searchParams.get('token');
+  if (tokenInUrl != null && isValidToken(tokenInUrl)) {
+    // trade the URL token for a cookie, and drop it from the address bar
+    response.writeHead(302, { Location: '/', 'Set-Cookie': tokenCookieHeader() });
+    response.end();
+    return true;
+  }
+  if (!isValidToken(tokenFromRequest(request))) {
+    sendError(response, 401, 'token required');
+    return true;
+  }
+  return false;
+}
+
 module.exports = {
   LOOPBACK_NAMES, WILDCARD_ADDRESSES, SECURITY_HEADERS,
   isAllowedHost, isAllowedOrigin, isLoopbackPeer, isValidToken, tokenFromRequest, tokenCookieHeader, contentSecurityPolicy,
+  foreignRequestRefusal, answeredPeerWithoutToken,
 };

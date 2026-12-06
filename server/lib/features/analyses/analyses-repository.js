@@ -1,5 +1,5 @@
-// The reports agents send back after analysing a session (the Analyze view's prompts ask for one HTML page each).
-// One report per session and kind: the whole session, one compaction or one turn; a new one replaces the last.
+// Analyses repository: the report files on disk. The reports are the HTML pages agents send back after analysing a
+// session. One report per session and kind; a new one replaces the last.
 // They are kept in ANALYSES_DIR/<session log key>/<kind>.html, so a session id never becomes part of a path.
 'use strict';
 const fs = require('fs');
@@ -7,9 +7,9 @@ const path = require('path');
 const { ANALYSES_DIR } = require('../../building-blocks/config');
 const { sessionLogKey } = require('../../building-blocks/session-logs');
 
-// what a report is about, as the prompts name it: "session", "context" (when to compact), "compaction-<n>" or "turn-<n>"
+// what a report is about, as the prompts name it: "session", "context" (when to compact), "compaction-<n>" or "turn-<n>".
+// The kind is the file's name, so only these names are read or written.
 const REPORT_KIND = /^(?:session|context|compaction-\d{1,5}|turn-\d{1,6})$/;
-const MAX_REPORT_BYTES = 2 * 1024 * 1024; // a report is a page of tables: far smaller
 const HTML_EXTENSION = '.html';
 
 const isReportKind = kind => REPORT_KIND.test(String(kind || ''));
@@ -75,35 +75,6 @@ function removeAllReports() {
   fs.rmSync(ANALYSES_DIR, { recursive: true, force: true });
 }
 
-// The report is the agent's page, shown in the dashboard: it runs in a sandbox (no scripts, an origin of its own, so
-// it can't use the API), loads nothing from outside, and its links open in the dashboard's window, not in the frame.
-const REPORT_POLICY = [
-  'sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation',
-  "default-src 'none'",
-  "style-src 'unsafe-inline'",
-  'img-src data:',
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'self'",
-].join('; ');
-
-// A link to a dashboard on this machine (the export's inspect links: http://127.0.0.1:<port>/?layout=…#session=…),
-// whatever its port: the agent wrote the address of the dashboard it reached, which may not be the one showing it.
-const LOCAL_DASHBOARD_LINK = /(\bhref\s*=\s*["']?)https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/(?=[?#"'\s>]|$)/gi;
-
-// The report as the dashboard serves it. Its links to a dashboard on this machine become links to this one (relative to
-// the report's own address, which this server serves), and <base target="_top">, as the head's first element (the
-// first base counts), opens them in the dashboard's window, not in the frame.
-function reportAsShown(html) {
-  const here = html.replace(LOCAL_DASHBOARD_LINK, '$1/');
-  const base = '<base target="_top">';
-  const head = /<head\b[^>]*>/i.exec(here);
-  if (head) return here.slice(0, head.index + head[0].length) + base + here.slice(head.index + head[0].length);
-  const doctype = /^\s*<!doctype[^>]*>/i.exec(here);
-  return doctype ? doctype[0] + base + here.slice(doctype[0].length) : base + here;
-}
-
 module.exports = {
-  MAX_REPORT_BYTES, REPORT_POLICY,
-  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports, reportAsShown,
+  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports,
 };

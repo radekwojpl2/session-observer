@@ -1,7 +1,7 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
 'use strict';
-const { isPinned } = require('./pins');
-const { MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS } = require('../../building-blocks/config');
+const { isPinned } = require('./pins-repository');
+const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { categoryOf, SUBAGENT_TOOLS } = require('./event-categories');
 const { trackNeedsYou } = require('./needs-you');
 const { trackSubagents } = require('./subagent-list');
@@ -214,16 +214,4 @@ function sessionSummary(session) {
   };
 }
 
-const byTimeThenSeq = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
-
-// every session's events since a time (ISO string, or null for all), oldest first, at most MAX_ALL_EVENTS
-function eventsOfAllSessions(since) {
-  const events = [];
-  for (const session of sessions.values()) {
-    for (const event of session.events) if (!since || event.ts >= since) events.push(event);
-  }
-  events.sort(byTimeThenSeq);
-  return events.length > MAX_ALL_EVENTS ? events.slice(events.length - MAX_ALL_EVENTS) : events;
-}
-
-module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions, noteEffort, noteDefaultEffort };
+module.exports = { sessions, ingest, sessionSummary, noteEffort, noteDefaultEffort };
