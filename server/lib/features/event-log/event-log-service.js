@@ -6,8 +6,9 @@ const { broadcast, startBroadcasting, withoutBroadcasting } = require('../../bui
 const { clearTranscriptRowsCache } = require('../../building-blocks/transcript-rows');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { loadPins, setPin, clearPins, pinnedIds } = require('../sessions/pins-repository');
-const { refreshObservedContexts, removeObservedContext, clearObservedContext } = require('../sessions/observed-context');
-const transcripts = require('../sessions/transcript-steps');
+const { removeObservedContext, clearObservedContext } = require('../sessions/observed-context-repository');
+const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
+const transcripts = require('../sessions/transcript-reader');
 const analyses = require('../analyses/analyses-service');
 const repository = require('./event-log-repository');
 

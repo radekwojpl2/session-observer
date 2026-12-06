@@ -2,7 +2,7 @@
 // chains of both. The hook writes on each event the parent sessions its environment names (`event.parents`); here a
 // session keeps them, and its parent is resolved when asked: the named session that started last, before this one.
 'use strict';
-const { AGENT_IDS, agentById, toolsWithRole } = require('../../agents/registry');
+const { AGENT_IDS, agentById, toolsWithRole } = require('../../../agents/registry');
 
 // the commands that start each agent, to find the tool call that started a session when its parent names none: the
 // agent's name as a command word (`codex exec`, `npx @openai/codex`, `& "C:\…\claude.exe" -p`), not inside a path or a

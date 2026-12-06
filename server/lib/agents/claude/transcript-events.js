@@ -2,7 +2,7 @@
 // response in the transcript (and in the subagent transcripts beside it) becomes a synthetic "ModelStep" event, and
 // every block of text or thinking it wrote a "ModelText". User lines end waits that no hook ends (a call refused at
 // its prompt, an interrupt), and an interrupt of the main agent also ends its turn.
-// The generic reader (features/sessions/transcript-steps.js) tails the files and calls readSessionFileRow per line.
+// The generic reader (features/sessions/transcript-reader.js) tails the files and calls readSessionFileRow per line.
 'use strict';
 const fs = require('fs');
 const path = require('path');

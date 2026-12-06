@@ -9,14 +9,14 @@ module.exports = {
   // another session the server holds (a subagent's), or undefined
   sessionById: id => sessionsModule().sessions.get(id),
   // the thinking level a turn and its steps ran at, and the session's default (Codex's rollout)
-  noteEffort: (...args) => sessionsModule().noteEffort(...args),
-  noteDefaultEffort: (...args) => sessionsModule().noteDefaultEffort(...args),
+  noteEffort: (...args) => require('../../features/sessions/tracking/effort').noteEffort(...args),
+  noteDefaultEffort: (...args) => require('../../features/sessions/tracking/effort').noteDefaultEffort(...args),
   // a wait on you that the agent's file shows is over (a call refused at its prompt, an interrupt)
-  endWaitsFromTranscript: (...args) => require('../../features/sessions/needs-you').endWaitsFromTranscript(...args),
+  endWaitsFromTranscript: (...args) => require('../../features/sessions/tracking/needs-you').endWaitsFromTranscript(...args),
   // a subagent call the agent's file shows was refused: it starts no subagent
-  dropSubagentCall: (...args) => require('../../features/sessions/subagent-list').dropSubagentCall(...args),
+  dropSubagentCall: (...args) => require('../../features/sessions/tracking/subagent-list').dropSubagentCall(...args),
   // a model step's context use, for the context alerts
-  noteContextThresholds: (...args) => require('../../features/sessions/context-thresholds').noteContextThresholds(...args),
+  noteContextThresholds: (...args) => require('../../features/sessions/tracking/context-thresholds').noteContextThresholds(...args),
   // the context window an agent's status line reported (claude-statusline.js), for a session and model
-  contextUsage: (...args) => require('../../features/sessions/observed-context').contextUsage(...args),
+  contextUsage: (...args) => require('../../features/sessions/tracking/observed-context').contextUsage(...args),
 };

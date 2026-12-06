@@ -8,7 +8,7 @@ async function main() {
   const input = Buffer.concat(chunks);
   process.stdout.write(input);
   try {
-    const { recordStatuslineContext } = require('../server/lib/features/sessions/observed-context');
+    const { recordStatuslineContext } = require('../server/lib/features/sessions/observed-context-repository');
     recordStatuslineContext(JSON.parse(input.toString('utf8')));
   } catch { /* keep the existing status line usable if recording fails */ }
 }

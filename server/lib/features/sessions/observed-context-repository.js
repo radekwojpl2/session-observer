@@ -1,9 +1,12 @@
+// Observed context repository: the context window Claude Code's status line reported for each session, one small
+// file per session in DATA_DIR/context-windows/ ({ model, window }). scripts/claude-statusline.js writes them, outside
+// the server, so this file loads nothing but building blocks. A sidecar, apart from the event log: a status refresh
+// never marks a session active.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../../building-blocks/config');
 const { sessionLogName } = require('../../building-blocks/session-logs');
-const { agentById } = require('../../agents/registry');
 
 const directory = path.join(DATA_DIR, 'context-windows');
 const nameOf = id => sessionLogName(id).replace(/\.jsonl$/, '.json');
@@ -20,6 +23,14 @@ function readObservedContext(id) {
   }
 }
 
+// reads many sessions' samples with one listing of the folder: id → { model, window }, or null when it has none
+function observedContextReader() {
+  let names;
+  try { names = new Set(fs.readdirSync(directory)); } catch { names = new Set(); }
+  return id => (names.size && names.has(nameOf(id)) ? readObservedContext(id) : null);
+}
+
+// the status line's input: written when its model or window changed
 function recordStatuslineContext(payload) {
   const id = payload?.session_id;
   const sample = { model: payload?.model?.id, window: payload?.context_window?.context_window_size };
@@ -41,27 +52,4 @@ function recordStatuslineContext(payload) {
 const removeObservedContext = id => fs.rmSync(fileOf(id), { force: true });
 const clearObservedContext = () => fs.rmSync(directory, { recursive: true, force: true });
 
-// The optional sidecar is separate from the event log, so a status refresh never marks a session active.
-function refreshObservedContexts(sessions) {
-  let names;
-  try { names = new Set(fs.readdirSync(directory)); } catch { names = new Set(); }
-  const changed = [];
-  for (const session of sessions) {
-    if (!agentById(session.agent)?.statusLineContext) continue; // (scripts/claude-statusline.js writes them)
-    const sample = names.size && names.has(nameOf(session.id)) ? readObservedContext(session.id) : null;
-    const prior = session.observedContext;
-    if (sample?.model === prior?.model && sample?.window === prior?.window) continue;
-    session.observedContext = sample;
-    changed.push(session);
-  }
-  return changed;
-}
-
-function contextUsage(session) {
-  const { context, observedContext } = session;
-  if (!context || !observedContext || observedContext.model !== context.model) return context;
-  const { window } = observedContext;
-  return { ...context, window, pct: Math.min(1, context.tokens / window) };
-}
-
-module.exports = { recordStatuslineContext, refreshObservedContexts, removeObservedContext, clearObservedContext, contextUsage };
+module.exports = { observedContextReader, recordStatuslineContext, removeObservedContext, clearObservedContext };

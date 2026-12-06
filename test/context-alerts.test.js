@@ -1,16 +1,16 @@
-// Context thresholds (server/lib/features/sessions/context-thresholds.js): each time a session's context fills past
+// Context thresholds (server/lib/features/sessions/tracking/context-thresholds.js): each time a session's context fills past
 // 50%, 75% or 90% of its window, with the step that pushed it over. Run with `node --test test/context-alerts.test.js`.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { noteContextThresholds } = require('../server/lib/features/sessions/context-thresholds');
+const { noteContextThresholds } = require('../server/lib/features/sessions/tracking/context-thresholds');
 
 const WINDOW = 200000;
 let seq = 0;
 // a main-agent step that leaves the context at this many tokens
 function step(session, tokens, model = session.model) {
   const ts = new Date(Date.now() + seq * 1000).toISOString();
-  const window = session.agent === 'codex' ? WINDOW : (tokens > WINDOW || /\[1m]/.test(model) ? 1000000 : WINDOW); // as transcript-steps.js guesses
+  const window = session.agent === 'codex' ? WINDOW : (tokens > WINDOW || /\[1m]/.test(model) ? 1000000 : WINDOW); // as transcript-reader.js guesses
   session.context = { tokens, window, pct: Math.min(1, tokens / window), ts, model };
   noteContextThresholds(session, { seq: ++seq, ts });
   return seq;
