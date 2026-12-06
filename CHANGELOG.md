@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.29.0](https://github.com/radekwojpl2/session-observer/compare/v0.28.0...v0.29.0) (2026-12-06)
+
+
+### Features
+
+* add preference profiles to the Analyze prompts ([#178](https://github.com/radekwojpl2/session-observer/issues/178)) ([278dd77](https://github.com/radekwojpl2/session-observer/commit/278dd778737a27dd2d7282f370a38a8d58e3e073))
+
+
+### Code Changes
+
+* shorten the Analyze prompts ([#179](https://github.com/radekwojpl2/session-observer/issues/179)) ([0648616](https://github.com/radekwojpl2/session-observer/commit/064861648c2b5b66c31a37fdf9e8dd12e3bd9ff7))
+
 ## [0.28.0](https://github.com/radekwojpl2/session-observer/compare/v0.27.0...v0.28.0) (2026-12-05)
 
 
