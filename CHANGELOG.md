@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/radekwojpl2/session-observer/compare/v0.29.0...v0.29.1) (2026-12-07)
+
+
+### Code Changes
+
+* split server features into endpoints, services and repositories ([#182](https://github.com/radekwojpl2/session-observer/issues/182)) ([5d349f7](https://github.com/radekwojpl2/session-observer/commit/5d349f7eddb38127bad4b8ddd3b7162b3192a159))
+
 ## [0.29.0](https://github.com/radekwojpl2/session-observer/compare/v0.28.0...v0.29.0) (2026-12-06)
 
 
