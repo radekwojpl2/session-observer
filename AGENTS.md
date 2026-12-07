@@ -3,8 +3,8 @@
 ## What this is
 A Claude Code and Codex plugin. `scripts/hook.js` receives every hook event (Codex's hook commands add
 `--agent codex`; Claude Code's add nothing) and appends it to
-`~/.claude/session-observer/sessions/<UTC day>/<session hash>.jsonl`; `server/server.js` (with its modules in `server/lib/`) tails that log, reads session transcripts,
-and serves a live dashboard on http://127.0.0.1:4777.
+`~/.claude/session-observer/sessions/<UTC day>/<session hash>.jsonl`; `server/server.js` starts the server, whose modules in `server/lib/` tail that log, read session transcripts,
+and serve a live dashboard on http://127.0.0.1:4777.
 
 ## Rules
 - Zero dependencies and no build step. Node built-ins only; the dashboard is plain browser scripts.
@@ -13,6 +13,9 @@ and serves a live dashboard on http://127.0.0.1:4777.
 - Layers, in `server/lib/` and `server/dashboard/`: `building-blocks/` never use a feature; `features/<feature>/` group
   code by function (`model`, `render`, `controls`); dashboard `app/` wires the features and starts the page. A feature
   file runs nothing at load: its listeners go in an `init…Controls()` that `app/main.js` calls.
+- A server feature that answers HTTP splits by role: `<feature>-endpoints.js` (requests and responses),
+  `<feature>-service.js` (rules, live updates), `<feature>-repository.js` (files on disk). `features/web/routes.js`
+  maps every URL to its endpoint; a new endpoint goes there and in its feature folder.
 - The hook must never block or fail Claude: it always exits 0 and swallows errors.
 - Events follow the contract in `server/lib/building-blocks/event-contract.js`. `docs/events.md` is generated from it
   (`node scripts/events-doc.js`): change the contract, never the doc. Each agent's recorded sessions live in

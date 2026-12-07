@@ -11,12 +11,12 @@ const fs = require('fs');
 const { SESSION_LOG_DIR } = require('../../building-blocks/config');
 const { MIGRATED_FIELD, filesOfSession } = require('../../building-blocks/session-logs');
 const { sessions } = require('../sessions/sessions');
-const { refreshObservedContexts } = require('../sessions/observed-context');
-const transcripts = require('../sessions/transcript-steps');
+const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
+const transcripts = require('../sessions/transcript-reader');
 const { sessionExport, exportOptions } = require('./session-export');
 
 const EXIT = { badUse: 2, noLog: 3, noCompaction: 4 };
-const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset']; // (as server.js drops them)
+const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset']; // (as event-log-repository.js drops them)
 
 function logEvents(sessionId) {
   const events = [];

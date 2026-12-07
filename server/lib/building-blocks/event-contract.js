@@ -45,7 +45,7 @@ const SERVER = ['server'];
 const TRANSLATED = ['translated']; // any agent whose own events are translated (an in-process plugin)
 
 // `category`: what the dashboard colours and counts it as (tool events take theirs from the tool, see
-// features/sessions/event-categories.js); `agents`: who sends it ('server' = made by the server)
+// features/sessions/tracking/event-categories.js); `agents`: who sends it ('server' = made by the server)
 const EVENTS = {
   SessionStart: {
     category: 'lifecycle', agents: [...ALL, ...PI], about: 'A session starts or resumes.',

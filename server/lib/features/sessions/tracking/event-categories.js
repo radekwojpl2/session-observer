@@ -1,7 +1,7 @@
 // The category of each event: what the dashboard colours and counts it as.
 'use strict';
-const { EVENTS } = require('../../building-blocks/event-contract');
-const { toolsWithRole } = require('../../agents/registry');
+const { EVENTS } = require('../../../building-blocks/event-contract');
+const { toolsWithRole } = require('../../../agents/registry');
 
 // every agent's tools by role (agents/<agent>/tools.js)
 const QUESTION_TOOLS = toolsWithRole('question');

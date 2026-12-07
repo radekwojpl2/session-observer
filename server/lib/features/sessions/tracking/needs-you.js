@@ -12,7 +12,7 @@
 // another call that finishes meanwhile (one run in parallel) leaves it alone. A permission with no such call gets a
 // key of its own, and ends with a result of the same agent and tool whose input fields all come back in it.
 'use strict';
-const { toolsWithRole } = require('../../agents/registry');
+const { toolsWithRole } = require('../../../agents/registry');
 const crypto = require('crypto');
 const { QUESTION_TOOLS } = require('./event-categories');
 const { isRunningBackgroundSubagent } = require('./subagent-list');

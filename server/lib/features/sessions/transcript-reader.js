@@ -8,7 +8,7 @@
 const { FileTail } = require('../../building-blocks/file-tail');
 const { sessions, ingest, sessionSummary } = require('./sessions');
 const { broadcast, isBroadcasting } = require('../../building-blocks/live-updates');
-const { noteContextThresholds } = require('./context-thresholds');
+const { noteContextThresholds } = require('./tracking/context-thresholds');
 const { agentServer, allAgentServers } = require('../../agents/registry');
 
 const REMEMBERED_STEPS_MAX = 2000;    // recent ModelSteps kept by message id

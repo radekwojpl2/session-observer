@@ -1,3 +1,4 @@
+// Pins repository: the pinned sessions' ids, kept in DATA_DIR/pins.json and in memory.
 'use strict';
 const fs = require('fs');
 const path = require('path');

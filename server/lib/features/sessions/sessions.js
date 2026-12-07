@@ -1,19 +1,21 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
+// ingest() takes each event in and calls the trackers in tracking/, which each keep one part of the session up to date.
 'use strict';
-const { isPinned } = require('./pins');
-const { MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS } = require('../../building-blocks/config');
-const { categoryOf, SUBAGENT_TOOLS } = require('./event-categories');
-const { trackNeedsYou } = require('./needs-you');
-const { trackSubagents } = require('./subagent-list');
-const { trackParents, parentOf } = require('./session-links');
-const { contextUsage } = require('./observed-context');
-const { newSessionCost, addStepCost } = require('../cost/step-cost');
+const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
+const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
+const { newSessionCost, addStepCost } = require('../cost/step-cost');
+const { isPinned } = require('./pins-repository');
+const { categoryOf, SUBAGENT_TOOLS } = require('./tracking/event-categories');
+const { trackNeedsYou } = require('./tracking/needs-you');
+const { trackSubagents } = require('./tracking/subagent-list');
+const { trackParents, parentOf } = require('./tracking/session-links');
+const { contextUsage } = require('./tracking/observed-context');
+const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
-const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
 // the tools that start a subagent; omp's task runs each one in a session of its own, linked to the call
 const SUBAGENT_CALL_TOOLS = toolsWithRole('subagentCall');
 
@@ -85,28 +87,6 @@ function updateSessionFields(session, event, data) {
     if (data.effort === null) noteDefaultEffort(session);
     else noteEffort(session, effortLevel(data.effort));
   }
-}
-
-const EFFORTS_KEPT = 20; // thinking levels a session remembers switching between
-// a thinking level the session runs at: the current one, and a new entry in its list when it changed
-function noteEffort(session, level) {
-  if (!level) return;
-  session.effort = level;
-  if (session.efforts[session.efforts.length - 1] === level) return;
-  pushEffort(session, level);
-}
-
-// back to the model's default level, which the agent doesn't name: a null entry after a named level (a session that
-// starts at the default and never names one keeps an empty list)
-function noteDefaultEffort(session) {
-  session.effort = null;
-  if (!session.efforts.length || session.efforts[session.efforts.length - 1] === null) return;
-  pushEffort(session, null);
-}
-
-function pushEffort(session, level) {
-  session.efforts.push(level);
-  if (session.efforts.length > EFFORTS_KEPT) session.efforts.shift();
 }
 
 function updateLifecycle(session, event, data) {
@@ -214,16 +194,4 @@ function sessionSummary(session) {
   };
 }
 
-const byTimeThenSeq = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
-
-// every session's events since a time (ISO string, or null for all), oldest first, at most MAX_ALL_EVENTS
-function eventsOfAllSessions(since) {
-  const events = [];
-  for (const session of sessions.values()) {
-    for (const event of session.events) if (!since || event.ts >= since) events.push(event);
-  }
-  events.sort(byTimeThenSeq);
-  return events.length > MAX_ALL_EVENTS ? events.slice(events.length - MAX_ALL_EVENTS) : events;
-}
-
-module.exports = { sessions, ingest, sessionSummary, eventsOfAllSessions, noteEffort, noteDefaultEffort };
+module.exports = { sessions, ingest, sessionSummary };
