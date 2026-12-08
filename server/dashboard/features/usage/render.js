@@ -123,7 +123,10 @@ function usageListHtml(summary, grouping) {
   const coloured = grouping === usageView.grouping;
   const rows = groups.map(group => {
     const value = usageValue(group.totals), share = total > 0 ? value / total : 0;
-    const swatch = coloured ? usageSwatchHtml(summary, summary.slots.has(group.key) || grouping === 'agent' ? group.key : OTHER_GROUP) : '';
+    // its colour in the chart; a group the chart leaves out (nothing in this measure, e.g. an unpriced model as cost)
+    // gets an empty swatch, not the grey of "Other"
+    const inChart = grouping === 'agent' || summary.slots.has(group.key) || value > 0;
+    const swatch = !coloured ? '' : inChart ? usageSwatchHtml(summary, summary.slots.has(group.key) || grouping === 'agent' ? group.key : OTHER_GROUP) : '<i class="uswatch uswatch-none"></i>';
     const title = grouping === 'project' ? group.key || TEXT.noProject : group.label;
     const note = `${formatCompactNumber(totalTokens(group.totals))} ${TEXT.usage.tokensShort} · ${TEXT.usage.sessionsCount(group.totals.sessions.size)}`
       + (group.totals.unpriced ? ` · ${TEXT.usage.unpricedSteps(group.totals.unpriced)}` : '');

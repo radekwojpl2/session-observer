@@ -1029,6 +1029,7 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .uswatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--u); }
 .uswatch.useries-agent { background: var(--agent); }
 .uswatch.useries-other { background: var(--s-other); }
+.uswatch.uswatch-none { background: none; }
 .urow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) auto 3.2em; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line-2); font-size: 13px; }
 .urow:first-of-type { border-top: 0; }
 .uname { display: flex; align-items: center; gap: 7px; min-width: 0; }

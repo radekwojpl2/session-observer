@@ -99,6 +99,7 @@ function connectLiveUpdates() {
     const previous = state.sessions.get(session.id)?.observedContext;
     state.sessions.set(session.id, session);
     forgetSessionLinks();
+    leaveUnavailableView(); // a second session: Context and Analyze need one picked (views.js)
     state.lastUpdateAt = Date.now();
     checkAlerts();
     requestUsage(); // features/usage
@@ -136,6 +137,7 @@ function connectLiveUpdates() {
   stream.addEventListener('history', message => {
     state.history = JSON.parse(message.data);
     loadSessions().then(() => {
+      leaveUnavailableView();
       requestUsage();
       if (state.frozen) return scheduleRender('sessions', 'header');
       return loadScope();

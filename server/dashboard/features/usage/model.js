@@ -21,6 +21,7 @@ const usageView = {
   stale: true,       // the sessions changed since the last load
   lastLoadAt: 0,
   timer: 0,
+  midnightTimer: 0, // reloads when the local day changes, so the period moves on with it
 };
 
 // ---- local days: "YYYY-MM-DD" in this browser's time zone
@@ -41,6 +42,20 @@ function formatUsageDay(day, withWeekday = false) {
 }
 
 // ---- loading
+// the last answer covers the period's days as of now (false after a local midnight, or a new period)
+function usageAnswerIsCurrent() {
+  const days = periodDays(usageView.period), answer = usageView.answer;
+  return !!answer && answer.from === days[0] && answer.to === days[days.length - 1];
+}
+
+// at the next local midnight, the period's days move on: load them if the view shows (otherwise showUsage does)
+function scheduleUsageMidnight() {
+  clearTimeout(usageView.midnightTimer);
+  const now = new Date();
+  const wait = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1) - now;
+  usageView.midnightTimer = setTimeout(() => { if (state.view === 'usage') showUsage(); }, wait);
+}
+
 async function loadUsage() {
   clearTimeout(usageView.timer);
   usageView.timer = 0;
@@ -60,24 +75,25 @@ async function loadUsage() {
     usageView.error = error.message;
   }
   usageView.loading = false;
+  scheduleUsageMidnight();
   markViewDirty();
-  if (usageView.stale) requestUsage();
+  // the period changed while loading: its days now, not after the throttle; sessions changed: throttled
+  if (!usageView.error && state.view === 'usage' && !usageAnswerIsCurrent()) void loadUsage();
+  else if (usageView.stale) requestUsage();
 }
 
-// the sessions changed (app/data.js): reload while the view shows, at most every USAGE_REFRESH_MS; otherwise when it opens
+// the sessions changed (app/data.js): reload while the view shows and the page is not frozen, at most every
+// USAGE_REFRESH_MS; otherwise when it opens or the page resumes
 function requestUsage() {
   usageView.stale = true;
-  if (state.view !== 'usage' || usageView.timer) return;
+  if (state.view !== 'usage' || state.frozen || usageView.timer) return;
   const wait = Math.max(0, usageView.lastLoadAt + USAGE_REFRESH_MS - Date.now());
   usageView.timer = setTimeout(() => void loadUsage(), wait);
 }
 
 // the view opened, or its period changed: load now unless the answer is fresh and for the same days
 function showUsage() {
-  const days = periodDays(usageView.period);
-  const answer = usageView.answer;
-  const sameDays = answer && answer.from === days[0] && answer.to === days[days.length - 1];
-  if (usageView.stale || !sameDays) void loadUsage();
+  if (usageView.stale || !usageAnswerIsCurrent()) void loadUsage();
 }
 
 // ---- grouping
@@ -169,7 +185,7 @@ function usageSummary() {
   // the chart: the largest groups with a colour each, the rest as "Other"
   const grouping = usageView.grouping;
   const groups = groupTotals(rows, grouping).filter(group => usageValue(group.totals) > 0);
-  const series = groups.length > USAGE_SERIES_MAX + 1 ? groups.slice(0, USAGE_SERIES_MAX) : groups;
+  const series = groups.length > USAGE_SERIES_MAX ? groups.slice(0, USAGE_SERIES_MAX) : groups; // one colour each: --u-1 … --u-7
   const seriesKeys = new Set(series.map(group => group.key));
   const slots = grouping === 'agent' ? new Map() : usageColorSlots(series.map(group => group.key));
   if (series.length < groups.length) series.push({ key: OTHER_GROUP, label: TEXT.usage.other, totals: null });

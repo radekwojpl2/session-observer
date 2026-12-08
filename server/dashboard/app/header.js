@@ -54,6 +54,7 @@ function toggleFrozen() {
   state.frozen = !state.frozen;
   if (!state.frozen) {
     applyFrozenEvents();
+    if (usageView.stale) requestUsage(); // features/usage: held back while frozen
     scheduleRender('sessions', 'mid');
   }
   scheduleRender('header');
