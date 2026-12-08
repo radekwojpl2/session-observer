@@ -37,7 +37,7 @@ function readNewLogEvents(includeOlderPins = false) {
 // everything already in the log, then every transcript once, before any page is told about changes
 function loadExistingEvents() {
   loadPins();
-  applyRetention(); // OBSERVER_KEEP_DAYS, after the pins (they are kept) and before the older days are read
+  applyRetention({ atStart: true }); // OBSERVER_KEEP_DAYS, after the pins (they are kept) and before the older days are read
   readNewLogEvents(true);
   refreshObservedContexts(sessions.values());
   transcripts.cancelScheduledReads();
@@ -112,9 +112,11 @@ function deleteSession(sessionId) {
 
 // The day folders before `day` (YYYY-MM-DD, at most today: today's folder always stays), with their sessions and what
 // is kept beside them (reports, context windows), but the pinned sessions. Open pages start again when a session they
-// hold went, or else hear the history changed. Returns { days, sessions, bytes, keptPinned }.
-function deleteDaysBefore(day) {
-  readNewLogEvents(); // take in what was appended just before, so it isn't read again afterwards
+// hold went, or else hear the history changed, when anything did. Only the sessions with no file left go from memory,
+// with their reports and context windows. Returns { days, sessions, bytes, keptPinned, failed }. readFirst: false at
+// start, where nothing is read yet (the old days are deleted unread).
+function deleteDaysBefore(day, { readFirst = true } = {}) {
+  if (readFirst) readNewLogEvents(); // take in what was appended just before, so it isn't read again afterwards
   const keep = new Set(pinnedIds().map(sessionLogName));
   const removed = repository.removeDaysBefore(day, keep);
   const removedNames = new Set(removed.names);
@@ -131,18 +133,19 @@ function deleteDaysBefore(day) {
     sessions.delete(sessionId);
     pagesHoldAny = true;
   }
+  if (removed.failed.length) console.error(`session-observer: could not delete ${removed.failed.length} session files (kept, tried again next time): ${removed.failed.join(', ')}`);
   if (pagesHoldAny) broadcast('reset', {});
-  else broadcast('history', logHistory());
-  return { days: removed.days.length, sessions: removed.names.length, bytes: removed.bytes, keptPinned: keep.size };
+  else if (removed.names.length || removed.days.length) broadcast('history', logHistory());
+  return { days: removed.days.length, sessions: removed.names.length, bytes: removed.bytes, keptPinned: removed.keptPinned, failed: removed.failed.length };
 }
 
 // OBSERVER_KEEP_DAYS: the day folders older than that many days go (at start, before they are read, and once a day)
 const keptFromDay = () => (KEEP_DAYS ? addDays(today(), 1 - KEEP_DAYS) : null);
-function applyRetention() {
+function applyRetention({ atStart = false } = {}) {
   const from = keptFromDay();
   if (!from) return null;
   try {
-    const result = deleteDaysBefore(from);
+    const result = deleteDaysBefore(from, { readFirst: !atStart });
     if (result.sessions) console.log(`session-observer: removed ${result.sessions} sessions logged before ${from} (OBSERVER_KEEP_DAYS=${KEEP_DAYS})`);
     return result;
   } catch (error) {

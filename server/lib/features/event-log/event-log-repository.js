@@ -106,25 +106,39 @@ function removeSessionFiles(sessionId) {
 }
 
 // The session files in day folders before `day` (YYYY-MM-DD, a UTC day folder), but those named in keepNames (the
-// pinned sessions'); a folder left empty goes too. Returns { days, names, bytes }: the folders emptied, the session
-// file names removed, and the bytes they held.
+// pinned sessions'); a folder left empty goes too. Returns { days, names, bytes, keptPinned, failed }: the folders
+// emptied; the names of the sessions now gone, with no file left in any folder; the bytes deleted; the pinned
+// sessions kept there; and the files that could not be deleted (held open, say), which stay and are tried next time.
+// A file the hook moved meanwhile (its session resumed) is not deleted, and a session split over days whose later
+// file is in a kept folder is not gone: neither is in names.
 function removeDaysBefore(day, keepNames = new Set()) {
-  const removed = { days: [], names: [], bytes: 0 };
+  const removed = { days: [], names: [], bytes: 0, keptPinned: 0, failed: [] };
+  const deleted = new Set(), keptPinned = new Set();
   for (const folder of listDays(SESSION_LOG_DIR).filter(name => name < day)) {
     const directory = path.join(SESSION_LOG_DIR, folder);
     for (const name of sessionFilesInDay(SESSION_LOG_DIR, folder)) {
-      if (keepNames.has(name)) continue;
+      if (keepNames.has(name)) { keptPinned.add(name); continue; }
       const file = path.join(directory, name);
       let bytes = 0;
-      try { bytes = fs.statSync(file).size; } catch { continue; }
-      try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-      logTails.delete(name);
-      removed.names.push(name);
+      try {
+        bytes = fs.statSync(file).size;
+        fs.unlinkSync(file);
+      } catch (error) {
+        if (error.code !== 'ENOENT') removed.failed.push(file);
+        continue;
+      }
+      deleted.add(name);
       removed.bytes += bytes;
     }
     // (a folder with a pinned session's file, or anything else in it, stays)
     try { fs.rmdirSync(directory); removed.days.push(folder); } catch { /* not empty */ }
   }
+  for (const name of deleted) {
+    if (filesNamed(SESSION_LOG_DIR, name).length) continue; // its later file is kept: the session stays, read on
+    logTails.delete(name);
+    removed.names.push(name);
+  }
+  removed.keptPinned = keptPinned.size;
   return removed;
 }
 

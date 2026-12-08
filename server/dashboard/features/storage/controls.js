@@ -37,12 +37,15 @@ function initStorageControls() {
       return void loadStorage();
     }
   });
-  // a new day: the preview and the button follow, without drawing the field again (it keeps the focus)
+  // a new day: the preview and the button follow, without drawing the field again (it keeps the focus). A field
+  // cleared, or a day half typed, picks no day: nothing to preview, nothing to delete. While a delete runs, the button
+  // stays off.
   dialog.addEventListener('input', event => {
-    if (event.target.id !== 'storageDay' || !/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) return;
-    storageView.deleteBefore = event.target.value;
+    if (event.target.id !== 'storageDay') return;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(event.target.value) ? event.target.value : '';
+    storageView.deleteBefore = day;
     storageView.result = null;
-    elementById('storagePreview').textContent = storagePreviewText(storageView.answer, event.target.value);
-    dialog.querySelector('[data-storage-delete]').disabled = !deletePreview(storageView.answer, event.target.value).sessions;
+    elementById('storagePreview').textContent = day ? storagePreviewText(storageView.answer, day) : '';
+    dialog.querySelector('[data-storage-delete]').disabled = storageView.deleting || !day || !deletePreview(storageView.answer, day).sessions;
   });
 }

@@ -33,18 +33,19 @@ function sharedFolder(files) {
 // Where each agent keeps its own sessions (its transcripts, rollouts or database), as the loaded sessions name them:
 // [{ agent, sessions, folder }]. Session Observer reads them and never changes them.
 function agentLocations() {
-  const filesByAgent = new Map();
+  const filesByAgent = new Map(), sessionsByAgent = new Map();
   for (const session of sessions.values()) {
     const agent = session.agent || DEFAULT_AGENT;
     const own = agentServer(agent)?.ownSessionFile?.(session) || session.transcript_path;
     if (!own) continue;
     if (!filesByAgent.has(agent)) filesByAgent.set(agent, new Set());
     filesByAgent.get(agent).add(plainPath(own));
+    sessionsByAgent.set(agent, (sessionsByAgent.get(agent) || 0) + 1); // sessions, not files: OpenCode's share one database
   }
   return AGENT_IDS.filter(agent => filesByAgent.has(agent)).map(agent => {
     const files = [...filesByAgent.get(agent)];
     // a single shared file (OpenCode's database) is named itself, not its folder
-    return { agent, sessions: files.length, folder: files.length === 1 && agent === 'opencode' ? files[0] : sharedFolder(files) };
+    return { agent, sessions: sessionsByAgent.get(agent), folder: files.length === 1 && agent === 'opencode' ? files[0] : sharedFolder(files) };
   });
 }
 
