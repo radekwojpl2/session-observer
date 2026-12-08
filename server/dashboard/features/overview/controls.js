@@ -27,17 +27,25 @@ function initOverviewClicks() {
 // where the chart tooltip sits, in px: right of and below the pointer, or above it near the bottom of the window
 const TOOLTIP_OFFSET = { right: 14, below: 16, above: 10, windowMargin: 8 };
 
-// chart tooltips (one floating box for every [data-tip]) and the context chart's crosshair
+// chart tooltips: one floating box for every [data-tip], here and in the Usage view (features/usage)
+let chartTooltip = null;
+function showChartTooltip(text, x, y) {
+  chartTooltip ||= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'vtip' }));
+  const tooltip = chartTooltip;
+  tooltip.textContent = text;
+  tooltip.style.display = 'block';
+  const box = tooltip.getBoundingClientRect();
+  tooltip.style.left = Math.min(innerWidth - box.width - TOOLTIP_OFFSET.windowMargin, x + TOOLTIP_OFFSET.right) + 'px';
+  const belowY = y + TOOLTIP_OFFSET.below;
+  tooltip.style.top = (belowY + box.height > innerHeight ? y - box.height - TOOLTIP_OFFSET.above : belowY) + 'px';
+}
+function hideChartTooltip() {
+  if (chartTooltip) chartTooltip.style.display = 'none';
+}
+
+// the overview's tooltips, and the context chart's crosshair
 function initChartTooltips() {
-  const tooltip = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'vtip' }));
-  const showTooltip = (text, x, y) => {
-    tooltip.textContent = text;
-    tooltip.style.display = 'block';
-    const box = tooltip.getBoundingClientRect();
-    tooltip.style.left = Math.min(innerWidth - box.width - TOOLTIP_OFFSET.windowMargin, x + TOOLTIP_OFFSET.right) + 'px';
-    const belowY = y + TOOLTIP_OFFSET.below;
-    tooltip.style.top = (belowY + box.height > innerHeight ? y - box.height - TOOLTIP_OFFSET.above : belowY) + 'px';
-  };
+  const showTooltip = showChartTooltip;
   const hideCrosshairs = () => { for (const crosshair of elementById('mid').querySelectorAll('.xhair')) crosshair.style.display = 'none'; };
 
   // the context chart: the step nearest the mouse, with its time and context size
@@ -61,9 +69,9 @@ function initChartTooltips() {
     hideCrosshairs();
     const withTooltip = event.target.closest('[data-tip]');
     if (withTooltip) showTooltip(withTooltip.dataset.tip, event.clientX, event.clientY);
-    else tooltip.style.display = 'none';
+    else hideChartTooltip();
   });
-  elementById('mid').addEventListener('mouseleave', () => { tooltip.style.display = 'none'; hideCrosshairs(); });
+  elementById('mid').addEventListener('mouseleave', () => { hideChartTooltip(); hideCrosshairs(); });
 }
 
 function initOverviewControls() {

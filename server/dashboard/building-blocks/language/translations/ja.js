@@ -18,7 +18,25 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `API 料金で見積もったコストとトークン数を、お使いのタイムゾーン (${zone}) の日ごとに表示します。サブスクリプションの支払いは異なります。`,
+      loading: '読み込み中…', cantLoad: error => `使用量を読み込めませんでした: ${error}`,
+      periodLabel: '期間', groupingLabel: 'グループ', measureLabel: '指標', lastDays: n => `${n} 日`,
+      groupings: { agent: 'エージェント', model: 'モデル', project: 'プロジェクト' },
+      measures: { cost: 'コスト', tokens: 'トークン' },
+      tiles: { cost: 'コスト (推定)', perDay: '稼働日あたり', tokens: 'トークン', modelSteps: 'モデルステップ', prompts: 'プロンプト', sessions: 'セッション', busiest: '最も多い日' },
+      unpricedSteps: n => `* 価格のない ${n} ステップを除く`,
+      activeDays: (n, of) => `${of} 日中 ${n} 日稼働`, tokensNote: out => `出力 ${out} · キャッシュ込み`,
+      chartTitles: { cost: '日ごとのコスト', tokens: '日ごとのトークン' }, chartNote: '日にポインターを合わせると数値を表示',
+      by: { agent: 'エージェント別', model: 'モデル別', project: 'プロジェクト別' },
+      topSessions: { cost: 'コストが最も高いセッション', tokens: 'トークンが最も多いセッション' },
+      topSessionsNote: 'クリックで開く', openSession: 'クリックで概要を開く',
+      partial: day => `${day} より前に最後に動いたセッションは読み込まれていません。それより前の日は一部欠けている可能性があります。`,
+      today: '今日', total: '合計', noUsage: 'モデルステップなし', nothing: 'この期間にモデルステップはありません。',
+      sessionsCount: n => `${n} セッション`, tokensShort: 'トークン', other: 'その他', unknownModel: '(不明なモデル)',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: '左のセッションを選ぶと、エージェントで分析できます。',

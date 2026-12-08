@@ -20,7 +20,25 @@ TRANSLATIONS.fr = (() => {
       task: 'Tâche', mcp: 'MCP', permission: 'Autorisation', error: 'Erreur', notification: 'Avis',
       compact: 'Compactage', context: 'Contexte', lifecycle: 'Cycle de vie', env: 'Environnement',
     },
-    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer' },
+    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `Coût estimé aux tarifs de l’API, et jetons, par jour dans votre fuseau horaire (${zone}). Un abonnement paie autrement.`,
+      loading: 'Chargement…', cantLoad: error => `Impossible de charger l’usage : ${error}`,
+      periodLabel: 'Période', groupingLabel: 'Grouper par', measureLabel: 'Mesure', lastDays: n => `${n} jours`,
+      groupings: { agent: 'Agent', model: 'Modèle', project: 'Projet' },
+      measures: { cost: 'Coût', tokens: 'Jetons' },
+      tiles: { cost: 'Coût (estim.)', perDay: 'Par jour actif', tokens: 'Jetons', modelSteps: 'Étapes du modèle', prompts: 'Prompts', sessions: 'Sessions', busiest: 'Jour le plus chargé' },
+      unpricedSteps: n => `* hors ${n} ${noun('étape', 'étapes')(n)} sans prix`,
+      activeDays: (n, of) => `actif ${n} jours sur ${of}`, tokensNote: out => `${out} en sortie · cache inclus`,
+      chartTitles: { cost: 'Coût par jour', tokens: 'Jetons par jour' }, chartNote: 'survolez un jour pour voir ses chiffres',
+      by: { agent: 'Par agent', model: 'Par modèle', project: 'Par projet' },
+      topSessions: { cost: 'Les sessions les plus coûteuses', tokens: 'Les sessions qui ont utilisé le plus de jetons' },
+      topSessionsNote: 'cliquez pour l’ouvrir', openSession: 'Cliquer pour ouvrir sa vue d’ensemble',
+      partial: day => `Les sessions actives pour la dernière fois avant le ${day} ne sont pas chargées : il peut en manquer aux jours précédents.`,
+      today: 'aujourd’hui', total: 'Total', noUsage: 'Aucune étape du modèle', nothing: 'Aucune étape du modèle sur cette période.',
+      sessionsCount: n => `${n} ${noun('session', 'sessions')(n)}`, tokensShort: 'jetons', other: 'Autres', unknownModel: '(modèle inconnu)',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: 'Choisissez une session à gauche pour l’analyser avec un agent.',

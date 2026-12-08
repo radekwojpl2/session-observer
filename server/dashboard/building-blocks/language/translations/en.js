@@ -21,7 +21,25 @@ TRANSLATIONS.en = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare' },
+    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `Estimated cost at API prices, and tokens, per day in your time zone (${zone}). A subscription pays differently.`,
+      loading: 'Loading…', cantLoad: error => `Could not load the usage: ${error}`,
+      periodLabel: 'Period', groupingLabel: 'Group by', measureLabel: 'Measure', lastDays: n => `${n} days`,
+      groupings: { agent: 'Agent', model: 'Model', project: 'Project' },
+      measures: { cost: 'Cost', tokens: 'Tokens' },
+      tiles: { cost: 'Cost (est.)', perDay: 'Per active day', tokens: 'Tokens', modelSteps: 'Model steps', prompts: 'Prompts', sessions: 'Sessions', busiest: 'Busiest day' },
+      unpricedSteps: n => `* leaves out ${n} ${noun('step', 'steps')(n)} without a price`,
+      activeDays: (n, of) => `active on ${n} of ${of} days`, tokensNote: out => `${out} output · cache included`,
+      chartTitles: { cost: 'Cost per day', tokens: 'Tokens per day' }, chartNote: 'hover a day to see its numbers',
+      by: { agent: 'By agent', model: 'By model', project: 'By project' },
+      topSessions: { cost: 'Sessions that cost the most', tokens: 'Sessions that used the most tokens' },
+      topSessionsNote: 'click one to open it', openSession: 'Click to open its Overview',
+      partial: day => `Sessions last active before ${day} are not loaded: the days before it can miss some.`,
+      today: 'today', total: 'Total', noUsage: 'No model steps', nothing: 'No model steps in this period.',
+      sessionsCount: n => `${n} ${noun('session', 'sessions')(n)}`, tokensShort: 'tokens', other: 'Other', unknownModel: '(unknown model)',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: 'Pick a session on the left to analyse it with an agent.',

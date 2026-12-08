@@ -22,7 +22,25 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie' },
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `Szacowany koszt według cen API i tokeny, dzień po dniu w Twojej strefie czasowej (${zone}). Subskrypcja rozlicza się inaczej.`,
+      loading: 'Wczytywanie…', cantLoad: error => `Nie udało się wczytać zużycia: ${error}`,
+      periodLabel: 'Okres', groupingLabel: 'Grupuj według', measureLabel: 'Miara', lastDays: n => `${n} dni`,
+      groupings: { agent: 'Agent', model: 'Model', project: 'Projekt' },
+      measures: { cost: 'Koszt', tokens: 'Tokeny' },
+      tiles: { cost: 'Koszt (szac.)', perDay: 'Na aktywny dzień', tokens: 'Tokeny', modelSteps: 'Kroki modelu', prompts: 'Prompty', sessions: 'Sesje', busiest: 'Najbardziej pracowity dzień' },
+      unpricedSteps: n => `* pominięto ${n} ${noun('krok', 'kroki', 'kroków')(n)} bez ceny`,
+      activeDays: (n, of) => `aktywność w ${n} z ${of} dni`, tokensNote: out => `${out} wyjściowych · z pamięcią podręczną`,
+      chartTitles: { cost: 'Koszt dziennie', tokens: 'Tokeny dziennie' }, chartNote: 'najedź na dzień, by zobaczyć jego liczby',
+      by: { agent: 'Według agenta', model: 'Według modelu', project: 'Według projektu' },
+      topSessions: { cost: 'Najdroższe sesje', tokens: 'Sesje z największą liczbą tokenów' },
+      topSessionsNote: 'kliknij, by otworzyć', openSession: 'Kliknij, by otworzyć jej Przegląd',
+      partial: day => `Sesje ostatnio aktywne przed ${day} nie są wczytane: w dniach przed tą datą może części brakować.`,
+      today: 'dziś', total: 'Razem', noUsage: 'Brak kroków modelu', nothing: 'Brak kroków modelu w tym okresie.',
+      sessionsCount: n => `${n} ${noun('sesja', 'sesje', 'sesji')(n)}`, tokensShort: 'tokenów', other: 'Inne', unknownModel: '(nieznany model)',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: 'Wybierz sesję po lewej, aby przeanalizować ją z agentem.',

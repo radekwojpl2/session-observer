@@ -100,6 +100,7 @@ function connectLiveUpdates() {
     forgetSessionLinks();
     state.lastUpdateAt = Date.now();
     checkAlerts();
+    requestUsage(); // features/usage
     if (state.frozen) return scheduleRender('header');
     scheduleRender('sessions', 'header', 'mid');
     if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model) scheduleRender('detail');
@@ -121,6 +122,7 @@ function connectLiveUpdates() {
     state.sessions.delete(id);
     forgetSessionLinks();
     uncompareSession(id);
+    requestUsage();
     if (state.scope === id) return resetView();
     state.events = state.events.filter(event => event.session_id !== id);
     state.frozenEvents = state.frozenEvents.filter(event => event.session_id !== id);
@@ -133,6 +135,7 @@ function connectLiveUpdates() {
   stream.addEventListener('history', message => {
     state.history = JSON.parse(message.data);
     loadSessions().then(() => {
+      requestUsage();
       if (state.frozen) return scheduleRender('sessions', 'header');
       return loadScope();
     });
@@ -159,7 +162,7 @@ function resetView() {
   allTurns = [];
   rebuildActivity();
   scheduleRender(...ALL_PARTS);
-  loadSessions().then(loadScope);
+  loadSessions().then(() => { requestUsage(); return loadScope(); });
 }
 
 async function loadSessions() {

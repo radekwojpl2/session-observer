@@ -7,8 +7,9 @@
 //   context  — one session's whole conversation in full, read from its transcript
 //   analyze  — prompts that give one session's JSON export to an agent to analyse
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
-const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'analyze', 'compare'].map(id => ({ id, label: TEXT.views[id] }));
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare']); // they use the Details panel's room themselves
+//   usage    — what every session cost and used, day by day (features/usage)
+const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'analyze', 'compare', 'usage'].map(id => ({ id, label: TEXT.views[id] }));
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
@@ -31,13 +32,14 @@ function setView(id, historyMode = 'push') {
   elementById('panels').toggleAttribute('data-no-details', VIEWS_WITHOUT_DETAILS.has(id));
   document.body.toggleAttribute('data-compare-wide', id === 'compare' && compareWide); // features/compare
   fitPanelsToWindow(); // the filters may have been hidden or shown
-  // each tab's tooltip names its key (1 – 7, features/shortcuts)
+  // each tab's tooltip names its key (1 – 8, features/shortcuts)
   elementById('layouts').innerHTML = VIEWS.map((view, index) =>
     `<button role="tab" aria-selected="${view.id === id}" data-layout="${view.id}" class="${view.id === id ? 'cur' : ''}" title="${escapeHtml(view.label)} (${index + 1})" aria-keyshortcuts="${index + 1}">${view.label}</button>`).join('');
   viewNeedsDrawing = true;
   activityChanged = true;
   renderDetails(); // Details follows the Context view's order
   if (id === 'overview') scheduleRender('mid');
+  if (id === 'usage') showUsage();
 }
 
 function viewHtml() {
@@ -46,6 +48,7 @@ function viewHtml() {
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
+  if (state.view === 'usage') return usageViewHtml();
   return routeViewHtml();
 }
 
@@ -87,11 +90,11 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home and compare: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
-const rememberHomeScroll = box => box.querySelector('.home, .cmp')?.scrollTop ?? 0;
+// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
+const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
 function restoreHomeScroll(box, top) {
-  const home = box.querySelector('.home, .cmp');
+  const home = box.querySelector('.home, .cmp, .usage');
   if (home) home.scrollTop = top;
 }
 
