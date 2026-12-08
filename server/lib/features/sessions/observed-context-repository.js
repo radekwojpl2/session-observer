@@ -50,6 +50,8 @@ function recordStatuslineContext(payload) {
 }
 
 const removeObservedContext = id => fs.rmSync(fileOf(id), { force: true });
+// by the session's log key (the name of its log file), for a session the server never loaded
+const removeObservedContextOfKey = key => { if (/^[a-f0-9]{64}$/.test(key)) fs.rmSync(path.join(directory, key + '.json'), { force: true }); };
 const clearObservedContext = () => fs.rmSync(directory, { recursive: true, force: true });
 
-module.exports = { observedContextReader, recordStatuslineContext, removeObservedContext, clearObservedContext };
+module.exports = { observedContextReader, recordStatuslineContext, removeObservedContext, removeObservedContextOfKey, clearObservedContext };

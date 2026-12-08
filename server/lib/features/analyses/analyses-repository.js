@@ -65,6 +65,13 @@ function removeReport(sessionId, kind) {
   return true;
 }
 
+// the reports kept under a session's log key (the name of its log file): true when there were any
+function removeReportsOfKey(key) {
+  if (!/^[a-f0-9]{64}$/.test(key) || !fs.existsSync(keyDir(key))) return false;
+  fs.rmSync(keyDir(key), { recursive: true, force: true });
+  return true;
+}
+
 // a deleted session takes its reports with it
 function removeReportsOf(sessionId) {
   fs.rmSync(sessionDir(sessionId), { recursive: true, force: true });
@@ -76,5 +83,5 @@ function removeAllReports() {
 }
 
 module.exports = {
-  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeAllReports,
+  isReportKind, listReports, listAllReports, saveReport, readReport, removeReport, removeReportsOf, removeReportsOfKey, removeAllReports,
 };

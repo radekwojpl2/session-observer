@@ -1,12 +1,13 @@
 // Event log service: takes the log's new events into the sessions in memory (features/sessions), tells the open pages,
 // loads older days, deletes a session and clears the log, with everything kept beside them.
 'use strict';
-const { LOAD_DAYS } = require('../../building-blocks/config');
+const { LOAD_DAYS, KEEP_DAYS } = require('../../building-blocks/config');
+const { sessionLogName, today, addDays } = require('../../building-blocks/session-logs');
 const { broadcast, startBroadcasting, withoutBroadcasting } = require('../../building-blocks/live-updates');
 const { clearTranscriptRowsCache } = require('../../building-blocks/transcript-rows');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { loadPins, setPin, clearPins, pinnedIds } = require('../sessions/pins-repository');
-const { removeObservedContext, clearObservedContext } = require('../sessions/observed-context-repository');
+const { removeObservedContext, removeObservedContextOfKey, clearObservedContext } = require('../sessions/observed-context-repository');
 const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
 const transcripts = require('../sessions/transcript-reader');
 const analyses = require('../analyses/analyses-service');
@@ -36,6 +37,7 @@ function readNewLogEvents(includeOlderPins = false) {
 // everything already in the log, then every transcript once, before any page is told about changes
 function loadExistingEvents() {
   loadPins();
+  applyRetention(); // OBSERVER_KEEP_DAYS, after the pins (they are kept) and before the older days are read
   readNewLogEvents(true);
   refreshObservedContexts(sessions.values());
   transcripts.cancelScheduledReads();
@@ -108,7 +110,49 @@ function deleteSession(sessionId) {
   return true;
 }
 
+// The day folders before `day` (YYYY-MM-DD, at most today: today's folder always stays), with their sessions and what
+// is kept beside them (reports, context windows), but the pinned sessions. Open pages start again when a session they
+// hold went, or else hear the history changed. Returns { days, sessions, bytes, keptPinned }.
+function deleteDaysBefore(day) {
+  readNewLogEvents(); // take in what was appended just before, so it isn't read again afterwards
+  const keep = new Set(pinnedIds().map(sessionLogName));
+  const removed = repository.removeDaysBefore(day, keep);
+  const removedNames = new Set(removed.names);
+  let pagesHoldAny = false;
+  for (const name of removed.names) {
+    const key = name.replace(/[.]jsonl$/, '');
+    if (analyses.removeReportsOfKey(key)) pagesHoldAny = true; // Home lists every session's reports
+    removeObservedContextOfKey(key);
+  }
+  for (const [sessionId, session] of sessions) {
+    if (!removedNames.has(sessionLogName(sessionId))) continue;
+    transcripts.clearSessionState(sessionId, session);
+    clearTranscriptRowsCache(session);
+    sessions.delete(sessionId);
+    pagesHoldAny = true;
+  }
+  if (pagesHoldAny) broadcast('reset', {});
+  else broadcast('history', logHistory());
+  return { days: removed.days.length, sessions: removed.names.length, bytes: removed.bytes, keptPinned: keep.size };
+}
+
+// OBSERVER_KEEP_DAYS: the day folders older than that many days go (at start, before they are read, and once a day)
+const keptFromDay = () => (KEEP_DAYS ? addDays(today(), 1 - KEEP_DAYS) : null);
+function applyRetention() {
+  const from = keptFromDay();
+  if (!from) return null;
+  try {
+    const result = deleteDaysBefore(from);
+    if (result.sessions) console.log(`session-observer: removed ${result.sessions} sessions logged before ${from} (OBSERVER_KEEP_DAYS=${KEEP_DAYS})`);
+    return result;
+  } catch (error) {
+    console.error('session-observer: removing old days failed:', error.message);
+    return null;
+  }
+}
+
 module.exports = {
   protectDataDir: repository.protectDataDir,
   readNewLogEvents, loadExistingEvents, pollBusyTranscripts, logHistory, loadOlderDays, clearLog, deleteSession,
+  deleteDaysBefore, applyRetention, keptFromDay,
 };

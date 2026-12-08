@@ -59,6 +59,14 @@ function formatCompactNumber(number) {
   return String(number ?? 0);
 }
 
+// a size on disk: 512 B, 3.4 KB, 86.4 MB, 1.20 GB
+function formatBytes(bytes) {
+  if (!(bytes >= 1024)) return `${Math.max(0, Math.round(bytes || 0))} B`;
+  if (bytes < 1024 ** 2) return localizeDecimal((bytes / 1024).toFixed(1)) + ' KB';
+  if (bytes < 1024 ** 3) return localizeDecimal((bytes / 1024 ** 2).toFixed(1)) + ' MB';
+  return localizeDecimal((bytes / 1024 ** 3).toFixed(2)) + ' GB';
+}
+
 // ---- times
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const UNITS = TEXT.units;

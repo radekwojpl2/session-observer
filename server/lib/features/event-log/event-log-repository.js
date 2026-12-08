@@ -105,6 +105,29 @@ function removeSessionFiles(sessionId) {
   recordDeletedSession(DELETED_SESSIONS_FILE, deletedSessions, sessionId);
 }
 
+// The session files in day folders before `day` (YYYY-MM-DD, a UTC day folder), but those named in keepNames (the
+// pinned sessions'); a folder left empty goes too. Returns { days, names, bytes }: the folders emptied, the session
+// file names removed, and the bytes they held.
+function removeDaysBefore(day, keepNames = new Set()) {
+  const removed = { days: [], names: [], bytes: 0 };
+  for (const folder of listDays(SESSION_LOG_DIR).filter(name => name < day)) {
+    const directory = path.join(SESSION_LOG_DIR, folder);
+    for (const name of sessionFilesInDay(SESSION_LOG_DIR, folder)) {
+      if (keepNames.has(name)) continue;
+      const file = path.join(directory, name);
+      let bytes = 0;
+      try { bytes = fs.statSync(file).size; } catch { continue; }
+      try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      logTails.delete(name);
+      removed.names.push(name);
+      removed.bytes += bytes;
+    }
+    // (a folder with a pinned session's file, or anything else in it, stays)
+    try { fs.rmdirSync(directory); removed.days.push(folder); } catch { /* not empty */ }
+  }
+  return removed;
+}
+
 // every log file, and what was read of them
 function removeAllFiles() {
   try { fs.writeFileSync(LOG_FILE, ''); } catch { /* ignore */ }
@@ -137,5 +160,5 @@ function protectDataDir() {
 }
 
 module.exports = {
-  readNewEvents, olderDays, loadedFromDay, loadOlderDayFolders, removeSessionFiles, removeAllFiles, protectDataDir,
+  readNewEvents, olderDays, loadedFromDay, loadOlderDayFolders, removeSessionFiles, removeDaysBefore, removeAllFiles, protectDataDir,
 };
