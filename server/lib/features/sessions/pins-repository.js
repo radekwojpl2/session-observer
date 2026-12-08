@@ -38,4 +38,4 @@ function clearPins() {
   if (pins.size) savePins(new Set());
 }
 
-module.exports = { loadPins, setPin, clearPins, isPinned: id => pins.has(id), pinnedIds: () => pins.values() };
+module.exports = { loadPins, setPin, clearPins, isPinned: id => pins.has(id), pinnedIds: () => [...pins] };
