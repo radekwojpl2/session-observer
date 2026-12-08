@@ -33,6 +33,7 @@ async function loadScope() {
 
 function selectScope(id) {
   state.scope = id;
+  leaveUnavailableView(); // All activity under Context or Analyze: to Overview (views.js)
   state.selectedTurnKey = null;
   state.openEventSeqs.clear();
   try {
@@ -154,6 +155,7 @@ function resetView() {
   state.openEventSeqs.clear();
   state.selectedTurnKey = null;
   state.scope = ALL_SESSIONS;
+  leaveUnavailableView();
   try {
     const address = new URL(location.href);
     address.hash = '';

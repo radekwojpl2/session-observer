@@ -19,6 +19,12 @@ TRANSLATIONS.ja = (() => {
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
     views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: '全セッション', session: name => `${name} のビュー`,
+      scopeTitle: name => `右側のビューは ${name} を表示します。左でセッションまたは「すべてのアクティビティ」を選んでください。`,
+      needsSession: '先に左でセッションを選んでください。このビューは 1 つのセッションを表示します',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `API 料金で見積もったコストとトークン数を、お使いのタイムゾーン (${zone}) の日ごとに表示します。サブスクリプションの支払いは異なります。`,

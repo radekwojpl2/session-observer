@@ -47,6 +47,7 @@ async function boot() {
   setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'replace');
   await loadSessions();
   state.scope = sessionFromAddress() || state.scope;
+  leaveUnavailableView(); // a saved Context or Analyze, opened with no session to show
   await loadScope();
   selectTarget(targetFromAddress());
   connectLiveUpdates();

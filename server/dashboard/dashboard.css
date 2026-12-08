@@ -72,7 +72,14 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .topbar h1 a.ver[href]:hover { color: var(--accent); text-decoration: underline; }
 .topbar .grow { flex: 1; }
 .topbar h1 { margin-right: 4px; }
-.topbar .layouts { align-self: center; margin-left: 10px; }
+.topbar .views { display: flex; align-items: center; gap: 14px; margin-left: 10px; min-width: 0; }
+.topbar .layouts { align-self: center; }
+/* the session's views: what they show (the session picked on the left, or All activity), then their tabs */
+.vsession { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.vscope { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.vscope.all { color: var(--muted); font-weight: 400; }
+.vscope::after { content: ' ▸'; color: var(--muted); font-weight: 400; }
+.layouts button[aria-disabled="true"] { color: var(--faint); opacity: .6; cursor: not-allowed; }
 .topbar .layouts button { padding: 5px 14px; font-size: 13px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; flex-shrink: 0; }
@@ -984,7 +991,10 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
   .cmp { padding: 10px 8px 18px; }
   .cmp-pinned { top: -10px; margin: 0 -8px; padding: 10px 8px 8px; }
   /* the views take a row of their own under the name, and scroll sideways when they don't fit */
-  .topbar .layouts { order: 10; display: flex; flex-basis: 100%; margin-left: 0; overflow-x: auto; }
+  .topbar .views { order: 10; flex-basis: 100%; flex-wrap: wrap; gap: 6px; margin-left: 0; }
+  .topbar .layouts { display: flex; overflow-x: auto; }
+  .vsession { flex-basis: 100%; padding-left: 0; border-left: 0; }
+  .vsession .layouts { flex: 1; }
   .topbar .layouts button { flex: 1 0 auto; }
   .cmp-grid { grid-template-columns: 90px repeat(var(--cmp-n), minmax(0, 1fr)); gap: 0 6px; }
 }

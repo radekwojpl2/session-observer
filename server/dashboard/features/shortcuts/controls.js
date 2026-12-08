@@ -41,7 +41,7 @@ function handleShortcutKey(event) {
   else if (event.key === 'w') toggleDetailSize('wide');
   else if (event.key === 'f' && state.view === 'compare') toggleCompareWide();
   else if (event.key === 'p') toggleFrozen();
-  else if (viewIndex >= 0 && VIEWS[viewIndex]) setView(VIEWS[viewIndex].id);
+  else if (viewIndex >= 0 && VIEWS[viewIndex]) { if (isViewAvailable(VIEWS[viewIndex].id)) setView(VIEWS[viewIndex].id); }
   else if (event.key === '/') {
     elementById('q').focus();
     elementById('q').select();

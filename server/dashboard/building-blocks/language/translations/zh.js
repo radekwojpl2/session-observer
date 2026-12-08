@@ -19,6 +19,12 @@ TRANSLATIONS.zh = (() => {
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
     views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: '所有会话', session: name => `${name} 的视图`,
+      scopeTitle: name => `右侧的视图显示 ${name}。在左侧选择一个会话，或“全部活动”。`,
+      needsSession: '请先在左侧选择一个会话：此视图只显示一个会话',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `按 API 价格估算的成本和 token，按你所在时区（${zone}）的每一天显示。订阅的计费方式不同。`,

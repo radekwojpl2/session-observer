@@ -22,6 +22,12 @@ TRANSLATIONS.en = (() => {
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
     views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: 'Across sessions', session: name => `Views of ${name}`,
+      scopeTitle: name => `The views to the right show ${name}. Pick a session on the left, or All activity.`,
+      needsSession: 'Pick a session on the left first: this view shows one session',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Estimated cost at API prices, and tokens, per day in your time zone (${zone}). A subscription pays differently.`,

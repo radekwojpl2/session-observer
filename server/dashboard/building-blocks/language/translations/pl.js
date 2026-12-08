@@ -23,6 +23,12 @@ TRANSLATIONS.pl = (() => {
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
     views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: 'Wszystkie sesje', session: name => `Widoki: ${name}`,
+      scopeTitle: name => `Widoki po prawej pokazują: ${name}. Wybierz sesję po lewej albo Całą aktywność.`,
+      needsSession: 'Najpierw wybierz sesję po lewej: ten widok pokazuje jedną sesję',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Szacowany koszt według cen API i tokeny, dzień po dniu w Twojej strefie czasowej (${zone}). Subskrypcja rozlicza się inaczej.`,

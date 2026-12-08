@@ -26,7 +26,7 @@ function initViewHover() {
 function initViewClicks() {
   elementById('layouts').onclick = event => {
     const tab = event.target.closest('[data-layout]');
-    if (!tab) return;
+    if (!tab || tab.getAttribute('aria-disabled') === 'true') return; // Context or Analyze, with no session to show
     // the views are in the header, so they show while a widened Details covers the view: choosing one brings it back
     if (detailSize === 'wide') setDetailSize('side');
     setView(tab.dataset.layout);

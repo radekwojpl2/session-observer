@@ -19,6 +19,12 @@ TRANSLATIONS.ko = (() => {
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
     views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: '전체 세션', session: name => `${name} 보기`,
+      scopeTitle: name => `오른쪽 보기는 ${name}을(를) 보여 줍니다. 왼쪽에서 세션이나 모든 활동을 고르세요.`,
+      needsSession: '먼저 왼쪽에서 세션을 고르세요. 이 보기는 세션 하나를 보여 줍니다',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `API 가격으로 추정한 비용과 토큰을 사용자의 시간대(${zone}) 기준 일별로 보여 줍니다. 구독은 다르게 청구됩니다.`,
