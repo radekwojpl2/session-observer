@@ -141,21 +141,36 @@ public static class SessionObserverWindow {
   // "1" in front, "0" behind, "?" when it can't tell: a classic console is a window of its own (so "1"), and an editor's
   // terminals have no title to compare.
   public static string InFront(int pid, IntPtr window) {
+    bool tabbed;
+    string tab = TabTitle(pid, window, out tabbed);
+    if (!tabbed) return tab == null ? "?" : "1";
+    if (tab.Length == 0) return "?";
+    var shown = new StringBuilder(1024);
+    GetWindowText(window, shown, 1024);
+    return Plain(shown.ToString()).Contains(tab) ? "1" : "0";
+  }
+  // the title of the agent's tab in window, without its leading symbols: "" when it is not a tab of that window (or
+  // has no title). Windows Terminal names each tab as its title, so Focus can pick the tab by it.
+  public static string TabTitleOf(int pid, IntPtr window) {
+    bool tabbed;
+    string tab = TabTitle(pid, window, out tabbed);
+    return tabbed ? tab : "";
+  }
+  // tabbed: the agent's console is a tab of window (a pseudo console it owns). Returns the plain title; null when its
+  // console is not in window at all, so nothing can be told
+  static string TabTitle(int pid, IntPtr window, out bool tabbed) {
+    tabbed = false;
     FreeConsole();
-    if (!AttachConsole(pid)) return "?";
+    if (!AttachConsole(pid)) return null;
     var title = new StringBuilder(1024);
     GetConsoleTitle(title, 1024);
     IntPtr console = GetConsoleWindow();
     FreeConsole();
-    if (console == IntPtr.Zero || GetAncestor(console, 3) != window) return "?";
-    if (ClassOf(console) != "PseudoConsoleWindow") return "1";
-    var shown = new StringBuilder(1024);
-    GetWindowText(window, shown, 1024);
-    string tab = Plain(title.ToString());
-    if (tab.Length == 0) return "?";
-    return Plain(shown.ToString()).Contains(tab) ? "1" : "0";
+    if (console == IntPtr.Zero || GetAncestor(console, 3) != window) return null;
+    tabbed = ClassOf(console) == "PseudoConsoleWindow";
+    return Plain(title.ToString());
   }
-  static string Plain(string title) {
+  public static string Plain(string title) {
     int start = 0;
     while (start < title.Length && !char.IsLetterOrDigit(title[start])) start++;
     return title.Substring(start).Trim();
@@ -255,11 +270,29 @@ function scriptValues(pid, started) {
 }
 
 // brings the window of process $TargetPid to the front and prints focused | refused | nowindow, or gone when that
-// process did not start at $TargetStarted
+// process did not start at $TargetStarted. In a window of tabs (Windows Terminal), it first selects the agent's tab:
+// UI Automation lists the tabs by title, and the one named as the agent's console is picked (the first, if two are).
 const FOCUS_SCRIPT = String.raw`
+function Select-AgentTab([int]$TargetPid, [IntPtr]$Window) {
+  $tab = [SessionObserverWindow]::TabTitleOf($TargetPid, $Window)
+  if (-not $tab) { return }
+  try {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $element = [System.Windows.Automation.AutomationElement]
+    $isTab = New-Object System.Windows.Automation.PropertyCondition($element::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
+    foreach ($item in $element::FromHandle($Window).FindAll([System.Windows.Automation.TreeScope]::Descendants, $isTab)) {
+      if ([SessionObserverWindow]::Plain($item.Current.Name) -eq $tab) {
+        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        return
+      }
+    }
+  } catch { }
+}
 if (-not (Test-AgentProcess $TargetPid $TargetStarted)) { 'gone'; exit }
 $window = Find-AgentWindow $TargetPid
-if ($window -eq [IntPtr]::Zero) { 'nowindow' } elseif ([SessionObserverWindow]::Focus($window)) { 'focused' } else { 'refused' }
+if ($window -eq [IntPtr]::Zero) { 'nowindow'; exit }
+Select-AgentTab $TargetPid $window
+if ([SessionObserverWindow]::Focus($window)) { 'focused' } else { 'refused' }
 `;
 
 // brings the window of a running agent process to the front → { ok, reason? }; reason: gone | nowindow | refused | failed
