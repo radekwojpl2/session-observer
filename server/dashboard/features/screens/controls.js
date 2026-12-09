@@ -1,96 +1,151 @@
 'use strict';
-// Session Observer dashboard — Screens, the controls: while the view shows and the page is in sight, each tile's picture
-// is fetched again every SCREEN_REFRESH_MS, one at a time (GET /api/sessions/<id>/picture). The pictures are kept here,
-// by session, so a redraw of the view puts them straight back (showScreenPictures). A click on a picture is Focus
-// (features/home/controls.js handles [data-focus-session] in every view).
-//   Agents in the tabs of one window (Windows Terminal, an editor) share its picture, which shows the tab in front: the
-// server names the window of each picture (X-Agent-Window), and those tiles say whom they share it with.
+// Session Observer dashboard — Screens, the controls: while the view shows and the page is in sight, each tile is
+// fetched again every SCREEN_REFRESH_MS, one at a time, as a picture (GET /api/sessions/<id>/picture) or as the text
+// its console shows (GET /api/sessions/<id>/text). What was fetched is kept here, by session, so a redraw of the view
+// puts it straight back (showScreenPictures). A click on a tile is Focus (features/home/controls.js handles
+// [data-focus-session] in every view).
+//   Picture mode shows the text instead where a picture can't show the agent: a window pictures only its tab in front,
+// so an agent in a tab behind gets its text (the server tells, for Windows Terminal); where the server can't tell (an
+// editor's terminals), agents that share a window (it names the window of each answer) get text; a minimized window
+// has no picture. Text mode shows every tile as text. An agent with no console (a desktop app's) has
+// only its picture.
 const SCREEN_REFRESH_MS = 1500;
 const SCREEN_WIDTH_STEP = 160; // the width asked for, rounded up to this, so one picture serves tiles of near sizes
-// session id → { url?: object URL of the newest picture, window?: which window it shows, reason?: why there is none }
+let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.screensMode)) ? storage.get(SETTING_KEYS.screensMode) : 'picture';
+// session id → { url?: object URL of the newest picture, window?: which window it is, reason?: why there is no
+// picture, minimized?: the window is, inFront?: its tab is (null: can't tell), screen?: the newest text, textReason?: why there is no text, noConsole?: it has none }
 const screenPictures = new Map();
 let screenRefreshing = false;
 
-// puts the pictures already fetched in the view's tiles, after a redraw (app/views.js)
+// puts what was already fetched in the view's tiles, after a redraw (app/views.js)
 function showScreenPictures(box) {
   const images = [...box.querySelectorAll('[data-screen-picture]')];
   for (const image of images) showScreenPicture(image.dataset.screenPicture, box);
-  // a tile with no picture yet (the view just opened, or a session just started) gets one now
+  // a tile with nothing yet (the view just opened, or a session just started) gets it now
   if (images.some(image => !screenPictures.has(image.dataset.screenPicture))) void refreshScreenPictures();
 }
 
-function showScreenPicture(sessionId, box = viewBox()) {
-  const picture = screenPictures.get(sessionId);
-  const image = box.querySelector(`[data-screen-picture="${CSS.escape(sessionId)}"]`);
-  const note = box.querySelector(`[data-screen-note="${CSS.escape(sessionId)}"]`);
-  if (!image || !note || !picture) return;
-  if (picture.url && image.getAttribute('src') !== picture.url) image.src = picture.url;
-  image.hidden = !picture.url;
-  // a picture stays while a newer one can't be had; the note says why, over it
-  note.hidden = !picture.reason;
-  if (picture.reason) note.textContent = TEXT.screens.reason[picture.reason] || TEXT.screens.reason.failed;
-  const shared = box.querySelector(`[data-screen-shared="${CSS.escape(sessionId)}"]`);
-  const others = sessionsSharingWindow(sessionId, box);
-  if (shared) {
-    shared.hidden = !others.length;
-    if (others.length) shared.textContent = TEXT.screens.shared(others.join(', '));
-  }
-}
-
-// the names of the other sessions shown whose picture is of the same window as this session's
+// the names of the other sessions shown whose agent is in the same window as this session's
 function sessionsSharingWindow(sessionId, box) {
   const own = screenPictures.get(sessionId);
-  if (!own || !own.window || !own.url) return [];
+  if (!own || !own.window) return [];
   return [...box.querySelectorAll('[data-screen-picture]')].map(image => image.dataset.screenPicture)
-    .filter(id => id !== sessionId && screenPictures.get(id)?.url && screenPictures.get(id).window === own.window)
+    .filter(id => id !== sessionId && screenPictures.get(id)?.window === own.window)
     .map(id => state.sessions.get(id)).filter(Boolean).map(homeSessionName);
+}
+
+// why a tile shows text: 'mode' (text mode), and in picture mode 'behind' | 'shared' | 'minimized'; null when it shows
+// its picture
+function screenTextReason(sessionId, box) {
+  const shot = screenPictures.get(sessionId);
+  if (shot?.noConsole) return null;
+  if (screenMode === 'text') return 'mode';
+  if (!shot) return null;
+  if (shot.inFront === false) return 'behind';
+  if (shot.inFront == null && sessionsSharingWindow(sessionId, box).length) return 'shared';
+  return shot.minimized ? 'minimized' : null;
+}
+
+function showScreenPicture(sessionId, box = viewBox()) {
+  const shot = screenPictures.get(sessionId);
+  const at = attribute => box.querySelector(`[${attribute}="${CSS.escape(sessionId)}"]`);
+  const image = at('data-screen-picture'), text = at('data-screen-text'), note = at('data-screen-note'), shared = at('data-screen-shared');
+  if (!image || !text || !note || !shot) return;
+  const textReason = screenTextReason(sessionId, box);
+  const showText = !!textReason && !!shot.screen;
+  if (showText) {
+    const html = screenTextHtml(shot.screen);
+    if (text.dataset.html !== html) { text.innerHTML = html; text.dataset.html = html; }
+    text.style.setProperty('--cols', shot.screen.cols);
+    text.style.setProperty('--rows', shot.screen.rows);
+  } else if (shot.url && image.getAttribute('src') !== shot.url) image.src = shot.url;
+  text.hidden = !showText;
+  image.hidden = showText || !shot.url;
+  // what is shown stays while a newer one can't be had; the note says why, over it
+  const textProblem = shot.textReason === 'failed' ? 'textFailed' : shot.textReason;
+  const reason = textReason ? textProblem || (!shot.screen && shot.reason) : shot.reason;
+  note.hidden = !reason;
+  if (reason) note.textContent = TEXT.screens.reason[reason] || TEXT.screens.reason.failed;
+  // in picture mode, why this tile is text
+  const others = textReason === 'shared' ? sessionsSharingWindow(sessionId, box) : [];
+  const why = others.length ? TEXT.screens.shared(others.join(', '))
+    : showText && textReason === 'minimized' ? TEXT.screens.minimizedText : showText && textReason === 'behind' ? TEXT.screens.behindText : '';
+  if (shared) { shared.hidden = !why; shared.textContent = why; }
 }
 
 async function fetchScreenPicture(sessionId, width) {
   const previous = screenPictures.get(sessionId) || {};
-  let next;
+  const next = { ...previous };
   try {
     const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/picture?width=${width}`);
     if ((response.headers.get('content-type') || '').startsWith('image/')) {
-      next = { url: URL.createObjectURL(await response.blob()), window: response.headers.get('x-agent-window') || null };
+      Object.assign(next, { url: URL.createObjectURL(await response.blob()), window: response.headers.get('x-agent-window') || null, reason: null, minimized: false,
+        inFront: { 1: true, 0: false }[response.headers.get('x-agent-in-front')] ?? null });
     } else {
       const answer = await response.json().catch(() => ({}));
-      next = { url: previous.url, window: previous.window, reason: answer.reason || 'failed' };
+      Object.assign(next, { reason: answer.reason || 'failed', minimized: answer.reason === 'minimized' });
     }
   } catch {
-    next = { url: previous.url, window: previous.window, reason: 'failed' };
+    next.reason = 'failed';
   }
   if (previous.url && previous.url !== next.url) URL.revokeObjectURL(previous.url);
   screenPictures.set(sessionId, next);
-  // every tile: whom one shares its window with changes with another's picture
-  const box = viewBox();
-  for (const image of box.querySelectorAll('[data-screen-picture]')) showScreenPicture(image.dataset.screenPicture, box);
 }
 
-// every tile in the view, one after the other
+async function fetchScreenText(sessionId) {
+  const next = { ...(screenPictures.get(sessionId) || {}) };
+  try {
+    const answer = await (await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/text`)).json();
+    if (answer.ok) Object.assign(next, { screen: answer, window: answer.window || next.window || null, textReason: null, noConsole: false });
+    else Object.assign(next, { textReason: answer.reason || 'failed', noConsole: answer.reason === 'noconsole' });
+  } catch {
+    next.textReason = 'failed';
+  }
+  screenPictures.set(sessionId, next);
+}
+
+// every tile in the view, one after the other: its picture, its text, or both (a picture tells whether it is needed)
 async function refreshScreenPictures() {
   if (screenRefreshing || state.view !== 'screens' || document.hidden || state.frozen) return;
   screenRefreshing = true;
   try {
     for (const image of [...viewBox().querySelectorAll('[data-screen-picture]')]) {
       if (state.view !== 'screens') break;
-      const shot = image.closest('.scr-shot');
-      const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
-      await fetchScreenPicture(image.dataset.screenPicture, width);
+      const sessionId = image.dataset.screenPicture;
+      if (screenMode === 'picture' || screenPictures.get(sessionId)?.noConsole) {
+        const shot = image.closest('.scr-shot');
+        const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
+        await fetchScreenPicture(sessionId, width);
+      }
+      if (screenTextReason(sessionId, viewBox())) await fetchScreenText(sessionId);
+      // every tile: whom one shares its window with changes with another's answer
+      const box = viewBox();
+      for (const each of box.querySelectorAll('[data-screen-picture]')) showScreenPicture(each.dataset.screenPicture, box);
     }
   } finally {
     screenRefreshing = false;
   }
-  // pictures of sessions no longer shown go
+  // what was fetched for sessions no longer shown goes
   const shown = new Set([...viewBox().querySelectorAll('[data-screen-picture]')].map(image => image.dataset.screenPicture));
-  for (const [sessionId, picture] of screenPictures) {
+  for (const [sessionId, shot] of screenPictures) {
     if (shown.has(sessionId) || state.view !== 'screens') continue;
-    if (picture.url) URL.revokeObjectURL(picture.url);
+    if (shot.url) URL.revokeObjectURL(shot.url);
     screenPictures.delete(sessionId);
   }
+}
+
+function setScreenMode(mode) {
+  screenMode = mode;
+  storage.set(SETTING_KEYS.screensMode, mode);
+  markViewDirty();
+  void refreshScreenPictures();
 }
 
 function initScreensControls() {
   setInterval(() => void refreshScreenPictures(), SCREEN_REFRESH_MS);
   document.addEventListener('visibilitychange', () => void refreshScreenPictures());
+  viewBox().addEventListener('click', event => {
+    const mode = state.view === 'screens' && event.target.closest('[data-screen-mode]');
+    if (mode) setScreenMode(mode.dataset.screenMode);
+  });
 }

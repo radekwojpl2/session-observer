@@ -6,7 +6,7 @@ const { broadcast } = require('../../building-blocks/live-updates');
 const { sessions, sessionSummary } = require('./sessions');
 const { setPin } = require('./pins-repository');
 const eventLog = require('../event-log/event-log-service');
-const { focusAgentWindow, pictureOfAgentWindow } = require('../../building-blocks/agent-window');
+const { focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow } = require('../../building-blocks/agent-window');
 const { parentOf } = require('./tracking/session-links');
 
 // the session the server holds, or undefined
@@ -63,6 +63,25 @@ function pictureOfSession(sessionId, width) {
   return recentPictures.get(key).picture;
 }
 
+// the text the console of the session's agent shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? }
+// (building-blocks/agent-window.js); null when the server holds no such session. Shared as pictures are.
+const recentTexts = new Map(); // "<pid> <started>" → { at, text: Promise }
+
+function textOfSession(sessionId) {
+  const session = sessions.get(sessionId);
+  if (!session) return null;
+  if (session.ended) return { ok: false, reason: 'ended' };
+  if (!session.pid || !session.pidStarted) return { ok: false, reason: 'unknown' };
+  const key = `${session.pid} ${session.pidStarted}`, now = Date.now();
+  for (const [each, taken] of recentTexts) if (now - taken.at > PICTURE_REUSE_MS) recentTexts.delete(each);
+  if (!recentTexts.has(key)) {
+    const text = textOfAgentWindow(session.pid, session.pidStarted);
+    text.then(result => { if (result.reason === 'gone') markProcessGone(session); });
+    recentTexts.set(key, { at: now, text });
+  }
+  return recentTexts.get(key).text;
+}
+
 function markProcessGone(session) {
   if (session.processGone) return;
   session.processGone = true;
@@ -97,4 +116,4 @@ function checkAgentProcesses() {
   }
 }
 
-module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, pictureOfSession, checkAgentProcesses };
+module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, pictureOfSession, textOfSession, checkAgentProcesses };

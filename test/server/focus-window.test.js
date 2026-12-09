@@ -14,7 +14,7 @@ const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, stopPictures } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -27,9 +27,10 @@ const env = () => ({ ...process.env, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT:
 const recorder = createRecorder({ agent: 'claude', logDir: SESSION_LOGS, env: {} });
 const sessionById = async id => (await (await fetch(base + '/api/sessions')).json()).find(session => session.id === id);
 const picture = id => fetch(`${base}/api/sessions/${encodeURIComponent(id)}/picture?width=320`);
+const text = id => fetch(`${base}/api/sessions/${encodeURIComponent(id)}/text`);
 // fetch never sends a Host of its own: the status of a picture asked for under another name, as a rebound DNS name sends it
-const pictureStatusUnderHost = (id, host) => new Promise((resolve, reject) => {
-  http.get({ host: '127.0.0.1', port: PORT, path: `/api/sessions/${encodeURIComponent(id)}/picture`, headers: { Host: host } }, response => {
+const pictureStatusUnderHost = (id, host, kind = 'picture') => new Promise((resolve, reject) => {
+  http.get({ host: '127.0.0.1', port: PORT, path: `/api/sessions/${encodeURIComponent(id)}/${kind}`, headers: { Host: host } }, response => {
     response.resume();
     resolve(response.statusCode);
   }).on('error', reject);
@@ -118,6 +119,7 @@ test('pictureOfAgentWindow answers with a JPEG or a reason, and refuses what is 
   if (result.ok) {
     assert.deepEqual([...result.image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'a JPEG');
     assert.match(result.window, /^\d+$/, 'and which window it is');
+    assert.ok([true, false, null].includes(result.inFront), 'and whether its tab is the one in front');
   } else assert.ok(['nowindow', 'minimized', 'failed'].includes(result.reason), result.reason); // a CI runner may have no desktop
 });
 
@@ -139,6 +141,34 @@ test('a session loses Focus when its agent process ends, or a newer session take
   // started again in a new process: it can be focused again
   start('ended-process', process.pid, '2026-12-01T10:00:06Z');
   assert.equal(canFocus('ended-process'), canFocusWindows);
+});
+
+test('GET /api/sessions/<id>/text says why it has no text', async () => {
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'text-gone', pid: ENDED_PID, pidStarted: STARTED });
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'text-unknown' });
+  await waitFor(async () => !!(await sessionById('text-gone')) && !!(await sessionById('text-unknown')));
+
+  assert.equal((await text('nope')).status, 404);
+  assert.equal(await pictureStatusUnderHost('text-gone', 'attacker.example:' + PORT, 'text'), 403, 'a page on another name (DNS rebinding) gets nothing');
+  assert.deepEqual(await (await text('text-unknown')).json(), { ok: false, reason: 'unknown' });
+  assert.deepEqual(await (await text('text-gone')).json(), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
+});
+
+// on Windows, the real text of the console this test runs in, when it has one (a CI runner may have none)
+test('textOfAgentWindow answers with the rows of colored text of the console, or a reason', { timeout: 30000 }, async () => {
+  assert.deepEqual(await textOfAgentWindow('1; calc', STARTED), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
+  if (!canPictureWindows) return;
+  assert.deepEqual(await textOfAgentWindow(process.pid, STARTED), { ok: false, reason: 'gone' });
+  const started = require('../../server/lib/building-blocks/agent-window-windows').processParents(process.pid)[0].started;
+  const result = await textOfAgentWindow(process.pid, started);
+  if (result.ok) {
+    assert.ok(result.cols > 0 && result.rows > 0, 'its size');
+    assert.equal(result.lines.length, result.rows, 'a line for each row');
+    for (const line of result.lines) {
+      assert.ok(line.reduce((width, [part]) => width + [...part].length, 0) <= result.cols, 'none wider than the console');
+      for (const [, colors] of line) assert.ok(Number.isInteger(colors) && colors >= 0 && colors < 256, 'of its 16 × 16 colors');
+    }
+  } else assert.ok(['noconsole', 'failed'].includes(result.reason), result.reason); // a CI runner may have no console
 });
 
 test('a resumed session whose start names no process forgets the old one', async () => {

@@ -25,11 +25,14 @@ TRANSLATIONS.pl = (() => {
     views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie', screens: 'Ekrany' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami. Kliknięcie podglądu przenosi to okno na wierzch.',
+      intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami, albo tekst jego terminala. Kliknięcie przenosi to okno na wierzch.',
       empty: 'Brak okien działających agentów do pokazania. Podgląd działa w systemie Windows, dla sesji uruchomionych lub wznowionych w tej wersji.',
       loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
-      shared: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
-      reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Ekrany mogły znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemie Windows.', failed: 'Nie udało się zrobić zdjęcia okna.' },
+      shared: names => `To samo okno co ${names}: tu widać własną kartę tej sesji, jako tekst.`,
+      behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',
+      minimizedText: 'Okno jest zminimalizowane: tu widać jego tekst.',
+      modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
+      reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Ekrany mogły znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemie Windows.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.' },
     },
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)

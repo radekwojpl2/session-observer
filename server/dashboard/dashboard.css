@@ -759,6 +759,15 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .scr-shot:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .scr-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .scr-shot:disabled { cursor: progress; }
+.scr-mode { margin-left: auto; }
+/* the text of a terminal: its columns fill the tile's width; the console's 16 colors, as Windows Terminal shows them */
+.scr-shot { container-type: inline-size; }
+.scr-text { position: absolute; inset: 0; margin: 0; padding: 4px 6px; overflow: hidden; text-align: left; white-space: pre; color: #cccccc; background: #0c0c0c;
+  font: calc((100cqw - 12px) / var(--cols, 120) / 0.6) / 1.2 'Cascadia Mono', Consolas, var(--mono); }
+.scr-text[hidden] { display: none; }
+.scr-text .t-cur { outline: 1px solid #cccccc; outline-offset: -1px; }
+.scr-text .t-f0 { color: #0c0c0c; } .scr-text .t-f1 { color: #0037da; } .scr-text .t-f2 { color: #13a10e; } .scr-text .t-f3 { color: #3a96dd; } .scr-text .t-f4 { color: #c50f1f; } .scr-text .t-f5 { color: #881798; } .scr-text .t-f6 { color: #c19c00; } .scr-text .t-f7 { color: #cccccc; } .scr-text .t-f8 { color: #767676; } .scr-text .t-f9 { color: #3b78ff; } .scr-text .t-f10 { color: #16c60c; } .scr-text .t-f11 { color: #61d6d6; } .scr-text .t-f12 { color: #e74856; } .scr-text .t-f13 { color: #b4009e; } .scr-text .t-f14 { color: #f9f1a5; } .scr-text .t-f15 { color: #f2f2f2; }
+.scr-text .t-b0 { background: #0c0c0c; } .scr-text .t-b1 { background: #0037da; } .scr-text .t-b2 { background: #13a10e; } .scr-text .t-b3 { background: #3a96dd; } .scr-text .t-b4 { background: #c50f1f; } .scr-text .t-b5 { background: #881798; } .scr-text .t-b6 { background: #c19c00; } .scr-text .t-b7 { background: #cccccc; } .scr-text .t-b8 { background: #767676; } .scr-text .t-b9 { background: #3b78ff; } .scr-text .t-b10 { background: #16c60c; } .scr-text .t-b11 { background: #61d6d6; } .scr-text .t-b12 { background: #e74856; } .scr-text .t-b13 { background: #b4009e; } .scr-text .t-b14 { background: #f9f1a5; } .scr-text .t-b15 { background: #f2f2f2; }
 
 /* Home: what waits on you, then every agent as a tree (project → session → subagents) */
 .dot.need { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); animation: blink 1.2s infinite; }

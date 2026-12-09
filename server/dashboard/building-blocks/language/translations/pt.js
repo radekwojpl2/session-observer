@@ -23,11 +23,14 @@ TRANSLATIONS.pt = (() => {
     views: { home: 'Início', overview: 'Visão geral', route: 'Rota', chat: 'Chat', context: 'Contexto', analyze: 'Analisar', compare: 'Comparar', usage: 'Uso', screens: 'Telas' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Uma imagem ao vivo da janela de cada agente em execução, mesmo atrás de outras janelas. Clique em uma imagem para trazer essa janela para a frente.',
+      intro: 'Uma imagem ao vivo da janela de cada agente em execução, mesmo atrás de outras janelas, ou o texto do seu terminal. Clique em uma para trazer essa janela para a frente.',
       empty: 'Nenhuma janela de agente em execução para mostrar. As imagens funcionam no Windows, para sessões iniciadas ou retomadas com esta versão.',
       loading: 'Capturando a imagem…', focus: name => `Trazer para a frente a janela de ${name}`,
-      shared: names => `Partilha a janela com ${names}: a imagem mostra o separador da frente.`,
-      reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Telas pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows.', failed: 'Não foi possível capturar uma imagem da janela.' },
+      shared: names => `Partilha a janela com ${names}: aqui aparece o próprio separador, como texto.`,
+      behindText: 'Outro separador está à frente nesta janela: aqui aparece o texto dela.',
+      minimizedText: 'A janela está minimizada: aqui aparece o texto dela.',
+      modeLabel: 'Mostrar cada janela como', mode: { picture: 'Imagem', text: 'Texto' },
+      reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Telas pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows.', failed: 'Não foi possível capturar uma imagem da janela.', noconsole: 'Este agente não tem um terminal de onde ler texto.', textFailed: 'Não foi possível ler o texto do terminal.' },
     },
     storageOpen: 'Armazenamento…',
     // the Storage dialog (features/storage)

@@ -24,11 +24,14 @@ TRANSLATIONS.en = (() => {
     views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage', screens: 'Screens' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'A live picture of each running agent\'s window, even one behind other windows. Click a picture to bring that window to the front.',
+      intro: 'A live picture of each running agent\'s window, even one behind other windows, or the text its terminal shows. Click one to bring that window to the front.',
       empty: 'No running agent window to show. Pictures work on Windows, for sessions started or resumed while this version runs.',
       loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
-      shared: names => `Shares a window with ${names}: the picture shows the tab in front.`,
-      reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Screens could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows only.', failed: 'Could not take a picture of the window.' },
+      shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
+      behindText: 'Another tab is in front in this window: this shows its text.',
+      minimizedText: 'The window is minimized: this shows its text.',
+      modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
+      reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Screens could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.' },
     },
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)

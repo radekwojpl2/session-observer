@@ -63,6 +63,16 @@ public static class SessionObserverWindow {
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+  [StructLayout(LayoutKind.Sequential)] struct Coord { public short X, Y; }
+  [StructLayout(LayoutKind.Sequential)] struct SmallRect { public short Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] struct BufferInfo { public Coord Size, Cursor; public ushort Attributes; public SmallRect Window; public Coord MaxSize; }
+  [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)] struct Cell { [FieldOffset(0)] public char Char; [FieldOffset(2)] public ushort Attributes; }
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetConsoleTitle(StringBuilder title, uint size);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+  [DllImport("kernel32.dll")] static extern bool GetConsoleScreenBufferInfo(IntPtr output, out BufferInfo info);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool ReadConsoleOutput(IntPtr output, [Out] Cell[] cells, Coord size, Coord at, ref SmallRect region);
   static string ClassOf(IntPtr window) { var name = new StringBuilder(256); GetClassName(window, name, 256); return name.ToString(); }
   public static IntPtr ConsoleWindowOf(int pid) {
     FreeConsole();
@@ -126,6 +136,90 @@ public static class SessionObserverWindow {
       }
     }
   }
+  // whether the agent's tab is the one its window shows: Windows Terminal titles its window as the tab in front, so a
+  // tab of another title is behind. The leading symbols are left out, as an agent turns a spinner in its title.
+  // "1" in front, "0" behind, "?" when it can't tell: a classic console is a window of its own (so "1"), and an editor's
+  // terminals have no title to compare.
+  public static string InFront(int pid, IntPtr window) {
+    FreeConsole();
+    if (!AttachConsole(pid)) return "?";
+    var title = new StringBuilder(1024);
+    GetConsoleTitle(title, 1024);
+    IntPtr console = GetConsoleWindow();
+    FreeConsole();
+    if (console == IntPtr.Zero || GetAncestor(console, 3) != window) return "?";
+    if (ClassOf(console) != "PseudoConsoleWindow") return "1";
+    var shown = new StringBuilder(1024);
+    GetWindowText(window, shown, 1024);
+    string tab = Plain(title.ToString());
+    if (tab.Length == 0) return "?";
+    return Plain(shown.ToString()).Contains(tab) ? "1" : "0";
+  }
+  static string Plain(string title) {
+    int start = 0;
+    while (start < title.Length && !char.IsLetterOrDigit(title[start])) start++;
+    return title.Substring(start).Trim();
+  }
+  // the text the console of process pid shows, as UTF-8 JSON in base64: { cols, rows, cursor: [x, y] | null,
+  // lines: [[[text, colors], …], …] }, one run of text per change of colors (foreground + 16 × background, of the
+  // console's 16); "" when it has no console. Each tab of Windows Terminal has a console of its own.
+  public static string ConsoleText(int pid) {
+    FreeConsole();
+    if (!AttachConsole(pid)) return "";
+    try {
+      IntPtr output = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, new IntPtr(0)); // read and write, shared, existing
+      if (output == new IntPtr(-1)) return "";
+      try {
+        BufferInfo info;
+        if (!GetConsoleScreenBufferInfo(output, out info)) return "";
+        SmallRect region = info.Window;
+        int cols = region.Right - region.Left + 1, rows = region.Bottom - region.Top + 1;
+        if (cols <= 0 || rows <= 0 || cols * rows > 200000) return "";
+        var cells = new Cell[cols * rows];
+        if (!ReadConsoleOutput(output, cells, new Coord { X = (short)cols, Y = (short)rows }, new Coord(), ref region)) return "";
+        var json = new StringBuilder();
+        json.Append("{\"cols\":").Append(cols).Append(",\"rows\":").Append(rows).Append(",\"cursor\":");
+        int cursorX = info.Cursor.X - info.Window.Left, cursorY = info.Cursor.Y - info.Window.Top;
+        if (cursorX >= 0 && cursorX < cols && cursorY >= 0 && cursorY < rows) json.Append('[').Append(cursorX).Append(',').Append(cursorY).Append(']');
+        else json.Append("null");
+        json.Append(",\"lines\":[");
+        for (int y = 0; y < rows; y++) {
+          if (y > 0) json.Append(',');
+          json.Append('[');
+          var run = new StringBuilder(); int runColors = -1; bool first = true;
+          for (int x = 0; x <= cols; x++) {
+            int colors = -2; char c = ' ';
+            if (x < cols) {
+              Cell cell = cells[y * cols + x];
+              if ((cell.Attributes & 0x200) != 0) continue; // the second half of a wide character
+              colors = cell.Attributes & 0xFF;
+              if ((cell.Attributes & 0x4000) != 0) colors = ((colors & 0x0F) << 4) | (colors >> 4); // reverse video
+              c = cell.Char == '\0' ? ' ' : cell.Char;
+            }
+            if (colors != runColors && run.Length > 0) {
+              if (!first) json.Append(',');
+              json.Append("[\"").Append(Escaped(run.ToString())).Append("\",").Append(runColors).Append(']');
+              first = false; run.Clear();
+            }
+            runColors = colors;
+            if (x < cols) run.Append(c);
+          }
+          json.Append(']');
+        }
+        json.Append("]}");
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json.ToString()));
+      } finally { CloseHandle(output); }
+    } finally { FreeConsole(); }
+  }
+  static string Escaped(string text) {
+    var escaped = new StringBuilder(text.Length);
+    foreach (char c in text) {
+      if (c == '"' || c == '\\') escaped.Append('\\').Append(c);
+      else if (c < ' ') escaped.Append(' ');
+      else escaped.Append(c);
+    }
+    return escaped.ToString();
+  }
 }
 "@
 function Test-AgentProcess([int]$TargetPid, [double]$Started) {
@@ -181,42 +275,49 @@ function focusWindow(pid, started) {
   });
 }
 
-// ---- pictures: one PowerShell kept running while they are asked for, as starting one takes a second or more
-// It reads "<pid> <started> <max width>" lines and answers each with one line:
-// image <window handle> <base64 JPEG> | gone | nowindow | minimized | failed.
+// ---- pictures and text: one PowerShell kept running while they are asked for, as starting one takes a second or more
+// It reads lines and answers each with one line:
+//   "picture <pid> <started> <max width>" → image <window handle> <in front: 1 | 0 | ?> <base64 JPEG> | gone | nowindow |
+//     minimized | failed (in front: the agent's tab is the one the window shows, so the one pictured; ?: can't tell)
+//   "text <pid> <started>" → text <window handle> <base64 JSON> | gone | noconsole | failed (handle 0: no window found)
+// The text is the agent's console, which the window shows: readable when the window is minimized or shows another tab.
 // Its standard input and output are read once before it attaches to an agent's console, so they stay its pipes.
-const PICTURE_SCRIPT = String.raw`
+const HELPER_SCRIPT = String.raw`
 [SessionObserverWindow]::UseRealPixels()
 $in = [Console]::In; $out = [Console]::Out
 while ($null -ne ($line = $in.ReadLine())) {
   $answer = 'failed'
   try {
     $ask = $line.Trim().Split(' ')
-    if (-not (Test-AgentProcess ([int]$ask[0]) ([double]$ask[1]))) { $answer = 'gone' }
-    elseif (($window = Find-AgentWindow ([int]$ask[0])) -eq [IntPtr]::Zero) { $answer = 'nowindow' }
+    if (-not (Test-AgentProcess ([int]$ask[1]) ([double]$ask[2]))) { $answer = 'gone' }
+    elseif ($ask[0] -eq 'text') {
+      $text = [SessionObserverWindow]::ConsoleText([int]$ask[1])
+      if ($text) { $answer = "text $([long](Find-AgentWindow ([int]$ask[1]))) $text" } else { $answer = 'noconsole' }
+    }
+    elseif (($window = Find-AgentWindow ([int]$ask[1])) -eq [IntPtr]::Zero) { $answer = 'nowindow' }
     elseif ([SessionObserverWindow]::IsMinimized($window)) { $answer = 'minimized' }
-    else { $picture = [SessionObserverWindow]::Picture($window, [int]$ask[2]); if ($picture) { $answer = "image $([long]$window) $picture" } }
+    else { $picture = [SessionObserverWindow]::Picture($window, [int]$ask[3]); if ($picture) { $answer = "image $([long]$window) $([SessionObserverWindow]::InFront([int]$ask[1], $window)) $picture" } }
   } catch { }
   $out.WriteLine($answer); $out.Flush()
 }
 `;
-const PICTURE_TIMEOUT_MS = 10000; // the first one waits for PowerShell to start and compile its window code
-const PICTURE_HELPER_IDLE_MS = 60000; // it stops when no picture was asked for this long
+const HELPER_TIMEOUT_MS = 10000; // the first answer waits for PowerShell to start and compile its window code
+const HELPER_IDLE_MS = 60000; // it stops when nothing was asked of it this long
 
-let pictureHelper = null; // { child, waiting: [{ resolve, timer }], buffered, idleTimer }
+let windowHelper = null; // { child, waiting: [{ resolve, timer }], buffered, idleTimer }
 
-function stopPictureHelper(helper) {
-  if (pictureHelper === helper) pictureHelper = null;
+function stopWindowHelper(helper) {
+  if (windowHelper === helper) windowHelper = null;
   clearTimeout(helper.idleTimer);
-  for (const each of helper.waiting.splice(0)) { clearTimeout(each.timer); each.resolve({ ok: false, reason: 'failed' }); }
+  for (const each of helper.waiting.splice(0)) { clearTimeout(each.timer); each.resolve('failed'); }
   try { helper.child.kill(); } catch { /* already gone */ }
 }
 
-function startPictureHelper() {
+function startWindowHelper() {
   const { START_TOLERANCE_MS } = require('./agent-window');
   const script = `$StartTolerance = ${START_TOLERANCE_MS}
 ${WINDOW_SCRIPT}
-${PICTURE_SCRIPT}`;
+${HELPER_SCRIPT}`;
   const child = spawn(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   const helper = { child, waiting: [], buffered: '', idleTimer: null };
   child.stdout.setEncoding('utf8');
@@ -230,36 +331,55 @@ ${PICTURE_SCRIPT}`;
       const next = helper.waiting.shift();
       if (!next) continue;
       clearTimeout(next.timer);
-      const image = /^image (\d+) (\S+)$/.exec(line);
-      if (image) next.resolve({ ok: true, window: image[1], image: Buffer.from(image[2], 'base64') });
-      else next.resolve({ ok: false, reason: ['gone', 'nowindow', 'minimized'].includes(line) ? line : 'failed' });
+      next.resolve(line);
     }
   });
-  child.on('error', () => stopPictureHelper(helper));
-  child.on('exit', () => stopPictureHelper(helper));
-  child.stdin.on('error', () => stopPictureHelper(helper));
+  child.on('error', () => stopWindowHelper(helper));
+  child.on('exit', () => stopWindowHelper(helper));
+  child.stdin.on('error', () => stopWindowHelper(helper));
   return helper;
 }
 
-// a picture of a running agent process's window → { ok, image?: Buffer (JPEG), window?, reason? }; `started`: when
-// it started. window: the window's handle, the same for agents in the tabs of one window. reason: gone | nowindow |
-// minimized | failed
-function pictureOfWindow(pid, started, maxWidth) {
-  const helper = pictureHelper || (pictureHelper = startPictureHelper());
+// asks the helper one line → its answer line ('failed' when it is stuck or ends)
+function askWindowHelper(question) {
+  const helper = windowHelper || (windowHelper = startWindowHelper());
   clearTimeout(helper.idleTimer);
-  helper.idleTimer = setTimeout(() => stopPictureHelper(helper), PICTURE_HELPER_IDLE_MS);
+  helper.idleTimer = setTimeout(() => stopWindowHelper(helper), HELPER_IDLE_MS);
   helper.idleTimer.unref?.();
   return new Promise(resolve => {
     // no answer in time: PowerShell is stuck, so it goes, with everything asked of it
-    const timer = setTimeout(() => stopPictureHelper(helper), PICTURE_TIMEOUT_MS);
+    const timer = setTimeout(() => stopWindowHelper(helper), HELPER_TIMEOUT_MS);
     helper.waiting.push({ resolve, timer });
-    helper.child.stdin.write(`${Number(pid)} ${Number(started)} ${Number(maxWidth)}\n`);
+    helper.child.stdin.write(`${question}\n`);
   });
 }
 
-// stops the picture helper now, instead of when it has been idle a while
-function stopPictures() {
-  if (pictureHelper) stopPictureHelper(pictureHelper);
+// a picture of a running agent process's window → { ok, image?: Buffer (JPEG), window?, inFront?, reason? }; `started`:
+// when it started. window: the window's handle, the same for agents in the tabs of one window; inFront: false when
+// another tab of that window shows, so the picture is of that tab, null when it can't tell. reason: gone | nowindow | minimized | failed
+async function pictureOfWindow(pid, started, maxWidth) {
+  const line = await askWindowHelper(`picture ${Number(pid)} ${Number(started)} ${Number(maxWidth)}`);
+  const image = /^image (\d+) ([01?]) (\S+)$/.exec(line);
+  if (image) return { ok: true, window: image[1], inFront: image[2] === '?' ? null : image[2] === '1', image: Buffer.from(image[3], 'base64') };
+  return { ok: false, reason: ['gone', 'nowindow', 'minimized'].includes(line) ? line : 'failed' };
 }
 
-module.exports = { processParents, focusWindow, pictureOfWindow, stopPictures };
+// the text a running agent process's console shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? } (lines:
+// runs of [text, colors] for each row; colors: foreground + 16 × background, of the console's 16). window: as for a
+// picture, null when none was found. reason: gone | noconsole (a desktop app's agent, as Codex's) | failed
+async function textOfWindow(pid, started) {
+  const line = await askWindowHelper(`text ${Number(pid)} ${Number(started)}`);
+  const text = /^text (\d+) (\S+)$/.exec(line);
+  if (!text) return { ok: false, reason: ['gone', 'noconsole'].includes(line) ? line : 'failed' };
+  try {
+    const screen = JSON.parse(Buffer.from(text[2], 'base64').toString('utf8'));
+    return { ok: true, window: text[1] === '0' ? null : text[1], ...screen };
+  } catch { return { ok: false, reason: 'failed' }; }
+}
+
+// stops the helper now, instead of when it has been idle a while
+function stopPictures() {
+  if (windowHelper) stopWindowHelper(windowHelper);
+}
+
+module.exports = { processParents, focusWindow, pictureOfWindow, textOfWindow, stopPictures };

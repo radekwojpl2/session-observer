@@ -21,11 +21,14 @@ TRANSLATIONS.zh = (() => {
     views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量', screens: '屏幕' },
     // the Screens view (features/screens)
     screens: {
-      intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面。点击图像可将该窗口置于最前。',
+      intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面；也可以显示其终端中的文本。点击可将该窗口置于最前。',
       empty: '没有可显示的运行中智能体窗口。图像适用于 Windows 上使用此版本启动或恢复的会话。',
       loading: '正在截取图像…', focus: name => `将 ${name} 的窗口置于最前`,
-      shared: names => `与 ${names} 共用一个窗口：图像显示的是最前面的标签页。`,
-      reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在“屏幕”能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows。', failed: '无法截取窗口图像。' },
+      shared: names => `与 ${names} 共用一个窗口：此处以文本显示它自己的标签页。`,
+      behindText: '此窗口中另一个标签页在最前：此处显示其文本。',
+      minimizedText: '窗口已最小化：此处显示其文本。',
+      modeLabel: '窗口显示方式', mode: { picture: '图像', text: '文本' },
+      reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在“屏幕”能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。' },
     },
     storageOpen: '存储…',
     // the Storage dialog (features/storage)

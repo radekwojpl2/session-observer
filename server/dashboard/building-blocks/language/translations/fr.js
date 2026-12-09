@@ -23,11 +23,14 @@ TRANSLATIONS.fr = (() => {
     views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage', screens: 'Écrans' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres. Un clic sur une image met cette fenêtre au premier plan.',
+      intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres, ou le texte de son terminal. Un clic met cette fenêtre au premier plan.',
       empty: 'Aucune fenêtre d\'agent en cours à montrer. Les images fonctionnent sous Windows, pour les sessions démarrées ou reprises avec cette version.',
       loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
-      shared: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
-      reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant qu\'Écrans puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows.', failed: 'Impossible de capturer une image de la fenêtre.' },
+      shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
+      behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',
+      minimizedText: 'La fenêtre est réduite : on voit ici son texte.',
+      modeLabel: 'Montrer chaque fenêtre en', mode: { picture: 'Image', text: 'Texte' },
+      reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant qu\'Écrans puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.' },
     },
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
