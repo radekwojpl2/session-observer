@@ -7,16 +7,19 @@
 const { execFile, execFileSync } = require('child_process');
 
 const POWERSHELL = ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command']];
-const TIMEOUT_MS = 4000; // the hook's walk up the parents
+// the hook's walk up the parents: it runs async, so nothing waits for it, but PowerShell can take seconds to start on
+// a busy machine (a CI runner), and a walk cut short records no agent
+const TIMEOUT_MS = 10000;
 // a Focus: PowerShell starts, compiles the window code, and may walk up to 12 parents; a cold start can take seconds
 const FOCUS_TIMEOUT_MS = 15000;
 const PARENTS_WALKED = 8;
 
-// this process and its parents, nearest first: [{ pid, started, name }] (started: ms since 1970)
+// this process and its parents, nearest first: [{ pid, started, name }] (started: ms since 1970). One query for every
+// process is quicker than one for each parent (about 0.1 s against 0.8 s).
 function processParents(startPid) {
-  const script = `$p=${startPid}; $o=@(); for($i=0;$i -lt ${PARENTS_WALKED} -and $p;$i++){`
-    + `$w=Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId,CreationDate; if(-not $w){break};`
-    + `$o+="$p $(([DateTimeOffset]$w.CreationDate).ToUnixTimeMilliseconds()) $($w.Name)"; $p=$w.ParentProcessId }; $o -join ';'`;
+  const script = `$all=@{}; foreach($w in Get-CimInstance Win32_Process -Property ProcessId,Name,ParentProcessId,CreationDate){$all[[int]$w.ProcessId]=$w};`
+    + `$p=${Number(startPid)}; $o=@(); for($i=0;$i -lt ${PARENTS_WALKED} -and $all.ContainsKey($p);$i++){$w=$all[$p];`
+    + `$o+="$p $(([DateTimeOffset]$w.CreationDate).ToUnixTimeMilliseconds()) $($w.Name)"; $p=[int]$w.ParentProcessId }; $o -join ';'`;
   const output = execFileSync(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: TIMEOUT_MS, encoding: 'utf8' });
   return output.trim().split(';').filter(Boolean).map(entry => {
     const [, pid, started, name] = /^(\d+) (\d+) (.*)$/.exec(entry) || [];
