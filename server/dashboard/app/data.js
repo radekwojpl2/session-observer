@@ -93,6 +93,7 @@ function connectLiveUpdates() {
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
   stream.addEventListener('hello', message => {
     renderVersion(JSON.parse(message.data).version);
+    requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   stream.addEventListener('session', message => {
     const session = JSON.parse(message.data);

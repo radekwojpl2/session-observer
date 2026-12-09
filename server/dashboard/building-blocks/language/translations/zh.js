@@ -147,6 +147,8 @@ TRANSLATIONS.zh = (() => {
 
     language: '语言', settings: '设置', langAuto: '自动',
     githubTitle: 'GitHub 上的 Session Observer', reportIssue: '报告问题', releaseNotes: '点击查看此版本的更改。',
+    devTitle: '开发版本：包含 main 和带有 “dev” 标签的拉取请求，在发布之前。要回到正式版本，请运行：npx session-observer@latest install --stable',
+    devUpdate: v => `${v} 可用`, devUpdateTitle: command => `有更新的开发版本可用。要更新，请运行：${command}。点击查看更改。`,
     verTitle: '正在运行的服务器版本。插件更新后它会继续运行，直到重启为止，所以这里的版本号较旧就说明服务器是旧的。',
     connTitle: '与本地服务器的实时连接', connecting: '连接中…', live: '实时', disconnected: '已断开',
     lastUpdate: t => ` · 最近更新 ${t}`,

@@ -14,6 +14,7 @@ const exportEndpoints = require('../export/export-endpoints');
 const analyses = require('../analyses/analyses-endpoints');
 const usage = require('../usage/usage-endpoints');
 const storage = require('../storage/storage-endpoints');
+const updates = require('../updates/updates-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -31,6 +32,7 @@ const ROUTES = {
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
   '/api/usage': usage.getUsage,
   '/api/storage': storage.getStorage,
+  '/api/update': updates.getUpdate, // a newer dev build, on the dev channel
 };
 
 // Paths with an id in them, and requests answered for one method only. Each returns false when the request is not

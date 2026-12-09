@@ -36,6 +36,16 @@ npx session-observer@latest update
 
 This updates Session Observer for every agent it is installed for, and restarts the dashboard on the newest version.
 
+## Dev builds
+
+To test features before their release, use the dev channel. A dev build has `main` and the pull requests with the
+label `dev`. Dev builds are GitHub prereleases, not npm versions: this command installs them.
+
+```sh
+npx session-observer@latest install --dev      # the dev channel; update then stays on it
+npx session-observer@latest install --stable   # back to the releases
+```
+
 ## What the command changes
 
 | Agent | What `install` adds |

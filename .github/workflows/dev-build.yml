@@ -1,0 +1,259 @@
+name: Dev build
+
+# The dev channel (#198). Each build merges main and every open pull request with the label "dev", in the order of
+# their numbers, and makes the GitHub prerelease v<next minor>-dev.<run number>[.<attempt>] of it. A smoke test installs
+# the prerelease on Ubuntu and Windows. When it passes, the build moves two refs:
+#   dev          main and the pull requests, as merged here (`npx github:radekwojpl2/session-observer#dev`)
+#   dev-release  the same, with the version written in: the Claude Code plugin session-observer-dev follows it
+#                (.claude-plugin/marketplace.json)
+# When it fails, the build deletes its prerelease. `npx session-observer@latest install --dev` and the dashboard read the
+# version in dev-release, so testers never get a build before its smoke test passes. Nobody pushes to dev or
+# dev-release, and the dev branch gets no version commits. Dev builds go to GitHub only, not to npm. The 5 newest dev
+# prereleases stay; the build deletes the others.
+#
+# pull_request_target runs this file as main has it, with a token that can write, also for a pull request from a fork.
+# Thus the jobs that can write never run the code of a pull request: they only merge it with git. The build leaves out
+# pull requests from forks. The smoke test runs the build with a read-only token. GitHub refuses a push from that token
+# when it changes a file in .github/workflows, so the build also leaves out pull requests that change one.
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One build at a time. GitHub keeps one waiting run and cancels an older one, so a run that does not count (the same
+# test as the build job's "if") gets a group of its own: it must never push out a waiting build.
+concurrency:
+  group: >-
+    ${{ (github.event_name != 'pull_request_target'
+    || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
+    || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev')))
+    && 'dev-build' || format('dev-build-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false   # a build stopped half way leaves a tag; the newest waiting run goes next
+
+jobs:
+  build:
+    # a pull request event counts when it adds or removes the label "dev", or comes from a pull request with the label
+    if: >-
+      github.event_name != 'pull_request_target'
+      || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
+      || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the tag, make the prerelease
+      pull-requests: write   # comment on a pull request that does not merge; remove the label of a merged one
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      RUN: ${{ github.run_number }}
+      ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # each run, not only the one for the merge: a waiting run gives way to a newer one, so that run may never come
+      - name: Merged pull requests leave the dev channel
+        run: |
+          gh pr list --label dev --state merged --limit 100 --json number --jq '.[].number' | while read -r number; do
+            gh pr edit "$number" --remove-label dev || echo "::warning::Could not remove the label dev from #$number."
+          done
+
+      - name: Merge main and the pull requests with the label "dev"
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --quiet -C dev origin/main
+          : > "$RUNNER_TEMP/merged"
+          gh pr list --label dev --state open --limit 100 --json number,isCrossRepository \
+            --jq 'sort_by(.number)[] | "\(.number) \(.isCrossRepository)"' > "$RUNNER_TEMP/labeled"
+          while read -r number fork; do
+            if [ "$fork" = "true" ]; then
+              echo "::warning::#$number comes from a fork. The dev build leaves it out."
+              continue
+            fi
+            git fetch --quiet origin "pull/$number/head"
+            if ! git diff --quiet "$(git merge-base HEAD FETCH_HEAD)" FETCH_HEAD -- .github/workflows; then
+              echo "::warning::#$number changes a workflow. The dev build leaves it out."
+              gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it changes a file in \`.github/workflows\`. The dev build cannot push such a change, so dev build $RUN leaves it out." \
+                || echo "::warning::Could not comment on #$number."
+            elif git merge --quiet --no-ff --no-edit -m "Merge #$number into the dev build" FETCH_HEAD; then
+              echo "$number" >> "$RUNNER_TEMP/merged"
+            else
+              git merge --abort
+              echo "::warning::#$number does not merge. The dev build leaves it out."
+              gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it does not merge with main and the pull requests with the label before it. Dev build $RUN leaves it out. Rebase it on main to put it back in the next dev build." \
+                || echo "::warning::Could not comment on #$number."
+            fi
+          done < "$RUNNER_TEMP/labeled"
+          # the dev branch moves only after a build that passed: the same tree again needs no new build
+          if [ "$EVENT" != workflow_dispatch ] && git rev-parse --verify --quiet origin/dev > /dev/null \
+            && [ "$(git rev-parse 'dev^{tree}')" = "$(git rev-parse 'origin/dev^{tree}')" ]; then
+            echo "The dev build has not changed since the last one."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Make the prerelease
+        id: release
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          # the next minor version after main's, as a feature would make it. A re-run keeps the run number, so its
+          # attempt goes in too: 0.31.0-dev.42.2 comes after 0.31.0-dev.42.
+          VERSION=$(git show origin/main:package.json | node -e '
+            const [major, minor] = JSON.parse(require("fs").readFileSync(0, "utf8")).version.split(".").map(Number);
+            const attempt = process.env.ATTEMPT === "1" ? "" : `.${process.env.ATTEMPT}`;
+            console.log(`${major}.${minor + 1}.0-dev.${process.env.RUN}${attempt}`);')
+          # a tag that is there already belongs to another build: retract must never delete it
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::The tag v$VERSION exists already."
+            exit 1
+          fi
+          # a re-run of an old run would publish a lower version than dev-release has, and update would go back to it
+          if git rev-parse --verify --quiet origin/dev-release > /dev/null; then
+            git show origin/main:server/lib/building-blocks/versions.js > "$RUNNER_TEMP/versions.js"   # main's code, not a pull request's
+            CURRENT=$(git show origin/dev-release:package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+            if ! VERSION="$VERSION" CURRENT="$CURRENT" node -e '
+                process.exit(require(process.argv[1]).compareVersions(process.env.VERSION, process.env.CURRENT) > 0 ? 0 : 1)' "$RUNNER_TEMP/versions.js"; then
+              echo "::error::v$VERSION is not newer than dev-release (v$CURRENT). Start a new run (Run workflow) in place of a re-run of an old one."
+              exit 1
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"   # now: a failure after this deletes the tag
+          git switch --quiet --detach
+          VERSION="$VERSION" node -e '
+            const fs = require("fs");
+            for (const file of ["package.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"]) {
+              const text = fs.readFileSync(file, "utf8");
+              const stamped = text.replace(/("version":\s*")[^"]*"/, `$1${process.env.VERSION}"`);
+              if (stamped === text) throw new Error(`${file}: no version to set`);
+              fs.writeFileSync(file, stamped);
+            }'
+          git commit --quiet -am "chore: dev build $VERSION"
+          git tag "v$VERSION"
+          NAME="session-observer-v$VERSION"
+          git archive --format=zip --prefix="session-observer/" -o "$RUNNER_TEMP/$NAME.zip" HEAD \
+            -- . ':!test' ':!.github' ':!release-please-config.json' ':!.release-please-manifest.json'
+          (cd "$RUNNER_TEMP" && sha256sum "$NAME.zip" > "$NAME.zip.sha256")
+          git push --quiet origin "v$VERSION" \
+            || { echo "::error::GitHub refused the tag. A change to .github/workflows needs a token with the workflows permission."; exit 1; }
+          {
+            echo "A dev build of main ($(git rev-parse --short origin/main)) and the pull requests with the label \`dev\`, before their release:"
+            echo
+            if [ -s "$RUNNER_TEMP/merged" ]; then sed 's/^/- #/' "$RUNNER_TEMP/merged"; else echo "- none: main only"; fi
+            echo
+            echo "Install: \`npx session-observer@latest install --dev\`. Back to the releases: \`npx session-observer@latest install --stable\`."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$RUNNER_TEMP/$NAME.zip" "$RUNNER_TEMP/$NAME.zip.sha256" --verify-tag \
+            --prerelease --latest=false --title "v$VERSION (dev build)" --notes-file "$RUNNER_TEMP/notes.md"
+
+  smoke:
+    name: Smoke test (${{ matrix.os }})
+    needs: build
+    if: needs.build.outputs.version
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      # "Re-run failed jobs" after a failed smoke test finds no tag: retract deleted it, and the build job does not run again
+      - name: The tag of the build must still be there
+        shell: bash
+        env:
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null \
+            || { echo "::error::$TAG was deleted after a failed run. Use \"Re-run all jobs\", not \"Re-run failed jobs\"."; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.build.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the prerelease and ask its dashboard
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          # this build's files, as the CLI reads dev-release's once the build passed
+          SESSION_OBSERVER_DEV_RELEASE: https://raw.githubusercontent.com/${{ github.repository }}/v${{ needs.build.outputs.version }}
+        run: |
+          node scripts/cli.js install --dev opencode
+          node -e '
+            (async () => {
+              for (let i = 0; i < 60; i++) {
+                try {
+                  const health = await (await fetch("http://127.0.0.1:4777/api/health")).json();
+                  const sessions = await fetch("http://127.0.0.1:4777/api/sessions");
+                  if (health.version === process.env.VERSION && sessions.ok) return console.log(`The dashboard runs ${health.version}.`);
+                  console.log(`The dashboard runs ${health.version}; waiting for ${process.env.VERSION}.`);
+                } catch { /* not started yet */ }
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+              }
+              console.log("::error::The dashboard of the prerelease did not answer.");
+              process.exit(1);
+            })();'
+
+  publish:
+    name: Move dev and dev-release
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.build.outputs.version }}
+          fetch-depth: 2
+      # both refs or neither: retract deletes the release when this fails, so dev-release must not point at it
+      - name: Push the refs
+        run: |
+          # dev: the commit before the one that sets the version
+          git push --quiet --atomic --force origin "HEAD:refs/heads/dev-release" "HEAD~1:refs/heads/dev" || {
+            echo "::error::GitHub refused the push. If it refuses to create or update a workflow, the build needs a token with the workflows permission (#198)."
+            exit 1
+          }
+
+  retract:
+    name: Delete a failed prerelease
+    needs: [build, smoke, publish]
+    if: failure() && needs.build.outputs.version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - run: |
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes \
+            || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
+            || echo "::notice::$TAG is gone already."
+          echo "::error::Dev build $TAG failed. It is deleted, and dev and dev-release did not move."
+
+  clean-up:
+    name: Keep the 5 newest dev builds
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | test("-dev[.]")))] | sort_by(.createdAt) | reverse | .[5:][] | .tagName' \
+            | while read -r tag; do gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes; done

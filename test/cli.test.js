@@ -1,9 +1,10 @@
 'use strict';
 // scripts/cli.js, the `session-observer` command npx runs (#149): `install` and `update` for every agent.
 //
-// A fake `claude` on the PATH stands in for Claude Code: it keeps the installed version in a state file and logs every
-// call. A local server stands in for GitHub's releases: /latest redirects to the latest tag, and each version's zip
-// (this repository's scripts/ and server/lib/, built here) comes with its .sha256. In every installed version, plugin
+// A fake `claude` on the PATH stands in for Claude Code: it keeps the installed plugin (stable or dev) and its version
+// in a state file and logs every call. A local server stands in for GitHub's releases: /latest redirects to the latest
+// tag, /dev-release/package.json names the dev build that passed its smoke test, and each version's zip (this
+// repository's scripts/ and server/lib/, built here) comes with its .sha256. In every installed version, plugin
 // or release, scripts/start.js and scripts/restart.js are stubs that record which version started or restarted the
 // dashboard, and on which port. HOME is a temporary folder, so the agents' own folders are too.
 const { test } = require('node:test');
@@ -19,6 +20,7 @@ const { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'scripts', 'cli.js');
 const PLUGIN = 'session-observer@session-observer-marketplace';
+const DEV_PLUGIN = 'session-observer-dev@session-observer-marketplace';
 
 // The fake claude: `plugin list --json`, `plugin marketplace list --json|add|update`, `plugin update|uninstall|install`.
 const FAKE_CLAUDE = `'use strict';
@@ -31,16 +33,19 @@ const command = ['plugin list', 'plugin marketplace list', 'plugin marketplace a
   'plugin update', 'plugin uninstall', 'plugin install'].find((name) => (args.join(' ') + ' ').startsWith(name + ' '));
 state.calls.push(args.join(' '));
 const save = () => fs.writeFileSync(file, JSON.stringify(state));
-const install = (version) => {
+// the dev plugin follows the dev-release ref, the stable one main
+const install = (id) => {
+  const version = id === '${DEV_PLUGIN}' ? state.latestDev : state.latest;
   const root = path.join(state.cache, version, 'scripts');
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(path.join(root, 'restart.js'), state.restartStub.replace(/VERSION/g, version));
   state.installed = version;
+  state.pluginId = id;
 };
 if (state.fail === command) { save(); process.stderr.write('fake error from ' + command + '\\n'); process.exit(1); }
 if (command === 'plugin list') {
   const plugins = [{ id: 'other@market', version: '1.0.0', scope: 'user', installPath: state.cache }];
-  if (state.installed) plugins.push({ id: '${PLUGIN}', version: state.installed, scope: 'user', installPath: path.join(state.cache, state.installed) });
+  if (state.installed) plugins.push({ id: state.pluginId, version: state.installed, scope: 'user', installPath: path.join(state.cache, state.installed) });
   process.stdout.write(JSON.stringify(plugins, null, 2));
 } else if (command === 'plugin marketplace list') {
   process.stdout.write(JSON.stringify(state.marketplaces.map((name) => ({ name, source: 'github' }))));
@@ -49,12 +54,15 @@ if (command === 'plugin list') {
 } else if (command === 'plugin marketplace update') {
   console.log('Updated marketplace');
 } else if (command === 'plugin update') {
-  install(state.latest);
+  if (args[2] !== state.pluginId) { save(); process.stderr.write('not installed: ' + args[2] + '\\n'); process.exit(1); }
+  install(state.pluginId);
   console.log('Updated plugin');
 } else if (command === 'plugin uninstall') {
+  if (args[2] !== state.pluginId) { save(); process.stderr.write('not installed: ' + args[2] + '\\n'); process.exit(1); }
   state.installed = null;
+  state.pluginId = null;
 } else if (command === 'plugin install') {
-  install(state.latest);
+  install(args[2]);
 }
 save();
 `;
@@ -147,7 +155,10 @@ const releaseOf = (version) => {
 
 // ---- one test's machine
 
-async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false, linkedHome = false } = {}) {
+// installed, latest: the Claude Code plugin's version before and after an update (latestDev: the dev plugin's);
+// latest is also the latest release, and devRelease the dev build (null: none yet). channel: the one kept before the
+// test.
+async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.24.0-dev.12', devRelease = null, installedChannel = 'stable', channel = null, fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false, linkedHome = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'so-cli-'));
   const home = path.join(dir, 'home');
   const bin = path.join(dir, 'bin');
@@ -171,20 +182,26 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
   const stateFile = path.join(dir, 'state.json');
   const writeState = (state) => fs.writeFileSync(stateFile, JSON.stringify(state));
   const state = () => JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-  writeState({ installed: null, latest: installed, fail, cache, calls: [], marketplaces, restartStub: RESTART_STUB });
+  writeState({ installed: null, pluginId: null, latest: installed, latestDev: installed, fail, cache, calls: [], marketplaces, restartStub: RESTART_STUB });
   if (installed) {
     // the installed version, put there by the fake itself
-    await run(process.execPath, [fake, 'plugin', 'install', PLUGIN], env());
+    await run(process.execPath, [fake, 'plugin', 'install', installedChannel === 'dev' ? DEV_PLUGIN : PLUGIN], env());
   }
-  writeState({ ...state(), latest, calls: [] });
+  writeState({ ...state(), latest, latestDev, calls: [] });
+  if (channel) {
+    fs.mkdirSync(path.join(home, '.claude', 'session-observer'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.claude', 'session-observer', 'channel'), `${channel}\n`);
+  }
 
-  // the releases page: what /latest names can change during a test
-  const releases = { latest, badChecksum, requests: [] };
+  // the releases page and the dev build: what /latest and dev-release name can change during a test
+  const releases = { latest, devRelease, badChecksum, requests: [] };
   const server = http.createServer((req, res) => {
     releases.requests.push(req.url);
-    const zipUrl = /^\/download\/v(?<version>\d+\.\d+\.\d+)\/session-observer-v\k<version>\.zip(?<checksum>\.sha256)?$/.exec(req.url);
+    const zipUrl = /^\/download\/v(?<version>\d+\.\d+\.\d+(?:-[\w.]+)?)\/session-observer-v\k<version>\.zip(?<checksum>\.sha256)?$/.exec(req.url);
     if (req.url === '/latest') {
       res.writeHead(302, { Location: `http://127.0.0.1:${server.address().port}/tag/v${releases.latest}` }).end();
+    } else if (req.url === '/dev-release/package.json' && releases.devRelease) {
+      res.writeHead(200).end(JSON.stringify({ name: 'session-observer', version: releases.devRelease }, null, 2));
     } else if (zipUrl) {
       const archive = releaseOf(zipUrl.groups.version);
       const hash = crypto.createHash('sha256').update(releases.badChecksum ? 'not it' : archive).digest('hex');
@@ -197,15 +214,18 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', fail = null, wit
 
   function env(extra = {}) {
     const result = {};
-    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_releases)$/i;
+    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_(?:releases|dev_release))$/i;
     for (const [key, value] of Object.entries(process.env)) if (!theirs.test(key)) result[key] = value;
     return { ...result, PATH: bin, HOME: home, USERPROFILE: home, FAKE_CLAUDE_STATE: stateFile, ...extra };
   }
-  const cli = (args, extraEnv) => run(process.execPath, [CLI, ...args], env({ SESSION_OBSERVER_RELEASES: `http://127.0.0.1:${server.address().port}`, ...extraEnv }));
+  const base = () => `http://127.0.0.1:${server.address().port}`;
+  const cli = (args, extraEnv) => run(process.execPath, [CLI, ...args], env({ SESSION_OBSERVER_RELEASES: base(), SESSION_OBSERVER_DEV_RELEASE: `${base()}/dev-release`, ...extraEnv }));
   const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
   const app = path.join(home, '.claude', 'session-observer', 'app');
+  const channelFile = path.join(home, '.claude', 'session-observer', 'channel');
   return {
     home, app, releases, cli, state,
+    channel: () => { try { return fs.readFileSync(channelFile, 'utf8').trim(); } catch { return null; } },
     copy: (version) => path.join(app, version),
     // a release copy as an agent's loader names it: Node resolves links when it loads a module
     loaded: (version) => fs.realpathSync(path.join(app, version)),
@@ -330,7 +350,7 @@ test('install puts Codex, OpenCode and pi on the latest release, checked against
     assert.match(out, /Next: Restart OpenCode/);
     assert.match(out, /Next: Restart pi, or run \/reload/);
     assert.match(out, /Dashboard: http:\/\/127\.0\.0\.1:4790/);
-    assert.deepEqual(t.state().calls, [], 'claude is not run');
+    assert.deepEqual(t.state().calls.filter(notListing), [], 'claude only lists its plugins, for the channel');
   } finally { t.cleanup(); }
 });
 
@@ -461,7 +481,187 @@ for (const [args, code] of [[['--help'], 0], [[], 0], [['upgrade'], 1]]) {
       assert.equal(result.code, code, result.out);
       assert.match(result.out, /^\s+install \[agent…]\s+Install Session Observer/m);
       assert.match(result.out, /^\s+update\s+Update Session Observer for every agent/m);
+      assert.match(result.out, /^\s+--dev\s+Also the dev builds/m);
       assert.deepEqual(t.state().calls, [], 'claude is not run');
     } finally { t.cleanup(); }
   });
 }
+
+// ---- the dev channel (#198)
+
+test('install --dev puts the agents on the dev build, keeps the channel, and leaves the stable plugin alone when Claude Code is not named', async () => {
+  const t = await setup({ devRelease: '0.24.0-dev.12' });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'codex', 'opencode']);
+    assert.equal(code, 0, out);
+    for (const id of ['codex', 'opencode']) assert.equal(t.loads(id), t.loaded('0.24.0-dev.12'), `${id} is on the dev build`);
+    assert.ok(t.releases.requests.includes('/download/v0.24.0-dev.12/session-observer-v0.24.0-dev.12.zip'));
+    assert.ok(t.releases.requests.includes('/dev-release/package.json'), 'the dev build is the one dev-release names');
+    assert.equal(t.channel(), 'dev');
+    assert.deepEqual(t.copyServer('0.24.0-dev.12', 'restarted'), { version: '0.24.0-dev.12', port: null }, 'a new channel restarts the dashboard');
+    assert.deepEqual(t.state().calls.filter(notListing), []);
+  } finally { t.cleanup(); }
+});
+
+test('install --dev moves Claude Code from the stable plugin to the dev plugin, in the same scope', async () => {
+  const t = await setup({ devRelease: '0.24.0-dev.12' });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'claude']);
+    assert.equal(code, 0, out);
+    assert.deepEqual(t.state().calls.filter(notListing), [
+      'plugin marketplace update session-observer-marketplace',
+      `plugin uninstall ${PLUGIN} --keep-data --scope user`,
+      `plugin install ${DEV_PLUGIN} --scope user`,
+    ]);
+    assert.equal(t.state().pluginId, DEV_PLUGIN, 'only the dev plugin is installed');
+    assert.match(out, /Claude Code: installed Session Observer 0\.24\.0-dev\.12 \(dev channel\)/);
+    assert.equal(t.channel(), 'dev');
+    assert.ok(t.restarted('0.24.0-dev.12'), 'the dev plugin replaced the stable dashboard');
+  } finally { t.cleanup(); }
+});
+
+for (const [newest, devRelease, latest] of [['0.24.0-dev.12', '0.24.0-dev.12', '0.23.0'], ['0.24.0', '0.24.0-dev.12', '0.24.0']]) {
+  test(`update on the dev channel moves every agent to the newer of the dev build and the release: ${newest}`, async () => {
+    const t = await setup({ installed: null, withClaude: false, channel: 'dev', devRelease: '0.24.0-dev.7', latest: '0.23.0' });
+    try {
+      assert.equal((await t.cli(['install', 'opencode'])).code, 0);
+      assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.7'), 'install keeps to the kept channel');
+      Object.assign(t.releases, { devRelease, latest });
+      const { code, out } = await t.cli(['update']);
+      assert.equal(code, 0, out);
+      assert.equal(t.loads('opencode'), t.loaded(newest));
+      assert.ok(out.includes(`OpenCode: Session Observer 0.24.0-dev.7 → ${newest}`), out);
+      assert.ok(t.copyServer(newest, 'restarted'));
+      assert.equal(t.channel(), 'dev');
+    } finally { t.cleanup(); }
+  });
+}
+
+test('update on the dev channel updates the dev plugin, and restarts the dashboard from the newer dev build', async () => {
+  const t = await setup({ installed: '0.24.0-dev.3', installedChannel: 'dev', latestDev: '0.24.0-dev.12', channel: 'dev' });
+  try {
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.deepEqual(t.state().calls.filter(notListing), ['plugin marketplace update session-observer-marketplace', `plugin update ${DEV_PLUGIN}`]);
+    assert.match(out, /Claude Code: Session Observer 0\.24\.0-dev\.3 → 0\.24\.0-dev\.12/);
+    assert.ok(t.restarted('0.24.0-dev.12'));
+  } finally { t.cleanup(); }
+});
+
+test('install --stable moves Claude Code and every agent back to the latest release, and keeps the stable channel', async () => {
+  const t = await setup({ installed: '0.24.0-dev.12', installedChannel: 'dev', channel: 'dev', devRelease: '0.24.0-dev.12', latest: '0.23.0' });
+  try {
+    fs.mkdirSync(path.join(t.home, '.codex'));
+    assert.equal((await t.cli(['install', 'codex'])).code, 0);
+    assert.equal(t.loads('codex'), t.loaded('0.24.0-dev.12'));
+
+    const { code, out } = await t.cli(['install', '--stable']);
+    assert.equal(code, 0, out);
+    assert.equal(t.state().pluginId, PLUGIN, 'only the stable plugin is installed');
+    assert.equal(t.state().installed, '0.23.0');
+    assert.equal(t.loads('codex'), t.loaded('0.23.0'));
+    assert.equal(t.channel(), 'stable');
+    assert.ok(t.copyServer('0.23.0', 'restarted'), 'the stable copy replaced the dev dashboard');
+  } finally { t.cleanup(); }
+});
+
+test('update --stable moves the dev plugin back to the stable plugin', async () => {
+  const t = await setup({ installed: '0.24.0-dev.12', installedChannel: 'dev', channel: 'dev' });
+  try {
+    const { code, out } = await t.cli(['update', '--stable']);
+    assert.equal(code, 0, out);
+    assert.equal(t.state().pluginId, PLUGIN);
+    assert.match(out, /0\.24\.0-dev\.12 → 0\.23\.0 \(stable channel\)/);
+    assert.equal(t.channel(), 'stable');
+  } finally { t.cleanup(); }
+});
+
+for (const [args, message] of [[['install', '--dev', '--stable'], /Give --dev or --stable, not both/], [['install', '--beta'], /Unknown option: --beta/], [['update', 'codex'], /Unknown command: update codex/]]) {
+  test(`"session-observer ${args.join(' ')}" changes nothing`, async () => {
+    const t = await setup();
+    try {
+      const { code, out } = await t.cli(args);
+      assert.notEqual(code, 0);
+      assert.match(out, message);
+      assert.equal(t.channel(), null);
+      assert.deepEqual(t.state().calls, []);
+      assert.deepEqual(t.releases.requests, []);
+    } finally { t.cleanup(); }
+  });
+}
+
+test('with no channel kept, update keeps a dev plugin installed by hand on the dev channel', async () => {
+  const t = await setup({ installed: '0.24.0-dev.3', installedChannel: 'dev', latestDev: '0.24.0-dev.12' });
+  try {
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.equal(t.state().pluginId, DEV_PLUGIN);
+    assert.deepEqual(t.state().calls.filter(notListing), ['plugin marketplace update session-observer-marketplace', `plugin update ${DEV_PLUGIN}`]);
+    assert.equal(t.channel(), null, 'nothing was kept: the plugin tells the channel');
+  } finally { t.cleanup(); }
+});
+
+test('with no channel kept, update keeps an agent on a dev build on the dev channel', async () => {
+  const t = await setup({ installed: null, withClaude: false, devRelease: '0.24.0-dev.7' });
+  try {
+    assert.equal((await t.cli(['install', '--dev', 'opencode'])).code, 0);
+    fs.rmSync(path.join(t.home, '.claude', 'session-observer', 'channel'));
+    t.releases.devRelease = '0.24.0-dev.12';
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.12'));
+  } finally { t.cleanup(); }
+});
+
+test('install --dev before the first dev build installs the latest release', async () => {
+  const t = await setup({ installed: null, withClaude: false });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.match(out, /There is no dev build yet\. Using the latest release\./);
+    assert.equal(t.loads('opencode'), t.loaded('0.23.0'));
+    assert.equal(t.channel(), 'dev');
+  } finally { t.cleanup(); }
+});
+
+test('install of another agent works when claude cannot list its plugins: the channel is guessed without it', async () => {
+  const t = await setup({ installed: null, fail: 'plugin list' });
+  try {
+    const { code, out } = await t.cli(['install', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.23.0'));
+  } finally { t.cleanup(); }
+});
+
+test('install --dev before the first dev build keeps the stable Claude Code plugin', async () => {
+  const t = await setup();
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'claude']);
+    assert.equal(code, 0, out);
+    assert.match(out, /There is no dev build yet/);
+    assert.equal(t.state().pluginId, PLUGIN, 'not uninstalled');
+    assert.deepEqual(t.state().calls.filter(notListing), []);
+  } finally { t.cleanup(); }
+});
+
+test('a channel switch that fails keeps the channel before', async () => {
+  const t = await setup({ devRelease: '0.24.0-dev.12', fail: 'plugin install' });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'claude']);
+    assert.notEqual(code, 0);
+    assert.match(out, /"claude plugin install session-observer-dev@session-observer-marketplace" failed/);
+    assert.equal(t.channel(), null, 'the dev channel is not kept');
+  } finally { t.cleanup(); }
+});
+
+test('with no channel kept, install puts another agent on the dev build an agent already runs', async () => {
+  const t = await setup({ installed: null, withClaude: false, devRelease: '0.24.0-dev.7' });
+  try {
+    assert.equal((await t.cli(['install', '--dev', 'codex'])).code, 0);
+    fs.rmSync(path.join(t.home, '.claude', 'session-observer', 'channel'));
+    t.releases.devRelease = '0.24.0-dev.12';
+    const { code, out } = await t.cli(['install', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.12'));
+  } finally { t.cleanup(); }
+});
