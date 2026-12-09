@@ -5,7 +5,8 @@
 // every handler swallows its errors and returns nothing, so it never blocks a tool or changes a result.
 //   The extension runs in the agent's process, so a SessionStart keeps that process as the agent's (for Focus and
 // Screens), with no walk up the parents as a hook command needs. omp starts it under its launcher, omp.exe; the agent
-// is the Bun process it starts, attached to the same terminal.
+// is the Bun process it starts, attached to the same terminal. A subagent's session (one with a parent) keeps none: it
+// runs in its parent's process, whose window is its parent's, not its own.
 'use strict';
 const path = require('path');
 const { createPiTranslator } = require('../translate');
@@ -35,7 +36,7 @@ function forAgent(agent) {
       agent,
       emit: (eventName, sessionId, data, { native = null, parents = [] } = {}) =>
         hook.recordEvent({ ...data, session_id: sessionId, hook_event_name: eventName }, eventName, agent, parents, safeNative(native), null,
-          eventName === 'SessionStart' ? ownAgentProcess() : null),
+          eventName === 'SessionStart' && !parents.length ? ownAgentProcess() : null),
       // the dashboard server runs on Node; omp runs on Bun, so it is started with the node on PATH
       onSessionStart: () => { hook.ensureServer(process.versions.bun ? 'node' : process.execPath).catch(() => {}); },
     });
