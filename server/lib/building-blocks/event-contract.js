@@ -26,6 +26,7 @@ const ENVELOPE = {
   synthetic: field('boolean', 'Made by the server (from a transcript or a rollout file), not sent by the agent.'),
   pid: field('number', "The agent's process id, on a SessionStart where the hook could find it (Windows, macOS): the dashboard's Focus button brings its window to the front."),
   pidStarted: field('number', "When the agent's process started, in ms since 1970. Process ids are reused: a process with that pid that started at another time is not the agent."),
+  pidMissing: field('string', "On a SessionStart without `pid`: why the hook found no agent process, with the parent processes it saw (`name pid < name pid …`), or the error."),
 };
 
 // fields many events carry

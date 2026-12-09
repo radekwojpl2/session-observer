@@ -176,10 +176,13 @@ public static class SessionObserverWindow {
   }
   // the text the console of process pid shows, as UTF-8 JSON in base64: { cols, rows, cursor: [x, y] | null,
   // lines: [[[text, colors], …], …] }, one run of text per change of colors (foreground + 16 × background, of the
-  // console's 16); "" when it has no console. Each tab of Windows Terminal has a console of its own.
+  // console's 16); "" when it has no console. Each tab of Windows Terminal has a console of its own. A console with no
+  // window counts as none: a desktop app starts its helpers in one (the Codex app's codex.exe), and nothing shows it.
+  // A terminal's console always has a window, if only Windows Terminal's hidden pseudo console window.
   public static string ConsoleText(int pid) {
     FreeConsole();
     if (!AttachConsole(pid)) return "";
+    if (GetConsoleWindow() == IntPtr.Zero) { FreeConsole(); return ""; }
     try {
       IntPtr output = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, new IntPtr(0)); // read and write, shared, existing
       if (output == new IntPtr(-1)) return "";

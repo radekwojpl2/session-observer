@@ -24,7 +24,7 @@ function agentFromArguments(args) {
 // loaded when needed, not at the top: a missing or broken module must not make the hook fail
 const recorderModule = () => require('../server/lib/building-blocks/event-recorder');
 function agentProcess() {
-  try { return require('../server/lib/building-blocks/agent-window').agentProcess(); } catch { return null; }
+  try { return require('../server/lib/building-blocks/agent-window').agentProcess(); } catch (error) { return { missing: `failed: ${error && error.message}` }; }
 }
 
 // where each agent puts its session id in the commands it runs (its manifest's parentEnv)
@@ -43,11 +43,11 @@ function parentSessions(ownId, env = process.env) {
 // owner-only: the log holds prompts, file contents and command output (mode applies when created; no-op on Windows)
 // one file per session, in the folder of the UTC day it was last active (moved there by its first event of the day)
 // `ts`: when it happened, when not now (a model step placed where its request began); `agentProcess`: the agent's
-// process, { pid, started }
+// process, { pid, started }, or { missing: why it was not found }
 function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null, agentProcess = null) {
   const recorder = recorderModule().createRecorder({ agent: agent || DEFAULT_AGENT, logDir: SESSION_LOG_DIR, parentSources: parentSources() });
-  const { pid = null, started = null } = agentProcess || {};
-  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts, pid, pidStarted: started });
+  const { pid = null, started = null, missing = null } = agentProcess || {};
+  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts, pid, pidStarted: started, pidMissing: missing });
 }
 
 function isPortInUse(port) {

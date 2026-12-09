@@ -36,14 +36,19 @@ function agentAmong(parents) {
   return agent && isProcessId(agent.pid) ? agent.pid : null;
 }
 
-// the agent a hook command runs under → { pid, started } (started: ms since 1970), or null when it can't tell
+// the agent a hook command runs under → { pid, started } (started: ms since 1970), or { missing } when it can't tell:
+// why, with the parents it saw (the event keeps it as `pidMissing`, so a session without Focus says why)
 function agentProcess(hookPid = process.pid) {
-  if (!canFocusWindows) return null;
-  try {
-    const parents = platform().processParents(hookPid);
-    const agent = parents.find(each => each.pid === agentAmong(parents));
-    return agent && isStartTime(agent.started) ? { pid: agent.pid, started: agent.started } : null;
-  } catch { return null; }
+  if (!canFocusWindows) return { missing: 'unsupported' };
+  let parents;
+  try { parents = platform().processParents(hookPid); } catch (error) {
+    const message = String(error && error.message || error);
+    return { missing: `failed: ${message.slice(0, message.search(/[\r\n]|$/)).slice(0, 200)}` };
+  }
+  const agent = parents.find(each => each.pid === agentAmong(parents));
+  if (agent && isStartTime(agent.started)) return { pid: agent.pid, started: agent.started };
+  const seen = parents.map(each => `${programName(each.name) || '?'} ${each.pid}`).join(' < ') || 'none';
+  return { missing: `${agent ? 'no start time' : 'no agent'} among the parents: ${seen}` };
 }
 
 // brings the window of an agent process to the front → { ok, reason? }; `started`: when the agent started

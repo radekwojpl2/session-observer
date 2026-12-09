@@ -14,7 +14,7 @@ const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentProcess } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -61,6 +61,24 @@ test('the recorder keeps a process id only when it is one, with when it started'
   assert.deepEqual(eventProblems(lines[0]), []);
 });
 
+test('the recorder keeps why there is no process id, and only when there is none', () => {
+  const lines = [];
+  const memory = createRecorder({ agent: 'codex', logDir: '/nowhere', env: {}, append: (dir, id, ts, line) => lines.push(JSON.parse(line)) });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pidMissing: 'no agent among the parents: none' });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: 4242, pidStarted: STARTED, pidMissing: 'ignored' });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pidMissing: 'x'.repeat(900) });
+  assert.equal(lines[0].pidMissing, 'no agent among the parents: none');
+  assert.equal(lines[1].pidMissing, undefined);
+  assert.equal(lines[2].pidMissing.length, 500, 'cut short');
+  assert.deepEqual(eventProblems(lines[0]), []);
+});
+
+test('agentProcess says why it found no agent', () => {
+  const answer = agentProcess(2 ** 31 - 2); // no such process
+  if (canFocusWindows) assert.match(answer.missing, /^(no agent among the parents: none|failed: )/);
+  else assert.deepEqual(answer, { missing: 'unsupported' });
+});
+
 test('the hook notes the agent process at SessionStart (Windows), and not on other events', () => {
   const run = (eventName, sessionId) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hook.js'), eventName], {
     input: JSON.stringify({ hook_event_name: eventName, session_id: sessionId, prompt: 'hi' }), env: env(), timeout: 15000,
@@ -74,7 +92,8 @@ test('the hook notes the agent process at SessionStart (Windows), and not on oth
   if (canFocusWindows) {
     assert.ok(Number.isInteger(start.pid) && start.pid > 0, 'a process id on Windows');
     assert.ok(start.pidStarted > STARTED && start.pidStarted <= Date.now(), 'and when that process started');
-  } else assert.equal(start.pid, undefined);
+    assert.equal(start.pidMissing, undefined);
+  } else assert.deepEqual([start.pid, start.pidMissing], [undefined, 'unsupported']);
   assert.equal(events.find(event => event.event === 'UserPromptSubmit').pid, undefined);
 });
 
