@@ -1,5 +1,5 @@
 // The agent's window on Windows (building-blocks/agent-window.js asks): the agent's parent processes, bringing its
-// window to the front, and a picture of that window.
+// window to the front, and the text its console shows.
 //   The window: the console the agent is attached to. Windows Terminal hosts it in a hidden pseudo-console window that
 // its own window owns; a classic console is a window of its own. When neither shows (an editor's built-in terminal, a
 // desktop app such as Codex's), the nearest parent process with a window of its own: the editor, or the app.
@@ -29,20 +29,14 @@ function processParents(startPid) {
 
 // PowerShell that defines [SessionObserverWindow], Find-AgentWindow, which finds the window of process $TargetPid
 // (IntPtr.Zero for none), and Test-AgentProcess, which says whether the process with an id started when the agent did
-// (within $StartTolerance ms): otherwise its id was given to another program. Both the focus script and the picture
+// (within $StartTolerance ms): otherwise its id was given to another program. Both the focus script and the text
 // helper start with it.
 //   Focus: Windows lets only the app in front give the front away: it joins the input of the window in front first,
-// and if that is not enough, sends a mouse move of no distance, which counts as your input and does nothing in the app
-// in front (a tap of Alt would open its menu).
-//   Picture: PrintWindow asks the window to draw itself, so a window behind others is drawn whole; a minimized one
-// has nothing to draw. Windows 10 and 11 count an invisible resize border in a window's rectangle: the picture is cut
-// to the frame you see.
+// and if that is not enough, taps Alt, which counts as your input.
 const WINDOW_SCRIPT = String.raw`
-Add-Type -ReferencedAssemblies System.Drawing @"
-using System; using System.IO; using System.Runtime.InteropServices; using System.Text;
-using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging;
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
 public static class SessionObserverWindow {
-  [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
   [DllImport("kernel32.dll")] static extern bool FreeConsole();
   [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
   [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
@@ -56,19 +50,13 @@ public static class SessionObserverWindow {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr pid);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
-  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
-  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
-  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
-  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
+  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
   [StructLayout(LayoutKind.Sequential)] struct Coord { public short X, Y; }
   [StructLayout(LayoutKind.Sequential)] struct SmallRect { public short Left, Top, Right, Bottom; }
   [StructLayout(LayoutKind.Sequential)] struct BufferInfo { public Coord Size, Cursor; public ushort Attributes; public SmallRect Window; public Coord MaxSize; }
   [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)] struct Cell { [FieldOffset(0)] public char Char; [FieldOffset(2)] public ushort Attributes; }
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetConsoleTitle(StringBuilder title, uint size);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
   [DllImport("kernel32.dll")] static extern bool GetConsoleScreenBufferInfo(IntPtr output, out BufferInfo info);
@@ -84,7 +72,6 @@ public static class SessionObserverWindow {
     return owner != IntPtr.Zero ? owner : window;
   }
   public static bool Usable(IntPtr window) { return window != IntPtr.Zero && IsWindowVisible(window) && ClassOf(window) != "PseudoConsoleWindow"; }
-  public static bool IsMinimized(IntPtr window) { return IsIconic(window); }
   public static bool Focus(IntPtr window) {
     if (IsIconic(window)) ShowWindow(window, 9); // SW_RESTORE
     IntPtr front = GetForegroundWindow();
@@ -94,80 +81,22 @@ public static class SessionObserverWindow {
     BringWindowToTop(window);
     if (joined) AttachThreadInput(own, frontThread, false);
     if (GetForegroundWindow() != window) {
-      mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero); // MOUSEEVENTF_MOVE, by nothing
+      keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); // Alt down, up
       SetForegroundWindow(window);
     }
     return GetForegroundWindow() == window;
   }
-  // window sizes in real pixels, on every monitor
-  public static void UseRealPixels() {
-    try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch (EntryPointNotFoundException) { } // PER_MONITOR_AWARE_V2
-    SetProcessDPIAware();
-  }
-  // the window as a JPEG at most maxWidth pixels wide, in base64; "" when it would not draw
-  public static string Picture(IntPtr window, int maxWidth) {
-    Rect outer, frame;
-    if (!GetWindowRect(window, out outer)) return "";
-    if (DwmGetWindowAttribute(window, 9, out frame, Marshal.SizeOf(typeof(Rect))) != 0) frame = outer; // DWMWA_EXTENDED_FRAME_BOUNDS
-    int width = outer.Right - outer.Left, height = outer.Bottom - outer.Top;
-    if (width <= 0 || height <= 0) return "";
-    var visible = Rectangle.Intersect(new Rectangle(0, 0, width, height),
-      new Rectangle(frame.Left - outer.Left, frame.Top - outer.Top, frame.Right - frame.Left, frame.Bottom - frame.Top));
-    if (visible.Width <= 0 || visible.Height <= 0) visible = new Rectangle(0, 0, width, height);
-    using (var whole = new Bitmap(width, height)) {
-      using (var canvas = Graphics.FromImage(whole)) {
-        IntPtr dc = canvas.GetHdc();
-        bool drawn = PrintWindow(window, dc, 2); // PW_RENDERFULLCONTENT: windows that draw with the GPU too
-        canvas.ReleaseHdc(dc);
-        if (!drawn) return "";
-      }
-      double scale = Math.Min(1.0, (double)maxWidth / visible.Width);
-      int smallWidth = Math.Max(1, (int)(visible.Width * scale)), smallHeight = Math.Max(1, (int)(visible.Height * scale));
-      using (var small = new Bitmap(smallWidth, smallHeight)) {
-        using (var canvas = Graphics.FromImage(small)) {
-          canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
-          canvas.DrawImage(whole, new Rectangle(0, 0, smallWidth, smallHeight), visible, GraphicsUnit.Pixel);
-        }
-        ImageCodecInfo jpeg = null;
-        foreach (var codec in ImageCodecInfo.GetImageEncoders()) if (codec.MimeType == "image/jpeg") jpeg = codec;
-        var quality = new EncoderParameters(1);
-        quality.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 80L);
-        using (var bytes = new MemoryStream()) { small.Save(bytes, jpeg, quality); return Convert.ToBase64String(bytes.ToArray()); }
-      }
-    }
-  }
-  // whether the agent's tab is the one its window shows: Windows Terminal titles its window as the tab in front, so a
-  // tab of another title is behind. The leading symbols are left out, as an agent turns a spinner in its title.
-  // "1" in front, "0" behind, "?" when it can't tell: a classic console is a window of its own (so "1"), and an editor's
-  // terminals have no title to compare.
-  public static string InFront(int pid, IntPtr window) {
-    bool tabbed;
-    string tab = TabTitle(pid, window, out tabbed);
-    if (!tabbed) return tab == null ? "?" : "1";
-    if (tab.Length == 0) return "?";
-    var shown = new StringBuilder(1024);
-    GetWindowText(window, shown, 1024);
-    return Plain(shown.ToString()).Contains(tab) ? "1" : "0";
-  }
-  // the title of the agent's tab in window, without its leading symbols: "" when it is not a tab of that window (or
-  // has no title). Windows Terminal names each tab as its title, so Focus can pick the tab by it.
+  // the title of the agent's tab in window, without its leading symbols (an agent turns a spinner there): "" when its
+  // console is not a tab of that window (a pseudo console it owns) or has no title. Windows Terminal names each tab as
+  // its title, so Focus can pick the tab by it.
   public static string TabTitleOf(int pid, IntPtr window) {
-    bool tabbed;
-    string tab = TabTitle(pid, window, out tabbed);
-    return tabbed ? tab : "";
-  }
-  // tabbed: the agent's console is a tab of window (a pseudo console it owns). Returns the plain title; null when its
-  // console is not in window at all, so nothing can be told
-  static string TabTitle(int pid, IntPtr window, out bool tabbed) {
-    tabbed = false;
     FreeConsole();
-    if (!AttachConsole(pid)) return null;
+    if (!AttachConsole(pid)) return "";
     var title = new StringBuilder(1024);
     GetConsoleTitle(title, 1024);
     IntPtr console = GetConsoleWindow();
     FreeConsole();
-    if (console == IntPtr.Zero || GetAncestor(console, 3) != window) return null;
-    tabbed = ClassOf(console) == "PseudoConsoleWindow";
+    if (console == IntPtr.Zero || ClassOf(console) != "PseudoConsoleWindow" || GetAncestor(console, 3) != window) return "";
     return Plain(title.ToString());
   }
   public static string Plain(string title) {
@@ -308,28 +237,21 @@ function focusWindow(pid, started) {
   });
 }
 
-// ---- pictures and text: one PowerShell kept running while they are asked for, as starting one takes a second or more
-// It reads lines and answers each with one line:
-//   "picture <pid> <started> <max width>" → image <window handle> <in front: 1 | 0 | ?> <base64 JPEG> | gone | nowindow |
-//     minimized | failed (in front: the agent's tab is the one the window shows, so the one pictured; ?: can't tell)
-//   "text <pid> <started>" → text <window handle> <base64 JSON> | gone | noconsole | failed (handle 0: no window found)
-// The text is the agent's console, which the window shows: readable when the window is minimized or shows another tab.
+// ---- text: one PowerShell kept running while it is asked for, as starting one takes a second or more
+// It reads "<pid> <started>" lines and answers each with one line: text <base64 JSON> | gone | noconsole | failed.
+// The text is the agent's own console, so a tab behind others or a minimized window is read as well as one in front.
 // Its standard input and output are read once before it attaches to an agent's console, so they stay its pipes.
 const HELPER_SCRIPT = String.raw`
-[SessionObserverWindow]::UseRealPixels()
 $in = [Console]::In; $out = [Console]::Out
 while ($null -ne ($line = $in.ReadLine())) {
   $answer = 'failed'
   try {
     $ask = $line.Trim().Split(' ')
-    if (-not (Test-AgentProcess ([int]$ask[1]) ([double]$ask[2]))) { $answer = 'gone' }
-    elseif ($ask[0] -eq 'text') {
-      $text = [SessionObserverWindow]::ConsoleText([int]$ask[1])
-      if ($text) { $answer = "text $([long](Find-AgentWindow ([int]$ask[1]))) $text" } else { $answer = 'noconsole' }
+    if (-not (Test-AgentProcess ([int]$ask[0]) ([double]$ask[1]))) { $answer = 'gone' }
+    else {
+      $text = [SessionObserverWindow]::ConsoleText([int]$ask[0])
+      if ($text) { $answer = "text $text" } else { $answer = 'noconsole' }
     }
-    elseif (($window = Find-AgentWindow ([int]$ask[1])) -eq [IntPtr]::Zero) { $answer = 'nowindow' }
-    elseif ([SessionObserverWindow]::IsMinimized($window)) { $answer = 'minimized' }
-    else { $picture = [SessionObserverWindow]::Picture($window, [int]$ask[3]); if ($picture) { $answer = "image $([long]$window) $([SessionObserverWindow]::InFront([int]$ask[1], $window)) $picture" } }
   } catch { }
   $out.WriteLine($answer); $out.Flush()
 }
@@ -387,32 +309,21 @@ function askWindowHelper(question) {
   });
 }
 
-// a picture of a running agent process's window → { ok, image?: Buffer (JPEG), window?, inFront?, reason? }; `started`:
-// when it started. window: the window's handle, the same for agents in the tabs of one window; inFront: false when
-// another tab of that window shows, so the picture is of that tab, null when it can't tell. reason: gone | nowindow | minimized | failed
-async function pictureOfWindow(pid, started, maxWidth) {
-  const line = await askWindowHelper(`picture ${Number(pid)} ${Number(started)} ${Number(maxWidth)}`);
-  const image = /^image (\d+) ([01?]) (\S+)$/.exec(line);
-  if (image) return { ok: true, window: image[1], inFront: image[2] === '?' ? null : image[2] === '1', image: Buffer.from(image[3], 'base64') };
-  return { ok: false, reason: ['gone', 'nowindow', 'minimized'].includes(line) ? line : 'failed' };
-}
-
-// the text a running agent process's console shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? } (lines:
-// runs of [text, colors] for each row; colors: foreground + 16 × background, of the console's 16). window: as for a
-// picture, null when none was found. reason: gone | noconsole (a desktop app's agent, as Codex's) | failed
+// the text a running agent process's console shows → { ok, cols?, rows?, cursor?, lines?, reason? } (lines: runs of
+// [text, colors] for each row; colors: foreground + 16 × background, of the console's 16). `started`: when it started.
+// reason: gone | noconsole (a desktop app's agent, as Codex's) | failed
 async function textOfWindow(pid, started) {
-  const line = await askWindowHelper(`text ${Number(pid)} ${Number(started)}`);
-  const text = /^text (\d+) (\S+)$/.exec(line);
+  const line = await askWindowHelper(`${Number(pid)} ${Number(started)}`);
+  const text = /^text (\S+)$/.exec(line);
   if (!text) return { ok: false, reason: ['gone', 'noconsole'].includes(line) ? line : 'failed' };
   try {
-    const screen = JSON.parse(Buffer.from(text[2], 'base64').toString('utf8'));
-    return { ok: true, window: text[1] === '0' ? null : text[1], ...screen };
+    return { ok: true, ...JSON.parse(Buffer.from(text[1], 'base64').toString('utf8')) };
   } catch { return { ok: false, reason: 'failed' }; }
 }
 
 // stops the helper now, instead of when it has been idle a while
-function stopPictures() {
+function stopTextReading() {
   if (windowHelper) stopWindowHelper(windowHelper);
 }
 
-module.exports = { processParents, focusWindow, pictureOfWindow, textOfWindow, stopPictures };
+module.exports = { processParents, focusWindow, textOfWindow, stopTextReading };

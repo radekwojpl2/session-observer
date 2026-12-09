@@ -42,7 +42,7 @@ const ROUTES = {
 //   POST /api/storage/delete-before                     storage-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
-//   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js
+//   POST /api/sessions/<id>/focus, GET …/<id>/text   sessions-endpoints.js
 const HANDLERS = [
   dashboard.handleDashboardAsset,
   eventLog.handleLogChanges,

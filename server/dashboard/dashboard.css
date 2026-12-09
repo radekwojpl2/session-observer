@@ -733,7 +733,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
   .frow { grid-template-columns: 14px 70px minmax(0, 1fr); } .frow .who span { display: none; }
 }
 
-/* Screens (features/screens): a live picture of each running agent's window, in a grid of tiles; a picture is Focus */
+/* Screens (features/screens): the text of each running agent's terminal, in a grid of tiles; a tile is Focus */
 .screens { height: 100%; overflow: auto; padding: 12px 20px 24px; }
 .scr-intro { margin: -2px 0 14px; font-size: 12.5px; }
 .scr-empty { padding: 24px 0; }
@@ -749,9 +749,6 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .scr-state { flex: none; color: var(--muted); font-size: 11.5px; }
 .scr-tile.act-needsYou .scr-state { color: var(--warn); font-weight: 600; }
 .scr-shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #0c0c0c; cursor: pointer; overflow: hidden; }
-.scr-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top center; }
-.scr-shared { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, .7); color: #f3c969; font-size: 12px; text-align: left; white-space: normal; }
-.scr-shared[hidden] { display: none; }
 .scr-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 80%; padding: 6px 10px; border-radius: 6px; background: rgba(0, 0, 0, .65); color: #eee; font-size: 12.5px; white-space: normal; }
 .scr-focus { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .15s; }
 .scr-focus svg { width: 14px; height: 14px; }
@@ -759,7 +756,6 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .scr-shot:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .scr-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .scr-shot:disabled { cursor: progress; }
-.scr-mode { margin-left: auto; }
 /* the text of a terminal: its columns fill the tile's width; the console's 16 colors, as Windows Terminal shows them */
 .scr-shot { container-type: inline-size; }
 .scr-text { position: absolute; inset: 0; margin: 0; padding: 4px 6px; overflow: hidden; text-align: left; white-space: pre; color: #cccccc; background: #0c0c0c;

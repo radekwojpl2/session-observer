@@ -2,7 +2,7 @@
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
 // The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
 //   home     — every agent as a tree (project → session → subagents), and what waits on you
-//   screens  — a live picture of each running agent's window; a click brings it to the front (features/screens)
+//   screens  — the text each running agent's terminal shows, live; a click brings it to the front (features/screens)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
 // The session's — they show the session picked on the left, or All activity:
@@ -214,7 +214,7 @@ function drawView(now) {
   const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
   restoreHomeScroll(box, homeScroll);
-  if (state.view === 'screens') showScreenPictures(box); // features/screens keeps the pictures out of the HTML
+  if (state.view === 'screens') showScreenTexts(box); // features/screens keeps the text out of the HTML
   if (focusedPin && state.view === 'home') {
     const selector = `[data-pin-session="${CSS.escape(focusedPin)}"]`;
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);

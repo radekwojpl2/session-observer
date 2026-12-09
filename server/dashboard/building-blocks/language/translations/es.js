@@ -23,14 +23,10 @@ TRANSLATIONS.es = (() => {
     views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso', screens: 'Pantallas' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas, o el texto de su terminal. Haz clic en una para traer esa ventana al frente.',
-      empty: 'No hay ventanas de agentes en marcha que mostrar. Las imágenes funcionan en Windows, para sesiones iniciadas o reanudadas con esta versión.',
-      loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
-      shared: names => `Comparte ventana con ${names}: aquí se ve su propia pestaña, como texto.`,
-      behindText: 'Otra pestaña está delante en esta ventana: aquí se ve su texto.',
-      minimizedText: 'La ventana está minimizada: aquí se ve su texto.',
-      modeLabel: 'Mostrar cada ventana como', mode: { picture: 'Imagen', text: 'Texto' },
-      reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Pantallas pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.' },
+      intro: 'El texto que muestra la terminal de cada agente en marcha, en vivo, aunque esté en una pestaña de detrás o en una ventana minimizada. Haz clic en una para traer esa ventana al frente.',
+      empty: 'No hay terminales de agentes en marcha que mostrar. Funciona en Windows, para sesiones iniciadas o reanudadas con esta versión.',
+      loading: 'Leyendo la terminal…', focus: name => `Traer al frente la ventana de ${name}`,
+      reason: { gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Pantallas pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', unsupported: 'Leer terminales solo funciona en Windows.', failed: 'No se pudo leer el texto de la terminal.' },
     },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
