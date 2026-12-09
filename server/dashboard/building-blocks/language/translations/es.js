@@ -20,7 +20,14 @@ TRANSLATIONS.es = (() => {
       task: 'Tarea', mcp: 'MCP', permission: 'Permiso', error: 'Error', notification: 'Aviso',
       compact: 'Compactación', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Entorno',
     },
-    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
+    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso', screens: 'Pantallas' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas. Haz clic en una imagen para traer esa ventana al frente.',
+      empty: 'No hay ventanas de agentes en marcha que mostrar. Las imágenes funcionan en Windows, para sesiones iniciadas o reanudadas con esta versión.',
+      loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
+      reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Pantallas pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows.', failed: 'No se pudo tomar una imagen de la ventana.' },
+    },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
     storage: {

@@ -18,7 +18,14 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量', screens: '屏幕' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面。点击图像可将该窗口置于最前。',
+      empty: '没有可显示的运行中智能体窗口。图像适用于 Windows 上使用此版本启动或恢复的会话。',
+      loading: '正在截取图像…', focus: name => `将 ${name} 的窗口置于最前`,
+      reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在“屏幕”能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows。', failed: '无法截取窗口图像。' },
+    },
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {

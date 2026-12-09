@@ -20,7 +20,14 @@ TRANSLATIONS.pt = (() => {
       task: 'Tarefa', mcp: 'MCP', permission: 'Permissão', error: 'Erro', notification: 'Aviso',
       compact: 'Compactação', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Ambiente',
     },
-    views: { home: 'Início', overview: 'Visão geral', route: 'Rota', chat: 'Chat', context: 'Contexto', analyze: 'Analisar', compare: 'Comparar', usage: 'Uso' },
+    views: { home: 'Início', overview: 'Visão geral', route: 'Rota', chat: 'Chat', context: 'Contexto', analyze: 'Analisar', compare: 'Comparar', usage: 'Uso', screens: 'Telas' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: 'Uma imagem ao vivo da janela de cada agente em execução, mesmo atrás de outras janelas. Clique em uma imagem para trazer essa janela para a frente.',
+      empty: 'Nenhuma janela de agente em execução para mostrar. As imagens funcionam no Windows, para sessões iniciadas ou retomadas com esta versão.',
+      loading: 'Capturando a imagem…', focus: name => `Trazer para a frente a janela de ${name}`,
+      reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Telas pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows.', failed: 'Não foi possível capturar uma imagem da janela.' },
+    },
     storageOpen: 'Armazenamento…',
     // the Storage dialog (features/storage)
     storage: {

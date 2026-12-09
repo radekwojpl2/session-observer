@@ -20,7 +20,14 @@ TRANSLATIONS.de = (() => {
       task: 'Aufgabe', mcp: 'MCP', permission: 'Berechtigung', error: 'Fehler', notification: 'Hinweis',
       compact: 'Komprimierung', context: 'Kontext', lifecycle: 'Lebenszyklus', env: 'Umgebung',
     },
-    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
+    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch', screens: 'Bildschirme' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: 'Ein Live-Bild des Fensters jedes laufenden Agenten, auch wenn es hinter anderen Fenstern liegt. Ein Klick auf ein Bild holt dieses Fenster nach vorn.',
+      empty: 'Kein Fenster eines laufenden Agenten zu zeigen. Bilder gibt es unter Windows, für Sitzungen, die mit dieser Version gestartet oder fortgesetzt wurden.',
+      loading: 'Bild wird aufgenommen…', focus: name => `Fenster von ${name} nach vorn holen`,
+      reason: { minimized: 'Das Fenster ist minimiert.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', gone: 'Der Agent läuft nicht mehr.', ended: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Bildschirme ihr Fenster finden konnte: Starte sie neu oder setze sie fort.', unsupported: 'Bilder von Fenstern gibt es nur unter Windows.', failed: 'Vom Fenster konnte kein Bild aufgenommen werden.' },
+    },
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {

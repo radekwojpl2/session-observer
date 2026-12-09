@@ -18,7 +18,14 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量', screens: '画面' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: '実行中の各エージェントのウィンドウをライブで表示します。ほかのウィンドウの後ろにあっても表示されます。画像をクリックすると、そのウィンドウが前面に出ます。',
+      empty: '表示できる実行中のエージェントのウィンドウはありません。画像は Windows で、このバージョンで開始または再開したセッションに使えます。',
+      loading: '画像を取得中…', focus: name => `${name} のウィンドウを前面に出す`,
+      reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは「画面」がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。' },
+    },
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {

@@ -20,7 +20,14 @@ TRANSLATIONS.it = (() => {
       task: 'Attività', mcp: 'MCP', permission: 'Permesso', error: 'Errore', notification: 'Avviso',
       compact: 'Compattazione', context: 'Contesto', lifecycle: 'Ciclo di vita', env: 'Ambiente',
     },
-    views: { home: 'Home', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo' },
+    views: { home: 'Home', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo', screens: 'Schermi' },
+    // the Screens view (features/screens)
+    screens: {
+      intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre. Fai clic su un\'immagine per portare quella finestra in primo piano.',
+      empty: 'Nessuna finestra di agenti in esecuzione da mostrare. Le immagini funzionano su Windows, per le sessioni avviate o riprese con questa versione.',
+      loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
+      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Schermi potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows.', failed: 'Impossibile acquisire un\'immagine della finestra.' },
+    },
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
     storage: {

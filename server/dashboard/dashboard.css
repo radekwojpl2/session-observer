@@ -97,11 +97,12 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .filters label > * { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .filters .check { flex-direction: row; align-items: center; gap: 6px; padding: 2px 0; text-transform: none; font-size: 13px; color: var(--text); letter-spacing: 0; }
 .filters[data-layout="home"] #groupFilter, .filters[data-layout="home"] #problemsFilter,
-.filters[data-layout="compare"] #groupFilter, .filters[data-layout="compare"] #problemsFilter { display: none; }
+.filters[data-layout="compare"] #groupFilter, .filters[data-layout="compare"] #problemsFilter,
+.filters[data-layout="screens"] #groupFilter, .filters[data-layout="screens"] #problemsFilter { display: none; }
 
 /* one screen, three columns: sessions | the selected view (overview / route / board / chat) | details */
 .stage { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 10px; min-height: 0; }
-.stage[data-layout="home"] .cats, .stage[data-layout="compare"] .cats { display: none; }
+.stage[data-layout="home"] .cats, .stage[data-layout="compare"] .cats, .stage[data-layout="screens"] .cats { display: none; }
 .map-wrap { position: relative; flex: 1; min-height: 0; }
 #mid { position: absolute; inset: 0; overflow-y: auto; padding: 4px 4px 4px 2px; }
 .stage[data-layout="overview"] #alt, .stage:not([data-layout="overview"]) #mid { display: none; }
@@ -731,6 +732,31 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
   .srail { writing-mode: horizontal-tb; padding: 8px; }
   .frow { grid-template-columns: 14px 70px minmax(0, 1fr); } .frow .who span { display: none; }
 }
+
+/* Screens (features/screens): a live picture of each running agent's window, in a grid of tiles; a picture is Focus */
+.screens { height: 100%; overflow: auto; padding: 12px 20px 24px; }
+.scr-intro { margin: -2px 0 14px; font-size: 12.5px; }
+.scr-empty { padding: 24px 0; }
+.scr-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 16px; }
+.scr-tile { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); overflow: hidden; }
+.scr-tile.act-needsYou { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent); }
+.scr-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 10px; font-size: 12.5px; }
+.scr-head .agent-tag { margin-left: 0; flex: none; }
+.scr-name { min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; display: flex; }
+.scr-name .hname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-name:hover { color: var(--accent); }
+.scr-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.scr-state { flex: none; color: var(--muted); font-size: 11.5px; }
+.scr-tile.act-needsYou .scr-state { color: var(--warn); font-weight: 600; }
+.scr-shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #0c0c0c; cursor: pointer; overflow: hidden; }
+.scr-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top center; }
+.scr-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 80%; padding: 6px 10px; border-radius: 6px; background: rgba(0, 0, 0, .65); color: #eee; font-size: 12.5px; white-space: normal; }
+.scr-focus { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .15s; }
+.scr-focus svg { width: 14px; height: 14px; }
+.scr-shot:hover .scr-focus, .scr-shot:focus-visible .scr-focus { opacity: 1; }
+.scr-shot:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scr-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scr-shot:disabled { cursor: progress; }
 
 /* Home: what waits on you, then every agent as a tree (project → session → subagents) */
 .dot.need { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); animation: blink 1.2s infinite; }

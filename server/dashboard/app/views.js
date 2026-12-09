@@ -4,19 +4,20 @@
 //   home     — every agent as a tree (project → session → subagents), and what waits on you
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
+//   screens  — a live picture of each running agent's window; a click brings it to the front (features/screens)
 // The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–8 follow this order (features/shortcuts).
-const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
+// The keys 1–9 follow this order (features/shortcuts).
+const WORKSPACE_VIEWS = ['home', 'usage', 'compare', 'screens'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage', 'screens']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
@@ -105,6 +106,7 @@ function viewHtml() {
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
   if (state.view === 'usage') return usageViewHtml();
+  if (state.view === 'screens') return screensViewHtml();
   return routeViewHtml();
 }
 
@@ -146,11 +148,12 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
-const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
+// home, compare, usage and screens: the whole view scrolls, and live updates redraw it often, so keep where you
+// scrolled to
+const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage, .screens')?.scrollTop ?? 0;
 
 function restoreHomeScroll(box, top) {
-  const home = box.querySelector('.home, .cmp, .usage');
+  const home = box.querySelector('.home, .cmp, .usage, .screens');
   if (home) home.scrollTop = top;
 }
 
@@ -211,6 +214,7 @@ function drawView(now) {
   const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
   restoreHomeScroll(box, homeScroll);
+  if (state.view === 'screens') showScreenPictures(box); // features/screens keeps the pictures out of the HTML
   if (focusedPin && state.view === 'home') {
     const selector = `[data-pin-session="${CSS.escape(focusedPin)}"]`;
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);
