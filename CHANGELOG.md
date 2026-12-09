@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.0](https://github.com/radekwojpl2/session-observer/compare/v0.30.0...v0.31.0) (2026-12-09)
+
+
+### Features
+
+* dev channel with prerelease builds of the PRs labeled dev ([#199](https://github.com/radekwojpl2/session-observer/issues/199)) ([63107d1](https://github.com/radekwojpl2/session-observer/commit/63107d179ab5095a213a780d1230697ff1cff76d))
+
+
+### Bug Fixes
+
+* start the dev build without pull_request_target ([#201](https://github.com/radekwojpl2/session-observer/issues/201)) ([6f4ce90](https://github.com/radekwojpl2/session-observer/commit/6f4ce9048b040ae80d8e9742805ed8033c958ab0)), closes [#198](https://github.com/radekwojpl2/session-observer/issues/198)
+
 ## [0.30.0](https://github.com/radekwojpl2/session-observer/compare/v0.29.1...v0.30.0) (2026-12-09)
 
 
