@@ -279,4 +279,4 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
   };
 }
 
-module.exports = { createOpencodeTranslator, instructionFilesOf, skillsOf, agentTypesOf, DROPPED };
+module.exports = { createOpencodeTranslator, instructionFilesOf, skillsOf };

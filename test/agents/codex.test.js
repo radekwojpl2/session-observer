@@ -336,7 +336,7 @@ const SCRIPTS = [
 ];
 // the agents as the server lists them (/api/agents)
 const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n')
-  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall, isPatchCall, textEditsOf };')(
+  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, techsOfToolCall, isSubagentCall, isPatchCall, textEditsOf };')(
   require('../../server/lib/agents/registry').publicAgents());
 
 test("the dashboard reads omp's hashline patches and pi's text edits, both from a tool named edit", () => {
@@ -362,7 +362,7 @@ test("the dashboard reads Codex's tools: patches edit files, exec_command runs c
   assert.deepEqual(dashboard.filesOfToolCall('Edit', { file_path: 'x.py' }), ['x.py']);
   assert.equal(dashboard.toolGroupOf('apply_patch', input), 'files');
   assert.equal(dashboard.toolArgument({ tool_name: 'apply_patch', tool_input: input }), 'src/app.ts, src/new.ts');
-  assert.equal(dashboard.firstTechOfToolCall('apply_patch', input), 'ts');
+  assert.equal(dashboard.techsOfToolCall('apply_patch', input)[0], 'ts');
   assert.equal(dashboard.toolGroupOf('exec_command', { command: 'git status' }), 'git');
   assert.equal(dashboard.toolGroupOf('exec_command', { command: 'npm test' }), 'shell');
   assert.ok(dashboard.isSubagentCall('spawn_agent'));

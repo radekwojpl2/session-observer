@@ -436,7 +436,6 @@ function compareSetupCells(row, sessions, measures) {
 
 // How a session ended: still running, its last turn completed, failed (an error ended it), interrupted (you
 // stopped it), or abandoned (left without a reply: the session closed, or went quiet, mid-turn). null while loading.
-const COMPARE_OUTCOMES = ['running', 'completed', 'failed', 'interrupted', 'abandoned'];
 function compareOutcome(session, measure) {
   if (isComparedSessionLive(session)) return 'running';
   const last = measure?.turns[measure.turns.length - 1];

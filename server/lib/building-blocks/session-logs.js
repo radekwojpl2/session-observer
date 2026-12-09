@@ -202,5 +202,5 @@ function migrateLegacyLog({ legacyFile, sessionDirectory, deleted = new Map() })
 
 module.exports = {
   MIGRATED_FIELD, sessionLogKey, sessionLogName, sessionLogPath, sessionLogForAppend, appendSessionEvent, today, dayOf, addDays, listDays,
-  sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession, isDeleted, migrateLegacyLog,
+  sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession, migrateLegacyLog,
 };

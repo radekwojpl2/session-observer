@@ -63,4 +63,4 @@ const installer = {
   next: 'Restart OpenCode to load it.',
 };
 
-module.exports = { install, remove, installed, pluginDir, loaderSource, PLUGIN_FILE, installer };
+module.exports = { install, remove, installed, loaderSource, installer };

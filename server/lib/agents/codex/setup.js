@@ -88,4 +88,4 @@ const installer = {
   next: 'Start Codex, run /hooks and trust the Session Observer hooks.',
 };
 
-module.exports = { install, remove, installed, hooksFile, installer };
+module.exports = { install, remove, installed, installer };

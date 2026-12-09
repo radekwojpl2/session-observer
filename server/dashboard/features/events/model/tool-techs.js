@@ -20,6 +20,3 @@ function techsOfToolCall(tool, input) {
   } else if (FILE_TOOLS.has(tool)) tech = techOfFile(filesOfToolCall(tool, input)[0] || input.path);
   return tech ? [tech] : [];
 }
-
-// the first of them (the one a Route stop is drawn with), or null
-const firstTechOfToolCall = (tool, input) => techsOfToolCall(tool, input)[0] || null;

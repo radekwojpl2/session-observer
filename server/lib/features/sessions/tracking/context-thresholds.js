@@ -41,4 +41,4 @@ function noteContextThresholds(session, step) {
   if (session.contextCrossings.length > CROSSINGS_KEPT_MAX) session.contextCrossings.shift();
 }
 
-module.exports = { CONTEXT_THRESHOLDS, noteContextThresholds };
+module.exports = { noteContextThresholds };

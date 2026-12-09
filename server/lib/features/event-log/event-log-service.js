@@ -93,6 +93,13 @@ function clearLog() {
   broadcast('reset', {});
 }
 
+// drops a session from memory: its transcript state and cached rows
+function forgetSession(sessionId, session) {
+  transcripts.clearSessionState(sessionId, session);
+  clearTranscriptRowsCache(session);
+  sessions.delete(sessionId);
+}
+
 // one session, its files and what is kept beside it; false when the server holds no such session
 function deleteSession(sessionId) {
   const session = sessions.get(sessionId);
@@ -103,9 +110,7 @@ function deleteSession(sessionId) {
   analyses.removeReportsOf(sessionId);
   broadcast('analyses', { id: sessionId, reports: [] });
   repository.removeSessionFiles(sessionId);
-  transcripts.clearSessionState(sessionId, session);
-  clearTranscriptRowsCache(session);
-  sessions.delete(sessionId);
+  forgetSession(sessionId, session);
   broadcast('session-deleted', { id: sessionId });
   return true;
 }
@@ -128,9 +133,7 @@ function deleteDaysBefore(day, { readFirst = true } = {}) {
   }
   for (const [sessionId, session] of sessions) {
     if (!removedNames.has(sessionLogName(sessionId))) continue;
-    transcripts.clearSessionState(sessionId, session);
-    clearTranscriptRowsCache(session);
-    sessions.delete(sessionId);
+    forgetSession(sessionId, session);
     pagesHoldAny = true;
   }
   if (removed.failed.length) console.error(`session-observer: could not delete ${removed.failed.length} session files (kept, tried again next time): ${removed.failed.join(', ')}`);

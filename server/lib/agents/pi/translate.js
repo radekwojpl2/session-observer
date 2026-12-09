@@ -333,4 +333,4 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
   }]));
 }
 
-module.exports = { createPiTranslator, textOf, idFromSessionFile };
+module.exports = { createPiTranslator, textOf };

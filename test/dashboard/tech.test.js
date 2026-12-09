@@ -14,13 +14,15 @@ const SCRIPTS = [
   'building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/agents/model/agents.js', 'features/events/model/tool-groups.js', 'features/events/model/tool-techs.js',
 ];
 const EXPORTS = 'TECH_BADGES, BADGE_SHAPES, TECH_BY_EXTENSION, TECH_BY_PROGRAM, TECH_BY_FILE_NAME, techOfFile, techOfProgram, splitShellCommands, '
-  + 'programOfCommand, techsOfToolCall, firstTechOfToolCall, techBadgeMark, techBadgeIcon, techBadgeIcons';
+  + 'programOfCommand, techsOfToolCall, techBadgeMark, techBadgeIcon, techBadgeIcons';
 // the agents as the server lists them (/api/agents)
 const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n') + `\nsetAgents(AGENT_LIST);\nreturn { ${EXPORTS} };`)(
   require('../../server/lib/agents/registry').publicAgents());
 
-const techOfCommand = (command, tool = 'Bash') => dashboard.firstTechOfToolCall(tool, { command });
-const techOfPath = (file_path, tool = 'Edit') => dashboard.firstTechOfToolCall(tool, { file_path });
+// the first badge of a tool call, or null
+const firstTechOfToolCall = (tool, input) => dashboard.techsOfToolCall(tool, input)[0] || null;
+const techOfCommand = (command, tool = 'Bash') => firstTechOfToolCall(tool, { command });
+const techOfPath = (file_path, tool = 'Edit') => firstTechOfToolCall(tool, { file_path });
 
 test('shell commands: the program being run', () => {
   assert.equal(techOfCommand('node scripts/seed.js'), 'node');
@@ -124,19 +126,19 @@ test('files: names that say more than their extension', () => {
 });
 
 test('Glob and Grep: the language they look for', () => {
-  assert.equal(dashboard.firstTechOfToolCall('Glob', { pattern: 'src/**/*.cs' }), 'cs');
-  assert.equal(dashboard.firstTechOfToolCall('Glob', { pattern: '**/*.{ts,tsx}' }), 'ts');
-  assert.equal(dashboard.firstTechOfToolCall('Glob', { pattern: '**/*' }), null);
-  assert.equal(dashboard.firstTechOfToolCall('Grep', { pattern: 'TODO', glob: '*.py' }), 'py');
-  assert.equal(dashboard.firstTechOfToolCall('Grep', { pattern: 'fn main', type: 'rust' }), 'rs');
-  assert.equal(dashboard.firstTechOfToolCall('Grep', { pattern: 'x', path: 'server/dashboard.html' }), 'html');
-  assert.equal(dashboard.firstTechOfToolCall('Grep', { pattern: 'x', path: 'src' }), null);
+  assert.equal(firstTechOfToolCall('Glob', { pattern: 'src/**/*.cs' }), 'cs');
+  assert.equal(firstTechOfToolCall('Glob', { pattern: '**/*.{ts,tsx}' }), 'ts');
+  assert.equal(firstTechOfToolCall('Glob', { pattern: '**/*' }), null);
+  assert.equal(firstTechOfToolCall('Grep', { pattern: 'TODO', glob: '*.py' }), 'py');
+  assert.equal(firstTechOfToolCall('Grep', { pattern: 'fn main', type: 'rust' }), 'rs');
+  assert.equal(firstTechOfToolCall('Grep', { pattern: 'x', path: 'server/dashboard.html' }), 'html');
+  assert.equal(firstTechOfToolCall('Grep', { pattern: 'x', path: 'src' }), null);
 });
 
 test('other tools have no badge', () => {
-  assert.equal(dashboard.firstTechOfToolCall('WebFetch', { url: 'https://nodejs.org/api/fs.js' }), null);
-  assert.equal(dashboard.firstTechOfToolCall('Agent', { description: 'check the node version' }), null);
-  assert.equal(dashboard.firstTechOfToolCall(undefined, {}), null);
+  assert.equal(firstTechOfToolCall('WebFetch', { url: 'https://nodejs.org/api/fs.js' }), null);
+  assert.equal(firstTechOfToolCall('Agent', { description: 'check the node version' }), null);
+  assert.equal(firstTechOfToolCall(undefined, {}), null);
 });
 
 test('every id used by a table has a badge, and every badge draws', () => {

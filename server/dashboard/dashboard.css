@@ -1,7 +1,7 @@
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f1f4; --line: #dcdfe5; --line-2: #e8eaee;
   --text: #1b1d22; --muted: #4b5260; --faint: #80868f; --accent: #1d4ed8; --accent-bg: #ebf1ff;
-  --ok: #137138; --warn: #a24b06; --err: #c81e1e; --err-bg: #fde4e4; --spoke: #b9bec8;
+  --ok: #137138; --warn: #a24b06; --err: #c81e1e; --err-bg: #fde4e4;
   --s-you: #0f766e; --s-model: #6d28d9; --s-files: #1d4ed8; --s-shell: #475569; --s-git: #be185d; --s-mcp: #b23b0b;
   --s-network: #4338ca; --s-browser: #047857; --s-agents: #a14a08; --s-skills: #42690c; --s-context: #0e7490; --s-other: #565d6a;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -11,7 +11,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0e0f11; --panel: #17181b; --panel-2: #1f2125; --line: #2d3036; --line-2: #24262b;
     --text: #e6e7ea; --muted: #b9bec7; --faint: #858a94; --accent: #6b9cf8; --accent-bg: #1c2d4d;
-    --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --err-bg: #3a1618; --spoke: #3a3e46;
+    --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --err-bg: #3a1618;
     --s-you: #2dd4bf; --s-model: #a78bfa; --s-files: #60a5fa; --s-shell: #cbd5e1; --s-git: #f472b6; --s-mcp: #fb923c;
     --s-network: #949cf9; --s-browser: #34d399; --s-agents: #fbbf24; --s-skills: #a3e635; --s-context: #22d3ee; --s-other: #9ca3af;
     color-scheme: dark;
@@ -20,7 +20,7 @@
 :root[data-theme="dark"] {
   --bg: #0e0f11; --panel: #17181b; --panel-2: #1f2125; --line: #2d3036; --line-2: #24262b;
   --text: #e6e7ea; --muted: #b9bec7; --faint: #858a94; --accent: #6b9cf8; --accent-bg: #1c2d4d;
-  --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --err-bg: #3a1618; --spoke: #3a3e46;
+  --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --err-bg: #3a1618;
   --s-you: #2dd4bf; --s-model: #a78bfa; --s-files: #60a5fa; --s-shell: #cbd5e1; --s-git: #f472b6; --s-mcp: #fb923c;
   --s-network: #949cf9; --s-browser: #34d399; --s-agents: #fbbf24; --s-skills: #a3e635; --s-context: #22d3ee; --s-other: #9ca3af;
   color-scheme: dark;
@@ -105,7 +105,6 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .map-wrap { position: relative; flex: 1; min-height: 0; }
 #mid { position: absolute; inset: 0; overflow-y: auto; padding: 4px 4px 4px 2px; }
 .stage[data-layout="overview"] #alt, .stage:not([data-layout="overview"]) #mid { display: none; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* layout switcher + alternative stage designs (board / route) */
 .layouts { align-self: flex-start; display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--panel); }
@@ -400,25 +399,11 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tile .s { font-size: 12px; color: var(--muted); }
 .tile.bad .v { color: var(--err); }
-.box { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; }
-.box > .bh { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
-.box > .bh span { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
-.box > .bh .grow { flex: 1; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 8px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
 tr.click { cursor: pointer; } tr.click:hover td { background: var(--panel-2); }
 td .sub { color: var(--muted); font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
-
-.turn { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line-2); cursor: pointer; border-radius: 6px; }
-.turn:hover { background: var(--panel-2); }
-.turn.sel { background: var(--accent-bg); }
-.turn.cur { box-shadow: inset 3px 0 0 var(--accent); }
-.turn .p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.turn .m { color: var(--muted); font-size: 12px; margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.turn .st-mini { display: inline-flex; align-items: center; gap: 2px; }
-.turn .tm { color: var(--muted); font-size: 12px; white-space: nowrap; text-align: right; }
-.turn .mk { padding-top: 4px; }
 
 .dh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line-2); margin-bottom: 12px; }
 /* every collapsible section: the same chevron toggle as the Route's turn dividers — a small rounded box

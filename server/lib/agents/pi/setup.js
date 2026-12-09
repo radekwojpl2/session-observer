@@ -84,4 +84,4 @@ const installerFor = name => ({
 });
 const installer = installerFor('pi');
 
-module.exports = { agentDirs, install, remove, installed, isSetUp, loaderSource, FILE_NAME, installerFor, installer };
+module.exports = { agentDirs, install, remove, installed, isSetUp, loaderSource, installerFor, installer };

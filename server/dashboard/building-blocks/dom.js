@@ -27,6 +27,56 @@ const ANIMATION_PHASE = '__D__';
 const ANIMATION_PERIOD_MS = 1400;
 const withAnimationPhase = (html, now) => html.replaceAll(ANIMATION_PHASE, `-${Math.round(now % ANIMATION_PERIOD_MS)}ms`);
 
+// the views are sized from their box: the page's resize handler redraws them
+const relayoutViews = () => dispatchEvent(new Event('resize'));
+
+// A panel whose width the handle `split` on its edge sets, kept in the CSS variable `cssVar` of #panels and remembered
+// under `settingKey`. Drag the handle; double-click puts the default width back; ← / → step it from the keyboard.
+// `grows` is 1 when dragging right widens the panel (a handle on its right edge), -1 when dragging left does.
+// `clamp` fits a width to the window. Returns setWidth(width, remember = true).
+function initPanelWidth({ split, panel, cssVar, settingKey, defaultWidth, step, grows, clamp, onDragStart }) {
+  const saved = () => Number(storage.get(settingKey, defaultWidth)) || defaultWidth;
+  const setWidth = (width, remember = true) => {
+    const clamped = clamp(width);
+    elementById('panels').style.setProperty(cssVar, clamped + 'px');
+    split.setAttribute('aria-valuenow', clamped);
+    if (remember) storage.set(settingKey, String(clamped));
+  };
+  setWidth(saved(), false);
+  split.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    split.setPointerCapture(event.pointerId);
+    const startX = event.clientX, startWidth = panel.offsetWidth;
+    document.body.classList.add('resizing');
+    onDragStart?.();
+    const move = moveEvent => setWidth(startWidth + grows * (moveEvent.clientX - startX), false);
+    const stop = () => {
+      split.removeEventListener('pointermove', move);
+      document.body.classList.remove('resizing');
+      storage.set(settingKey, String(panel.offsetWidth));
+      relayoutViews();
+    };
+    split.addEventListener('pointermove', move);
+    split.addEventListener('pointerup', stop, { once: true });
+    split.addEventListener('pointercancel', stop, { once: true });
+  });
+  split.addEventListener('dblclick', () => { setWidth(defaultWidth); relayoutViews(); });
+  split.addEventListener('keydown', event => {
+    const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    setWidth(panel.offsetWidth + grows * direction * step);
+    relayoutViews();
+  });
+  // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
+  addEventListener('resize', () => {
+    const current = parseFloat(elementById('panels').style.getPropertyValue(cssVar));
+    if (clamp(saved()) !== current) setWidth(saved(), false);
+  });
+  return setWidth;
+}
+
 // a select keeps a stored value only when it is one of its options
 function setSelectValue(id, value, fallback) {
   const select = elementById(id);

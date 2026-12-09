@@ -12,18 +12,6 @@ function clampDetailWidth(width) {
   return Math.round(Math.max(DETAIL_WIDTH_MIN, Math.min(width, max)));
 }
 
-const savedDetailWidth = () => Number(storage.get(SETTING_KEYS.detailWidth, DETAIL_WIDTH_DEFAULT)) || DETAIL_WIDTH_DEFAULT;
-
-function setDetailWidth(width, remember = true) {
-  const clamped = clampDetailWidth(width);
-  elementById('panels').style.setProperty('--detail-w', clamped + 'px');
-  elementById('detailSplit').setAttribute('aria-valuenow', clamped);
-  if (remember) storage.set(SETTING_KEYS.detailWidth, String(clamped));
-}
-
-// the route and the overview are sized from their box: the page's resize handler redraws them
-const relayoutView = () => dispatchEvent(new Event('resize'));
-
 // the buttons in the Details header: hide it, and widen it over the view (or put it back at the side)
 function detailSizeButtonsHtml() {
   const wide = detailSize === 'wide';
@@ -39,52 +27,20 @@ function setDetailSize(size) {
   storage.set(SETTING_KEYS.detailSize, detailSize);
   elementById('panels').dataset.detail = detailSize;
   renderDetails();
-  relayoutView();
-}
-
-// drag the handle on Details' left edge; double-click puts the width back; ← / → step it from the keyboard
-function initDetailSplitter() {
-  const split = elementById('detailSplit');
-  split.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    split.setPointerCapture(event.pointerId);
-    const startX = event.clientX, startWidth = elementById('detailWrap').offsetWidth;
-    document.body.classList.add('resizing');
-    const move = moveEvent => setDetailWidth(startWidth + startX - moveEvent.clientX, false);
-    const stop = () => {
-      split.removeEventListener('pointermove', move);
-      document.body.classList.remove('resizing');
-      storage.set(SETTING_KEYS.detailWidth, String(elementById('detailWrap').offsetWidth));
-      relayoutView();
-    };
-    split.addEventListener('pointermove', move);
-    split.addEventListener('pointerup', stop, { once: true });
-    split.addEventListener('pointercancel', stop, { once: true });
-  });
-  split.addEventListener('dblclick', () => { setDetailWidth(DETAIL_WIDTH_DEFAULT); relayoutView(); });
-  split.addEventListener('keydown', event => {
-    const step = event.key === 'ArrowLeft' ? DETAIL_WIDTH_STEP : event.key === 'ArrowRight' ? -DETAIL_WIDTH_STEP : 0;
-    if (!step) return;
-    event.preventDefault();
-    setDetailWidth(elementById('detailWrap').offsetWidth + step);
-    relayoutView();
-  });
+  relayoutViews();
 }
 
 function initDetailSizeControls() {
-  setDetailWidth(savedDetailWidth(), false);
+  // the handle on Details' left edge: dragging left widens it
+  initPanelWidth({
+    split: elementById('detailSplit'), panel: elementById('detailWrap'), cssVar: '--detail-w', settingKey: SETTING_KEYS.detailWidth,
+    defaultWidth: DETAIL_WIDTH_DEFAULT, step: DETAIL_WIDTH_STEP, grows: -1, clamp: clampDetailWidth,
+  });
   detailSize = DETAIL_SIZES.includes(storage.get(SETTING_KEYS.detailSize)) ? storage.get(SETTING_KEYS.detailSize) : 'side';
   elementById('panels').dataset.detail = detailSize;
-  initDetailSplitter();
   elementById('detailWrap').addEventListener('click', event => {
     if (event.target.closest('#detailShow')) setDetailSize('side');
     else if (event.target.closest('#detailHide')) setDetailSize('hidden');
-    else if (event.target.closest('#detailWide')) setDetailSize(detailSize === 'wide' ? 'side' : 'wide');
-  });
-  // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
-  addEventListener('resize', () => {
-    const current = parseFloat(elementById('panels').style.getPropertyValue('--detail-w'));
-    if (clampDetailWidth(savedDetailWidth()) !== current) setDetailWidth(savedDetailWidth(), false);
+    else if (event.target.closest('#detailWide')) toggleDetailSize('wide');
   });
 }

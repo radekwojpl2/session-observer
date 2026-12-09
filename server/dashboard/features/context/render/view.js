@@ -3,8 +3,6 @@
 // reply, thinking block, tool call with its full input and result, subagent and compaction.
 const CONTEXT_REFETCH_MS = 1500;
 
-const segmentButton = (attribute, value, isCurrent, label, extra = '') => `<button ${attribute}="${value}" class="${isCurrent ? 'cur' : ''}" ${extra}>${escapeHtml(label)}</button>`;
-
 function contextToolbarHtml(data, items, compacted) {
   const toolCalls = items.filter(item => item.kind === 'call').length;
   const bookkeeping = items.filter(item => item.kind === 'attachment' && item.role === 'meta').length;

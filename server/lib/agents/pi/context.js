@@ -285,4 +285,4 @@ function piSessionContext(session) {
   };
 }
 
-module.exports = { piSessionContext, activeBranch, preludeOf, conversationItems };
+module.exports = { piSessionContext, conversationItems };

@@ -309,4 +309,4 @@ function withInspectLinks(document, origin) {
   return { format, about, docs, inspect: { turn: `${page}&turn={turn}`, toolCall: `${page}&tool={id}` }, ...rest };
 }
 
-module.exports = { sessionExport, exportOptions, withInspectLinks, FORMAT };
+module.exports = { sessionExport, exportOptions, withInspectLinks };

@@ -90,4 +90,4 @@ function addCodexUsage(session, step) {
   session.context = { tokens: tokens.context, window, pct: Math.min(1, tokens.context / window), ts: step.ts };
 }
 
-module.exports = { CODEX, isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, resetCodexSteps, clearCodexSession, tokensOf };
+module.exports = { isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, resetCodexSteps, clearCodexSession, tokensOf };

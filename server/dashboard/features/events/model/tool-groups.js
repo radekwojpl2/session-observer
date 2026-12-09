@@ -3,7 +3,6 @@
 // The tool groups ("stations" of the map): what an event works with. Each has an icon and a colour (--s-<id> in CSS).
 const TOOL_GROUPS = ['you', 'model', 'files', 'shell', 'git', 'mcp', 'network', 'browser', 'agents', 'skills', 'context', 'other']
   .map(id => ({ id, label: TEXT.groups[id] }));
-const TOOL_GROUP_BY_ID = Object.fromEntries(TOOL_GROUPS.map(group => [group.id, group]));
 // event categories (set by the server), with their labels in the chosen language
 const CATEGORY_LABELS = Object.fromEntries(['model', 'prompt', 'tool', 'skill', 'question', 'subagent', 'task', 'mcp', 'permission',
   'error', 'notification', 'compact', 'context', 'lifecycle', 'env'].map(category => [category, TEXT.categories[category]]));

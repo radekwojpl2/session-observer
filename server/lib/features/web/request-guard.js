@@ -127,7 +127,5 @@ function answeredPeerWithoutToken(request, response, url) {
 }
 
 module.exports = {
-  LOOPBACK_NAMES, WILDCARD_ADDRESSES, SECURITY_HEADERS,
-  isAllowedHost, isAllowedOrigin, isLoopbackPeer, isValidToken, tokenFromRequest, tokenCookieHeader, contentSecurityPolicy,
-  foreignRequestRefusal, answeredPeerWithoutToken,
+  LOOPBACK_NAMES, WILDCARD_ADDRESSES, SECURITY_HEADERS, contentSecurityPolicy, foreignRequestRefusal, answeredPeerWithoutToken,
 };

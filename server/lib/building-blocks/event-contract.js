@@ -200,4 +200,4 @@ function eventProblems(event) {
   return problems;
 }
 
-module.exports = { CONTRACT_VERSION, ENVELOPE, COMMON, EVENTS, eventProblems, effortLevel };
+module.exports = { CONTRACT_VERSION, ENVELOPE, EVENTS, eventProblems, effortLevel };

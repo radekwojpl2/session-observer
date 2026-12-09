@@ -106,4 +106,4 @@ function estimateStepCost(model, tokens) {
     + (cacheWrite - hourWrites) * rate.cache_write + hourWrites * rate.cache_write_1h) / TOKENS_PER_PRICE;
 }
 
-module.exports = { BUILT_IN_PRICES, PRICES_FILE, priceKey, priceOf, estimateStepCost };
+module.exports = { BUILT_IN_PRICES, priceKey, estimateStepCost };
