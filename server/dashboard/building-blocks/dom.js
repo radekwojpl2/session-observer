@@ -35,3 +35,7 @@ function setSelectValue(id, value, fallback) {
   select.value = String(fallback);
   return fallback;
 }
+
+// opened from another machine (OBSERVER_HOST with a token): what acts on this machine's windows is not for it
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);

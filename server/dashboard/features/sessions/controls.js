@@ -45,7 +45,8 @@ async function focusSessionWindow(button) {
     const response = await fetch(`/api/sessions/${encodeURIComponent(button.dataset.focusSession)}/focus`, { method: 'POST' });
     const result = await response.json().catch(() => ({}));
     if (result.ok) return;
-    failure = TEXT.home.focusFailed[result.reason === 'ended' ? 'gone' : result.reason] || TEXT.home.focusFailed.other(result.reason || result.error || `HTTP ${response.status}`);
+    const reason = result.reason === 'ended' ? 'gone' : result.reason || (response.status === 403 ? 'remote' : null);
+    failure = TEXT.home.focusFailed[reason] || TEXT.home.focusFailed.other(reason || result.error || `HTTP ${response.status}`);
   } catch (error) {
     failure = TEXT.home.focusFailed.other(error.message);
   } finally {

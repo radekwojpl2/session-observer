@@ -64,7 +64,7 @@ function sessionRowHtml(session, startedUnder) {
   }
   const name = homeSessionName(session);
   const project = compact && session.cwd ? `<span class="hpath" title="${escapeHtml(session.cwd)}">· ${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '';
-  return `<li class="hsess act-${activity} ${session.id === state.scope ? 'sel' : ''} ${session.canFocus ? 'can-focus' : ''}">
+  return `<li class="hsess act-${activity} ${session.id === state.scope ? 'sel' : ''} ${canFocusHere(session) ? 'can-focus' : ''}">
       <button class="hsess-main" type="button" ${openAttributes(session)}><span class="${HOME_DOT[activity]}"></span>
         <span class="hsess-content"><span class="hsess-title"><span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}<span class="hstate">${escapeHtml(TEXT.sessionState[activity])}</span></span>
         <span class="hsess-meta">${escapeHtml(countOf(session.turns || 0, 'turn'))}${session.last ? ` · ${escapeHtml(formatAgo(session.last))}` : ''}${project}${lastTool}</span></span></button>

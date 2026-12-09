@@ -65,10 +65,14 @@ function sessionPinHtml(session, className) {
   return `<button class="session-pin ${className}" type="button" data-pin-session="${escapeHtml(session.id)}" title="${escapeHtml(pinTitle)}" aria-label="${escapeHtml(TEXT.home.pinSession)}" aria-pressed="${!!session.pinned}">${iconSvg('star')}</button>`;
 }
 
-// brings the window the session's agent runs in to the front (features/sessions/controls.js): only while the server
-// knows that window (`canFocus`). `labelled`: the word beside the icon.
+// whether Focus can bring the session's window to the front: the server knows it (`canFocus`), and the dashboard runs
+// on that machine (the server refuses another one)
+const canFocusHere = session => !!session.canFocus && !isRemoteDashboard();
+
+// brings the window the session's agent runs in to the front (features/sessions/controls.js): only while it can
+// (canFocusHere). `labelled`: the word beside the icon.
 function sessionFocusHtml(session, className, labelled = false) {
-  if (!session.canFocus) return '';
+  if (!canFocusHere(session)) return '';
   return `<button class="session-focus ${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.home.focusTitle)}">`
     + `${iconSvg('focus')}${labelled ? `<span>${escapeHtml(TEXT.home.focus)}</span>` : ''}</button>`;
 }
