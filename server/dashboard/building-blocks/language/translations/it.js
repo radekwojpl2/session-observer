@@ -27,6 +27,8 @@ TRANSLATIONS.it = (() => {
       empty: 'Nessuna finestra di agenti in esecuzione da mostrare. Le immagini funzionano su Windows, per le sessioni avviate o riprese con questa versione.',
       loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
       shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
+      sharedPicture: names => `Condivide la finestra con ${names}: l'immagine mostra la scheda in primo piano.`,
+      remote: 'Questa pagina è aperta da un altro computer: Schermi mostra le finestre solo sul computer degli agenti.',
       behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',
       minimizedText: 'La finestra è ridotta a icona: qui si vede il suo testo.',
       modeLabel: 'Mostra ogni finestra come', mode: { picture: 'Immagine', text: 'Testo' },

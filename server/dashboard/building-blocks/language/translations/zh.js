@@ -25,6 +25,8 @@ TRANSLATIONS.zh = (() => {
       empty: '没有可显示的运行中智能体窗口。图像适用于 Windows 上使用此版本启动或恢复的会话。',
       loading: '正在截取图像…', focus: name => `将 ${name} 的窗口置于最前`,
       shared: names => `与 ${names} 共用一个窗口：此处以文本显示它自己的标签页。`,
+      sharedPicture: names => `与 ${names} 共用一个窗口：图像显示的是最前面的标签页。`,
+      remote: '此页面是从另一台电脑打开的：屏幕只在代理所在的电脑上显示窗口。',
       behindText: '此窗口中另一个标签页在最前：此处显示其文本。',
       minimizedText: '窗口已最小化：此处显示其文本。',
       modeLabel: '窗口显示方式', mode: { picture: '图像', text: '文本' },

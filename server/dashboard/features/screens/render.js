@@ -5,8 +5,10 @@
 // fetches them and puts them in, so a redraw of the view keeps the ones it has.
 const SCREEN_MODES = ['picture', 'text'];
 
-// the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first
+// the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first;
+// none in a dashboard opened from another machine, as the server pictures windows only for its own
 function screenSessions() {
+  if (isRemoteDashboard()) return [];
   return homeMatchingSessions().filter(session => session.canPicture).sort(byActivityThenRecent);
 }
 
@@ -30,7 +32,7 @@ function screenModeSwitchHtml() {
 }
 
 // the text of a console as HTML: runs of text in the console's 16 colors (t-f<foreground> t-b<background>), and its
-// cursor. screen: { cols, rows, cursor: [x, y] | null, lines: [[[text, colors], …], …] } (GET /api/sessions/<id>/text)
+// cursor. screen: { cols, rows, cursor: [character, row] | null, lines: [[[text, colors], …], …] } (GET /api/sessions/<id>/text)
 function screenTextHtml(screen) {
   const [cursorX, cursorY] = screen.cursor || [-1, -1];
   const runHtml = (text, colors, extra = '') => {
@@ -54,7 +56,7 @@ function screensViewHtml() {
   const shown = screenSessions();
   const body = shown.length
     ? `<ul class="scr-grid">${shown.map(screenTileHtml).join('')}</ul>`
-    : `<p class="scr-empty muted">${escapeHtml(TEXT.screens.empty)}</p>`;
+    : `<p class="scr-empty muted">${escapeHtml(isRemoteDashboard() ? TEXT.screens.remote : TEXT.screens.empty)}</p>`;
   return `<div class="screens"><div class="home-heading"><h2>${escapeHtml(TEXT.views.screens)}</h2><span class="muted">${shown.length}</span>${screenModeSwitchHtml()}</div>
     <p class="muted scr-intro">${escapeHtml(TEXT.screens.intro)}</p>${body}</div>`;
 }

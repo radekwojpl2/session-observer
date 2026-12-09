@@ -194,6 +194,17 @@ function restoreRouteScroll(box, before) {
 }
 
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
+// the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
+// class and first data-* attribute (a Screens tile, a Focus button); null when there is none such
+function focusedControlSelector(box) {
+  const active = document.activeElement;
+  if (!active || active === box || !box.contains(active)) return null;
+  const data = [...active.attributes].find(attribute => attribute.name.startsWith('data-'));
+  if (!data) return null;
+  const className = active.classList[0] ? `.${CSS.escape(active.classList[0])}` : '';
+  return `${active.tagName.toLowerCase()}${className}[${data.name}="${CSS.escape(data.value)}"]`;
+}
+
 function drawView(now) {
   if (!viewNeedsDrawing && now - lastViewDrawAt < VIEW_REDRAW_MS) return;
   if (pointerHeld) return; // a click in progress: drawn once it is released (rendering.js)
@@ -210,6 +221,7 @@ function drawView(now) {
   const routeScroll = rememberRouteScroll(box), homeScroll = rememberHomeScroll(box);
   const focusedPin = document.activeElement?.dataset.pinSession;
   const wasInPins = focusedPin && document.activeElement.closest('.hpins');
+  const focusedControl = focusedPin ? null : focusedControlSelector(box);
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
@@ -220,6 +232,7 @@ function drawView(now) {
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);
     pin?.focus({ preventScroll: true });
   }
+  if (focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   applyHoverHighlights();

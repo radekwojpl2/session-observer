@@ -27,6 +27,8 @@ TRANSLATIONS.fr = (() => {
       empty: 'Aucune fenêtre d\'agent en cours à montrer. Les images fonctionnent sous Windows, pour les sessions démarrées ou reprises avec cette version.',
       loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
       shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
+      sharedPicture: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
+      remote: 'Cette page est ouverte depuis une autre machine : Écrans ne montre les fenêtres que sur la machine des agents.',
       behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',
       minimizedText: 'La fenêtre est réduite : on voit ici son texte.',
       modeLabel: 'Montrer chaque fenêtre en', mode: { picture: 'Image', text: 'Texte' },

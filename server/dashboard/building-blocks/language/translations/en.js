@@ -28,6 +28,8 @@ TRANSLATIONS.en = (() => {
       empty: 'No running agent window to show. Pictures work on Windows, for sessions started or resumed while this version runs.',
       loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
       shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
+      sharedPicture: names => `Shares a window with ${names}: the picture shows the tab in front.`,
+      remote: 'This page is open from another machine: Screens shows the windows only on the agents\' own machine.',
       behindText: 'Another tab is in front in this window: this shows its text.',
       minimizedText: 'The window is minimized: this shows its text.',
       modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },

@@ -27,6 +27,8 @@ TRANSLATIONS.de = (() => {
       empty: 'Kein Fenster eines laufenden Agenten zu zeigen. Bilder gibt es unter Windows, für Sitzungen, die mit dieser Version gestartet oder fortgesetzt wurden.',
       loading: 'Bild wird aufgenommen…', focus: name => `Fenster von ${name} nach vorn holen`,
       shared: names => `Teilt ein Fenster mit ${names}: Hier steht der eigene Tab, als Text.`,
+      sharedPicture: names => `Teilt ein Fenster mit ${names}: Das Bild zeigt den Tab im Vordergrund.`,
+      remote: 'Diese Seite ist von einem anderen Rechner aus geöffnet: Bildschirme zeigt die Fenster nur auf dem Rechner der Agenten.',
       behindText: 'Ein anderer Tab ist in diesem Fenster vorn: Hier steht sein Text.',
       minimizedText: 'Das Fenster ist minimiert: Hier steht sein Text.',
       modeLabel: 'Jedes Fenster zeigen als', mode: { picture: 'Bild', text: 'Text' },

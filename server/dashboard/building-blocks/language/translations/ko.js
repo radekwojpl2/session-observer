@@ -25,6 +25,8 @@ TRANSLATIONS.ko = (() => {
       empty: '표시할 실행 중인 에이전트 창이 없습니다. 이미지는 Windows에서, 이 버전으로 시작하거나 다시 시작한 세션에 사용할 수 있습니다.',
       loading: '이미지를 가져오는 중…', focus: name => `${name} 창을 앞으로 가져오기`,
       shared: names => `${names}와(과) 창을 함께 씁니다. 이 세션의 탭을 텍스트로 보여 줍니다.`,
+      sharedPicture: names => `${names}와(과) 창을 함께 씁니다. 이미지는 앞에 있는 탭을 보여 줍니다.`,
+      remote: '이 페이지는 다른 컴퓨터에서 열려 있습니다. 화면은 에이전트가 실행 중인 컴퓨터에서만 창을 보여 줍니다.',
       behindText: '이 창에서 다른 탭이 앞에 있어 텍스트를 보여 줍니다.',
       minimizedText: '창이 최소화되어 있어 텍스트를 보여 줍니다.',
       modeLabel: '창 표시 방식', mode: { picture: '이미지', text: '텍스트' },

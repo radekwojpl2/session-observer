@@ -27,6 +27,8 @@ TRANSLATIONS.es = (() => {
       empty: 'No hay ventanas de agentes en marcha que mostrar. Las imágenes funcionan en Windows, para sesiones iniciadas o reanudadas con esta versión.',
       loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
       shared: names => `Comparte ventana con ${names}: aquí se ve su propia pestaña, como texto.`,
+      sharedPicture: names => `Comparte ventana con ${names}: la imagen muestra la pestaña de delante.`,
+      remote: 'Esta página está abierta desde otro equipo: Pantallas muestra las ventanas solo en el equipo de los agentes.',
       behindText: 'Otra pestaña está delante en esta ventana: aquí se ve su texto.',
       minimizedText: 'La ventana está minimizada: aquí se ve su texto.',
       modeLabel: 'Mostrar cada ventana como', mode: { picture: 'Imagen', text: 'Texto' },

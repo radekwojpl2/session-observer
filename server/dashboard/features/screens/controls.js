@@ -13,7 +13,7 @@ const SCREEN_REFRESH_MS = 1500;
 const SCREEN_WIDTH_STEP = 160; // the width asked for, rounded up to this, so one picture serves tiles of near sizes
 let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.screensMode)) ? storage.get(SETTING_KEYS.screensMode) : 'picture';
 // session id → { url?: object URL of the newest picture, window?: which window it is, reason?: why there is no
-// picture, minimized?: the window is, inFront?: its tab is (null: can't tell), screen?: the newest text, textReason?: why there is no text, noConsole?: it has none }
+// picture, minimized?: the window is, inFront?: its tab is (null: can't tell), screen?: the newest text, textReason?: why there is no text, noConsoleAt?: when the server said it has no console }
 const screenPictures = new Map();
 let screenRefreshing = false;
 
@@ -38,13 +38,18 @@ function sessionsSharingWindow(sessionId, box) {
 // its picture
 function screenTextReason(sessionId, box) {
   const shot = screenPictures.get(sessionId);
-  if (shot?.noConsole) return null;
+  if (hasNoConsole(shot)) return null;
   if (screenMode === 'text') return 'mode';
   if (!shot) return null;
+  if (shot.minimized) return 'minimized';
   if (shot.inFront === false) return 'behind';
   if (shot.inFront == null && sessionsSharingWindow(sessionId, box).length) return 'shared';
-  return shot.minimized ? 'minimized' : null;
+  return null;
 }
+
+// an agent the server found no console for (a desktop app's) is asked again only after a while: it may have one by then
+const NO_CONSOLE_RETRY_MS = 30000;
+const hasNoConsole = shot => !!shot?.noConsoleAt && Date.now() - shot.noConsoleAt < NO_CONSOLE_RETRY_MS;
 
 function showScreenPicture(sessionId, box = viewBox()) {
   const shot = screenPictures.get(sessionId);
@@ -66,9 +71,9 @@ function showScreenPicture(sessionId, box = viewBox()) {
   const reason = textReason ? textProblem || (!shot.screen && shot.reason) : shot.reason;
   note.hidden = !reason;
   if (reason) note.textContent = TEXT.screens.reason[reason] || TEXT.screens.reason.failed;
-  // in picture mode, why this tile is text
+  // in picture mode, why this tile is text; a tile that has no text yet shows the window's tab in front, and says so
   const others = textReason === 'shared' ? sessionsSharingWindow(sessionId, box) : [];
-  const why = others.length ? TEXT.screens.shared(others.join(', '))
+  const why = others.length ? (showText ? TEXT.screens.shared : TEXT.screens.sharedPicture)(others.join(', '))
     : showText && textReason === 'minimized' ? TEXT.screens.minimizedText : showText && textReason === 'behind' ? TEXT.screens.behindText : '';
   if (shared) { shared.hidden = !why; shared.textContent = why; }
 }
@@ -83,10 +88,11 @@ async function fetchScreenPicture(sessionId, width) {
         inFront: { 1: true, 0: false }[response.headers.get('x-agent-in-front')] ?? null });
     } else {
       const answer = await response.json().catch(() => ({}));
-      Object.assign(next, { reason: answer.reason || 'failed', minimized: answer.reason === 'minimized' });
+      // no picture: whether its tab is in front is no longer known
+      Object.assign(next, { reason: answer.reason || 'failed', minimized: answer.reason === 'minimized', inFront: null });
     }
   } catch {
-    next.reason = 'failed';
+    Object.assign(next, { reason: 'failed', inFront: null });
   }
   if (previous.url && previous.url !== next.url) URL.revokeObjectURL(previous.url);
   screenPictures.set(sessionId, next);
@@ -96,8 +102,8 @@ async function fetchScreenText(sessionId) {
   const next = { ...(screenPictures.get(sessionId) || {}) };
   try {
     const answer = await (await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/text`)).json();
-    if (answer.ok) Object.assign(next, { screen: answer, window: answer.window || next.window || null, textReason: null, noConsole: false });
-    else Object.assign(next, { textReason: answer.reason || 'failed', noConsole: answer.reason === 'noconsole' });
+    if (answer.ok) Object.assign(next, { screen: answer, window: answer.window || next.window || null, textReason: null, noConsoleAt: null });
+    else Object.assign(next, { textReason: answer.reason || 'failed', noConsoleAt: answer.reason === 'noconsole' ? Date.now() : null });
   } catch {
     next.textReason = 'failed';
   }
@@ -112,7 +118,7 @@ async function refreshScreenPictures() {
     for (const image of [...viewBox().querySelectorAll('[data-screen-picture]')]) {
       if (state.view !== 'screens') break;
       const sessionId = image.dataset.screenPicture;
-      if (screenMode === 'picture' || screenPictures.get(sessionId)?.noConsole) {
+      if (screenMode === 'picture' || hasNoConsole(screenPictures.get(sessionId))) {
         const shot = image.closest('.scr-shot');
         const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
         await fetchScreenPicture(sessionId, width);

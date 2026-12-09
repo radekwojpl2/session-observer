@@ -29,6 +29,8 @@ TRANSLATIONS.pl = (() => {
       empty: 'Brak okien działających agentów do pokazania. Podgląd działa w systemie Windows, dla sesji uruchomionych lub wznowionych w tej wersji.',
       loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
       shared: names => `To samo okno co ${names}: tu widać własną kartę tej sesji, jako tekst.`,
+      sharedPicture: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
+      remote: 'Ta strona jest otwarta z innego komputera: Ekrany pokazują okna tylko na komputerze agentów.',
       behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',
       minimizedText: 'Okno jest zminimalizowane: tu widać jego tekst.',
       modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
