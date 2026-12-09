@@ -2,7 +2,7 @@
 // the front, and POST /api/sessions/<id>/focus does it (this machine only). No test moves a real window: the
 // sessions the server is asked to focus name a process that has ended, a process that started at another time (its id
 // was reused), or the session has ended.
-// Zero dependencies — run with `node --test test/focus-window.test.js`.
+// Zero dependencies — run with `node --test test/server/focus-window.test.js`.
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,12 +10,12 @@ const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { freePort, waitFor, stopProcess } = require('./helpers');
-const { createRecorder } = require('../server/lib/building-blocks/event-recorder');
-const { eventProblems } = require('../server/lib/building-blocks/event-contract');
-const { canFocusWindows, focusAgentWindow } = require('../server/lib/building-blocks/agent-window');
+const { freePort, waitFor, stopProcess } = require('../helpers');
+const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
+const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
+const { canFocusWindows, focusAgentWindow } = require('../../server/lib/building-blocks/agent-window');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
 const SESSION_LOGS = path.join(DATA_DIR, 'sessions');
 const ENDED_PID = 2147483000; // no process has this id
@@ -83,8 +83,8 @@ test('a session can be focused while it runs with a known process, and the summa
 });
 
 test('a session loses Focus when its agent process ends, or a newer session takes the process', () => {
-  const { ingest, sessions, sessionSummary } = require('../server/lib/features/sessions/sessions');
-  const { checkAgentProcesses } = require('../server/lib/features/sessions/sessions-service');
+  const { ingest, sessions, sessionSummary } = require('../../server/lib/features/sessions/sessions');
+  const { checkAgentProcesses } = require('../../server/lib/features/sessions/sessions-service');
   const start = (id, pid, ts) => ingest({ event: 'SessionStart', session_id: id, ts, agent: 'claude', data: { source: 'startup' }, pid, pidStarted: STARTED });
   start('ended-process', ENDED_PID, '2026-12-01T10:00:01Z');
   start('taken-over', process.pid, '2026-12-01T10:00:02Z'); // then /resume another session in the same process
@@ -139,7 +139,7 @@ test('POST /api/sessions/<id>/focus says why it could not', async () => {
 });
 
 test('the agent is the nearest parent of the hook that is not a shell', () => {
-  const { agentAmong, programName } = require('../server/lib/building-blocks/agent-window');
+  const { agentAmong, programName } = require('../../server/lib/building-blocks/agent-window');
   assert.equal(programName('C:\\Windows\\System32\\cmd.exe'), 'cmd');
   assert.equal(programName('-zsh'), 'zsh');
   assert.equal(programName('/bin/bash'), 'bash');
@@ -174,7 +174,7 @@ const MAC_PROCESSES = [
 const PS_AT = Date.parse('2026-12-09T12:00:00Z');
 
 test('macOS: the process table, a chain of parents, the app and the terminal device', () => {
-  const mac = require('../server/lib/building-blocks/agent-window-macos');
+  const mac = require('../../server/lib/building-blocks/agent-window-macos');
   const table = mac.parseProcessTable(MAC_PROCESSES, PS_AT);
   assert.equal(table.size, 13);
   assert.deepEqual(table.get(501), { pid: 501, ppid: 500, started: PS_AT - 2 * 3600e3, tty: '??', command: '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper' });
@@ -197,7 +197,7 @@ test('macOS: the process table, a chain of parents, the app and the terminal dev
 });
 
 test('macOS: only the terminal the agent runs in is asked for its tab', () => {
-  const mac = require('../server/lib/building-blocks/agent-window-macos');
+  const mac = require('../../server/lib/building-blocks/agent-window-macos');
   const table = mac.parseProcessTable(MAC_PROCESSES, PS_AT);
   const asked = pid => mac.terminalsToAsk(table, pid).map(each => each.terminal.name);
   assert.deepEqual(asked(403), ['Terminal']);
@@ -210,7 +210,7 @@ test('macOS: only the terminal the agent runs in is asked for its tab', () => {
 });
 
 test('two readings of one start count as the same within a few seconds', () => {
-  const { sameStart } = require('../server/lib/building-blocks/agent-window');
+  const { sameStart } = require('../../server/lib/building-blocks/agent-window');
   assert.equal(sameStart(STARTED, STARTED + 1500), true);
   assert.equal(sameStart(STARTED, STARTED + 60000), false);
   assert.equal(sameStart(STARTED, null), false);
