@@ -36,3 +36,5 @@ and serve a live dashboard on http://127.0.0.1:4777.
 ## Git
 - Conventional Commit PR titles (`feat:`, `fix:`, `docs:`, `refactor:`); release-please cuts releases.
 - Update README screenshots in `docs/` when the dashboard changes visibly.
+- To give testers a PR before it merges, add the label `dev`. `.github/workflows/dev-build.yml` rebuilds the `dev` and
+  `dev-release` branches and a GitHub prerelease from `main` plus every labeled PR, so changes go on the PR branches.

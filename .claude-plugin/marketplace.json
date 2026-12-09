@@ -6,6 +6,15 @@
       "name": "session-observer",
       "source": "./",
       "description": "Live local dashboard of everything happening in your Claude Code, Codex and OpenCode sessions."
+    },
+    {
+      "name": "session-observer-dev",
+      "source": {
+        "source": "github",
+        "repo": "radekwojpl2/session-observer",
+        "ref": "dev-release"
+      },
+      "description": "The dev build of Session Observer: main and the pull requests with the label \"dev\", before their release. Install this plugin or session-observer, not both."
     }
   ]
 }

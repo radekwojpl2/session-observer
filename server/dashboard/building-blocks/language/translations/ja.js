@@ -147,6 +147,8 @@ TRANSLATIONS.ja = (() => {
 
     language: '言語', settings: '設定', langAuto: '自動',
     githubTitle: 'GitHub の Session Observer', reportIssue: '問題を報告', releaseNotes: 'クリックすると、このバージョンの変更点を表示します。',
+    devTitle: '開発ビルドです: main と「dev」ラベルの付いたプルリクエストを、リリース前に含みます。リリース版に戻すには次を実行します: npx session-observer@latest install --stable',
+    devUpdate: v => `${v} を利用できます`, devUpdateTitle: command => `新しい開発ビルドを利用できます。更新するには次を実行します: ${command}。クリックすると変更点を表示します。`,
     verTitle: '実行中のサーバーのバージョン。プラグインを更新しても再起動するまで動き続けるので、ここの番号が古ければサーバーも古いままです。',
     connTitle: 'ローカルサーバーへのライブ接続', connecting: '接続中…', live: 'ライブ', disconnected: '切断',
     lastUpdate: t => ` · 最終更新 ${t}`,

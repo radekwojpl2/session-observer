@@ -147,6 +147,8 @@ TRANSLATIONS.ko = (() => {
 
     language: '언어', settings: '설정', langAuto: '자동',
     githubTitle: 'GitHub의 Session Observer', reportIssue: '문제 신고', releaseNotes: '클릭하면 이 버전의 변경 사항을 볼 수 있습니다.',
+    devTitle: '개발 빌드입니다: main과 "dev" 레이블이 붙은 풀 리퀘스트를 릴리스 전에 포함합니다. 릴리스 버전으로 돌아가려면 실행하세요: npx session-observer@latest install --stable',
+    devUpdate: v => `${v} 사용 가능`, devUpdateTitle: command => `더 새로운 개발 빌드를 사용할 수 있습니다. 업데이트하려면 실행하세요: ${command}. 클릭하면 변경 사항을 볼 수 있습니다.`,
     verTitle: '실행 중인 서버의 버전입니다. 플러그인을 업데이트해도 다시 시작할 때까지 계속 실행되므로, 여기 번호가 오래되었다면 서버도 오래된 것입니다.',
     connTitle: '로컬 서버와의 실시간 연결', connecting: '연결 중…', live: '실시간', disconnected: '연결 끊김',
     lastUpdate: t => ` · 마지막 업데이트 ${t}`,

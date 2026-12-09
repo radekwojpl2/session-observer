@@ -147,6 +147,23 @@ keep it current. In Claude Code, `/session-observer:update` runs the same update
 `pnpm dlx`, `yarn dlx` and `bunx` run the same commands. To run them straight from GitHub, without npm:
 `npx github:radekwojpl2/session-observer install`.
 
+### Dev builds
+
+A dev build has `main` and the pull requests with the label `dev`, before their release. Use it to test a feature
+before it goes to `main`. Each change to `main` or to those pull requests makes a new dev build, as a GitHub
+prerelease.
+
+~~~sh
+npx session-observer@latest install --dev      # the dev channel
+npx session-observer@latest update             # the newest dev build or release
+npx session-observer@latest install --stable   # back to the releases
+~~~
+
+The command keeps the channel in `~/.claude/session-observer/channel`, so `update` stays on it. A dev build comes
+before its release (`0.31.0-dev.7` < `0.31.0`), so the release replaces it when it is out. Claude Code gets the
+plugin `session-observer-dev` in place of `session-observer`: install one of the two, not both. On the dev channel,
+the dashboard header shows **dev** next to the version, and a link when a newer dev build is out.
+
 The sections below install each agent by hand instead.
 
 ### Claude Code

@@ -11,6 +11,11 @@
 // plugin, moves each agent that loads one of these copies onto the latest release, and restarts the dashboard once,
 // from the newest version. An agent that loads another copy (a clone) is reported and left alone.
 //
+// Two channels: stable (the releases) and dev (also the dev builds, GitHub prereleases that dev-build.yml makes of main
+// and the pull requests with the label "dev"). --dev and --stable choose one; the command keeps it in CHANNEL_FILE for
+// the next install and update. Each channel has its own Claude Code plugin in the marketplace, and only one is
+// installed: two would record each event two times.
+//
 // Zero dependencies: it ships alone in the npm package, so it requires nothing of this repository.
 'use strict';
 const crypto = require('crypto');
@@ -25,26 +30,38 @@ const { spawnSync } = require('child_process');
 const REPOSITORY = 'radekwojpl2/session-observer';
 const MARKETPLACE = 'session-observer-marketplace';
 const PLUGIN = `session-observer@${MARKETPLACE}`;
+const DEV_PLUGIN = `session-observer-dev@${MARKETPLACE}`; // the dev-release ref (.claude-plugin/marketplace.json)
+const PLUGINS = { stable: PLUGIN, dev: DEV_PLUGIN };
 const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp']; // test/check.js: the same as agents/registry.js
 const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const SCOPES = ['user', 'project', 'local'];
 // the GitHub releases page; tests point it at a local server
 const RELEASES = (process.env.SESSION_OBSERVER_RELEASES || `https://github.com/${REPOSITORY}/releases`).replace(/\/+$/, '');
+// GitHub's list of the releases, dev builds included, newest first; tests point it at a local server
+const RELEASES_API = (process.env.SESSION_OBSERVER_RELEASES_API || `https://api.github.com/repos/${REPOSITORY}/releases`).replace(/\/+$/, '');
 const APP_DIR = path.join(os.homedir(), '.claude', 'session-observer', 'app'); // one folder per version
+// the channel: "dev", or "stable" when the file is missing (the dashboard server reads it too: features/updates)
+const CHANNEL_FILE = path.join(os.homedir(), '.claude', 'session-observer', 'channel');
 const RESTART_CLAUDE = 'Restart Claude Code so the new hooks load: it reads hooks when a session starts.';
 const INSTALL_HINT = 'npx session-observer@latest install';
 
-const USAGE = `Usage: session-observer <command>
+const USAGE = `Usage: session-observer <command> [--dev | --stable]
 
 Commands:
   install [agent…]  Install Session Observer for these agents, or for every agent set up on this machine
   update            Update Session Observer for every agent it is installed for, and restart its dashboard
+
+Channels:
+  --stable          The releases. The default.
+  --dev             Also the dev builds: main and the pull requests with the label "dev", before their release
+                    The command keeps the channel for the next install and update.
 
 Agents: ${AGENT_IDS.join(', ')}
 
 Examples:
   npx session-observer@latest install
   npx session-observer@latest install codex opencode
+  npx session-observer@latest install --dev
   npx session-observer@latest update
   npx github:${REPOSITORY} update`;
 
@@ -53,12 +70,51 @@ class CliError extends Error {}
 
 // ---- versions and copies
 
-const VERSION = /^\d+\.\d+\.\d+$/;
-const compareVersions = (a, b) => {
-  const [pa, pb] = [a, b].map((version) => version.split('.').map(Number));
-  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+// a release (0.31.0) or a dev build (0.31.0-dev.7)
+const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+
+// Semver order, as server/lib/building-blocks/versions.js has it: a dev build comes before its release
+// (0.31.0-dev.7 < 0.31.0), and numbers in it compare as numbers (dev.12 > dev.3).
+function compareVersions(a, b) {
+  const split = (version) => {
+    const dash = version.indexOf('-');
+    return [(dash < 0 ? version : version.slice(0, dash)).split('.').map(Number), dash < 0 ? [] : version.slice(dash + 1).split('.')];
+  };
+  const [[coreA, preA], [coreB, preB]] = [split(a), split(b)];
+  for (let i = 0; i < 3; i++) if (coreA[i] !== coreB[i]) return coreA[i] - coreB[i];
+  if (!preA.length || !preB.length) return preB.length - preA.length; // no prerelease is the higher
+  for (let i = 0; i < Math.max(preA.length, preB.length); i++) {
+    const [x, y] = [preA[i], preB[i]];
+    if (x === y) continue;
+    if (x === undefined || y === undefined) return x === undefined ? -1 : 1; // fewer parts is the lower
+    const [numberX, numberY] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (numberX && numberY) return Number(x) - Number(y);
+    if (numberX !== numberY) return numberX ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
   return 0;
-};
+}
+
+// ---- the channel
+
+function savedChannel() {
+  try { return fs.readFileSync(CHANNEL_FILE, 'utf8').trim() === 'dev' ? 'dev' : 'stable'; } catch { return 'stable'; }
+}
+
+function keepChannel(channel) {
+  fs.mkdirSync(path.dirname(CHANNEL_FILE), { recursive: true });
+  fs.writeFileSync(CHANNEL_FILE, `${channel}\n`);
+}
+
+// the arguments without their options, and the channel they name (null: none)
+function parseOptions(args) {
+  const options = args.filter((arg) => arg.startsWith('-'));
+  const unknown = options.filter((option) => option !== '--dev' && option !== '--stable');
+  if (unknown.length) throw new CliError(`Unknown option: ${unknown.join(', ')}\n\n${USAGE}`);
+  if (options.includes('--dev') && options.includes('--stable')) throw new CliError('Give --dev or --stable, not both.');
+  const given = options.includes('--dev') ? 'dev' : options.includes('--stable') ? 'stable' : null;
+  return { names: args.filter((arg) => !arg.startsWith('-')), given };
+}
 
 // the versions in APP_DIR, newest first
 function copies() {
@@ -92,7 +148,10 @@ const agentName = (registry, id) => (id === 'claude' ? 'Claude Code' : (registry
 function request(url, { follow = true } = {}, redirects = 5) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith('https:') ? https : http;
-    const req = client.get(url, { headers: { 'User-Agent': 'session-observer-cli' } }, (res) => {
+    const requestHeaders = { 'User-Agent': 'session-observer-cli', Accept: 'application/vnd.github+json' };
+    // GitHub's API allows 60 requests an hour without a token, from each address; CI runners share theirs
+    if (url.startsWith('https://api.github.com/') && process.env.GITHUB_TOKEN) requestHeaders.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    const req = client.get(url, { headers: requestHeaders }, (res) => {
       const { statusCode: status, headers } = res;
       if (follow && status >= 300 && status < 400 && headers.location) {
         res.resume();
@@ -116,12 +175,26 @@ async function download(url) {
   return body;
 }
 
-// the latest release's version: GitHub redirects …/releases/latest to …/releases/tag/v<version>
-async function latestVersion() {
+// The version the channel installs. Stable: the latest release (GitHub redirects …/releases/latest, which skips
+// prereleases, to …/releases/tag/v<version>). Dev: the newest of the releases and the dev builds.
+async function latestVersion(channel) {
+  if (channel === 'dev') return newestVersion();
   const { status, headers } = await request(`${RELEASES}/latest`, { follow: false });
   const match = /\/tag\/v(?<version>\d+\.\d+\.\d+)\/?$/.exec(headers.location || '');
   if (!match) throw new CliError(`Could not find the latest release at ${RELEASES}/latest (HTTP ${status}).`);
   return match.groups.version;
+}
+
+async function newestVersion() {
+  const url = `${RELEASES_API}?per_page=50`;
+  const { status, body } = await request(url);
+  let releases = null;
+  try { releases = JSON.parse(body.toString('utf8')); } catch { /* reported below */ }
+  if (status !== 200 || !Array.isArray(releases)) throw new CliError(`Could not list the releases at ${url} (HTTP ${status}).`);
+  const versions = releases.filter((release) => release && !release.draft && typeof release.tag_name === 'string')
+    .map((release) => release.tag_name.replace(/^v/, '')).filter((version) => VERSION.test(version));
+  if (!versions.length) throw new CliError(`${url} lists no release.`);
+  return versions.sort(compareVersions).pop();
 }
 
 // The files of a zip archive, as [{ name, data }], from its central directory. A release archive (`git archive
@@ -229,46 +302,70 @@ function claudeJson(bin, args) {
   }
 }
 
-// Session Observer as `claude plugin list --json` lists it (with its id, version, scope and installPath), or null. Of
-// more than one install, the user-scope one.
+// Session Observer as `claude plugin list --json` lists it (with its id, version, scope and installPath, and the
+// channel of its plugin), or null. Of more than one install, the user-scope one.
 function installedPlugin(bin) {
-  const installs = claudeJson(bin, ['plugin', 'list', '--json']).filter((plugin) => plugin.id === PLUGIN);
-  return installs.find((plugin) => plugin.scope === 'user') || installs[0] || null;
+  const installs = claudeJson(bin, ['plugin', 'list', '--json']).filter((plugin) => plugin.id === PLUGIN || plugin.id === DEV_PLUGIN);
+  const plugin = installs.find((install) => install.scope === 'user') || installs[0] || null;
+  return plugin && { ...plugin, channel: plugin.id === DEV_PLUGIN ? 'dev' : 'stable' };
 }
 
-function installClaude(bin) {
+const scopeOf = (plugin) => (plugin && SCOPES.includes(plugin.scope) ? ['--scope', plugin.scope] : []);
+
+// Uninstalls the plugin and installs it, or the other channel's, again in the same scope. The plugin's id stays in the
+// error, so the user can install it by hand.
+function reinstallClaude(bin, before, id) {
+  const scope = scopeOf(before);
+  claude(bin, ['plugin', 'uninstall', before.id, '--keep-data', ...scope]);
+  try {
+    claude(bin, ['plugin', 'install', id, ...scope]);
+  } catch (error) {
+    throw new CliError(`${error.message}\nSession Observer is now uninstalled. Install it again with:\n  claude plugin install ${id} ${scope.join(' ')}`.trimEnd());
+  }
+}
+
+// Installs the channel's plugin. A plugin of the other channel gives way to it; one of this channel stays as it is.
+function installClaude(bin, channel) {
   const before = installedPlugin(bin);
-  if (before) {
+  if (before && before.channel === channel) {
     console.log(`Claude Code: Session Observer ${before.version} is installed already. To update it: npx session-observer@latest update`);
     return null;
   }
   if (!claudeJson(bin, ['plugin', 'marketplace', 'list', '--json']).some((marketplace) => marketplace.name === MARKETPLACE)) {
     claude(bin, ['plugin', 'marketplace', 'add', REPOSITORY]);
+  } else if (before || channel === 'dev') {
+    claude(bin, ['plugin', 'marketplace', 'update', MARKETPLACE]); // a marketplace from before may not list the dev plugin
   }
-  claude(bin, ['plugin', 'install', PLUGIN]);
+  if (before) {
+    console.log(`Claude Code: Session Observer ${before.version} is on the ${before.channel} channel. Moving it to the ${channel} channel…`);
+    reinstallClaude(bin, before, PLUGINS[channel]);
+  } else {
+    claude(bin, ['plugin', 'install', PLUGINS[channel]]);
+  }
   const after = installedPlugin(bin);
   if (!after) throw new CliError('After "claude plugin install", "claude plugin list" does not show Session Observer.');
-  console.log(`Claude Code: installed Session Observer ${after.version}.`);
+  console.log(`Claude Code: installed Session Observer ${after.version}${channel === 'dev' ? ' (dev channel)' : ''}.`);
   return after;
 }
 
-// Updates the plugin; reinstalls it when the version did not change (Claude Code picks up an update only when the
-// version changes, so this gets the newest commit). { before, after, reinstalled }
-function updateClaude(bin, before) {
+// Updates the plugin, or moves it to the channel's plugin; reinstalls it when the version did not change (Claude Code
+// picks up an update only when the version changes, so this gets the newest commit). { before, after, reinstalled }
+function updateClaude(bin, before, channel) {
   console.log(`Claude Code: Session Observer ${before.version} is installed. Updating…`);
   claude(bin, ['plugin', 'marketplace', 'update', MARKETPLACE]);
-  claude(bin, ['plugin', 'update', PLUGIN]);
+  if (before.channel !== channel) {
+    console.log(`Moving it from the ${before.channel} channel to the ${channel} channel…`);
+    reinstallClaude(bin, before, PLUGINS[channel]);
+    const after = installedPlugin(bin);
+    if (!after || !after.installPath) throw new CliError('After the update, "claude plugin list" does not show where Session Observer is installed.');
+    return { before, after, reinstalled: false };
+  }
+  claude(bin, ['plugin', 'update', before.id]);
   let after = installedPlugin(bin);
   const reinstalled = Boolean(after) && after.version === before.version;
   if (reinstalled) {
     console.log(`The version is still ${before.version}. Reinstalling to get the newest commit…`);
-    const scope = SCOPES.includes(before.scope) ? ['--scope', before.scope] : [];
-    claude(bin, ['plugin', 'uninstall', PLUGIN, '--keep-data', ...scope]);
-    try {
-      claude(bin, ['plugin', 'install', PLUGIN, ...scope]);
-    } catch (error) {
-      throw new CliError(`${error.message}\nSession Observer is now uninstalled. Install it again with:\n  claude plugin install ${PLUGIN} ${scope.join(' ')}`.trimEnd());
-    }
+    reinstallClaude(bin, before, before.id);
     after = installedPlugin(bin);
   }
   if (!after || !after.installPath) throw new CliError('After the update, "claude plugin list" does not show where Session Observer is installed.');
@@ -292,14 +389,17 @@ function printNext(steps) {
 
 // ---- commands
 
-async function install(names) {
+async function install(args) {
+  const { names, given } = parseOptions(args);
   const unknown = names.filter((name) => !AGENT_IDS.includes(name));
   if (unknown.length) throw new CliError(`Unknown agent: ${unknown.join(', ')}. Agents: ${AGENT_IDS.join(', ')}.`);
+  const saved = savedChannel();
+  const channel = given || saved;
   const bin = findOnPath('claude');
   const others = (names.length ? [...new Set(names)] : AGENT_IDS).filter((id) => id !== 'claude');
   let copy = null, registry = null;
   if (others.length) {
-    copy = await copyOf(await latestVersion());
+    copy = await copyOf(await latestVersion(channel));
     registry = registryOf(copy);
     if (!registry) throw new CliError(`The release in ${copy} has no installers for the agents.`);
   }
@@ -310,11 +410,15 @@ async function install(names) {
     throw new CliError(`None of the agents Session Observer supports (${AGENT_IDS.join(', ')}) is set up on this machine. To install for one anyway, name it: ${INSTALL_HINT} codex`);
   }
 
+  if (chosen.includes('claude') && !bin) {
+    throw new CliError('The Claude Code CLI ("claude") was not found on the PATH. Install Claude Code, or add it to the PATH, and run this again.');
+  }
+  if (given) keepChannel(given);
+
   const next = [];
   let failed = false;
-  if (chosen.includes('claude')) {
-    if (!bin) throw new CliError('The Claude Code CLI ("claude") was not found on the PATH. Install Claude Code, or add it to the PATH, and run this again.');
-    if (installClaude(bin)) next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
+  if (chosen.includes('claude') && installClaude(bin, channel)) {
+    next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
   }
   for (const id of chosen.filter((name) => name !== 'claude')) {
     const installer = registry?.agentInstaller(id);
@@ -331,14 +435,18 @@ async function install(names) {
       failed = true;
     }
   }
-  const serverError = copy && next.length ? tryServerScript(copy, 'start.js') : null;
+  // a new channel replaces the running server; else it starts one unless one is running
+  const serverError = copy && next.length ? tryServerScript(copy, channel === saved ? 'start.js' : 'restart.js') : null;
   console.log('');
   printNext(next);
   if (serverError) throw serverError;
   if (failed) process.exitCode = 1;
 }
 
-async function update() {
+async function update(args) {
+  const { names, given } = parseOptions(args);
+  if (names.length) throw new CliError(`Unknown command: update ${names.join(' ')}\n\n${USAGE}`);
+  const channel = given || savedChannel();
   const bin = findOnPath('claude');
   const plugin = bin ? installedPlugin(bin) : null;
 
@@ -360,18 +468,20 @@ async function update() {
   // the download comes first: when it fails, nothing has changed
   let latest = null, copy = null, registry = null;
   if (managed.length) {
-    latest = await latestVersion();
+    latest = await latestVersion(channel);
     copy = await copyOf(latest);
     registry = registryOf(copy);
     if (!registry) throw new CliError(`The release in ${copy} has no installers for the agents.`);
   }
-  const claudeUpdate = plugin ? updateClaude(bin, plugin) : null;
+  if (given) keepChannel(given);
+  const claudeUpdate = plugin ? updateClaude(bin, plugin, channel) : null;
 
   const report = [], next = [];
   let failed = false;
   if (claudeUpdate) {
     const { before, after, reinstalled } = claudeUpdate;
-    report.push(reinstalled ? `Claude Code: Session Observer was reinstalled at version ${after.version}.` : `Claude Code: Session Observer ${before.version} → ${after.version}`);
+    report.push(reinstalled ? `Claude Code: Session Observer was reinstalled at version ${after.version}.` : `Claude Code: Session Observer ${before.version} → ${after.version}`
+      + (after.channel !== before.channel ? ` (${after.channel} channel)` : ''));
     next.push(RESTART_CLAUDE);
   }
   for (const agent of managed) {
@@ -414,7 +524,7 @@ async function main(args) {
     return;
   }
   if (command === 'install') return install(rest);
-  if (command === 'update' && !rest.length) return update();
+  if (command === 'update') return update(rest);
   console.error(`Unknown command: ${args.join(' ')}\n\n${USAGE}`);
   process.exitCode = 1;
 }

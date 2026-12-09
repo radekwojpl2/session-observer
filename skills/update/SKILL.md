@@ -15,6 +15,9 @@ the plugin again to get the newest commit. It moves each other agent installed w
 (Codex, OpenCode, pi, omp) onto the latest release. Then it stops the old dashboard server and starts the newest
 version on `OBSERVER_PORT` (4777 by default).
 
+It keeps the channel the user chose with `install --dev` or `install --stable`. On the dev channel it installs the
+newest dev build or release. Add `--dev` or `--stable` only when the user asks to change the channel.
+
 Report each agent's version before and after, the dashboard URL, and each agent it left alone, from its output.
 Tell the user to restart Claude Code so the new hooks load (hooks are read at session start), and pass on the
 other "Next:" lines.

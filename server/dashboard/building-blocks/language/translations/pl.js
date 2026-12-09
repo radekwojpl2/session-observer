@@ -151,6 +151,8 @@ TRANSLATIONS.pl = (() => {
 
     language: 'Język', settings: 'Ustawienia', langAuto: 'Auto',
     githubTitle: 'Session Observer na GitHubie', reportIssue: 'Zgłoś problem', releaseNotes: 'Kliknij, aby zobaczyć, co zmieniło się w tej wersji.',
+    devTitle: 'Wersja deweloperska: main i pull requesty z etykietą „dev”, przed ich wydaniem. Aby wrócić do wydań, uruchom: npx session-observer@latest install --stable',
+    devUpdate: v => `dostępna ${v}`, devUpdateTitle: command => `Jest nowsza wersja deweloperska. Aby zaktualizować, uruchom: ${command}. Kliknij, aby zobaczyć, co się zmieniło.`,
     verTitle: 'Wersja działającego serwera. Działa dalej po aktualizacji wtyczki, dopóki nie zostanie uruchomiony ponownie, więc starszy numer oznacza stary serwer.',
     connTitle: 'Połączenie na żywo z lokalnym serwerem', connecting: 'łączenie…', live: 'na żywo', disconnected: 'rozłączono',
     lastUpdate: t => ` · ostatnia aktualizacja ${t}`,

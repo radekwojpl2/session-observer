@@ -104,6 +104,18 @@ Commit the images on your branch under `docs/pr/<topic>/`, numbered in the order
 `![What it shows](https://github.com/<owner>/session-observer/blob/<commit sha>/docs/pr/<topic>/1-….jpg?raw=true)`.
 If the change alters the dashboard visibly, also update the README screenshots in `docs/`.
 
+## Dev builds
+
+To let people test a pull request before it merges, add the label `dev` to it. The
+[dev build](.github/workflows/dev-build.yml) then merges `main` and every open pull request with the label, in the
+order of their numbers, and makes a GitHub prerelease `v<next minor>-dev.<run>`. A smoke test installs it on Ubuntu
+and Windows; a build that fails is deleted. Testers install it with `npx session-observer@latest install --dev`.
+
+- Remove the label to take the pull request out of the next dev build. Merging it to `main` removes the label.
+- A pull request that does not merge with the ones before it gets a comment, and the build leaves it out.
+- The build takes only branches of this repository, not forks: it runs with a token that can write.
+- Nobody pushes to `dev` or `dev-release`: each build makes them again.
+
 ## Review
 
 A maintainer reviews the pull request and may ask for changes. It is merged once CI passes and the review is
