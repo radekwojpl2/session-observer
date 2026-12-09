@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts a new agent: creates server/lib/agents/<id>/ from a template (manifest, tool map, translation, server
 // hooks, FIDELITY.md, an empty fixtures.json) and adds the id to AGENT_IDS in the registry. The conformance test
-// (test/agents.test.js) then fails until the folder has a recorded session: that failure is the to-do list.
+// (test/agents/agents.test.js) then fails until the folder has a recorded session: that failure is the to-do list.
 // The steps after it are in docs/adding-an-agent.md.
 // Usage: node scripts/new-agent.js <id> "<Product name>"
 'use strict';
@@ -133,7 +133,7 @@ if (require.main === module) {
   try {
     const dir = createAgent(id, name);
     console.log(`Created ${path.relative(process.cwd(), dir)} and registered "${id}".`);
-    console.log('Next: record a real session into fixtures/, then make node --test test/agents.test.js pass (docs/adding-an-agent.md).');
+    console.log('Next: record a real session into fixtures/, then make node --test test/agents/agents.test.js pass (docs/adding-an-agent.md).');
   } catch (error) {
     console.error(error.message);
     process.exit(1);

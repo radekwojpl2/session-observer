@@ -29,8 +29,12 @@ and serve a live dashboard on http://127.0.0.1:4777.
 
 ## Check your work
 - `node test/check.js` — JSON parses, JS compiles, hooks point at real scripts, dashboard files match.
-- `node --test test/*.test.js` — smoke tests: hook → log → server → HTTP API. `test/agents.test.js` is the conformance
-  test every agent folder passes: its recorded sessions, through a real server, make the sessions `fixtures.json` expects.
+- `node --test test/*/*.test.js` — smoke tests: hook → log → server → HTTP API. `test/agents/agents.test.js` is the
+  conformance test every agent folder passes: its recorded sessions, through a real server, make the sessions
+  `fixtures.json` expects.
+- Tests are grouped by what they test: `test/agents/` (agent folders, the event contract), `test/dashboard/` (the page's
+  scripts, run in a vm), `test/server/` (hook, server, HTTP API), `test/cli/` (`scripts/cli.js`, `scripts/restart.js`).
+  `test/check.js` and `test/helpers.js` stay at the top.
 - To try a branch without touching the installed plugin's server: `OBSERVER_PORT=4778 node server/server.js`.
 
 ## Git

@@ -1,5 +1,5 @@
 {
- "note": "Rows of opencode.db (OpenCode 1.17.8) for the recorded fixture sessions, scrubbed. test/opencode.test.js builds a database from them.",
+ "note": "Rows of opencode.db (OpenCode 1.17.8) for the recorded fixture sessions, scrubbed. test/agents/opencode.test.js builds a database from them.",
  "session": [
   {
    "id": "ses_de33d44e3ffeQJYNIZqP65DOAN",

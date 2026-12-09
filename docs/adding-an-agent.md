@@ -21,7 +21,7 @@ This creates the folder from a template and registers the id:
 | `FIDELITY.md` | What is mapped, passed through, or dropped, and why |
 | `fixtures/fixtures.json` | Its recorded sessions and what the server must make of them |
 
-`node test/agents.test.js` now fails for the new agent: it has no recorded session yet. That is the to-do list.
+`node test/agents/agents.test.js` now fails for the new agent: it has no recorded session yet. That is the to-do list.
 
 The folder's code uses `server/lib/building-blocks/` (the event contract, JSONL reading and clipping, token counts)
 and `server/lib/agents/kit/`: model steps the agent reports itself (`reported-steps.js`), skill listings
@@ -74,12 +74,12 @@ must make of it (`turns`, `toolCalls`, `tools`, `modelSteps`, `usage`, `parent`,
 ## 5. Pass the checks
 
 ~~~sh
-node test/check.js                  # the folder is complete and registered
-node --test test/agents.test.js     # its sessions follow the contract and come out as expected
-node --test test/*.test.js
+node test/check.js                         # the folder is complete and registered
+node --test test/agents/agents.test.js     # its sessions follow the contract and come out as expected
+node --test test/*/*.test.js
 ~~~
 
-Add a `test/<id>.test.js` for its translation, fed with what the agent really sends, and a README section on how to
+Add a `test/agents/<id>.test.js` for its translation, fed with what the agent really sends, and a README section on how to
 install it.
 
 ## When the agent changes

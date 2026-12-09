@@ -25,7 +25,7 @@ No user-visible change? Replace all of this with "N/A: <reason>".
 
 ## Checklist
 
-- [ ] `node test/check.js` and `node --test test/*.test.js` pass
+- [ ] `node test/check.js` and `node --test test/*/*.test.js` pass
 - [ ] New dashboard text is in every translation file
 - [ ] README screenshots in `docs/` updated, if the dashboard changed visibly
 - [ ] Changed the event contract? `docs/events.md` regenerated with `node scripts/events-doc.js`

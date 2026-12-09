@@ -183,7 +183,7 @@ for (const [name, bin] of Object.entries(pkg.bin || {})) {
 if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out of date: run node scripts/events-doc.js');
 
 // 6c. Every agent folder (server/lib/agents/<agent>/) is complete and registered, and every registered agent
-//     has its folder: a manifest naming it, a tool map, and recorded sessions the conformance test (test/agents.test.js)
+//     has its folder: a manifest naming it, a tool map, and recorded sessions the conformance test (test/agents/agents.test.js)
 //     runs
 {
   const agentsDir = path.join(ROOT, 'server', 'lib', 'agents');

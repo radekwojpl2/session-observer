@@ -35,7 +35,7 @@ jobs:
           node --test --experimental-test-coverage \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=lcov --test-reporter-destination=.qodana/code-coverage/lcov.info \
-            test/*.test.js
+            test/*/*.test.js
       - name: Qodana scan
         uses: JetBrains/qodana-action@aa698739cd4b8204ad53291bea7e16cd75da3c9f # v2026.3.1
         with:
