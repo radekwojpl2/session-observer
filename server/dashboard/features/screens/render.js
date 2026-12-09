@@ -1,12 +1,13 @@
 'use strict';
-// Session Observer dashboard — Screens, the view: the text each running agent's terminal shows, live, as a virtual
-// machine manager shows its machines; a tab behind others or a minimized window shows too. A tile brings that window to
-// the front, on the agent's tab (Focus); a session's name opens it on its Route. The text is not in the HTML:
-// features/screens/controls.js fetches it and puts it in, so a redraw of the view keeps what it has.
+// Session Observer dashboard — Screens, the view: a live picture of the window each running agent works in, as a
+// virtual machine manager shows its machines, or the text its terminal shows. A tile brings that window to the front
+// (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/screens/controls.js
+// fetches them and puts them in, so a redraw of the view keeps the ones it has.
+const SCREEN_MODES = ['picture', 'text'];
 
-// the running sessions whose terminal the server can read, as Home filters them (agent, search), what needs you first
+// the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first
 function screenSessions() {
-  return homeMatchingSessions().filter(session => session.canShowText).sort(byActivityThenRecent);
+  return homeMatchingSessions().filter(session => session.canPicture).sort(byActivityThenRecent);
 }
 
 function screenTileHtml(session) {
@@ -17,8 +18,15 @@ function screenTileHtml(session) {
         <span class="muted scr-path" title="${escapeHtml(session.cwd || '')}">${escapeHtml(baseName(session.cwd) || '')}</span>
         <span class="scr-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
       <button class="scr-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.screens.focus(name))}">
-        <pre class="scr-text" data-screen-text="${id}" hidden></pre><span class="scr-note" data-screen-note="${id}">${escapeHtml(TEXT.screens.loading)}</span>
+        <img data-screen-picture="${id}" alt=""><pre class="scr-text" data-screen-text="${id}" hidden></pre>
+        <span class="scr-note" data-screen-note="${id}">${escapeHtml(TEXT.screens.loading)}</span><span class="scr-shared" data-screen-shared="${id}" hidden></span>
         <span class="scr-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
+}
+
+// Picture | Text: how every tile shows its window
+function screenModeSwitchHtml() {
+  return `<span class="useg scr-mode" role="group" aria-label="${escapeHtml(TEXT.screens.modeLabel)}">${SCREEN_MODES.map(mode =>
+    `<button type="button" data-screen-mode="${mode}" class="${screenMode === mode ? 'cur' : ''}" aria-pressed="${screenMode === mode}">${escapeHtml(TEXT.screens.mode[mode])}</button>`).join('')}</span>`;
 }
 
 // the text of a console as HTML: runs of text in the console's 16 colors (t-f<foreground> t-b<background>), and its
@@ -47,6 +55,6 @@ function screensViewHtml() {
   const body = shown.length
     ? `<ul class="scr-grid">${shown.map(screenTileHtml).join('')}</ul>`
     : `<p class="scr-empty muted">${escapeHtml(TEXT.screens.empty)}</p>`;
-  return `<div class="screens"><div class="home-heading"><h2>${escapeHtml(TEXT.views.screens)}</h2><span class="muted">${shown.length}</span></div>
+  return `<div class="screens"><div class="home-heading"><h2>${escapeHtml(TEXT.views.screens)}</h2><span class="muted">${shown.length}</span>${screenModeSwitchHtml()}</div>
     <p class="muted scr-intro">${escapeHtml(TEXT.screens.intro)}</p>${body}</div>`;
 }

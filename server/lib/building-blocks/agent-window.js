@@ -1,13 +1,14 @@
 // The window an agent runs in: which process is the agent (scripts/hook.js asks once, at SessionStart, and the event
 // keeps it as `pid`, with when it started as `pidStarted`), bringing that process's window to the front (the dashboard's
-// Focus button), and the text its console shows (the Screens view). Focus on Windows (agent-window-windows.js) and macOS
-// (agent-window-macos.js), the text on Windows only; elsewhere they say they can't. None of them throws.
+// Focus button), and a picture of that window and the text its console shows (the Screens view). Focus on Windows
+// (agent-window-windows.js) and macOS (agent-window-macos.js), pictures and text on Windows only; elsewhere they say they
+// can't. None of them throws.
 //   Process ids are reused: a process with the agent's id that did not start when the agent did is another program,
 // and counts as the agent gone.
 'use strict';
 
 const canFocusWindows = process.platform === 'win32' || process.platform === 'darwin';
-const canReadTerminals = process.platform === 'win32';
+const canPictureWindows = process.platform === 'win32';
 // loaded when asked, so the hook loads only its own platform's
 const platform = () => (process.platform === 'win32' ? require('./agent-window-windows') : require('./agent-window-macos'));
 
@@ -54,18 +55,29 @@ async function focusAgentWindow(pid, started) {
   try { return await platform().focusWindow(pid, started); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-// the text an agent process's console shows → { ok, cols?, rows?, cursor?, lines?, reason? }
+// a picture of an agent process's window, at most maxWidth pixels wide → { ok, image?: Buffer (JPEG), window?, inFront?,
+// reason? } (window: which window it is, the same for agents in the tabs of one window; inFront: false when another tab
+// of it shows, null when it can't tell)
+// reason: unsupported | gone | nowindow | minimized | failed; `started`: when the agent started
+async function pictureOfAgentWindow(pid, started, maxWidth) {
+  if (!canPictureWindows) return { ok: false, reason: 'unsupported' };
+  if (!isProcessId(pid) || !isStartTime(started)) return { ok: false, reason: 'gone' };
+  try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') return { ok: false, reason: 'gone' }; }
+  try { return await platform().pictureOfWindow(pid, started, maxWidth); } catch { return { ok: false, reason: 'failed' }; }
+}
+
+// the text an agent process's console shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? }
 // (agent-window-windows.js textOfWindow); reason: unsupported | gone | noconsole | failed; `started`: when it started
 async function textOfAgentWindow(pid, started) {
-  if (!canReadTerminals) return { ok: false, reason: 'unsupported' };
+  if (!canPictureWindows) return { ok: false, reason: 'unsupported' };
   if (!isProcessId(pid) || !isStartTime(started)) return { ok: false, reason: 'gone' };
   try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') return { ok: false, reason: 'gone' }; }
   try { return await platform().textOfWindow(pid, started); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-// stops what reading the text keeps running (the Windows helper), so a process that read some can end
-function stopTextReading() {
-  if (canReadTerminals) platform().stopTextReading();
+// stops what taking pictures keeps running (the Windows helper), so a process that took some can end
+function stopPictures() {
+  if (canPictureWindows) platform().stopPictures();
 }
 
-module.exports = { canFocusWindows, canReadTerminals, agentProcess, focusAgentWindow, textOfAgentWindow, stopTextReading, agentAmong, programName, sameStart, START_TOLERANCE_MS };
+module.exports = { canFocusWindows, canPictureWindows, agentProcess, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };

@@ -23,10 +23,14 @@ TRANSLATIONS.de = (() => {
     views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch', screens: 'Bildschirme' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Der Text, den das Terminal jedes laufenden Agenten zeigt, live, auch in einem Tab dahinter oder einem minimierten Fenster. Ein Klick darauf holt dieses Fenster nach vorn.',
-      empty: 'Kein Terminal eines laufenden Agenten zu zeigen. Das funktioniert unter Windows, für Sitzungen, die mit dieser Version gestartet oder fortgesetzt wurden.',
-      loading: 'Terminal wird gelesen…', focus: name => `Fenster von ${name} nach vorn holen`,
-      reason: { gone: 'Der Agent läuft nicht mehr.', ended: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Bildschirme ihr Fenster finden konnte: Starte sie neu oder setze sie fort.', noconsole: 'Dieser Agent hat kein Terminal, aus dem sich Text lesen lässt.', unsupported: 'Terminals lesen geht nur unter Windows.', failed: 'Der Text des Terminals konnte nicht gelesen werden.' },
+      intro: 'Ein Live-Bild des Fensters jedes laufenden Agenten, auch wenn es hinter anderen Fenstern liegt, oder der Text seines Terminals. Ein Klick darauf holt dieses Fenster nach vorn.',
+      empty: 'Kein Fenster eines laufenden Agenten zu zeigen. Bilder gibt es unter Windows, für Sitzungen, die mit dieser Version gestartet oder fortgesetzt wurden.',
+      loading: 'Bild wird aufgenommen…', focus: name => `Fenster von ${name} nach vorn holen`,
+      shared: names => `Teilt ein Fenster mit ${names}: Hier steht der eigene Tab, als Text.`,
+      behindText: 'Ein anderer Tab ist in diesem Fenster vorn: Hier steht sein Text.',
+      minimizedText: 'Das Fenster ist minimiert: Hier steht sein Text.',
+      modeLabel: 'Jedes Fenster zeigen als', mode: { picture: 'Bild', text: 'Text' },
+      reason: { minimized: 'Das Fenster ist minimiert.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', gone: 'Der Agent läuft nicht mehr.', ended: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Bildschirme ihr Fenster finden konnte: Starte sie neu oder setze sie fort.', unsupported: 'Bilder von Fenstern gibt es nur unter Windows.', failed: 'Vom Fenster konnte kein Bild aufgenommen werden.', noconsole: 'Dieser Agent hat kein Terminal, aus dem sich Text lesen lässt.', textFailed: 'Der Text des Terminals konnte nicht gelesen werden.' },
     },
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)

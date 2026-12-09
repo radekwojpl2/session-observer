@@ -6,7 +6,7 @@ const { broadcast } = require('../../building-blocks/live-updates');
 const { sessions, sessionSummary } = require('./sessions');
 const { setPin } = require('./pins-repository');
 const eventLog = require('../event-log/event-log-service');
-const { focusAgentWindow, textOfAgentWindow } = require('../../building-blocks/agent-window');
+const { focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow } = require('../../building-blocks/agent-window');
 
 // the session the server holds, or undefined
 const findSession = sessionId => sessions.get(sessionId);
@@ -39,10 +39,25 @@ async function focusSession(sessionId) {
   return focusAgentWindow(session.pid, session.pidStarted);
 }
 
-// the text the console of the session's agent shows → { ok, cols?, rows?, cursor?, lines?, reason? }
-// (building-blocks/agent-window.js); null when the server holds no such session. Dashboards open in several tabs ask for
-// the same agent at once: one reading, taken at most every TEXT_REUSE_MS, answers them all.
-const TEXT_REUSE_MS = 700;
+// A picture of the window the session's agent runs in → { ok, image?, reason? } (building-blocks/agent-window.js); null
+// when the server holds no such session. Dashboards open in several tabs ask for the same window at once: one picture,
+// taken at most every PICTURE_REUSE_MS, answers them all.
+const PICTURE_REUSE_MS = 700;
+const recentPictures = new Map(); // "<pid> <started> <width>" → { at, picture: Promise }
+
+function pictureOfSession(sessionId, width) {
+  const session = sessions.get(sessionId);
+  if (!session) return null;
+  if (session.ended) return { ok: false, reason: 'ended' };
+  if (!session.pid || !session.pidStarted) return { ok: false, reason: 'unknown' };
+  const key = `${session.pid} ${session.pidStarted} ${width}`, now = Date.now();
+  for (const [each, taken] of recentPictures) if (now - taken.at > PICTURE_REUSE_MS) recentPictures.delete(each);
+  if (!recentPictures.has(key)) recentPictures.set(key, { at: now, picture: pictureOfAgentWindow(session.pid, session.pidStarted, width) });
+  return recentPictures.get(key).picture;
+}
+
+// the text the console of the session's agent shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? }
+// (building-blocks/agent-window.js); null when the server holds no such session. Shared as pictures are.
 const recentTexts = new Map(); // "<pid> <started>" → { at, text: Promise }
 
 function textOfSession(sessionId) {
@@ -51,9 +66,9 @@ function textOfSession(sessionId) {
   if (session.ended) return { ok: false, reason: 'ended' };
   if (!session.pid || !session.pidStarted) return { ok: false, reason: 'unknown' };
   const key = `${session.pid} ${session.pidStarted}`, now = Date.now();
-  for (const [each, taken] of recentTexts) if (now - taken.at > TEXT_REUSE_MS) recentTexts.delete(each);
+  for (const [each, taken] of recentTexts) if (now - taken.at > PICTURE_REUSE_MS) recentTexts.delete(each);
   if (!recentTexts.has(key)) recentTexts.set(key, { at: now, text: textOfAgentWindow(session.pid, session.pidStarted) });
   return recentTexts.get(key).text;
 }
 
-module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, textOfSession };
+module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, pictureOfSession, textOfSession };

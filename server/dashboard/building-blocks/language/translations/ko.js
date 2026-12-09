@@ -21,10 +21,14 @@ TRANSLATIONS.ko = (() => {
     views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량', screens: '화면' },
     // the Screens view (features/screens)
     screens: {
-      intro: '실행 중인 각 에이전트의 터미널에 보이는 텍스트를 실시간으로 보여 줍니다. 뒤에 있는 탭이나 최소화된 창도 보입니다. 클릭하면 그 창이 앞으로 옵니다.',
-      empty: '표시할 실행 중인 에이전트 터미널이 없습니다. Windows에서, 이 버전으로 시작하거나 다시 시작한 세션에 사용할 수 있습니다.',
-      loading: '터미널을 읽는 중…', focus: name => `${name} 창을 앞으로 가져오기`,
-      reason: { gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 화면 보기가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', unsupported: '터미널 읽기는 Windows에서만 사용할 수 있습니다.', failed: '터미널의 텍스트를 읽을 수 없습니다.' },
+      intro: '실행 중인 각 에이전트의 창을 실시간으로 보여 줍니다. 다른 창 뒤에 있어도 보입니다. 터미널의 텍스트로도 볼 수 있습니다. 클릭하면 그 창이 앞으로 옵니다.',
+      empty: '표시할 실행 중인 에이전트 창이 없습니다. 이미지는 Windows에서, 이 버전으로 시작하거나 다시 시작한 세션에 사용할 수 있습니다.',
+      loading: '이미지를 가져오는 중…', focus: name => `${name} 창을 앞으로 가져오기`,
+      shared: names => `${names}와(과) 창을 함께 씁니다. 이 세션의 탭을 텍스트로 보여 줍니다.`,
+      behindText: '이 창에서 다른 탭이 앞에 있어 텍스트를 보여 줍니다.',
+      minimizedText: '창이 최소화되어 있어 텍스트를 보여 줍니다.',
+      modeLabel: '창 표시 방식', mode: { picture: '이미지', text: '텍스트' },
+      reason: { minimized: '창이 최소화되어 있습니다.', nowindow: '에이전트의 창을 찾을 수 없습니다.', gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 화면 보기가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', unsupported: '창 이미지는 Windows에서만 사용할 수 있습니다.', failed: '창 이미지를 가져올 수 없습니다.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', textFailed: '터미널의 텍스트를 읽을 수 없습니다.' },
     },
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)

@@ -23,10 +23,14 @@ TRANSLATIONS.it = (() => {
     views: { home: 'Home', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo', screens: 'Schermi' },
     // the Screens view (features/screens)
     screens: {
-      intro: 'Il testo che mostra il terminale di ogni agente in esecuzione, dal vivo, anche in una scheda dietro o in una finestra ridotta a icona. Fai clic su uno per portare quella finestra in primo piano.',
-      empty: 'Nessun terminale di agenti in esecuzione da mostrare. Funziona su Windows, per le sessioni avviate o riprese con questa versione.',
-      loading: 'Lettura del terminale…', focus: name => `Porta in primo piano la finestra di ${name}`,
-      reason: { gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Schermi potesse trovarne la finestra: avviala o riprendila di nuovo.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', unsupported: 'La lettura dei terminali funziona solo su Windows.', failed: 'Impossibile leggere il testo del terminale.' },
+      intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
+      empty: 'Nessuna finestra di agenti in esecuzione da mostrare. Le immagini funzionano su Windows, per le sessioni avviate o riprese con questa versione.',
+      loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
+      shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
+      behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',
+      minimizedText: 'La finestra è ridotta a icona: qui si vede il suo testo.',
+      modeLabel: 'Mostra ogni finestra come', mode: { picture: 'Immagine', text: 'Testo' },
+      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Schermi potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.' },
     },
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
