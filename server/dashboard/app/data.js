@@ -33,6 +33,7 @@ async function loadScope() {
 
 function selectScope(id) {
   state.scope = id;
+  leaveUnavailableView(); // All activity under Context or Analyze: to Overview (views.js)
   state.selectedTurnKey = null;
   state.openEventSeqs.clear();
   try {
@@ -98,8 +99,10 @@ function connectLiveUpdates() {
     const previous = state.sessions.get(session.id)?.observedContext;
     state.sessions.set(session.id, session);
     forgetSessionLinks();
+    leaveUnavailableView(); // a second session: Context and Analyze need one picked (views.js)
     state.lastUpdateAt = Date.now();
     checkAlerts();
+    requestUsage(); // features/usage
     if (state.frozen) return scheduleRender('header');
     scheduleRender('sessions', 'header', 'mid');
     if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model) scheduleRender('detail');
@@ -121,6 +124,7 @@ function connectLiveUpdates() {
     state.sessions.delete(id);
     forgetSessionLinks();
     uncompareSession(id);
+    requestUsage();
     if (state.scope === id) return resetView();
     state.events = state.events.filter(event => event.session_id !== id);
     state.frozenEvents = state.frozenEvents.filter(event => event.session_id !== id);
@@ -133,6 +137,8 @@ function connectLiveUpdates() {
   stream.addEventListener('history', message => {
     state.history = JSON.parse(message.data);
     loadSessions().then(() => {
+      leaveUnavailableView();
+      requestUsage();
       if (state.frozen) return scheduleRender('sessions', 'header');
       return loadScope();
     });
@@ -151,6 +157,7 @@ function resetView() {
   state.openEventSeqs.clear();
   state.selectedTurnKey = null;
   state.scope = ALL_SESSIONS;
+  leaveUnavailableView();
   try {
     const address = new URL(location.href);
     address.hash = '';
@@ -159,7 +166,7 @@ function resetView() {
   allTurns = [];
   rebuildActivity();
   scheduleRender(...ALL_PARTS);
-  loadSessions().then(loadScope);
+  loadSessions().then(() => { requestUsage(); return loadScope(); });
 }
 
 async function loadSessions() {

@@ -12,6 +12,7 @@ const eventLog = require('../event-log/event-log-endpoints');
 const context = require('../context/context-endpoints');
 const exportEndpoints = require('../export/export-endpoints');
 const analyses = require('../analyses/analyses-endpoints');
+const usage = require('../usage/usage-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -27,6 +28,7 @@ const ROUTES = {
   '/api/context': context.getContext,
   '/api/export': exportEndpoints.getExport,
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
+  '/api/usage': usage.getUsage,
 };
 
 // Paths with an id in them, and requests answered for one method only. Each returns false when the request is not

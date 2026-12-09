@@ -1,18 +1,76 @@
 'use strict';
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
+// The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
 //   home     — every agent as a tree (project → session → subagents), and what waits on you
+//   usage    — what every session cost and used, day by day (features/usage)
+//   compare  — up to three sessions side by side: the same task run again, or by different agents
+// The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
-//   context  — one session's whole conversation in full, read from its transcript
-//   analyze  — prompts that give one session's JSON export to an agent to analyse
-//   compare  — up to three sessions side by side: the same task run again, or by different agents
-const VIEWS = ['home', 'overview', 'route', 'chat', 'context', 'analyze', 'compare'].map(id => ({ id, label: TEXT.views[id] }));
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare']); // they use the Details panel's room themselves
+//   context  — one session's whole conversation in full, read from its transcript (one session only)
+//   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
+// The keys 1–8 follow this order (features/shortcuts).
+const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
+const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
+const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
+const DEFAULT_SESSION_VIEW = 'route';
+const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
 let contextTurnShown = null; // the selected turn the Context view last scrolled to
+// the session view used last: picking a session on the left from Home, Usage or Compare opens it
+let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView)) ? storage.get(SETTING_KEYS.sessionView) : DEFAULT_SESSION_VIEW;
+
+const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
+// the session the session views show, if one: the selected one, or the only one there is (Context and Analyze)
+const hasOneSession = () => state.scope !== ALL_SESSIONS || state.sessions.size === 1;
+// a view the header offers now: Context and Analyze only with one session
+const isViewAvailable = id => !ONE_SESSION_VIEWS.has(id) || hasOneSession();
+
+// what the session views show: the selected session's name, or All activity
+function viewScopeLabel() {
+  const session = state.scope !== ALL_SESSIONS && state.sessions.get(state.scope);
+  return session ? sessionName(session) : TEXT.allActivity;
+}
+
+function viewTabHtml(view) {
+  const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
+  // each tab's tooltip names its key (1 – 8, features/shortcuts); a tab with nothing to show says why
+  const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
+  return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
+}
+
+// the tabs: the views across sessions, then what the session's views show, and their tabs. Drawn again when the
+// selection or a session's name changes (renderHeader), and only when something in them did.
+const VIEW_SCOPE_MAX = 32; // characters of the session's name before its views
+let lastViewTabsHtml = '';
+function renderViewTabs() {
+  const tabs = ids => VIEWS.filter(view => ids.includes(view.id)).map(viewTabHtml).join('');
+  const scope = viewScopeLabel();
+  const html = `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
+    + `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
+    + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${tabs(SESSION_VIEWS)}</div></div>`;
+  if (html === lastViewTabsHtml) return;
+  lastViewTabsHtml = html;
+  elementById('layouts').innerHTML = html;
+}
+
+// a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
+// or Overview when that one has nothing to show for it
+function openSessionViews(sessionId) {
+  if (!isWorkspaceView(state.view)) return;
+  const nothingToShow = ONE_SESSION_VIEWS.has(lastSessionView) && sessionId === ALL_SESSIONS && state.sessions.size !== 1;
+  setView(nothingToShow ? 'overview' : lastSessionView);
+}
+
+// the selection changed to All activity under Context or Analyze: to Overview, which has an all-sessions mode
+function leaveUnavailableView() {
+  if (!isViewAvailable(state.view)) setView('overview', 'replace');
+}
+
 function setView(id, historyMode = 'push') {
   if (!VIEWS.some(view => view.id === id)) id = 'home';
   if (historyMode !== 'none') {
@@ -25,19 +83,19 @@ function setView(id, historyMode = 'push') {
   }
   state.view = id;
   storage.set(SETTING_KEYS.layout, id);
+  if (SESSION_VIEWS.includes(id)) storage.set(SETTING_KEYS.sessionView, lastSessionView = id);
   document.querySelector('.stage').dataset.layout = id;
   elementById('filters').dataset.layout = id;
   elementById('panels').dataset.layout = id;
   elementById('panels').toggleAttribute('data-no-details', VIEWS_WITHOUT_DETAILS.has(id));
   document.body.toggleAttribute('data-compare-wide', id === 'compare' && compareWide); // features/compare
   fitPanelsToWindow(); // the filters may have been hidden or shown
-  // each tab's tooltip names its key (1 – 7, features/shortcuts)
-  elementById('layouts').innerHTML = VIEWS.map((view, index) =>
-    `<button role="tab" aria-selected="${view.id === id}" data-layout="${view.id}" class="${view.id === id ? 'cur' : ''}" title="${escapeHtml(view.label)} (${index + 1})" aria-keyshortcuts="${index + 1}">${view.label}</button>`).join('');
+  renderViewTabs();
   viewNeedsDrawing = true;
   activityChanged = true;
   renderDetails(); // Details follows the Context view's order
   if (id === 'overview') scheduleRender('mid');
+  if (id === 'usage') showUsage();
 }
 
 function viewHtml() {
@@ -46,6 +104,7 @@ function viewHtml() {
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
+  if (state.view === 'usage') return usageViewHtml();
   return routeViewHtml();
 }
 
@@ -87,11 +146,11 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home and compare: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
-const rememberHomeScroll = box => box.querySelector('.home, .cmp')?.scrollTop ?? 0;
+// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
+const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
 function restoreHomeScroll(box, top) {
-  const home = box.querySelector('.home, .cmp');
+  const home = box.querySelector('.home, .cmp, .usage');
   if (home) home.scrollTop = top;
 }
 

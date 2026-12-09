@@ -18,7 +18,31 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比' },
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: '所有会话', session: name => `${name} 的视图`,
+      scopeTitle: name => `右侧的视图显示 ${name}。在左侧选择一个会话，或“全部活动”。`,
+      needsSession: '请先在左侧选择一个会话：此视图只显示一个会话',
+    },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `按 API 价格估算的成本和 token，按你所在时区（${zone}）的每一天显示。订阅的计费方式不同。`,
+      loading: '正在加载…', cantLoad: error => `无法加载用量：${error}`,
+      periodLabel: '时间段', groupingLabel: '分组方式', measureLabel: '度量', lastDays: n => `${n} 天`,
+      groupings: { agent: '代理', model: '模型', project: '项目' },
+      measures: { cost: '成本', tokens: 'Token' },
+      tiles: { cost: '成本（估算）', perDay: '每个活跃日', tokens: 'Token', modelSteps: '模型步骤', prompts: '提示', sessions: '会话', busiest: '最忙的一天' },
+      unpricedSteps: n => `* 未计入 ${n} 个没有价格的步骤`,
+      activeDays: (n, of) => `${of} 天中活跃 ${n} 天`, tokensNote: out => `输出 ${out} · 含缓存`,
+      chartTitles: { cost: '每日成本', tokens: '每日 token' }, chartNote: '将指针悬停在某一天上查看数字',
+      by: { agent: '按代理', model: '按模型', project: '按项目' },
+      topSessions: { cost: '成本最高的会话', tokens: 'token 最多的会话' },
+      topSessionsNote: '点击打开', openSession: '点击打开其概览',
+      partial: day => `最后活跃于 ${day} 之前的会话未加载：之前的日期可能缺少部分会话。`,
+      today: '今天', total: '合计', noUsage: '没有模型步骤', nothing: '此时间段内没有模型步骤。',
+      sessionsCount: n => `${n} 个会话`, tokensShort: 'token', other: '其他', unknownModel: '（未知模型）',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: '在左侧选择一个会话，用智能体分析它。',

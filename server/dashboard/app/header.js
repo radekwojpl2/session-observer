@@ -29,6 +29,7 @@ function renderHeader() {
   connection.parentElement.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
   elementById('pause').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
   elementById('pause').classList.toggle('on', state.frozen);
+  renderViewTabs(); // the session's views follow the selection and its name (views.js)
 }
 
 function applyTheme() {
@@ -53,6 +54,7 @@ function toggleFrozen() {
   state.frozen = !state.frozen;
   if (!state.frozen) {
     applyFrozenEvents();
+    if (usageView.stale) requestUsage(); // features/usage: held back while frozen
     scheduleRender('sessions', 'mid');
   }
   scheduleRender('header');

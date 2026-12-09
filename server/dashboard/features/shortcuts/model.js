@@ -22,7 +22,7 @@ const SHORTCUT_SECTIONS = [
       { keys: ['*'], what: 'pinSession' },
       { keys: ['c'], what: 'compareSession' },
       { group: 'panelsGroup' },
-      { keys: ['1–7'], what: 'views' },
+      { keys: ['1–8'], what: 'views' },
       { keys: ['s'], what: 'toggleSessions' },
       { keys: ['d'], what: 'toggleDetails' },
       { keys: ['w'], what: 'widenDetails' },

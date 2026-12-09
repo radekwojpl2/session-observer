@@ -18,7 +18,31 @@ TRANSLATIONS.ko = (() => {
       task: '작업', mcp: 'MCP', permission: '권한', error: '오류', notification: '알림',
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
-    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교' },
+    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    // the two groups of view tabs in the header (app/views.js)
+    viewGroups: {
+      workspace: '전체 세션', session: name => `${name} 보기`,
+      scopeTitle: name => `오른쪽 보기는 ${name}을(를) 보여 줍니다. 왼쪽에서 세션이나 모든 활동을 고르세요.`,
+      needsSession: '먼저 왼쪽에서 세션을 고르세요. 이 보기는 세션 하나를 보여 줍니다',
+    },
+    // the Usage view (features/usage)
+    usage: {
+      lead: zone => `API 가격으로 추정한 비용과 토큰을 사용자의 시간대(${zone}) 기준 일별로 보여 줍니다. 구독은 다르게 청구됩니다.`,
+      loading: '불러오는 중…', cantLoad: error => `사용량을 불러오지 못했습니다: ${error}`,
+      periodLabel: '기간', groupingLabel: '그룹 기준', measureLabel: '측정값', lastDays: n => `${n}일`,
+      groupings: { agent: '에이전트', model: '모델', project: '프로젝트' },
+      measures: { cost: '비용', tokens: '토큰' },
+      tiles: { cost: '비용 (추정)', perDay: '활동일당', tokens: '토큰', modelSteps: '모델 단계', prompts: '프롬프트', sessions: '세션', busiest: '가장 많은 날' },
+      unpricedSteps: n => `* 가격 없는 ${n}개 단계 제외`,
+      activeDays: (n, of) => `${of}일 중 ${n}일 활동`, tokensNote: out => `출력 ${out} · 캐시 포함`,
+      chartTitles: { cost: '일별 비용', tokens: '일별 토큰' }, chartNote: '날짜에 포인터를 올리면 수치가 보입니다',
+      by: { agent: '에이전트별', model: '모델별', project: '프로젝트별' },
+      topSessions: { cost: '비용이 가장 많은 세션', tokens: '토큰을 가장 많이 쓴 세션' },
+      topSessionsNote: '클릭하면 열립니다', openSession: '클릭하면 개요가 열립니다',
+      partial: day => `${day} 이전에 마지막으로 활동한 세션은 불러오지 않았습니다. 그 이전 날짜에는 일부가 빠질 수 있습니다.`,
+      today: '오늘', total: '합계', noUsage: '모델 단계 없음', nothing: '이 기간에는 모델 단계가 없습니다.',
+      sessionsCount: n => `세션 ${n}개`, tokensShort: '토큰', other: '기타', unknownModel: '(알 수 없는 모델)',
+    },
     // the Analyze view (features/analyze); its prompts are in English
     analyze: {
       pickSession: '왼쪽에서 세션을 고르면 에이전트로 분석할 수 있습니다.',

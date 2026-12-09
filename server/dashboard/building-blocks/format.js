@@ -51,8 +51,9 @@ function truncateToColumns(text, maxColumns) {
 const localizeDecimal = number => (TEXT.decimalSeparator === '.' ? String(number) : String(number).replace('.', TEXT.decimalSeparator));
 // a count and its noun: countOf(3, 'tool') → "3 tools" (the language sets the order)
 const countOf = (count, noun) => TEXT.count(count, TEXT.nouns[noun](count));
-// 1234 → "1.2k", 2500000 → "2.50M"
+// 1234 → "1.2k", 2500000 → "2.50M", 1042000000 → "1.04B"
 function formatCompactNumber(number) {
+  if (number >= 1e9) return localizeDecimal((number / 1e9).toFixed(2)) + 'B';
   if (number >= 1e6) return localizeDecimal((number / 1e6).toFixed(2)) + 'M';
   if (number >= 1e3) return localizeDecimal((number / 1e3).toFixed(1)) + 'k';
   return String(number ?? 0);

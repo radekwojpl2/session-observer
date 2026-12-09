@@ -12,8 +12,9 @@
 <header class="topbar">
   <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2d4d"/><stop offset="1" stop-color="#0e0f11"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#logoGrad)"/><path d="M7 32C14 20 22 15 32 15s18 5 25 17c-7 12-15 17-25 17S14 44 7 32z" fill="none" stroke="#e6e7ea" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="none" stroke="#2d3036" stroke-width="4.5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="40 62.8" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4" fill="#fb923c"/></svg>Session Observer<a class="ver" id="ver" target="_blank" rel="noopener noreferrer" data-t-title="verTitle" title="Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server."></a></h1>
   <span class="pill" data-t-title="connTitle" title="Live connection to the local server"><span class="dot" id="conn"></span><span id="connTxt" data-t="connecting">connecting…</span></span>
-  <!-- the views (Home, Overview, Route, Chat, Context, Analyze, Compare): they switch the whole page, so they sit in the header -->
-  <div class="layouts" id="layouts" role="tablist" aria-label="View" data-t-aria="view"></div>
+  <!-- the views switch the whole page, so they sit in the header: those across sessions (Home, Usage, Compare), then
+       what the session's views show and their tabs (Overview, Route, Chat, Context, Analyze), drawn by app/views.js -->
+  <div class="views" id="layouts" role="group" aria-label="View" data-t-aria="view"></div>
   <span class="grow"></span>
   <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
   <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
@@ -168,6 +169,9 @@
 <script src="dashboard/features/compare/render.js"></script>
 <script src="dashboard/features/compare/step-details/render.js"></script>
 <script src="dashboard/features/compare/controls.js"></script>
+<script src="dashboard/features/usage/model.js"></script>
+<script src="dashboard/features/usage/render.js"></script>
+<script src="dashboard/features/usage/controls.js"></script>
 <script src="dashboard/features/alerts/model.js"></script>
 <script src="dashboard/features/alerts/controls.js"></script>
 <script src="dashboard/features/shortcuts/model.js"></script>

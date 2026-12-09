@@ -77,6 +77,7 @@ function revealSelectedSession() {
 
 function selectSessionFromKeyboard(id) {
   if (id === state.scope) return;
+  openSessionViews(id); // from Home, Usage or Compare, on to the session's views (app/views.js)
   void selectScope(id);
   revealSelectedSession();
 }
@@ -111,7 +112,9 @@ function initSessionsControls() {
     const olderButton = event.target.closest('[data-load-older]');
     if (olderButton) return loadOlderSessions(olderButton);
     const card = event.target.closest('.card');
-    if (card) void selectScope(card.dataset.id);
+    if (!card) return;
+    openSessionViews(card.dataset.id); // from Home, Usage or Compare, on to the session's views (app/views.js)
+    void selectScope(card.dataset.id);
   };
   initSessionsSizeControls();
   elementById('sessions').addEventListener('mouseover', event => hoverSession(event.target.closest('.sess-list .card')?.dataset.id ?? null));

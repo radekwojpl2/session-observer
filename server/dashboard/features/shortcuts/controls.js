@@ -22,7 +22,7 @@ function handleShortcutKey(event) {
     if (event.key === 'Escape' && event.target.id === 'q') event.target.blur(); // Esc leaves the search
     return;
   }
-  const viewIndex = '1234567'.indexOf(event.key);
+  const viewIndex = '12345678'.indexOf(event.key);
   if (event.key === 'j' || event.key === ']') selectAdjacentTurn(1);
   else if (event.key === 'k' || event.key === '[') selectAdjacentTurn(-1);
   else if (event.key === 'g') selectEdgeTurn(-1);
@@ -41,7 +41,7 @@ function handleShortcutKey(event) {
   else if (event.key === 'w') toggleDetailSize('wide');
   else if (event.key === 'f' && state.view === 'compare') toggleCompareWide();
   else if (event.key === 'p') toggleFrozen();
-  else if (viewIndex >= 0 && VIEWS[viewIndex]) setView(VIEWS[viewIndex].id);
+  else if (viewIndex >= 0 && VIEWS[viewIndex]) { if (isViewAvailable(VIEWS[viewIndex].id)) setView(VIEWS[viewIndex].id); }
   else if (event.key === '/') {
     elementById('q').focus();
     elementById('q').select();

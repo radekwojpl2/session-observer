@@ -12,6 +12,7 @@ const { trackSubagents } = require('./tracking/subagent-list');
 const { trackParents, parentOf } = require('./tracking/session-links');
 const { contextUsage } = require('./tracking/observed-context');
 const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
+const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
@@ -31,6 +32,7 @@ function newSession(id) {
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
     usage: { input: 0, output: 0, cache_read: 0, cache_write: 0, turns: 0, models: {} },
     cost: newSessionCost(), // what its model steps cost: { usd, priced, unpriced, reported } (features/cost)
+    usageSlots: {}, // slot start (ms) → { prompts, models: { model → its cost and tokens } }, per 15 minutes (tracking/usage-slots.js)
     context: null, observedContext: null,
     contextCrossings: [], // each time the context filled past a threshold: [{ threshold, tokens, window, pct, change, seq, ts }]
     needsYou: [],     // what it waits on you for: [{ kind: permission | question | mcp, tool, text, since, agentId }]
@@ -160,7 +162,11 @@ function ingest(event) {
   updateSessionFields(session, event, data);
   increment(session.counts, event.category);
   updateLifecycle(session, event, data);
-  if (event.event === 'ModelStep') addStepCost(session, event);
+  if (event.event === 'ModelStep') {
+    addStepCost(session, event);
+    addStepToSlot(session, event);
+  }
+  if (event.event === 'UserPromptSubmit') addPromptToSlot(session, event);
   if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data);
   if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data);
   if (event.category === 'error') session.failures++;
@@ -187,7 +193,7 @@ function subagentSessionCount(session) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, ...fields } = session;
+  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, ...fields } = session;
   return {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
