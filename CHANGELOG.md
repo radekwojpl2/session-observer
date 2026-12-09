@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/radekwojpl2/session-observer/compare/v0.29.1...v0.30.0) (2026-12-09)
+
+
+### Features
+
+* add a Usage view of cost and tokens over time ([#185](https://github.com/radekwojpl2/session-observer/issues/185)) ([3a1de52](https://github.com/radekwojpl2/session-observer/commit/3a1de5286171221fcb1b164dedd6dcd18e4cd921))
+* add Storage, OBSERVER_KEEP_DAYS and deleting the days before a date ([#186](https://github.com/radekwojpl2/session-observer/issues/186)) ([273bc4d](https://github.com/radekwojpl2/session-observer/commit/273bc4d876fef778080a343b0f7d49e3828ec417))
+
 ## [0.29.1](https://github.com/radekwojpl2/session-observer/compare/v0.29.0...v0.29.1) (2026-12-07)
 
 
