@@ -6,6 +6,7 @@ const { broadcast } = require('../../building-blocks/live-updates');
 const { sessions, sessionSummary } = require('./sessions');
 const { setPin } = require('./pins-repository');
 const eventLog = require('../event-log/event-log-service');
+const { focusAgentWindow } = require('../../building-blocks/agent-window');
 
 // the session the server holds, or undefined
 const findSession = sessionId => sessions.get(sessionId);
@@ -28,4 +29,14 @@ function setPinned(sessionId, pinned) {
 // false when the server holds no such session
 const deleteSession = sessionId => eventLog.deleteSession(sessionId);
 
-module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession };
+// brings the window the session's agent runs in to the front → { ok, reason? } (building-blocks/agent-window.js);
+// null when the server holds no such session
+async function focusSession(sessionId) {
+  const session = sessions.get(sessionId);
+  if (!session) return null;
+  if (session.ended) return { ok: false, reason: 'ended' };
+  if (!session.pid) return { ok: false, reason: 'unknown' };
+  return focusAgentWindow(session.pid);
+}
+
+module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession };

@@ -3,11 +3,13 @@
 //   DELETE /api/sessions/<id>         delete a session and its files
 //   PUT    /api/sessions/<id>/pin     pin it      → { pinned }
 //   DELETE /api/sessions/<id>/pin     unpin it    → { pinned }
+//   POST   /api/sessions/<id>/focus   bring its agent's window to the front → { ok, reason? } (this machine only)
 'use strict';
 const { sendJson, sendError, sendServerError } = require('../web/http');
+const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./sessions-service');
 
-const SESSION_PATH = /^\/api\/sessions\/([^/]+)(\/pin)?$/;
+const SESSION_PATH = /^\/api\/sessions\/([^/]+)(\/pin|\/focus)?$/;
 
 function getSessions(request, response) {
   sendJson(response, 200, service.sessionsNewestFirst());
@@ -24,16 +26,26 @@ function deleteSession(response, sessionId) {
   sendJson(response, 200, { ok: true });
 }
 
-// a pin change or a session's delete. Returns false when the request is neither.
+// a window on this machine: a dashboard opened from another one can't move it
+async function focusSession(request, response, sessionId) {
+  if (!isLoopbackPeer(request)) return sendError(response, 403, 'only from this machine');
+  const result = await service.focusSession(sessionId);
+  if (!result) return sendError(response, 404, 'unknown session');
+  sendJson(response, 200, result);
+}
+
+// a pin change, a session's delete or its window's focus. Returns false when the request is none of them.
 function handleSessionChanges(request, response, url) {
   const match = SESSION_PATH.exec(url.pathname);
-  const pinChange = match?.[2] && (request.method === 'PUT' || request.method === 'DELETE');
+  const pinChange = match?.[2] === '/pin' && (request.method === 'PUT' || request.method === 'DELETE');
   const sessionDelete = match && !match[2] && request.method === 'DELETE';
-  if (!pinChange && !sessionDelete) return false;
+  const focus = match?.[2] === '/focus' && request.method === 'POST';
+  if (!pinChange && !sessionDelete && !focus) return false;
   let sessionId;
   try { sessionId = decodeURIComponent(match[1]); } catch { sendError(response, 400, 'bad session id'); return true; }
   try {
-    if (pinChange) changePin(request, response, sessionId);
+    if (focus) focusSession(request, response, sessionId).catch(error => sendServerError(response, error));
+    else if (pinChange) changePin(request, response, sessionId);
     else deleteSession(response, sessionId);
   } catch (error) {
     sendServerError(response, error);

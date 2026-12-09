@@ -13,6 +13,7 @@ const { trackParents, parentOf } = require('./tracking/session-links');
 const { contextUsage } = require('./tracking/observed-context');
 const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
 const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
+const { canFocusWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
@@ -24,6 +25,7 @@ function newSession(id) {
   return {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
     model: null, permission_mode: null, transcript_path: null, source: null,
+    pid: null, // the agent's process, from its newest SessionStart that names one (building-blocks/agent-window.js)
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -158,6 +160,7 @@ function ingest(event) {
   // every event says which agent it is from: the hook's own, or its session's (for events made from a transcript)
   if (event.agent) session.agent = event.agent;
   else event.agent = session.agent;
+  if (event.pid && (!session.pidAt || event.ts >= session.pidAt)) { session.pid = event.pid; session.pidAt = event.ts; }
 
   updateSessionFields(session, event, data);
   increment(session.counts, event.category);
@@ -193,10 +196,11 @@ function subagentSessionCount(session) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, ...fields } = session;
+  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, pid, pidAt, ...fields } = session;
   return {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
+    canFocus: canFocusWindows && !!pid && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
   };
 }
 
