@@ -24,6 +24,7 @@ const ENVELOPE = {
   v: field('number', 'The contract version the event was written with (none: version 1).'),
   native: field('object', 'For agents whose own events are translated: the event as the agent sent it, `{ event, data }`.'),
   synthetic: field('boolean', 'Made by the server (from a transcript or a rollout file), not sent by the agent.'),
+  pid: field('number', "The agent's process id, on a SessionStart where the hook could find it (Windows, macOS): the dashboard's Focus button brings its window to the front."),
 };
 
 // fields many events carry

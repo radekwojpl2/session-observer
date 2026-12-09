@@ -23,6 +23,9 @@ function agentFromArguments(args) {
 
 // loaded when needed, not at the top: a missing or broken module must not make the hook fail
 const recorderModule = () => require('../server/lib/building-blocks/event-recorder');
+function agentProcessId() {
+  try { return require('../server/lib/building-blocks/agent-window').agentProcessId(); } catch { return null; }
+}
 
 // where each agent puts its session id in the commands it runs (its manifest's parentEnv)
 function parentSources() {
@@ -39,10 +42,10 @@ function parentSessions(ownId, env = process.env) {
 // in-process plugin calls it with an event it translated. `extraParents`: sessions known to have started this one.
 // owner-only: the log holds prompts, file contents and command output (mode applies when created; no-op on Windows)
 // one file per session, in the folder of the UTC day it was last active (moved there by its first event of the day)
-// `ts`: when it happened, when not now (a model step placed where its request began)
-function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null) {
+// `ts`: when it happened, when not now (a model step placed where its request began); `pid`: the agent's process
+function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null, pid = null) {
   const recorder = recorderModule().createRecorder({ agent: agent || DEFAULT_AGENT, logDir: SESSION_LOG_DIR, parentSources: parentSources() });
-  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts });
+  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts, pid });
 }
 
 function isPortInUse(port) {
@@ -83,7 +86,9 @@ async function main() {
   try { payload = JSON.parse(input); } catch { payload = { raw: input }; }
 
   const eventName = payload.hook_event_name || process.argv[2] || 'Unknown';
-  const event = recordEvent(payload, eventName, agentFromArguments(process.argv.slice(2)));
+  // once a session: the agent's process, for the dashboard's Focus button (about a second on Windows; the hook runs async)
+  const pid = eventName === 'SessionStart' ? agentProcessId() : null;
+  const event = recordEvent(payload, eventName, agentFromArguments(process.argv.slice(2)), [], null, null, pid);
   if (event && event.event === 'SessionStart') await ensureServer();
 }
 

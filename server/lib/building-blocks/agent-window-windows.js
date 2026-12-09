@@ -1,0 +1,101 @@
+// The agent's window on Windows (building-blocks/agent-window.js asks): the agent's parent processes, and bringing its
+// window to the front.
+//   The window: the console the agent is attached to. Windows Terminal hosts it in a hidden pseudo-console window that
+// its own window owns; a classic console is a window of its own. When neither shows (an editor's built-in terminal),
+// the nearest parent process with a window of its own: the editor.
+'use strict';
+const { execFile, execFileSync } = require('child_process');
+
+const POWERSHELL = ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command']];
+const TIMEOUT_MS = 4000;
+const PARENTS_WALKED = 8;
+
+// this process and its parents, nearest first: [{ pid, name }]
+function processParents(startPid) {
+  const script = `$p=${startPid}; $o=@(); for($i=0;$i -lt ${PARENTS_WALKED} -and $p;$i++){`
+    + `$w=Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId; if(-not $w){break};`
+    + `$o+="$p $($w.Name)"; $p=$w.ParentProcessId }; $o -join ';'`;
+  const output = execFileSync(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: TIMEOUT_MS, encoding: 'utf8' });
+  return output.trim().split(';').filter(Boolean).map(entry => {
+    const space = entry.indexOf(' ');
+    return { pid: Number(entry.slice(0, space)), name: entry.slice(space + 1) };
+  });
+}
+
+// PowerShell that brings the window of process $TargetPid to the front and prints focused | refused | nowindow.
+// Windows lets only the app in front give the front away: this one joins the input of the window in front first, and
+// if that is not enough, taps Alt, which counts as your input.
+const FOCUS_SCRIPT = String.raw`
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class SessionObserverWindow {
+  [DllImport("kernel32.dll")] static extern bool FreeConsole();
+  [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+  [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint flags);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr pid);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
+  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+  static string ClassOf(IntPtr window) { var name = new StringBuilder(256); GetClassName(window, name, 256); return name.ToString(); }
+  public static IntPtr ConsoleWindowOf(int pid) {
+    FreeConsole();
+    if (!AttachConsole(pid)) return IntPtr.Zero;
+    IntPtr window = GetConsoleWindow();
+    FreeConsole();
+    if (window == IntPtr.Zero) return window;
+    IntPtr owner = GetAncestor(window, 3); // GA_ROOTOWNER: Windows Terminal's window, for its pseudo console
+    return owner != IntPtr.Zero ? owner : window;
+  }
+  public static bool Usable(IntPtr window) { return window != IntPtr.Zero && IsWindowVisible(window) && ClassOf(window) != "PseudoConsoleWindow"; }
+  public static bool Focus(IntPtr window) {
+    if (IsIconic(window)) ShowWindow(window, 9); // SW_RESTORE
+    IntPtr front = GetForegroundWindow();
+    uint frontThread = GetWindowThreadProcessId(front, IntPtr.Zero), own = GetCurrentThreadId();
+    bool joined = frontThread != 0 && frontThread != own && AttachThreadInput(own, frontThread, true);
+    SetForegroundWindow(window);
+    BringWindowToTop(window);
+    if (joined) AttachThreadInput(own, frontThread, false);
+    if (GetForegroundWindow() != window) {
+      keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); // Alt down, up
+      SetForegroundWindow(window);
+    }
+    return GetForegroundWindow() == window;
+  }
+}
+"@
+$window = [SessionObserverWindow]::ConsoleWindowOf($TargetPid)
+if (-not [SessionObserverWindow]::Usable($window)) {
+  $window = [IntPtr]::Zero
+  $p = $TargetPid
+  for ($i = 0; $i -lt 12 -and $p; $i++) {
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId
+    if (-not $process -or $process.Name -eq 'explorer.exe') { break }
+    $handle = (Get-Process -Id $p -ErrorAction SilentlyContinue).MainWindowHandle
+    if ($handle -and $handle -ne [IntPtr]::Zero) { $window = $handle; break }
+    $p = $process.ParentProcessId
+  }
+}
+if ($window -eq [IntPtr]::Zero) { 'nowindow' } elseif ([SessionObserverWindow]::Focus($window)) { 'focused' } else { 'refused' }
+`;
+
+// brings the window of a running agent process to the front → { ok, reason? }; reason: nowindow | refused | failed
+function focusWindow(pid) {
+  const script = `$TargetPid = ${pid}\n${FOCUS_SCRIPT}`;
+  return new Promise(resolve => {
+    execFile(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: TIMEOUT_MS, encoding: 'utf8' }, (error, output) => {
+      const answer = String(output || '').trim().split(/\r?\n/).pop();
+      if (answer === 'focused') return resolve({ ok: true });
+      resolve({ ok: false, reason: ['nowindow', 'refused'].includes(answer) ? answer : 'failed' });
+    });
+  });
+}
+
+module.exports = { processParents, focusWindow };
