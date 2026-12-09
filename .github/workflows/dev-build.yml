@@ -25,8 +25,14 @@ on:
 permissions:
   contents: read
 
+# One build at a time. GitHub keeps one waiting run and cancels an older one, so a run that does not count (the same
+# test as the build job's "if") gets a group of its own: it must never push out a waiting build.
 concurrency:
-  group: dev-build
+  group: >-
+    ${{ (github.event_name != 'pull_request_target'
+    || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
+    || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev')))
+    && 'dev-build' || format('dev-build-skipped-{0}', github.run_id) }}
   cancel-in-progress: false   # a build stopped half way leaves a tag; the newest waiting run goes next
 
 jobs:
@@ -112,6 +118,16 @@ jobs:
             echo "::error::The tag v$VERSION exists already."
             exit 1
           fi
+          # a re-run of an old run would publish a lower version than dev-release has, and update would go back to it
+          if git rev-parse --verify --quiet origin/dev-release > /dev/null; then
+            git show origin/main:server/lib/building-blocks/versions.js > "$RUNNER_TEMP/versions.js"   # main's code, not a pull request's
+            CURRENT=$(git show origin/dev-release:package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+            if ! VERSION="$VERSION" CURRENT="$CURRENT" node -e '
+                process.exit(require(process.argv[1]).compareVersions(process.env.VERSION, process.env.CURRENT) > 0 ? 0 : 1)' "$RUNNER_TEMP/versions.js"; then
+              echo "::error::v$VERSION is not newer than dev-release (v$CURRENT). Start a new run (Run workflow) in place of a re-run of an old one."
+              exit 1
+            fi
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"   # now: a failure after this deletes the tag
           git switch --quiet --detach
           VERSION="$VERSION" node -e '
@@ -151,6 +167,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      # "Re-run failed jobs" after a failed smoke test finds no tag: retract deleted it, and the build job does not run again
+      - name: The tag of the build must still be there
+        shell: bash
+        env:
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null \
+            || { echo "::error::$TAG was deleted after a failed run. Use \"Re-run all jobs\", not \"Re-run failed jobs\"."; exit 1; }
       - uses: actions/checkout@v7
         with:
           ref: v${{ needs.build.outputs.version }}
@@ -194,14 +218,18 @@ jobs:
         with:
           ref: v${{ needs.build.outputs.version }}
           fetch-depth: 2
+      # both refs or neither: retract deletes the release when this fails, so dev-release must not point at it
       - name: Push the refs
         run: |
-          git push --quiet --force origin "HEAD:refs/heads/dev-release"
-          git push --quiet --force origin "HEAD~1:refs/heads/dev"   # the commit before the one that sets the version
+          # dev: the commit before the one that sets the version
+          git push --quiet --atomic --force origin "HEAD:refs/heads/dev-release" "HEAD~1:refs/heads/dev" || {
+            echo "::error::GitHub refused the push. If it refuses to create or update a workflow, the build needs a token with the workflows permission (#198)."
+            exit 1
+          }
 
   retract:
     name: Delete a failed prerelease
-    needs: [build, smoke]
+    needs: [build, smoke, publish]
     if: failure() && needs.build.outputs.version
     runs-on: ubuntu-latest
     permissions:
@@ -212,7 +240,8 @@ jobs:
     steps:
       - run: |
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes \
-            || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
+            || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
+            || echo "::notice::$TAG is gone already."
           echo "::error::Dev build $TAG failed. It is deleted, and dev and dev-release did not move."
 
   clean-up:

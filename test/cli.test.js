@@ -623,3 +623,45 @@ test('install --dev before the first dev build installs the latest release', asy
     assert.equal(t.channel(), 'dev');
   } finally { t.cleanup(); }
 });
+
+test('install of another agent works when claude cannot list its plugins: the channel is guessed without it', async () => {
+  const t = await setup({ installed: null, fail: 'plugin list' });
+  try {
+    const { code, out } = await t.cli(['install', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.23.0'));
+  } finally { t.cleanup(); }
+});
+
+test('install --dev before the first dev build keeps the stable Claude Code plugin', async () => {
+  const t = await setup();
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'claude']);
+    assert.equal(code, 0, out);
+    assert.match(out, /There is no dev build yet/);
+    assert.equal(t.state().pluginId, PLUGIN, 'not uninstalled');
+    assert.deepEqual(t.state().calls.filter(notListing), []);
+  } finally { t.cleanup(); }
+});
+
+test('a channel switch that fails keeps the channel before', async () => {
+  const t = await setup({ devRelease: '0.24.0-dev.12', fail: 'plugin install' });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'claude']);
+    assert.notEqual(code, 0);
+    assert.match(out, /"claude plugin install session-observer-dev@session-observer-marketplace" failed/);
+    assert.equal(t.channel(), null, 'the dev channel is not kept');
+  } finally { t.cleanup(); }
+});
+
+test('with no channel kept, install puts another agent on the dev build an agent already runs', async () => {
+  const t = await setup({ installed: null, withClaude: false, devRelease: '0.24.0-dev.7' });
+  try {
+    assert.equal((await t.cli(['install', '--dev', 'codex'])).code, 0);
+    fs.rmSync(path.join(t.home, '.claude', 'session-observer', 'channel'));
+    t.releases.devRelease = '0.24.0-dev.12';
+    const { code, out } = await t.cli(['install', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.12'));
+  } finally { t.cleanup(); }
+});

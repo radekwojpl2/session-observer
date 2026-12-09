@@ -186,8 +186,11 @@ async function latestVersion(channel) {
   return build && compareVersions(build, release) > 0 ? build : release;
 }
 
-// the version in the dev build's package.json, or null before the first dev build
-async function devBuildVersion() {
+// the version in the dev build's package.json, or null before the first dev build; asked once per command
+let devBuild = null;
+const devBuildVersion = () => (devBuild ??= readDevBuildVersion());
+
+async function readDevBuildVersion() {
   const url = `${DEV_RELEASE}/package.json`;
   const { status, body } = await request(url);
   if (status === 404) {
@@ -392,13 +395,44 @@ function printNext(steps) {
 
 // ---- commands
 
+// Which agents load Session Observer from a copy, and from where, read by any copy's installers (or else the plugin's):
+// { managed: in APP_DIR, elsewhere: another copy, such as a clone }, each [{ id, name, at, version }].
+function agentsOnCopies(plugin) {
+  const found = copies();
+  const probe = registryOf(found.length ? path.join(APP_DIR, found[0]) : (plugin && plugin.installPath) || '');
+  const managed = [], elsewhere = [];
+  for (const id of probe ? probe.AGENT_IDS : []) {
+    const installer = probe.agentInstaller(id);
+    const at = installer && installer.installed(process.env);
+    if (at) (isInAppDir(at.root) ? managed : elsewhere).push({ id, name: agentName(probe, id), at, version: path.basename(at.root) });
+  }
+  return { managed, elsewhere };
+}
+
+// The channel before this command: the kept one; else the installed plugin's (it may have been installed by hand);
+// else dev when an agent runs a dev build (a version with a "-"); else stable.
+const channelBefore = (plugin, managed) => savedChannel() || (plugin && plugin.channel)
+  || (managed.some((agent) => agent.version.includes('-')) ? 'dev' : 'stable');
+
+// The plugin for the channel: the dev plugin follows dev-release, which is missing before the first dev build. Then the
+// stable plugin stays, as the agents get the latest release.
+async function pluginChannel(channel, plugin) {
+  if (channel !== 'dev' || (plugin && plugin.channel === 'dev')) return channel;
+  return (await devBuildVersion()) ? 'dev' : 'stable';
+}
+
 async function install(args) {
   const { names, given } = parseOptions(args);
   const unknown = names.filter((name) => !AGENT_IDS.includes(name));
   if (unknown.length) throw new CliError(`Unknown agent: ${unknown.join(', ')}. Agents: ${AGENT_IDS.join(', ')}.`);
   const bin = findOnPath('claude');
-  // the channel before: the kept one, else the installed plugin's (it may have been installed by hand)
-  const before = savedChannel() || (bin && installedPlugin(bin)?.channel) || 'stable';
+  let before = savedChannel();
+  if (!before) {
+    // an old or broken claude only costs the guess: installing another agent needs no Claude Code
+    let plugin = null;
+    try { plugin = bin ? installedPlugin(bin) : null; } catch { /* guessed without it */ }
+    before = channelBefore(plugin, agentsOnCopies(plugin).managed);
+  }
   const channel = given || before;
   const others = (names.length ? [...new Set(names)] : AGENT_IDS).filter((id) => id !== 'claude');
   let copy = null, registry = null;
@@ -417,11 +451,10 @@ async function install(args) {
   if (chosen.includes('claude') && !bin) {
     throw new CliError('The Claude Code CLI ("claude") was not found on the PATH. Install Claude Code, or add it to the PATH, and run this again.');
   }
-  if (given) keepChannel(given);
 
   const next = [];
   let failed = false;
-  const claudePlugin = chosen.includes('claude') ? installClaude(bin, channel) : null;
+  const claudePlugin = chosen.includes('claude') ? installClaude(bin, await pluginChannel(channel, null)) : null;
   if (claudePlugin) next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
   for (const id of chosen.filter((name) => name !== 'claude')) {
     const installer = registry?.agentInstaller(id);
@@ -438,6 +471,8 @@ async function install(args) {
       failed = true;
     }
   }
+  // kept once something is on it: a failed switch keeps the channel before
+  if (given && (claudePlugin || next.length)) keepChannel(given);
   // a new channel replaces the running server, from the copy or else the plugin; else it starts one unless one runs
   let serverError = null;
   if (copy && next.length) serverError = tryServerScript(copy, channel === before ? 'start.js' : 'restart.js');
@@ -454,23 +489,13 @@ async function update(args) {
   const bin = findOnPath('claude');
   const plugin = bin ? installedPlugin(bin) : null;
 
-  // which agents load Session Observer, and from where: read by any copy's installers
-  const found = copies();
-  const probe = registryOf(found.length ? path.join(APP_DIR, found[0]) : (plugin && plugin.installPath) || '');
-  const managed = [], elsewhere = [];
-  for (const id of probe ? probe.AGENT_IDS : []) {
-    const installer = probe.agentInstaller(id);
-    const at = installer && installer.installed(process.env);
-    if (at) (isInAppDir(at.root) ? managed : elsewhere).push({ id, name: agentName(probe, id), at, version: path.basename(at.root) });
-  }
+  const { managed, elsewhere } = agentsOnCopies(plugin);
   const leftAlone = elsewhere.map(({ id, name, at }) => `${name} loads Session Observer from ${at.root}, which this command did not install, `
     + `so it was left alone. Update it there (git pull), or let this command keep it current: ${INSTALL_HINT} ${id}`);
   if (!plugin && !managed.length) {
     throw new CliError([`Session Observer is not installed for any agent through this command. Install it with:\n  ${INSTALL_HINT}`, ...leftAlone].join('\n'));
   }
-  // with no channel kept: the installed plugin's, else dev when an agent runs a dev build (a version with a "-")
-  const channel = given || savedChannel() || (plugin && plugin.channel)
-    || (managed.some((agent) => agent.version.includes('-')) ? 'dev' : 'stable');
+  const channel = given || channelBefore(plugin, managed);
 
   // the download comes first: when it fails, nothing has changed
   let latest = null, copy = null, registry = null;
@@ -480,8 +505,7 @@ async function update(args) {
     registry = registryOf(copy);
     if (!registry) throw new CliError(`The release in ${copy} has no installers for the agents.`);
   }
-  if (given) keepChannel(given);
-  const claudeUpdate = plugin ? updateClaude(bin, plugin, channel) : null;
+  const claudeUpdate = plugin ? updateClaude(bin, plugin, await pluginChannel(channel, plugin)) : null;
 
   const report = [], next = [];
   let failed = false;
@@ -507,6 +531,7 @@ async function update(args) {
       failed = true;
     }
   }
+  if (given) keepChannel(given); // after the plugin and the agents: a failed switch keeps the channel before
 
   // one server for every agent, from the newest version
   const servers = [
