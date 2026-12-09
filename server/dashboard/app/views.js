@@ -2,9 +2,9 @@
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
 // The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
 //   home     — every agent as a tree (project → session → subagents), and what waits on you
+//   screens  — a live picture of each running agent's window; a click brings it to the front (features/screens)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
-//   screens  — a live picture of each running agent's window; a click brings it to the front (features/screens)
 // The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
@@ -12,7 +12,7 @@
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
 // The keys 1–9 follow this order (features/shortcuts).
-const WORKSPACE_VIEWS = ['home', 'usage', 'compare', 'screens'];
+const WORKSPACE_VIEWS = ['home', 'screens', 'usage', 'compare'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
