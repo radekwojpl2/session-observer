@@ -1,18 +1,20 @@
 name: Dev build
 
 # The dev channel (#198). Each build merges main and every open pull request with the label "dev", in the order of
-# their numbers, and makes the GitHub prerelease v<next minor>-dev.<run number> of it. A smoke test installs the
-# prerelease on Ubuntu and Windows. When it passes, the build moves two refs:
+# their numbers, and makes the GitHub prerelease v<next minor>-dev.<run number>[.<attempt>] of it. A smoke test installs
+# the prerelease on Ubuntu and Windows. When it passes, the build moves two refs:
 #   dev          main and the pull requests, as merged here (`npx github:radekwojpl2/session-observer#dev`)
 #   dev-release  the same, with the version written in: the Claude Code plugin session-observer-dev follows it
 #                (.claude-plugin/marketplace.json)
-# When it fails, the build deletes its prerelease. `npx session-observer@latest install --dev` installs the newest
-# prerelease or release. Nobody pushes to dev or dev-release, and the dev branch gets no version commits. Dev builds go
-# to GitHub only, not to npm. The 5 newest dev prereleases stay; the build deletes the others.
+# When it fails, the build deletes its prerelease. `npx session-observer@latest install --dev` and the dashboard read the
+# version in dev-release, so testers never get a build before its smoke test passes. Nobody pushes to dev or
+# dev-release, and the dev branch gets no version commits. Dev builds go to GitHub only, not to npm. The 5 newest dev
+# prereleases stay; the build deletes the others.
 #
 # pull_request_target runs this file as main has it, with a token that can write, also for a pull request from a fork.
 # Thus the jobs that can write never run the code of a pull request: they only merge it with git. The build leaves out
-# pull requests from forks. The smoke test runs the build with a read-only token.
+# pull requests from forks. The smoke test runs the build with a read-only token. GitHub refuses a push from that token
+# when it changes a file in .github/workflows, so the build also leaves out pull requests that change one.
 on:
   push:
     branches: [main]
@@ -44,17 +46,19 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       EVENT: ${{ github.event_name }}
       RUN: ${{ github.run_number }}
+      ATTEMPT: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
 
-      - name: A merged pull request leaves the dev channel
-        if: github.event.action == 'closed' && github.event.pull_request.merged
-        env:
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr edit "$NUMBER" --remove-label dev
+      # each run, not only the one for the merge: a waiting run gives way to a newer one, so that run may never come
+      - name: Merged pull requests leave the dev channel
+        run: |
+          gh pr list --label dev --state merged --limit 100 --json number --jq '.[].number' | while read -r number; do
+            gh pr edit "$number" --remove-label dev || echo "::warning::Could not remove the label dev from #$number."
+          done
 
       - name: Merge main and the pull requests with the label "dev"
         id: merge
@@ -71,12 +75,17 @@ jobs:
               continue
             fi
             git fetch --quiet origin "pull/$number/head"
-            if git merge --quiet --no-ff --no-edit -m "Merge #$number into the dev build" FETCH_HEAD; then
+            if ! git diff --quiet "$(git merge-base HEAD FETCH_HEAD)" FETCH_HEAD -- .github/workflows; then
+              echo "::warning::#$number changes a workflow. The dev build leaves it out."
+              gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it changes a file in \`.github/workflows\`. The dev build cannot push such a change, so dev build $RUN leaves it out." \
+                || echo "::warning::Could not comment on #$number."
+            elif git merge --quiet --no-ff --no-edit -m "Merge #$number into the dev build" FETCH_HEAD; then
               echo "$number" >> "$RUNNER_TEMP/merged"
             else
               git merge --abort
               echo "::warning::#$number does not merge. The dev build leaves it out."
-              gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it does not merge with main and the pull requests with the label before it. Dev build $RUN leaves it out. Rebase it on main to put it back in the next dev build."
+              gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it does not merge with main and the pull requests with the label before it. Dev build $RUN leaves it out. Rebase it on main to put it back in the next dev build." \
+                || echo "::warning::Could not comment on #$number."
             fi
           done < "$RUNNER_TEMP/labeled"
           # the dev branch moves only after a build that passed: the same tree again needs no new build
@@ -92,10 +101,17 @@ jobs:
         id: release
         if: steps.merge.outputs.changed == 'true'
         run: |
-          # the next minor version after main's, as a feature would make it
+          # the next minor version after main's, as a feature would make it. A re-run keeps the run number, so its
+          # attempt goes in too: 0.31.0-dev.42.2 comes after 0.31.0-dev.42.
           VERSION=$(git show origin/main:package.json | node -e '
             const [major, minor] = JSON.parse(require("fs").readFileSync(0, "utf8")).version.split(".").map(Number);
-            console.log(`${major}.${minor + 1}.0-dev.${process.env.RUN}`);')
+            const attempt = process.env.ATTEMPT === "1" ? "" : `.${process.env.ATTEMPT}`;
+            console.log(`${major}.${minor + 1}.0-dev.${process.env.RUN}${attempt}`);')
+          # a tag that is there already belongs to another build: retract must never delete it
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::The tag v$VERSION exists already."
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"   # now: a failure after this deletes the tag
           git switch --quiet --detach
           VERSION="$VERSION" node -e '
@@ -112,7 +128,8 @@ jobs:
           git archive --format=zip --prefix="session-observer/" -o "$RUNNER_TEMP/$NAME.zip" HEAD \
             -- . ':!test' ':!.github' ':!release-please-config.json' ':!.release-please-manifest.json'
           (cd "$RUNNER_TEMP" && sha256sum "$NAME.zip" > "$NAME.zip.sha256")
-          git push --quiet origin "v$VERSION"
+          git push --quiet origin "v$VERSION" \
+            || { echo "::error::GitHub refused the tag. A change to .github/workflows needs a token with the workflows permission."; exit 1; }
           {
             echo "A dev build of main ($(git rev-parse --short origin/main)) and the pull requests with the label \`dev\`, before their release:"
             echo
@@ -145,7 +162,8 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          GITHUB_TOKEN: ${{ github.token }}   # read-only: GitHub's API allows few requests without one
+          # this build's files, as the CLI reads dev-release's once the build passed
+          SESSION_OBSERVER_DEV_RELEASE: https://raw.githubusercontent.com/${{ github.repository }}/v${{ needs.build.outputs.version }}
         run: |
           node scripts/cli.js install --dev opencode
           node -e '

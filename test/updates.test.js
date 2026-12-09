@@ -1,5 +1,5 @@
 // The dev channel on the server (#198): the order of versions, and GET /api/update, which tells a dashboard on the
-// dev channel that a newer dev build is out. A local server stands in for GitHub's list of the releases.
+// dev channel that a newer dev build is out. A local server stands in for the dev-release ref's package.json.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,8 +33,8 @@ test('scripts/cli.js orders versions as the server does', () => {
   for (const a of versions) for (const b of versions) assert.equal(Math.sign(cliCompare(a, b)), Math.sign(compareVersions(a, b)), `${a} vs ${b}`);
 });
 
-// a server whose home folder keeps `channel`, and a list of releases with `listed` versions newest first
-async function serverWith({ channel, listed }) {
+// a server whose home folder keeps `channel`, and a dev-release ref whose package.json has `devRelease`
+async function serverWith({ channel, devRelease }) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'so-updates-'));
   if (channel) {
     fs.mkdirSync(path.join(home, '.claude', 'session-observer'), { recursive: true });
@@ -43,8 +43,8 @@ async function serverWith({ channel, listed }) {
   const requests = [];
   const releases = http.createServer((req, res) => {
     requests.push(req.url);
-    res.writeHead(200, { 'Content-Type': 'application/json' })
-      .end(JSON.stringify([{ tag_name: 'v99.0.0', draft: true }, ...listed.map(version => ({ tag_name: `v${version}`, draft: false }))]));
+    if (req.url !== '/dev-release/package.json') return res.writeHead(404).end();
+    res.writeHead(200).end(JSON.stringify({ name: 'session-observer', version: devRelease }));
   });
   await new Promise(resolve => releases.listen(0, '127.0.0.1', resolve));
   const port = await freePort();
@@ -52,7 +52,7 @@ async function serverWith({ channel, listed }) {
     stdio: 'ignore',
     env: {
       ...process.env, HOME: home, USERPROFILE: home, OBSERVER_DATA_DIR: path.join(home, 'data'), OBSERVER_PORT: String(port),
-      OBSERVER_AUTOSTART: '0', SESSION_OBSERVER_RELEASES_API: `http://127.0.0.1:${releases.address().port}/releases`,
+      OBSERVER_AUTOSTART: '0', SESSION_OBSERVER_DEV_RELEASE: `http://127.0.0.1:${releases.address().port}/dev-release`,
     },
   });
   const get = async () => (await fetch(`http://127.0.0.1:${port}/api/update`)).json();
@@ -63,25 +63,25 @@ async function serverWith({ channel, listed }) {
   };
 }
 
-test('GET /api/update on the dev channel names the newest dev build, and asks GitHub once', async () => {
-  const t = await serverWith({ channel: 'dev', listed: ['98.0.0-dev.3', '98.0.0-dev.12', VERSION] });
+test('GET /api/update on the dev channel names the dev build in dev-release, and asks GitHub once', async () => {
+  const t = await serverWith({ channel: 'dev', devRelease: '98.0.0-dev.12' });
   try {
     const status = await t.get();
     assert.deepEqual(status, { version: VERSION, channel: 'dev', dev: false, newer: '98.0.0-dev.12', command: 'npx session-observer@latest update' });
     await t.get();
-    assert.deepEqual(t.requests, ['/releases?per_page=50'], 'the answer is kept for an hour');
+    assert.deepEqual(t.requests, ['/dev-release/package.json'], 'the answer is kept for an hour');
   } finally { await t.stop(); }
 });
 
-test('GET /api/update on the dev channel names nothing when this version is the newest', async () => {
-  const t = await serverWith({ channel: 'dev', listed: [VERSION, '0.0.1-dev.1'] });
+test('GET /api/update on the dev channel names nothing when the dev build is older', async () => {
+  const t = await serverWith({ channel: 'dev', devRelease: '0.0.1-dev.1' });
   try {
     assert.equal((await t.get()).newer, null);
   } finally { await t.stop(); }
 });
 
-test('GET /api/update on the stable channel asks nobody', async () => {
-  const t = await serverWith({ channel: null, listed: ['98.0.0-dev.12'] });
+test('GET /api/update of a release with no channel kept is on the stable channel, and asks nobody', async () => {
+  const t = await serverWith({ channel: null, devRelease: '98.0.0-dev.12' });
   try {
     const status = await t.get();
     assert.equal(status.channel, 'stable');

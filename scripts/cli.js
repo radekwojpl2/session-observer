@@ -13,8 +13,8 @@
 //
 // Two channels: stable (the releases) and dev (also the dev builds, GitHub prereleases that dev-build.yml makes of main
 // and the pull requests with the label "dev"). --dev and --stable choose one; the command keeps it in CHANNEL_FILE for
-// the next install and update. Each channel has its own Claude Code plugin in the marketplace, and only one is
-// installed: two would record each event two times.
+// the next install and update. With no file, the installed plugin or copies tell the channel. Each channel has its own
+// Claude Code plugin in the marketplace, and only one is installed: two would record each event two times.
 //
 // Zero dependencies: it ships alone in the npm package, so it requires nothing of this repository.
 'use strict';
@@ -37,10 +37,11 @@ const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const SCOPES = ['user', 'project', 'local'];
 // the GitHub releases page; tests point it at a local server
 const RELEASES = (process.env.SESSION_OBSERVER_RELEASES || `https://github.com/${REPOSITORY}/releases`).replace(/\/+$/, '');
-// GitHub's list of the releases, dev builds included, newest first; tests point it at a local server
-const RELEASES_API = (process.env.SESSION_OBSERVER_RELEASES_API || `https://api.github.com/repos/${REPOSITORY}/releases`).replace(/\/+$/, '');
+// The files of the dev build that passed its smoke test: dev-build.yml moves the dev-release ref only then. The smoke
+// test points it at the build's own tag; tests point it at a local server.
+const DEV_RELEASE = (process.env.SESSION_OBSERVER_DEV_RELEASE || `https://raw.githubusercontent.com/${REPOSITORY}/dev-release`).replace(/\/+$/, '');
 const APP_DIR = path.join(os.homedir(), '.claude', 'session-observer', 'app'); // one folder per version
-// the channel: "dev", or "stable" when the file is missing (the dashboard server reads it too: features/updates)
+// the channel: "dev" or "stable" (the dashboard server reads it too: features/updates)
 const CHANNEL_FILE = path.join(os.homedir(), '.claude', 'session-observer', 'channel');
 const RESTART_CLAUDE = 'Restart Claude Code so the new hooks load: it reads hooks when a session starts.';
 const INSTALL_HINT = 'npx session-observer@latest install';
@@ -97,8 +98,9 @@ function compareVersions(a, b) {
 
 // ---- the channel
 
+// the kept channel, or null when there is none
 function savedChannel() {
-  try { return fs.readFileSync(CHANNEL_FILE, 'utf8').trim() === 'dev' ? 'dev' : 'stable'; } catch { return 'stable'; }
+  try { return fs.readFileSync(CHANNEL_FILE, 'utf8').trim() === 'dev' ? 'dev' : 'stable'; } catch { return null; }
 }
 
 function keepChannel(channel) {
@@ -148,10 +150,7 @@ const agentName = (registry, id) => (id === 'claude' ? 'Claude Code' : (registry
 function request(url, { follow = true } = {}, redirects = 5) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith('https:') ? https : http;
-    const requestHeaders = { 'User-Agent': 'session-observer-cli', Accept: 'application/vnd.github+json' };
-    // GitHub's API allows 60 requests an hour without a token, from each address; CI runners share theirs
-    if (url.startsWith('https://api.github.com/') && process.env.GITHUB_TOKEN) requestHeaders.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-    const req = client.get(url, { headers: requestHeaders }, (res) => {
+    const req = client.get(url, { headers: { 'User-Agent': 'session-observer-cli' } }, (res) => {
       const { statusCode: status, headers } = res;
       if (follow && status >= 300 && status < 400 && headers.location) {
         res.resume();
@@ -176,25 +175,29 @@ async function download(url) {
 }
 
 // The version the channel installs. Stable: the latest release (GitHub redirects …/releases/latest, which skips
-// prereleases, to …/releases/tag/v<version>). Dev: the newest of the releases and the dev builds.
+// prereleases, to …/releases/tag/v<version>). Dev: the newer of that and the dev build in DEV_RELEASE.
 async function latestVersion(channel) {
-  if (channel === 'dev') return newestVersion();
   const { status, headers } = await request(`${RELEASES}/latest`, { follow: false });
   const match = /\/tag\/v(?<version>\d+\.\d+\.\d+)\/?$/.exec(headers.location || '');
   if (!match) throw new CliError(`Could not find the latest release at ${RELEASES}/latest (HTTP ${status}).`);
-  return match.groups.version;
+  const release = match.groups.version;
+  if (channel !== 'dev') return release;
+  const build = await devBuildVersion();
+  return build && compareVersions(build, release) > 0 ? build : release;
 }
 
-async function newestVersion() {
-  const url = `${RELEASES_API}?per_page=50`;
+// the version in the dev build's package.json, or null before the first dev build
+async function devBuildVersion() {
+  const url = `${DEV_RELEASE}/package.json`;
   const { status, body } = await request(url);
-  let releases = null;
-  try { releases = JSON.parse(body.toString('utf8')); } catch { /* reported below */ }
-  if (status !== 200 || !Array.isArray(releases)) throw new CliError(`Could not list the releases at ${url} (HTTP ${status}).`);
-  const versions = releases.filter((release) => release && !release.draft && typeof release.tag_name === 'string')
-    .map((release) => release.tag_name.replace(/^v/, '')).filter((version) => VERSION.test(version));
-  if (!versions.length) throw new CliError(`${url} lists no release.`);
-  return versions.sort(compareVersions).pop();
+  if (status === 404) {
+    console.log('There is no dev build yet. Using the latest release.');
+    return null;
+  }
+  let version = null;
+  try { version = JSON.parse(body.toString('utf8')).version; } catch { /* reported below */ }
+  if (status !== 200 || !VERSION.test(String(version))) throw new CliError(`Could not read the version of the dev build at ${url} (HTTP ${status}).`);
+  return version;
 }
 
 // The files of a zip archive, as [{ name, data }], from its central directory. A release archive (`git archive
@@ -393,9 +396,10 @@ async function install(args) {
   const { names, given } = parseOptions(args);
   const unknown = names.filter((name) => !AGENT_IDS.includes(name));
   if (unknown.length) throw new CliError(`Unknown agent: ${unknown.join(', ')}. Agents: ${AGENT_IDS.join(', ')}.`);
-  const saved = savedChannel();
-  const channel = given || saved;
   const bin = findOnPath('claude');
+  // the channel before: the kept one, else the installed plugin's (it may have been installed by hand)
+  const before = savedChannel() || (bin && installedPlugin(bin)?.channel) || 'stable';
+  const channel = given || before;
   const others = (names.length ? [...new Set(names)] : AGENT_IDS).filter((id) => id !== 'claude');
   let copy = null, registry = null;
   if (others.length) {
@@ -417,9 +421,8 @@ async function install(args) {
 
   const next = [];
   let failed = false;
-  if (chosen.includes('claude') && installClaude(bin, channel)) {
-    next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
-  }
+  const claudePlugin = chosen.includes('claude') ? installClaude(bin, channel) : null;
+  if (claudePlugin) next.push('Restart Claude Code so its hooks load: it reads hooks when a session starts.');
   for (const id of chosen.filter((name) => name !== 'claude')) {
     const installer = registry?.agentInstaller(id);
     if (!installer) {
@@ -435,8 +438,10 @@ async function install(args) {
       failed = true;
     }
   }
-  // a new channel replaces the running server; else it starts one unless one is running
-  const serverError = copy && next.length ? tryServerScript(copy, channel === saved ? 'start.js' : 'restart.js') : null;
+  // a new channel replaces the running server, from the copy or else the plugin; else it starts one unless one runs
+  let serverError = null;
+  if (copy && next.length) serverError = tryServerScript(copy, channel === before ? 'start.js' : 'restart.js');
+  else if (claudePlugin && claudePlugin.installPath && channel !== before) serverError = tryServerScript(claudePlugin.installPath, 'restart.js');
   console.log('');
   printNext(next);
   if (serverError) throw serverError;
@@ -446,7 +451,6 @@ async function install(args) {
 async function update(args) {
   const { names, given } = parseOptions(args);
   if (names.length) throw new CliError(`Unknown command: update ${names.join(' ')}\n\n${USAGE}`);
-  const channel = given || savedChannel();
   const bin = findOnPath('claude');
   const plugin = bin ? installedPlugin(bin) : null;
 
@@ -464,6 +468,9 @@ async function update(args) {
   if (!plugin && !managed.length) {
     throw new CliError([`Session Observer is not installed for any agent through this command. Install it with:\n  ${INSTALL_HINT}`, ...leftAlone].join('\n'));
   }
+  // with no channel kept: the installed plugin's, else dev when an agent runs a dev build (a version with a "-")
+  const channel = given || savedChannel() || (plugin && plugin.channel)
+    || (managed.some((agent) => agent.version.includes('-')) ? 'dev' : 'stable');
 
   // the download comes first: when it fails, nothing has changed
   let latest = null, copy = null, registry = null;

@@ -3,8 +3,8 @@
 //
 // A fake `claude` on the PATH stands in for Claude Code: it keeps the installed plugin (stable or dev) and its version
 // in a state file and logs every call. A local server stands in for GitHub's releases: /latest redirects to the latest
-// tag, /api lists the releases and dev builds as GitHub's API does, and each version's zip (this repository's scripts/
-// and server/lib/, built here) comes with its .sha256. In every installed version, plugin
+// tag, /dev-release/package.json names the dev build that passed its smoke test, and each version's zip (this
+// repository's scripts/ and server/lib/, built here) comes with its .sha256. In every installed version, plugin
 // or release, scripts/start.js and scripts/restart.js are stubs that record which version started or restarted the
 // dashboard, and on which port. HOME is a temporary folder, so the agents' own folders are too.
 const { test } = require('node:test');
@@ -156,8 +156,9 @@ const releaseOf = (version) => {
 // ---- one test's machine
 
 // installed, latest: the Claude Code plugin's version before and after an update (latestDev: the dev plugin's);
-// latest is also the latest release, and devBuilds the GitHub prereleases. channel: the one kept before the test.
-async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.24.0-dev.12', devBuilds = [], installedChannel = 'stable', channel = null, fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false, linkedHome = false } = {}) {
+// latest is also the latest release, and devRelease the dev build (null: none yet). channel: the one kept before the
+// test.
+async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.24.0-dev.12', devRelease = null, installedChannel = 'stable', channel = null, fail = null, withClaude = true, marketplaces = ['session-observer-marketplace'], badChecksum = false, linkedHome = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'so-cli-'));
   const home = path.join(dir, 'home');
   const bin = path.join(dir, 'bin');
@@ -192,17 +193,15 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.2
     fs.writeFileSync(path.join(home, '.claude', 'session-observer', 'channel'), `${channel}\n`);
   }
 
-  // the releases page: what /latest names, and the dev builds /api lists, can change during a test
-  const releases = { latest, devBuilds, badChecksum, requests: [] };
+  // the releases page and the dev build: what /latest and dev-release name can change during a test
+  const releases = { latest, devRelease, badChecksum, requests: [] };
   const server = http.createServer((req, res) => {
     releases.requests.push(req.url);
     const zipUrl = /^\/download\/v(?<version>\d+\.\d+\.\d+(?:-[\w.]+)?)\/session-observer-v\k<version>\.zip(?<checksum>\.sha256)?$/.exec(req.url);
     if (req.url === '/latest') {
       res.writeHead(302, { Location: `http://127.0.0.1:${server.address().port}/tag/v${releases.latest}` }).end();
-    } else if (req.url === '/api?per_page=50') { // as GitHub lists them: drafts too, which are not out yet
-      const list = [{ tag_name: 'v9.9.9', draft: true, prerelease: false }, ...releases.devBuilds.map((version) => ({ tag_name: `v${version}`, draft: false, prerelease: true })),
-        { tag_name: `v${releases.latest}`, draft: false, prerelease: false }];
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(list));
+    } else if (req.url === '/dev-release/package.json' && releases.devRelease) {
+      res.writeHead(200).end(JSON.stringify({ name: 'session-observer', version: releases.devRelease }, null, 2));
     } else if (zipUrl) {
       const archive = releaseOf(zipUrl.groups.version);
       const hash = crypto.createHash('sha256').update(releases.badChecksum ? 'not it' : archive).digest('hex');
@@ -215,12 +214,12 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.2
 
   function env(extra = {}) {
     const result = {};
-    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_releases(?:_api)?)$/i;
+    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_(?:releases|dev_release))$/i;
     for (const [key, value] of Object.entries(process.env)) if (!theirs.test(key)) result[key] = value;
     return { ...result, PATH: bin, HOME: home, USERPROFILE: home, FAKE_CLAUDE_STATE: stateFile, ...extra };
   }
   const base = () => `http://127.0.0.1:${server.address().port}`;
-  const cli = (args, extraEnv) => run(process.execPath, [CLI, ...args], env({ SESSION_OBSERVER_RELEASES: base(), SESSION_OBSERVER_RELEASES_API: `${base()}/api`, ...extraEnv }));
+  const cli = (args, extraEnv) => run(process.execPath, [CLI, ...args], env({ SESSION_OBSERVER_RELEASES: base(), SESSION_OBSERVER_DEV_RELEASE: `${base()}/dev-release`, ...extraEnv }));
   const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
   const app = path.join(home, '.claude', 'session-observer', 'app');
   const channelFile = path.join(home, '.claude', 'session-observer', 'channel');
@@ -351,7 +350,7 @@ test('install puts Codex, OpenCode and pi on the latest release, checked against
     assert.match(out, /Next: Restart OpenCode/);
     assert.match(out, /Next: Restart pi, or run \/reload/);
     assert.match(out, /Dashboard: http:\/\/127\.0\.0\.1:4790/);
-    assert.deepEqual(t.state().calls, [], 'claude is not run');
+    assert.deepEqual(t.state().calls.filter(notListing), [], 'claude only lists its plugins, for the channel');
   } finally { t.cleanup(); }
 });
 
@@ -490,14 +489,14 @@ for (const [args, code] of [[['--help'], 0], [[], 0], [['upgrade'], 1]]) {
 
 // ---- the dev channel (#198)
 
-test('install --dev puts the agents on the newest dev build, keeps the channel, and leaves the stable plugin alone when Claude Code is not named', async () => {
-  const t = await setup({ devBuilds: ['0.24.0-dev.12', '0.24.0-dev.3'] });
+test('install --dev puts the agents on the dev build, keeps the channel, and leaves the stable plugin alone when Claude Code is not named', async () => {
+  const t = await setup({ devRelease: '0.24.0-dev.12' });
   try {
     const { code, out } = await t.cli(['install', '--dev', 'codex', 'opencode']);
     assert.equal(code, 0, out);
-    for (const id of ['codex', 'opencode']) assert.equal(t.loads(id), t.loaded('0.24.0-dev.12'), `${id} is on the newest dev build (12 > 3)`);
+    for (const id of ['codex', 'opencode']) assert.equal(t.loads(id), t.loaded('0.24.0-dev.12'), `${id} is on the dev build`);
     assert.ok(t.releases.requests.includes('/download/v0.24.0-dev.12/session-observer-v0.24.0-dev.12.zip'));
-    assert.ok(!t.releases.requests.includes('/latest'), 'the dev channel reads the list, not /latest');
+    assert.ok(t.releases.requests.includes('/dev-release/package.json'), 'the dev build is the one dev-release names');
     assert.equal(t.channel(), 'dev');
     assert.deepEqual(t.copyServer('0.24.0-dev.12', 'restarted'), { version: '0.24.0-dev.12', port: null }, 'a new channel restarts the dashboard');
     assert.deepEqual(t.state().calls.filter(notListing), []);
@@ -505,7 +504,7 @@ test('install --dev puts the agents on the newest dev build, keeps the channel, 
 });
 
 test('install --dev moves Claude Code from the stable plugin to the dev plugin, in the same scope', async () => {
-  const t = await setup({ devBuilds: ['0.24.0-dev.12'] });
+  const t = await setup({ devRelease: '0.24.0-dev.12' });
   try {
     const { code, out } = await t.cli(['install', '--dev', 'claude']);
     assert.equal(code, 0, out);
@@ -517,16 +516,17 @@ test('install --dev moves Claude Code from the stable plugin to the dev plugin, 
     assert.equal(t.state().pluginId, DEV_PLUGIN, 'only the dev plugin is installed');
     assert.match(out, /Claude Code: installed Session Observer 0\.24\.0-dev\.12 \(dev channel\)/);
     assert.equal(t.channel(), 'dev');
+    assert.ok(t.restarted('0.24.0-dev.12'), 'the dev plugin replaced the stable dashboard');
   } finally { t.cleanup(); }
 });
 
-for (const [newest, devBuilds, latest] of [['0.24.0-dev.12', ['0.24.0-dev.12', '0.24.0-dev.7'], '0.23.0'], ['0.24.0', ['0.24.0-dev.12'], '0.24.0']]) {
-  test(`update on the dev channel moves every agent to the newest version: ${newest}`, async () => {
-    const t = await setup({ installed: null, withClaude: false, channel: 'dev', devBuilds: ['0.24.0-dev.7'], latest: '0.23.0' });
+for (const [newest, devRelease, latest] of [['0.24.0-dev.12', '0.24.0-dev.12', '0.23.0'], ['0.24.0', '0.24.0-dev.12', '0.24.0']]) {
+  test(`update on the dev channel moves every agent to the newer of the dev build and the release: ${newest}`, async () => {
+    const t = await setup({ installed: null, withClaude: false, channel: 'dev', devRelease: '0.24.0-dev.7', latest: '0.23.0' });
     try {
       assert.equal((await t.cli(['install', 'opencode'])).code, 0);
       assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.7'), 'install keeps to the kept channel');
-      Object.assign(t.releases, { devBuilds, latest });
+      Object.assign(t.releases, { devRelease, latest });
       const { code, out } = await t.cli(['update']);
       assert.equal(code, 0, out);
       assert.equal(t.loads('opencode'), t.loaded(newest));
@@ -549,7 +549,7 @@ test('update on the dev channel updates the dev plugin, and restarts the dashboa
 });
 
 test('install --stable moves Claude Code and every agent back to the latest release, and keeps the stable channel', async () => {
-  const t = await setup({ installed: '0.24.0-dev.12', installedChannel: 'dev', channel: 'dev', devBuilds: ['0.24.0-dev.12'], latest: '0.23.0' });
+  const t = await setup({ installed: '0.24.0-dev.12', installedChannel: 'dev', channel: 'dev', devRelease: '0.24.0-dev.12', latest: '0.23.0' });
   try {
     fs.mkdirSync(path.join(t.home, '.codex'));
     assert.equal((await t.cli(['install', 'codex'])).code, 0);
@@ -589,3 +589,37 @@ for (const [args, message] of [[['install', '--dev', '--stable'], /Give --dev or
     } finally { t.cleanup(); }
   });
 }
+
+test('with no channel kept, update keeps a dev plugin installed by hand on the dev channel', async () => {
+  const t = await setup({ installed: '0.24.0-dev.3', installedChannel: 'dev', latestDev: '0.24.0-dev.12' });
+  try {
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.equal(t.state().pluginId, DEV_PLUGIN);
+    assert.deepEqual(t.state().calls.filter(notListing), ['plugin marketplace update session-observer-marketplace', `plugin update ${DEV_PLUGIN}`]);
+    assert.equal(t.channel(), null, 'nothing was kept: the plugin tells the channel');
+  } finally { t.cleanup(); }
+});
+
+test('with no channel kept, update keeps an agent on a dev build on the dev channel', async () => {
+  const t = await setup({ installed: null, withClaude: false, devRelease: '0.24.0-dev.7' });
+  try {
+    assert.equal((await t.cli(['install', '--dev', 'opencode'])).code, 0);
+    fs.rmSync(path.join(t.home, '.claude', 'session-observer', 'channel'));
+    t.releases.devRelease = '0.24.0-dev.12';
+    const { code, out } = await t.cli(['update']);
+    assert.equal(code, 0, out);
+    assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.12'));
+  } finally { t.cleanup(); }
+});
+
+test('install --dev before the first dev build installs the latest release', async () => {
+  const t = await setup({ installed: null, withClaude: false });
+  try {
+    const { code, out } = await t.cli(['install', '--dev', 'opencode']);
+    assert.equal(code, 0, out);
+    assert.match(out, /There is no dev build yet\. Using the latest release\./);
+    assert.equal(t.loads('opencode'), t.loaded('0.23.0'));
+    assert.equal(t.channel(), 'dev');
+  } finally { t.cleanup(); }
+});
