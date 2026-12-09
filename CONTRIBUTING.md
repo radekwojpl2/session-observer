@@ -49,8 +49,8 @@ All changes come in through forks.
 ## Check your work
 
 ~~~sh
-node test/check.js          # JSON parses, JS compiles, hooks and dashboard files line up
-node --test test/*.test.js  # smoke tests: hook → log → server → HTTP API
+node test/check.js            # JSON parses, JS compiles, hooks and dashboard files line up
+node --test test/*/*.test.js  # smoke tests: hook → log → server → HTTP API
 ~~~
 
 To try your branch without touching an installed copy of the plugin, run its server on another port:

@@ -403,7 +403,7 @@ The built-in prices come from the [Anthropic](https://platform.claude.com/docs/e
 
 ~~~sh
 node test/check.js
-node --test test/*.test.js
+node --test test/*/*.test.js
 ~~~
 
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md): changes come from forks, and each pull request links an issue and includes annotated proofs.

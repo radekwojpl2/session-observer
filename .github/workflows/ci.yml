@@ -65,7 +65,7 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Run every test file
         shell: bash   # the glob expands the same way on Windows
-        run: node --test test/*.test.js
+        run: node --test test/*/*.test.js
 
   # Single required status check for branch protection — stays stable when the
   # matrix above changes.
