@@ -235,6 +235,8 @@ TRANSLATIONS.zh = (() => {
     home: {
       pinned: '已固定的会话', pinSession: '固定会话', unpinSession: '取消固定会话',
       pinFailed: reason => `无法更新会话的固定状态: ${reason}`,
+      focus: '前置窗口', focusTitle: '将此代理的窗口置于最前',
+      focusFailed: { notAllowed: 'macOS 不允许 Session Observer 控制你的终端。请在 系统设置 → 隐私与安全性 → 自动化 中允许。', gone: '代理已不在运行。', unknown: '此会话在能够找到其窗口之前就已开始：请重新启动或恢复它。', nowindow: '找不到代理的窗口。', refused: 'Windows 不允许将该窗口置于最前。', other: r => `无法前置窗口: ${r}` },
       needsYou: '等你处理', allClear: '目前没有需要你处理的事项。',
       permission: t => (t ? `请求使用 ${t} 的权限` : '需要权限'), question: '给你的问题', mcp: s => `${s || 'MCP 服务器'} 请求输入`,
       inSubagent: t => `在子代理 ${t} 中`, noSessions: '此时间范围内没有会话。', done: '已完成', more: n => `另有 ${n} 个`, open: '打开此会话',

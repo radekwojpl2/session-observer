@@ -237,6 +237,8 @@ TRANSLATIONS.fr = (() => {
     home: {
       pinned: 'Sessions épinglées', pinSession: 'Épingler la session', unpinSession: 'Désépingler la session',
       pinFailed: reason => `Impossible de modifier l’épinglage de la session: ${reason}`,
+      focus: 'Afficher', focusTitle: 'Mettre la fenêtre de cet agent au premier plan',
+      focusFailed: { notAllowed: 'macOS n’a pas laissé Session Observer contrôler votre terminal. Autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', gone: 'L’agent ne tourne plus.', unknown: 'Cette session a démarré avant qu’Afficher puisse trouver sa fenêtre : relancez-la ou reprenez-la.', nowindow: 'Fenêtre de l’agent introuvable.', refused: 'Windows n’a pas laissé la fenêtre passer au premier plan.', other: r => `Impossible d’afficher la fenêtre: ${r}` },
       needsYou: 'Vous attend', allClear: 'Rien ne vous attend pour l’instant.',
       permission: t => (t ? `Autorisation d’utiliser ${t}` : 'Autorisation requise'), question: 'Question pour vous', mcp: s => `${s || 'Un serveur MCP'} demande une saisie`,
       inSubagent: t => `dans le sous-agent ${t}`, noSessions: 'Aucune session sur cette période.', done: 'terminé', more: n => `+${n} autres`, open: 'Ouvrir cette session',

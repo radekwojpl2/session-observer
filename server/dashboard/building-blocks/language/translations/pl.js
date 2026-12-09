@@ -239,6 +239,8 @@ TRANSLATIONS.pl = (() => {
     home: {
       pinned: 'Przypięte sesje', pinSession: 'Przypnij sesję', unpinSession: 'Odepnij sesję',
       pinFailed: reason => `Nie udało się zmienić przypięcia sesji: ${reason}`,
+      focus: 'Pokaż okno', focusTitle: 'Przenieś okno tego agenta na wierzch',
+      focusFailed: { notAllowed: 'macOS nie pozwolił Session Observer sterować terminalem. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', gone: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim dało się znaleźć jej okno: uruchom ją lub wznów ponownie.', nowindow: 'Nie znaleziono okna agenta.', refused: 'Windows nie pozwolił przenieść okna na wierzch.', other: r => `Nie udało się pokazać okna: ${r}` },
       needsYou: 'Czeka na Ciebie', allClear: 'Nic teraz na Ciebie nie czeka.',
       permission: t => (t ? `Zgoda na użycie ${t}` : 'Potrzebna zgoda'), question: 'Pytanie do Ciebie', mcp: s => `${s || 'Serwer MCP'} prosi o dane`,
       inSubagent: t => `w subagencie ${t}`, noSessions: 'Brak sesji w tym zakresie.', done: 'zakończono', more: n => `+${n} więcej`, open: 'Otwórz tę sesję',

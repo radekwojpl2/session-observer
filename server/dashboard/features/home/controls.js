@@ -1,10 +1,12 @@
 'use strict';
-// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; a report opens in
-// the Analyze view.
+// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
+// agent's window to the front; a report opens in the Analyze view.
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const pinButton = event.target.closest('[data-pin-session]');
     if (pinButton) return toggleSessionPin(pinButton);
+    const focusButton = event.target.closest('[data-focus-session]');
+    if (focusButton) return void focusSessionWindow(focusButton);
     const deleteButton = event.target.closest('[data-delete-session]');
     if (deleteButton) {
       event.preventDefault();

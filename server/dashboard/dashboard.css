@@ -361,6 +361,8 @@ body.resizing iframe, body.resizing #center { pointer-events: none; }
 /* a pin or a Compare letter before the title: as tall as its first line */
 .sess-list .card .row1 > .session-pin, .sess-list .card .row1 > .session-compare { width: 18px; height: 18px; border-radius: 4px; font-size: 11px; }
 .sess-list .card .row1 > .session-pin svg { width: 13px; height: 13px; }
+.sess-list .card .row1 > .session-focus { min-width: 18px; width: 18px; height: 18px; padding: 0; border-radius: 4px; }
+.sess-list .card .row1 > .session-focus svg { width: 13px; height: 13px; }
 .sess-list .card .row1 > .session-pin[aria-pressed="true"] { background: transparent; }
 /* when, where and the agent, under the title (lined up with it, past the dot) */
 .sess-list .card .sline { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; margin: 3px 0 0 14px; }
@@ -780,6 +782,18 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .hsess-main { display: flex; align-items: flex-start; gap: 10px; width: calc(100% - 63px); padding: 9px 10px; margin: 2px 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; text-align: left; white-space: normal; }
 .home-session-delete { position: absolute; top: 10px; right: 3px; }
 .home-session-pin { position: absolute; top: 10px; right: 32px; }
+/* Focus (features/sessions): brings the agent's window to the front; on a row it sits left of the pin */
+.session-focus { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-width: 25px; height: 25px; padding: 0 4px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.session-focus svg { width: 15px; height: 15px; }
+.session-focus:hover { color: var(--accent); background: var(--accent-bg); }
+.session-focus:focus-visible { outline: 2px solid var(--accent); }
+.session-focus:disabled { opacity: .6; cursor: progress; }
+.home-session-focus { position: absolute; top: 10px; right: 61px; }
+.hsess.can-focus > .hsess-main { width: calc(100% - 92px); }
+.hpins .home-session-focus { right: 32px; }
+.hpins .hsess.can-focus > .hsess-main { width: calc(100% - 63px); }
+.hneed-focus { align-self: center; height: 30px; padding: 0 10px; border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); color: var(--text); font-weight: 600; }
+.hneed-focus:hover { border-color: var(--accent); }
 .hpins .hsess { border-top: 1px solid var(--line); }
 .hpins .hsess::before { display: none; }
 .hpins .hsess-main { width: calc(100% - 34px); }

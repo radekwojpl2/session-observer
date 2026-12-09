@@ -237,6 +237,8 @@ TRANSLATIONS.de = (() => {
     home: {
       pinned: 'Angepinnt', pinSession: 'Session anpinnen', unpinSession: 'Pin lösen',
       pinFailed: reason => `Der Session-Pin konnte nicht geändert werden: ${reason}`,
+      focus: 'Fokus', focusTitle: 'Das Fenster dieses Agenten in den Vordergrund holen',
+      focusFailed: { notAllowed: 'macOS hat Session Observer die Steuerung deines Terminals nicht erlaubt. Erlaube sie unter Systemeinstellungen → Datenschutz & Sicherheit → Automation.', gone: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Fokus ihr Fenster finden konnte: starte sie neu oder setze sie fort.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', refused: 'Windows hat das Fenster nicht in den Vordergrund gelassen.', other: r => `Das Fenster konnte nicht fokussiert werden: ${r}` },
       needsYou: 'Wartet auf dich', allClear: 'Gerade wartet nichts auf dich.',
       permission: t => (t ? `Erlaubnis für ${t}` : 'Erlaubnis nötig'), question: 'Frage an dich', mcp: s => `${s || 'Ein MCP-Server'} bittet um Eingabe`,
       inSubagent: t => `im Subagent ${t}`, noSessions: 'Keine Sitzungen in diesem Zeitraum.', done: 'fertig', more: n => `+${n} weitere`, open: 'Diese Sitzung öffnen',

@@ -65,6 +65,14 @@ function sessionPinHtml(session, className) {
   return `<button class="session-pin ${className}" type="button" data-pin-session="${escapeHtml(session.id)}" title="${escapeHtml(pinTitle)}" aria-label="${escapeHtml(TEXT.home.pinSession)}" aria-pressed="${!!session.pinned}">${iconSvg('star')}</button>`;
 }
 
+// brings the window the session's agent runs in to the front (features/sessions/controls.js): only while the server
+// knows that window (`canFocus`). `labelled`: the word beside the icon.
+function sessionFocusHtml(session, className, labelled = false) {
+  if (!session.canFocus) return '';
+  return `<button class="session-focus ${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.home.focusTitle)}">`
+    + `${iconSvg('focus')}${labelled ? `<span>${escapeHtml(TEXT.home.focus)}</span>` : ''}</button>`;
+}
+
 // in or out of Compare (features/compare): the session's letter there while it is compared
 function sessionCompareHtml(session) {
   const slot = compareSlotOf(session.id), full = slot < 0 && isCompareFull();
@@ -75,7 +83,8 @@ function sessionCompareHtml(session) {
 // The list shows the state dot and the title (up to two lines), and under it when, where and the agent; the rest is in a
 // card that floats beside it on hover. The agent badge shows only when the list has sessions of more than one
 // agent. A pin or a Compare letter sits before the title
-// only while the session has one; the buttons only hover shows (pin, add to Compare, delete) float over the row's end.
+// only while the session has one, and Focus while its agent's window can be brought to the front; the buttons only hover
+// shows (pin, add to Compare, delete) float over the row's end.
 function sessionCardHtml(session, show) {
   const [status, dotClass] = sessionStatus(session);
   const outputTokens = session.usage ? session.usage.output : 0;
@@ -89,7 +98,7 @@ function sessionCardHtml(session, show) {
   const compared = compareSlotOf(session.id) >= 0, pin = sessionPinHtml(session, 'sidebar-session-pin');
   const deleteButton = `<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">×</button>`;
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}" data-id="${escapeHtml(session.id)}">
-        <div class="row1"><span class="${dotClass}" title="${status}"></span>${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span><span class="sacts">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}${deleteButton}</span></div>
+        <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span><span class="sacts">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}${deleteButton}</span></div>
         ${where || agentTag ? `<div class="sline"><span class="where">${escapeHtml(where)}</span>${agentTag}</div>` : ''}
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
         <div class="meta">${meta}</div>${lastTool}

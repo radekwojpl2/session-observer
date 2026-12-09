@@ -237,6 +237,8 @@ TRANSLATIONS.es = (() => {
     home: {
       pinned: 'Sesiones fijadas', pinSession: 'Fijar sesión', unpinSession: 'Desfijar sesión',
       pinFailed: reason => `No se pudo actualizar la fijación de la sesión: ${reason}`,
+      focus: 'Enfocar', focusTitle: 'Traer al frente la ventana de este agente',
+      focusFailed: { notAllowed: 'macOS no dejó que Session Observer controle tu terminal. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', gone: 'El agente ya no se está ejecutando.', unknown: 'Esta sesión empezó antes de que Enfocar pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', nowindow: 'No se encontró la ventana del agente.', refused: 'Windows no dejó que la ventana pasara al frente.', other: r => `No se pudo enfocar la ventana: ${r}` },
       needsYou: 'Te espera', allClear: 'Ahora mismo nada te espera.',
       permission: t => (t ? `Permiso para usar ${t}` : 'Hace falta permiso'), question: 'Pregunta para ti', mcp: s => `${s || 'Un servidor MCP'} pide datos`,
       inSubagent: t => `en el subagente ${t}`, noSessions: 'No hay sesiones en este intervalo.', done: 'terminado', more: n => `+${n} más`, open: 'Abrir esta sesión',

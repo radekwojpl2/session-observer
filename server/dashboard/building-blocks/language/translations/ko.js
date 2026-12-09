@@ -235,6 +235,8 @@ TRANSLATIONS.ko = (() => {
     home: {
       pinned: '고정된 세션', pinSession: '세션 고정', unpinSession: '세션 고정 해제',
       pinFailed: reason => `세션 고정을 변경하지 못했습니다: ${reason}`,
+      focus: '앞으로', focusTitle: '이 에이전트의 창을 앞으로 가져오기',
+      focusFailed: { notAllowed: 'macOS가 Session Observer의 터미널 제어를 허용하지 않았습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', gone: '에이전트가 더 이상 실행 중이 아닙니다.', unknown: '이 세션은 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개하세요.', nowindow: '에이전트의 창을 찾을 수 없습니다.', refused: 'Windows가 창을 앞으로 가져오는 것을 허용하지 않았습니다.', other: r => `창을 앞으로 가져올 수 없습니다: ${r}` },
       needsYou: '내 응답 필요', allClear: '지금 응답이 필요한 항목이 없습니다.',
       permission: t => (t ? `${t} 사용 권한` : '권한 필요'), question: '나에게 온 질문', mcp: s => `${s || 'MCP 서버'}가 입력을 요청함`,
       inSubagent: t => `서브에이전트 ${t}`, noSessions: '이 기간에는 세션이 없습니다.', done: '완료', more: n => `+${n}개 더`, open: '이 세션 열기',

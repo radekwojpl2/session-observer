@@ -36,6 +36,24 @@ async function setSessionPin(id, pin, button) {
   }
 }
 
+// Focus: the server brings the window the session's agent runs in to the front; a refusal says why
+async function focusSessionWindow(button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  let failure;
+  try {
+    const response = await fetch(`/api/sessions/${encodeURIComponent(button.dataset.focusSession)}/focus`, { method: 'POST' });
+    const result = await response.json().catch(() => ({}));
+    if (result.ok) return;
+    failure = TEXT.home.focusFailed[result.reason === 'ended' ? 'gone' : result.reason] || TEXT.home.focusFailed.other(result.reason || result.error || `HTTP ${response.status}`);
+  } catch (error) {
+    failure = TEXT.home.focusFailed.other(error.message);
+  } finally {
+    button.disabled = false;
+  }
+  alert(failure);
+}
+
 async function deleteSessionFromDashboard(button) {
   const id = button.dataset.deleteSession;
   const session = state.sessions.get(id);
@@ -101,6 +119,8 @@ function initSessionsControls() {
   elementById('sessions').onclick = event => {
     const pinButton = event.target.closest('[data-pin-session]');
     if (pinButton) return toggleSessionPin(pinButton);
+    const focusButton = event.target.closest('[data-focus-session]');
+    if (focusButton) return void focusSessionWindow(focusButton);
     const compareButton = event.target.closest('[data-compare-session]');
     if (compareButton) return toggleCompared(compareButton.dataset.compareSession);
     const deleteButton = event.target.closest('[data-delete-session]');

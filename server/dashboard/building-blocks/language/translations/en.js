@@ -243,6 +243,8 @@ TRANSLATIONS.en = (() => {
     home: {
       pinned: 'Pinned sessions', pinSession: 'Pin session', unpinSession: 'Unpin session',
       pinFailed: reason => `Could not update the session pin: ${reason}`,
+      focus: 'Focus', focusTitle: 'Bring this agent\'s window to the front',
+      focusFailed: { notAllowed: 'macOS did not let Session Observer control your terminal. Allow it in System Settings → Privacy & Security → Automation.', gone: 'The agent is no longer running.', unknown: 'This session started before Focus could find its window: start or resume it again.', nowindow: 'Could not find the agent\'s window.', refused: 'Windows did not let the window come to the front.', other: r => `Could not focus the window: ${r}` },
       needsYou: 'Needs you', allClear: 'Nothing needs you right now.',
       permission: t => (t ? `Permission to use ${t}` : 'Permission needed'), question: 'Question for you', mcp: s => `${s || 'An MCP server'} asks for input`,
       inSubagent: t => `in subagent ${t}`, noSessions: 'No sessions in this range.', done: 'done', more: n => `+${n} more`, open: 'Open this session',
