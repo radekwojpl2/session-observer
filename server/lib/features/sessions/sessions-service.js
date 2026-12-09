@@ -90,21 +90,26 @@ function processRuns(pid) {
 }
 
 // a session whose agent's process ended without a SessionEnd (its terminal closed, it crashed) loses its Focus button
-// and its Screens tile, and so does one whose process a newer session took over (one process runs one session at a
-// time; a subagent's session that runs in its parent's process takes nothing). Open pages hear of it. On a timer
+// and its Screens tile. So does one whose process a newer session started in, while it has had no event since: Claude
+// Code runs one session at a time (/resume, /clear), but the Codex app runs several, and one that goes on gets them
+// back. A subagent's session that runs in its parent's process takes nothing. Open pages hear of it. On a timer
 // (server.js), and at the start.
 function checkAgentProcesses() {
   const key = session => `${session.pid} ${session.pidStarted}`;
-  const newest = new Map(); // process → the newest top-level session started in it
+  const newestStart = new Map(); // process → when the newest top-level session started in it
   for (const session of sessions.values()) {
     if (!session.pid || session.processGone || parentOf(session, sessions)) continue;
-    const other = newest.get(key(session));
-    if (!other || (session.pidAt || '') > (other.pidAt || '')) newest.set(key(session), session);
+    if ((session.pidAt || '') > (newestStart.get(key(session)) || '')) newestStart.set(key(session), session.pidAt);
   }
   for (const session of sessions.values()) {
     if (!session.pid || session.processGone || session.ended) continue;
-    const takenOver = newest.has(key(session)) && newest.get(key(session)) !== session && !parentOf(session, sessions);
-    if (takenOver || !processRuns(session.pid)) markProcessGone(session);
+    if (!processRuns(session.pid)) { markProcessGone(session); continue; }
+    const newer = newestStart.get(key(session)) || '';
+    const takenOver = newer > (session.pidAt || '') && (session.last || '') < newer && !parentOf(session, sessions);
+    if (takenOver !== session.processTakenOver) {
+      session.processTakenOver = takenOver;
+      broadcast('session', sessionSummary(session));
+    }
   }
 }
 
