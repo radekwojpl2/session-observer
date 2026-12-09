@@ -68,7 +68,8 @@ test('the hook notes the agent process at SessionStart (Windows), and not on oth
 });
 
 test('a session can be focused while it runs with a known process, and the summary hides the process id', async () => {
-  recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'with-pid', pid: ENDED_PID, pidStarted: STARTED });
+  // a process that runs (this test's): the server's check of the agents' processes leaves it
+  recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'with-pid', pid: process.pid, pidStarted: STARTED });
   recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'no-pid' });
   await waitFor(async () => !!(await sessionById('with-pid')) && !!(await sessionById('no-pid')));
   const withPid = await sessionById('with-pid');
@@ -79,6 +80,22 @@ test('a session can be focused while it runs with a known process, and the summa
   recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'with-pid' });
   await waitFor(async () => (await sessionById('with-pid')).ended);
   assert.equal((await sessionById('with-pid')).canFocus, false);
+});
+
+test('a session loses Focus when its agent process ends, or a newer session takes the process', () => {
+  const { ingest, sessions, sessionSummary } = require('../server/lib/features/sessions/sessions');
+  const { checkAgentProcesses } = require('../server/lib/features/sessions/sessions-service');
+  const start = (id, pid, ts) => ingest({ event: 'SessionStart', session_id: id, ts, agent: 'claude', data: { source: 'startup' }, pid, pidStarted: STARTED });
+  start('ended-process', ENDED_PID, '2026-12-01T10:00:01Z');
+  start('taken-over', process.pid, '2026-12-01T10:00:02Z'); // then /resume another session in the same process
+  start('took-over', process.pid, '2026-12-01T10:00:03Z');
+  const canFocus = id => sessionSummary(sessions.get(id)).canFocus;
+  assert.deepEqual([canFocus('ended-process'), canFocus('taken-over'), canFocus('took-over')], [canFocusWindows, canFocusWindows, canFocusWindows]);
+  checkAgentProcesses();
+  assert.deepEqual([canFocus('ended-process'), canFocus('taken-over'), canFocus('took-over')], [false, false, canFocusWindows]);
+  // started again in a new process: it can be focused again
+  start('ended-process', process.pid, '2026-12-01T10:00:04Z');
+  assert.equal(canFocus('ended-process'), canFocusWindows);
 });
 
 test('a resumed session whose start names no process forgets the old one', async () => {
@@ -127,6 +144,10 @@ test('the agent is the nearest parent of the hook that is not a shell', () => {
   // macOS: the hook under sh under Claude Code installed with npm (node)
   assert.equal(agentAmong([{ pid: 9, name: '/usr/local/bin/node' }, { pid: 8, name: '/bin/sh' }, { pid: 5, name: '/usr/local/bin/node' }]), 5);
   assert.equal(agentAmong([{ pid: 9, name: 'node' }, { pid: 8, name: '/bin/sh' }]), null);
+  // Volta: its node.exe starts the real one, so the hook's own program right above it under the shell is not the agent
+  assert.equal(agentAmong([{ pid: 9, name: 'node.exe' }, { pid: 8, name: 'node.exe' }, { pid: 7, name: 'bash.exe' }, { pid: 5, name: 'claude.exe' }]), 5);
+  // an agent that runs the hook with no shell between them is still the agent
+  assert.equal(agentAmong([{ pid: 9, name: 'node.exe' }, { pid: 5, name: 'codex.exe' }, { pid: 4, name: 'pwsh.exe' }]), 5);
 });
 
 // ps -axo pid=,ppid=,etime=,tty=,comm= on a Mac: Claude Code in a Terminal tab, Codex in VS Code's terminal, and one in
@@ -177,7 +198,11 @@ test('macOS: only the terminal the agent runs in is asked for its tab', () => {
   const asked = pid => mac.terminalsToAsk(table, pid).map(each => each.terminal.name);
   assert.deepEqual(asked(403), ['Terminal']);
   assert.deepEqual(asked(503), [], 'VS Code comes to the front, and no terminal asks for permission');
-  assert.deepEqual(asked(612), ['Terminal', 'iTerm2'], "iTerm2's server is no app: every terminal that runs is asked");
+  assert.deepEqual(asked(612), ['iTerm2'], "iTerm2's server is no app, but its own: only iTerm2 is asked");
+  // tmux: its server hangs from launchd, so every terminal that runs is asked
+  const tmux = mac.parseProcessTable([MAC_PROCESSES, '  700     1    01:00:00 ??       /opt/homebrew/bin/tmux',
+    '  701   700    00:10 ttys009  /usr/local/bin/claude'].join('\n'), PS_AT);
+  assert.deepEqual(mac.terminalsToAsk(tmux, 701).map(each => each.terminal.name), ['Terminal', 'iTerm2']);
 });
 
 test('two readings of one start count as the same within a few seconds', () => {

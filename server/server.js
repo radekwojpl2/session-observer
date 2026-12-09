@@ -11,10 +11,12 @@ const { pingClients } = require('./lib/building-blocks/live-updates');
 const { LOOPBACK_NAMES, WILDCARD_ADDRESSES } = require('./lib/features/web/request-guard');
 const { handleRequest } = require('./lib/features/web/routes');
 const eventLog = require('./lib/features/event-log/event-log-service');
+const { checkAgentProcesses } = require('./lib/features/sessions/sessions-service');
 
 const LOG_POLL_MS = 400;
 const PING_MS = 15000;
 const BUSY_TRANSCRIPT_POLL_MS = 2000;
+const AGENT_PROCESS_CHECK_MS = 10000; // how soon a closed terminal's session loses its Focus button
 const RETENTION_MS = 24 * 60 * 60 * 1000; // OBSERVER_KEEP_DAYS: old days are removed once a day
 
 function warnIfReachableFromOtherMachines() {
@@ -38,10 +40,12 @@ server.on('error', error => {
 server.listen(PORT, HOST, () => {
   eventLog.protectDataDir();
   eventLog.loadExistingEvents();
+  checkAgentProcesses();
   setInterval(eventLog.applyRetention, RETENTION_MS);
   setInterval(eventLog.readNewLogEvents, LOG_POLL_MS);
   setInterval(pingClients, PING_MS);
   setInterval(eventLog.pollBusyTranscripts, BUSY_TRANSCRIPT_POLL_MS);
+  setInterval(checkAgentProcesses, AGENT_PROCESS_CHECK_MS);
   console.log(`Session Observer → http://localhost:${PORT}`);
   warnIfReachableFromOtherMachines();
 });

@@ -30,7 +30,8 @@ function processParents(startPid) {
 // PowerShell that brings the window of process $TargetPid to the front and prints focused | refused | nowindow, or
 // gone when no process with that id started at $TargetStarted (ms since 1970): its id was given to another program.
 // Windows lets only the app in front give the front away: this one joins the input of the window in front first, and
-// if that is not enough, taps Alt, which counts as your input.
+// if that is not enough, sends a mouse move of no distance, which counts as your input and does nothing in the app in
+// front (a tap of Alt would open its menu).
 const FOCUS_SCRIPT = String.raw`
 Add-Type @"
 using System; using System.Runtime.InteropServices; using System.Text;
@@ -48,7 +49,7 @@ public static class SessionObserverWindow {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr pid);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
-  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
   static string ClassOf(IntPtr window) { var name = new StringBuilder(256); GetClassName(window, name, 256); return name.ToString(); }
   public static IntPtr ConsoleWindowOf(int pid) {
@@ -70,7 +71,7 @@ public static class SessionObserverWindow {
     BringWindowToTop(window);
     if (joined) AttachThreadInput(own, frontThread, false);
     if (GetForegroundWindow() != window) {
-      keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); // Alt down, up
+      mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero); // MOUSEEVENTF_MOVE, by nothing
       SetForegroundWindow(window);
     }
     return GetForegroundWindow() == window;

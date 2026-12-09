@@ -113,15 +113,19 @@ function runAppleScript(script) {
 // brings an app to the front, as a click on its Dock icon does → true when it did
 const activateApp = bundle => new Promise(resolve => execFile('open', ['-a', bundle], { timeout: TIMEOUT_MS }, error => resolve(!error)));
 
-// the terminals to ask for the agent's tab: the one it runs in; every one that runs when it has no app (iTerm2's
-// server); none when it runs in another app → [{ terminal, bundle }]
+// the terminals to ask for the agent's tab: the one it runs in; iTerm2 when its server is among the agent's parents;
+// every one that runs when it has no app (tmux, ssh); none when it runs in another app → [{ terminal, bundle }]
 function terminalsToAsk(table, pid) {
-  const app = chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean);
+  const chain = chainOf(table, pid);
+  const app = chain.map(each => appBundleOf(each.command)).find(Boolean);
   const runningApps = app ? [app] : [...new Set([...table.values()].map(each => appBundleOf(each.command)).filter(Boolean))];
-  return TERMINALS.flatMap(terminal => {
+  const terminals = TERMINALS.flatMap(terminal => {
     const bundle = runningApps.find(each => terminal.bundle.test(each));
     return bundle ? [{ terminal, bundle }] : [];
   });
+  const underITermServer = chain.some(each => /iTermServer/.test(each.command));
+  const iTerm = terminals.filter(each => each.terminal.name === 'iTerm2');
+  return underITermServer && iTerm.length ? iTerm : terminals;
 }
 
 // brings the window of a running agent process to the front → { ok, reason? }; reason: gone | nowindow | notAllowed | failed
@@ -132,15 +136,17 @@ async function focusWindow(pid, started) {
   if (!agent || !sameStart(agent.started, started)) return { ok: false, reason: 'gone' };
   const tty = ttyPath(agent.tty);
   const refusedApps = [];
+  const asked = tty ? terminalsToAsk(table, pid) : [];
   if (tty) {
-    for (const { terminal, bundle } of terminalsToAsk(table, pid)) {
+    for (const { terminal, bundle } of asked) {
       const answer = await runAppleScript(terminal.script(tty));
       if (answer === 'focused') return { ok: true };
       if (answer === 'notAllowed') refusedApps.push(bundle);
     }
   }
-  // its app's front window: the app it runs in, or the one terminal that would not say which tab is its
-  const app = chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean) || (refusedApps.length === 1 ? refusedApps[0] : null);
+  // its app's front window: the app it runs in, or the only terminal there was to ask, when it would not say which tab is
+  // its (with others running, it may not be the agent's)
+  const app = chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean) || (asked.length === 1 && refusedApps.length === 1 ? refusedApps[0] : null);
   if (app && await activateApp(app)) return { ok: true };
   return { ok: false, reason: refusedApps.length ? 'notAllowed' : 'nowindow' };
 }

@@ -26,7 +26,8 @@ function newSession(id) {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
     model: null, permission_mode: null, transcript_path: null, source: null,
     // the agent's process and when it started, from its newest SessionStart (none there: unknown; building-blocks/agent-window.js)
-    pid: null, pidStarted: null, pidAt: null, endedAt: null,
+    // processGone: the server found that process ended, or a newer session took it (sessions-service.js checkAgentProcesses)
+    pid: null, pidStarted: null, pidAt: null, processGone: false, endedAt: null,
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -166,7 +167,7 @@ function ingest(event) {
   else event.agent = session.agent;
   // each start of the agent is a new process: one that names none leaves it unknown, not the last one's
   if (event.event === 'SessionStart' && (!session.pidAt || event.ts >= session.pidAt)) {
-    session.pid = event.pid || null; session.pidStarted = event.pidStarted || null; session.pidAt = event.ts;
+    session.pid = event.pid || null; session.pidStarted = event.pidStarted || null; session.pidAt = event.ts; session.processGone = false;
   }
 
   updateSessionFields(session, event, data);
@@ -203,11 +204,11 @@ function subagentSessionCount(session) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, pid, pidStarted, pidAt, endedAt, ...fields } = session;
+  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, pid, pidStarted, pidAt, processGone, endedAt, ...fields } = session;
   return {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
-    canFocus: canFocusWindows && !!pid && !!pidStarted && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
+    canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
   };
 }
 

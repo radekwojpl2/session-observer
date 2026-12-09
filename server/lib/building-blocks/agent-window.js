@@ -23,9 +23,14 @@ const sameStart = (a, b) => isStartTime(a) && isStartTime(b) && Math.abs(a - b) 
 const programName = command => String(command).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '').replace(/^-/, '');
 
 // the agent among a hook command and its parents (nearest first: [{ pid, name }]): the nearest parent that is not a
-// shell, or null
+// shell, or null. A launcher of the hook's own program right above it, under the shell that ran the command, is not the
+// agent: Volta's node.exe starts the real node.exe and exits with it.
 function agentAmong(parents) {
-  const agent = parents.slice(1).find(each => !SHELLS.has(programName(each.name)));
+  const own = programName(parents[0]?.name || '');
+  let above = parents.slice(1);
+  const launchers = above.findIndex(each => programName(each.name) !== own);
+  if (launchers > 0 && SHELLS.has(programName(above[launchers].name))) above = above.slice(launchers);
+  const agent = above.find(each => !SHELLS.has(programName(each.name)));
   return agent && isProcessId(agent.pid) ? agent.pid : null;
 }
 
