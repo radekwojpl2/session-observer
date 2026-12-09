@@ -93,8 +93,12 @@ test('a session loses Focus when its agent process ends, or a newer session take
   assert.deepEqual([canFocus('ended-process'), canFocus('taken-over'), canFocus('took-over')], [canFocusWindows, canFocusWindows, canFocusWindows]);
   checkAgentProcesses();
   assert.deepEqual([canFocus('ended-process'), canFocus('taken-over'), canFocus('took-over')], [false, false, canFocusWindows]);
+  // the Codex app runs several sessions in one process: one that goes on after a newer one started gets Focus back
+  ingest({ event: 'UserPromptSubmit', session_id: 'taken-over', ts: '2026-12-01T10:00:05Z', agent: 'claude', data: { prompt: 'still here' } });
+  checkAgentProcesses();
+  assert.equal(canFocus('taken-over'), canFocusWindows);
   // started again in a new process: it can be focused again
-  start('ended-process', process.pid, '2026-12-01T10:00:04Z');
+  start('ended-process', process.pid, '2026-12-01T10:00:06Z');
   assert.equal(canFocus('ended-process'), canFocusWindows);
 });
 
