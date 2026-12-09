@@ -14,7 +14,7 @@ const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentProcess } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentProcess, ownAgentProcess, sameStart: sameStartOf } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -71,6 +71,14 @@ test('the recorder keeps why there is no process id, and only when there is none
   assert.equal(lines[1].pidMissing, undefined);
   assert.equal(lines[2].pidMissing.length, 500, 'cut short');
   assert.deepEqual(eventProblems(lines[0]), []);
+});
+
+test('ownAgentProcess is this process, with when it started', () => {
+  const own = ownAgentProcess();
+  if (canFocusWindows) {
+    assert.equal(own.pid, process.pid);
+    assert.ok(sameStartOf(own.started, Date.now() - process.uptime() * 1000));
+  } else assert.deepEqual(own, { missing: 'unsupported' });
 });
 
 test('agentProcess says why it found no agent', () => {

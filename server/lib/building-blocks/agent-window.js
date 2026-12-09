@@ -51,6 +51,15 @@ function agentProcess(hookPid = process.pid) {
   return { missing: `${agent ? 'no start time' : 'no agent'} among the parents: ${seen}` };
 }
 
+// the process this code runs in, as the agent's → { pid, started }, or { missing } where Focus is not supported. For the
+// agents whose events are recorded inside the agent's own process (pi's and omp's extension, OpenCode's plugin): they
+// need no walk up the parents. `started`: Node and Bun give it as performance.timeOrigin, within milliseconds of what
+// the system says (sameStart allows START_TOLERANCE_MS).
+function ownAgentProcess() {
+  if (!canFocusWindows) return { missing: 'unsupported' };
+  return { pid: process.pid, started: Math.round(performance.timeOrigin || Date.now() - process.uptime() * 1000) };
+}
+
 // brings the window of an agent process to the front → { ok, reason? }; `started`: when the agent started
 // reason: unsupported | gone | nowindow | refused (Windows) | notAllowed (macOS: you did not let it control the terminal) | failed
 async function focusAgentWindow(pid, started) {
@@ -85,4 +94,4 @@ function stopPictures() {
   if (canPictureWindows) platform().stopPictures();
 }
 
-module.exports = { canFocusWindows, canPictureWindows, agentProcess, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };
+module.exports = { canFocusWindows, canPictureWindows, agentProcess, ownAgentProcess, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };
