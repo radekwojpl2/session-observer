@@ -13,7 +13,7 @@ const { trackParents, parentOf } = require('./tracking/session-links');
 const { contextUsage } = require('./tracking/observed-context');
 const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
 const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
-const { canFocusWindows } = require('../../building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
@@ -210,6 +210,7 @@ function sessionSummary(session) {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
+    canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window in the Screens view (the same)
   };
 }
 

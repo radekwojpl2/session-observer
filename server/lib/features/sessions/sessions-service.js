@@ -6,7 +6,7 @@ const { broadcast } = require('../../building-blocks/live-updates');
 const { sessions, sessionSummary } = require('./sessions');
 const { setPin } = require('./pins-repository');
 const eventLog = require('../event-log/event-log-service');
-const { focusAgentWindow } = require('../../building-blocks/agent-window');
+const { focusAgentWindow, pictureOfAgentWindow } = require('../../building-blocks/agent-window');
 const { parentOf } = require('./tracking/session-links');
 
 // the session the server holds, or undefined
@@ -40,6 +40,27 @@ async function focusSession(sessionId) {
   const result = await focusAgentWindow(session.pid, session.pidStarted);
   if (result.reason === 'gone') markProcessGone(session);
   return result;
+}
+
+// A picture of the window the session's agent runs in → { ok, image?, reason? } (building-blocks/agent-window.js); null
+// when the server holds no such session. Dashboards open in several tabs ask for the same window at once: one picture,
+// taken at most every PICTURE_REUSE_MS, answers them all.
+const PICTURE_REUSE_MS = 700;
+const recentPictures = new Map(); // "<pid> <started> <width>" → { at, picture: Promise }
+
+function pictureOfSession(sessionId, width) {
+  const session = sessions.get(sessionId);
+  if (!session) return null;
+  if (session.ended) return { ok: false, reason: 'ended' };
+  if (!session.pid || !session.pidStarted) return { ok: false, reason: 'unknown' };
+  const key = `${session.pid} ${session.pidStarted} ${width}`, now = Date.now();
+  for (const [each, taken] of recentPictures) if (now - taken.at > PICTURE_REUSE_MS) recentPictures.delete(each);
+  if (!recentPictures.has(key)) {
+    const picture = pictureOfAgentWindow(session.pid, session.pidStarted, width);
+    picture.then(result => { if (result.reason === 'gone') markProcessGone(session); });
+    recentPictures.set(key, { at: now, picture });
+  }
+  return recentPictures.get(key).picture;
 }
 
 function markProcessGone(session) {
@@ -76,4 +97,4 @@ function checkAgentProcesses() {
   }
 }
 
-module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, checkAgentProcesses };
+module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession, pictureOfSession, checkAgentProcesses };

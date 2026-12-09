@@ -4,12 +4,14 @@
 //   PUT    /api/sessions/<id>/pin     pin it      → { pinned }
 //   DELETE /api/sessions/<id>/pin     unpin it    → { pinned }
 //   POST   /api/sessions/<id>/focus   bring its agent's window to the front → { ok, reason? } (this machine only)
+//   GET    /api/sessions/<id>/picture?width=<px>   a picture of that window, a JPEG; or { ok: false, reason } (the same)
 'use strict';
 const { sendJson, sendError, sendServerError } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./sessions-service');
 
-const SESSION_PATH = /^\/api\/sessions\/([^/]+)(\/pin|\/focus)?$/;
+const SESSION_PATH = /^\/api\/sessions\/([^/]+)(\/pin|\/focus|\/picture)?$/;
+const PICTURE_WIDTH = { min: 160, max: 1600, default: 640 };
 
 function getSessions(request, response) {
   sendJson(response, 200, service.sessionsNewestFirst());
@@ -34,17 +36,31 @@ async function focusSession(request, response, sessionId) {
   sendJson(response, 200, result);
 }
 
-// a pin change, a session's delete or its window's focus. Returns false when the request is none of them.
+// what its agent's window shows: it can show anything on your screen, so only to this machine
+async function getPicture(request, response, url, sessionId) {
+  if (!isLoopbackPeer(request)) return sendError(response, 403, 'only from this machine');
+  const asked = Number(url.searchParams.get('width')) || PICTURE_WIDTH.default;
+  const width = Math.round(Math.min(PICTURE_WIDTH.max, Math.max(PICTURE_WIDTH.min, asked)));
+  const result = await service.pictureOfSession(sessionId, width);
+  if (!result) return sendError(response, 404, 'unknown session');
+  if (!result.ok) return sendJson(response, 200, result);
+  response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': result.image.length, 'Cache-Control': 'no-store' });
+  response.end(result.image);
+}
+
+// a pin change, a session's delete, its window's focus or picture. Returns false when the request is none of them.
 function handleSessionChanges(request, response, url) {
   const match = SESSION_PATH.exec(url.pathname);
   const pinChange = match?.[2] === '/pin' && (request.method === 'PUT' || request.method === 'DELETE');
   const sessionDelete = match && !match[2] && request.method === 'DELETE';
   const focus = match?.[2] === '/focus' && request.method === 'POST';
-  if (!pinChange && !sessionDelete && !focus) return false;
+  const picture = match?.[2] === '/picture' && request.method === 'GET';
+  if (!pinChange && !sessionDelete && !focus && !picture) return false;
   let sessionId;
   try { sessionId = decodeURIComponent(match[1]); } catch { sendError(response, 400, 'bad session id'); return true; }
   try {
     if (focus) focusSession(request, response, sessionId).catch(error => sendServerError(response, error));
+    else if (picture) getPicture(request, response, url, sessionId).catch(error => sendServerError(response, error));
     else if (pinChange) changePin(request, response, sessionId);
     else deleteSession(response, sessionId);
   } catch (error) {

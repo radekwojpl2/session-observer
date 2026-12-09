@@ -1,12 +1,13 @@
 // The window an agent runs in: which process is the agent (scripts/hook.js asks once, at SessionStart, and the event
-// keeps it as `pid`, with when it started as `pidStarted`), and bringing that process's window to the front (the
-// dashboard's Focus button). On Windows (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere both say
-// they can't. Neither throws.
+// keeps it as `pid`, with when it started as `pidStarted`), bringing that process's window to the front (the dashboard's
+// Focus button), and a picture of that window (the Screens view). Focus on Windows (agent-window-windows.js) and macOS
+// (agent-window-macos.js), pictures on Windows only; elsewhere they say they can't. None of them throws.
 //   Process ids are reused: a process with the agent's id that did not start when the agent did is another program,
 // and counts as the agent gone.
 'use strict';
 
 const canFocusWindows = process.platform === 'win32' || process.platform === 'darwin';
+const canPictureWindows = process.platform === 'win32';
 // loaded when asked, so the hook loads only its own platform's
 const platform = () => (process.platform === 'win32' ? require('./agent-window-windows') : require('./agent-window-macos'));
 
@@ -53,4 +54,13 @@ async function focusAgentWindow(pid, started) {
   try { return await platform().focusWindow(pid, started); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-module.exports = { canFocusWindows, agentProcess, focusAgentWindow, agentAmong, programName, sameStart, START_TOLERANCE_MS };
+// a picture of an agent process's window, at most maxWidth pixels wide → { ok, image?: Buffer (JPEG), reason? }
+// reason: unsupported | gone | nowindow | minimized | failed; `started`: when the agent started
+async function pictureOfAgentWindow(pid, started, maxWidth) {
+  if (!canPictureWindows) return { ok: false, reason: 'unsupported' };
+  if (!isProcessId(pid) || !isStartTime(started)) return { ok: false, reason: 'gone' };
+  try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') return { ok: false, reason: 'gone' }; }
+  try { return await platform().pictureOfWindow(pid, started, maxWidth); } catch { return { ok: false, reason: 'failed' }; }
+}
+
+module.exports = { canFocusWindows, canPictureWindows, agentProcess, focusAgentWindow, pictureOfAgentWindow, agentAmong, programName, sameStart, START_TOLERANCE_MS };

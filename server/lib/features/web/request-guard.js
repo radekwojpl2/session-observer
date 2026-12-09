@@ -85,7 +85,7 @@ function contentSecurityPolicy(html) {
     "default-src 'none'",
     `script-src 'self' ${inlineScriptHashes.join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:", // blob: the Screens view's window pictures, fetched by the page itself
     "connect-src 'self'",
     "frame-src 'self'", // the reports agents send back (features/analyses), each in its own sandbox
     "base-uri 'none'",
