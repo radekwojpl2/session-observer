@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1](https://github.com/radekwojpl2/session-observer/compare/v0.31.0...v0.31.1) (2026-12-09)
+
+
+### Code Changes
+
+* group the tests into folders ([#202](https://github.com/radekwojpl2/session-observer/issues/202)) ([39476f0](https://github.com/radekwojpl2/session-observer/commit/39476f00f2676bf949b46a789a518faf162141f5))
+
 ## [0.31.0](https://github.com/radekwojpl2/session-observer/compare/v0.30.0...v0.31.0) (2026-12-09)
 
 
