@@ -113,6 +113,9 @@ and Windows; a build that fails is deleted. Only then does the build move `dev-r
 `npx session-observer@latest install --dev`.
 
 - Remove the label to take the pull request out of the next dev build. Merging it to `main` removes the label.
+- A label change or a push starts a build through [dev-build-trigger.yml](.github/workflows/dev-build-trigger.yml).
+  A stacked pull request (its base is not `main`) gets into the next build, at most an hour later. To build at once, use
+  "Run workflow" on the Dev build workflow.
 - A pull request that does not merge with the ones before it gets a comment, and the build leaves it out.
 - The build takes only branches of this repository, not forks: it runs with a token that can write. It also leaves
   out a pull request that changes `.github/workflows`, because GitHub refuses that token such a push.
