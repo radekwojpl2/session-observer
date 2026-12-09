@@ -7,22 +7,25 @@
 const { execFile, execFileSync } = require('child_process');
 
 const POWERSHELL = ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command']];
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 4000; // the hook's walk up the parents
+// a Focus: PowerShell starts, compiles the window code, and may walk up to 12 parents; a cold start can take seconds
+const FOCUS_TIMEOUT_MS = 15000;
 const PARENTS_WALKED = 8;
 
-// this process and its parents, nearest first: [{ pid, name }]
+// this process and its parents, nearest first: [{ pid, started, name }] (started: ms since 1970)
 function processParents(startPid) {
   const script = `$p=${startPid}; $o=@(); for($i=0;$i -lt ${PARENTS_WALKED} -and $p;$i++){`
-    + `$w=Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId; if(-not $w){break};`
-    + `$o+="$p $($w.Name)"; $p=$w.ParentProcessId }; $o -join ';'`;
+    + `$w=Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId,CreationDate; if(-not $w){break};`
+    + `$o+="$p $(([DateTimeOffset]$w.CreationDate).ToUnixTimeMilliseconds()) $($w.Name)"; $p=$w.ParentProcessId }; $o -join ';'`;
   const output = execFileSync(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: TIMEOUT_MS, encoding: 'utf8' });
   return output.trim().split(';').filter(Boolean).map(entry => {
-    const space = entry.indexOf(' ');
-    return { pid: Number(entry.slice(0, space)), name: entry.slice(space + 1) };
+    const [, pid, started, name] = /^(\d+) (\d+) (.*)$/.exec(entry) || [];
+    return { pid: Number(pid), started: Number(started), name: name || '' };
   });
 }
 
-// PowerShell that brings the window of process $TargetPid to the front and prints focused | refused | nowindow.
+// PowerShell that brings the window of process $TargetPid to the front and prints focused | refused | nowindow, or
+// gone when no process with that id started at $TargetStarted (ms since 1970): its id was given to another program.
 // Windows lets only the app in front give the front away: this one joins the input of the window in front first, and
 // if that is not enough, taps Alt, which counts as your input.
 const FOCUS_SCRIPT = String.raw`
@@ -71,6 +74,8 @@ public static class SessionObserverWindow {
   }
 }
 "@
+$agent = Get-CimInstance Win32_Process -Filter "ProcessId=$TargetPid" -Property CreationDate
+if (-not $agent -or [Math]::Abs(([DateTimeOffset]$agent.CreationDate).ToUnixTimeMilliseconds() - $TargetStarted) -gt $StartTolerance) { 'gone'; exit }
 $window = [SessionObserverWindow]::ConsoleWindowOf($TargetPid)
 if (-not [SessionObserverWindow]::Usable($window)) {
   $window = [IntPtr]::Zero
@@ -86,14 +91,16 @@ if (-not [SessionObserverWindow]::Usable($window)) {
 if ($window -eq [IntPtr]::Zero) { 'nowindow' } elseif ([SessionObserverWindow]::Focus($window)) { 'focused' } else { 'refused' }
 `;
 
-// brings the window of a running agent process to the front → { ok, reason? }; reason: nowindow | refused | failed
-function focusWindow(pid) {
-  const script = `$TargetPid = ${pid}\n${FOCUS_SCRIPT}`;
+// brings the window of a running agent process to the front → { ok, reason? }; reason: gone | nowindow | refused | failed
+// `started`: when the agent started (ms since 1970)
+function focusWindow(pid, started) {
+  const { START_TOLERANCE_MS } = require('./agent-window');
+  const script = `$TargetPid = ${Number(pid)}; $TargetStarted = ${Number(started)}; $StartTolerance = ${START_TOLERANCE_MS}\n${FOCUS_SCRIPT}`;
   return new Promise(resolve => {
-    execFile(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: TIMEOUT_MS, encoding: 'utf8' }, (error, output) => {
+    execFile(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: FOCUS_TIMEOUT_MS, encoding: 'utf8' }, (error, output) => {
       const answer = String(output || '').trim().split(/\r?\n/).pop();
       if (answer === 'focused') return resolve({ ok: true });
-      resolve({ ok: false, reason: ['nowindow', 'refused'].includes(answer) ? answer : 'failed' });
+      resolve({ ok: false, reason: ['gone', 'nowindow', 'refused'].includes(answer) ? answer : 'failed' });
     });
   });
 }

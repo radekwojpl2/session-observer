@@ -29,6 +29,7 @@ and an event or field the contract doesn't know is never an error.
 | `native` | object |  | For agents whose own events are translated: the event as the agent sent it, `{ event, data }`. |
 | `synthetic` | boolean |  | Made by the server (from a transcript or a rollout file), not sent by the agent. |
 | `pid` | number |  | The agent's process id, on a SessionStart where the hook could find it (Windows, macOS): the dashboard's Focus button brings its window to the front. |
+| `pidStarted` | number |  | When the agent's process started, in ms since 1970. Process ids are reused: a process with that pid that started at another time is not the agent. |
 
 ## Events
 

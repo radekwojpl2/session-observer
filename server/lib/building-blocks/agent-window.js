@@ -1,6 +1,9 @@
 // The window an agent runs in: which process is the agent (scripts/hook.js asks once, at SessionStart, and the event
-// keeps it as `pid`), and bringing that process's window to the front (the dashboard's Focus button). On Windows
-// (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere both say they can't. Neither throws.
+// keeps it as `pid`, with when it started as `pidStarted`), and bringing that process's window to the front (the
+// dashboard's Focus button). On Windows (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere both say
+// they can't. Neither throws.
+//   Process ids are reused: a process with the agent's id that did not start when the agent did is another program,
+// and counts as the agent gone.
 'use strict';
 
 const canFocusWindows = process.platform === 'win32' || process.platform === 'darwin';
@@ -11,6 +14,10 @@ const platform = () => (process.platform === 'win32' ? require('./agent-window-w
 const SHELLS = new Set(['cmd', 'conhost', 'powershell', 'pwsh', 'wsl', 'sh', 'bash', 'dash', 'zsh', 'fish', 'ksh', 'csh', 'tcsh', 'login', 'env']);
 
 const isProcessId = pid => Number.isInteger(pid) && pid > 0;
+const isStartTime = started => Number.isFinite(started) && started > 0;
+// how far apart two readings of one process's start may be: macOS gives it to the second
+const START_TOLERANCE_MS = 3000;
+const sameStart = (a, b) => isStartTime(a) && isStartTime(b) && Math.abs(a - b) <= START_TOLERANCE_MS;
 
 // a program's name from its path: C:\Windows\System32\cmd.exe → cmd, -zsh (a login shell) → zsh
 const programName = command => String(command).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '').replace(/^-/, '');
@@ -22,19 +29,23 @@ function agentAmong(parents) {
   return agent && isProcessId(agent.pid) ? agent.pid : null;
 }
 
-// the agent a hook command runs under, or null when it can't tell
-function agentProcessId(hookPid = process.pid) {
+// the agent a hook command runs under → { pid, started } (started: ms since 1970), or null when it can't tell
+function agentProcess(hookPid = process.pid) {
   if (!canFocusWindows) return null;
-  try { return agentAmong(platform().processParents(hookPid)); } catch { return null; }
+  try {
+    const parents = platform().processParents(hookPid);
+    const agent = parents.find(each => each.pid === agentAmong(parents));
+    return agent && isStartTime(agent.started) ? { pid: agent.pid, started: agent.started } : null;
+  } catch { return null; }
 }
 
-// brings the window of an agent process to the front → { ok, reason? }
+// brings the window of an agent process to the front → { ok, reason? }; `started`: when the agent started
 // reason: unsupported | gone | nowindow | refused (Windows) | notAllowed (macOS: you did not let it control the terminal) | failed
-async function focusAgentWindow(pid) {
+async function focusAgentWindow(pid, started) {
   if (!canFocusWindows) return { ok: false, reason: 'unsupported' };
-  if (!isProcessId(pid)) return { ok: false, reason: 'gone' };
+  if (!isProcessId(pid) || !isStartTime(started)) return { ok: false, reason: 'gone' };
   try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') return { ok: false, reason: 'gone' }; }
-  try { return await platform().focusWindow(pid); } catch { return { ok: false, reason: 'failed' }; }
+  try { return await platform().focusWindow(pid, started); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-module.exports = { canFocusWindows, agentProcessId, focusAgentWindow, agentAmong, programName };
+module.exports = { canFocusWindows, agentProcess, focusAgentWindow, agentAmong, programName, sameStart, START_TOLERANCE_MS };

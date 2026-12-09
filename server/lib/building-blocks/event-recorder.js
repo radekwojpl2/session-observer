@@ -51,8 +51,8 @@ function parentsFromEnvironment(ownId, env = process.env, knownAgents = null, so
 function createRecorder({ agent, logDir, env = process.env, parentSources = [], append = appendSessionEvent }) {
   // writes one event and returns it (null when writing failed). `sessionId`: its session; `native`: the agent's own
   // event as `{ event, data }`, kept beside the translation; `parents`: sessions known to have started this one;
-  // `pid`: the agent's process, when known (building-blocks/agent-window.js)
-  function record(eventName, data, { sessionId, native = null, parents = [], ts = null, pid = null } = {}) {
+  // `pid`: the agent's process, when known, and `pidStarted`: when it started (building-blocks/agent-window.js)
+  function record(eventName, data, { sessionId, native = null, parents = [], ts = null, pid = null, pidStarted = null } = {}) {
     try {
       const id = sessionId || (data && data.session_id) || 'unknown';
       const event = {
@@ -64,7 +64,7 @@ function createRecorder({ agent, logDir, env = process.env, parentSources = [], 
         data: truncate(data && typeof data === 'object' ? data : {}),
       };
       if (native) event.native = truncate(native);
-      if (Number.isInteger(pid) && pid > 0) event.pid = pid;
+      if (Number.isInteger(pid) && pid > 0 && Number.isFinite(pidStarted) && pidStarted > 0) { event.pid = pid; event.pidStarted = pidStarted; }
       const linked = parentsFromEnvironment(id, env, null, parentSources);
       for (const parent of parents) {
         if (!parent || !parent.session_id || parent.session_id === id) continue;

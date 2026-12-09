@@ -35,8 +35,8 @@ async function focusSession(sessionId) {
   const session = sessions.get(sessionId);
   if (!session) return null;
   if (session.ended) return { ok: false, reason: 'ended' };
-  if (!session.pid) return { ok: false, reason: 'unknown' };
-  return focusAgentWindow(session.pid);
+  if (!session.pid || !session.pidStarted) return { ok: false, reason: 'unknown' };
+  return focusAgentWindow(session.pid, session.pidStarted);
 }
 
 module.exports = { findSession, sessionCount, sessionsNewestFirst, setPinned, deleteSession, focusSession };

@@ -1,6 +1,7 @@
 // Focus: the hook notes the agent's process at SessionStart, the session says whether its window can be brought to
 // the front, and POST /api/sessions/<id>/focus does it (this machine only). No test moves a real window: the
-// sessions the server is asked to focus name a process that has ended, or the session has ended.
+// sessions the server is asked to focus name a process that has ended, a process that started at another time (its id
+// was reused), or the session has ended.
 // Zero dependencies — run with `node --test test/focus-window.test.js`.
 'use strict';
 const { test, before, after } = require('node:test');
@@ -18,6 +19,7 @@ const ROOT = path.join(__dirname, '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
 const SESSION_LOGS = path.join(DATA_DIR, 'sessions');
 const ENDED_PID = 2147483000; // no process has this id
+const STARTED = Date.parse('2026-12-01T10:00:00Z'); // when the recorded agents started
 let PORT, base, server;
 
 const env = () => ({ ...process.env, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT: String(PORT), OBSERVER_AUTOSTART: '0' });
@@ -37,13 +39,14 @@ after(async () => {
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
-test('the recorder keeps a process id only when it is one', () => {
+test('the recorder keeps a process id only when it is one, with when it started', () => {
   const lines = [];
   const memory = createRecorder({ agent: 'claude', logDir: '/nowhere', env: {}, append: (dir, id, ts, line) => lines.push(JSON.parse(line)) });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: 4242, pidStarted: STARTED });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: 'x', pidStarted: STARTED });
+  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: -1, pidStarted: STARTED });
   memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: 4242 });
-  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: 'x' });
-  memory.record('SessionStart', { source: 'startup' }, { sessionId: 's1', pid: -1 });
-  assert.deepEqual(lines.map(event => event.pid), [4242, undefined, undefined]);
+  assert.deepEqual(lines.map(event => [event.pid, event.pidStarted]), [[4242, STARTED], [undefined, undefined], [undefined, undefined], [undefined, undefined]]);
   assert.deepEqual(eventProblems(lines[0]), []);
 });
 
@@ -57,18 +60,20 @@ test('the hook notes the agent process at SessionStart (Windows), and not on oth
   const events = fs.readdirSync(path.join(SESSION_LOGS, day)).flatMap(file => fs.readFileSync(path.join(SESSION_LOGS, day, file), 'utf8').trim().split('\n'))
     .map(line => JSON.parse(line)).filter(event => event.session_id === 'hook-pid');
   const start = events.find(event => event.event === 'SessionStart');
-  if (canFocusWindows) assert.ok(Number.isInteger(start.pid) && start.pid > 0, 'a process id on Windows');
-  else assert.equal(start.pid, undefined);
+  if (canFocusWindows) {
+    assert.ok(Number.isInteger(start.pid) && start.pid > 0, 'a process id on Windows');
+    assert.ok(start.pidStarted > STARTED && start.pidStarted <= Date.now(), 'and when that process started');
+  } else assert.equal(start.pid, undefined);
   assert.equal(events.find(event => event.event === 'UserPromptSubmit').pid, undefined);
 });
 
 test('a session can be focused while it runs with a known process, and the summary hides the process id', async () => {
-  recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'with-pid', pid: ENDED_PID });
+  recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'with-pid', pid: ENDED_PID, pidStarted: STARTED });
   recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'no-pid' });
   await waitFor(async () => !!(await sessionById('with-pid')) && !!(await sessionById('no-pid')));
   const withPid = await sessionById('with-pid');
   assert.equal(withPid.canFocus, canFocusWindows);
-  assert.equal('pid' in withPid, false);
+  assert.equal('pid' in withPid || 'pidStarted' in withPid, false);
   assert.equal((await sessionById('no-pid')).canFocus, false);
 
   recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'with-pid' });
@@ -76,15 +81,39 @@ test('a session can be focused while it runs with a known process, and the summa
   assert.equal((await sessionById('with-pid')).canFocus, false);
 });
 
+test('a resumed session whose start names no process forgets the old one', async () => {
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'resumed', pid: ENDED_PID, pidStarted: STARTED });
+  recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'resumed' });
+  recorder.record('SessionStart', { source: 'resume' }, { sessionId: 'resumed' });
+  await waitFor(async () => (await sessionById('resumed'))?.source === 'resume');
+  const resumed = await sessionById('resumed');
+  assert.equal(resumed.ended, false);
+  assert.equal(resumed.canFocus, false);
+});
+
+test('a SessionStart written after the session ended does not start it again', async () => {
+  const ts = new Date(Date.now() - 5000).toISOString(); // the hook took its time looking for the process
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'late-start', ts: new Date(Date.now() - 6000).toISOString() });
+  recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'late-start' });
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'late-start', ts, pid: ENDED_PID, pidStarted: STARTED });
+  await waitFor(async () => (await sessionById('late-start'))?.eventCount === 3);
+  const session = await sessionById('late-start');
+  assert.equal(session.ended, true);
+  assert.equal(session.canFocus, false);
+});
+
 test('POST /api/sessions/<id>/focus says why it could not', async () => {
-  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'gone-pid', pid: ENDED_PID });
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'gone-pid', pid: ENDED_PID, pidStarted: STARTED });
   recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'unknown-pid' });
-  await waitFor(async () => !!(await sessionById('gone-pid')) && !!(await sessionById('unknown-pid')));
+  // a process that runs, but started after the agent did: its id was given to another program
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'reused-pid', pid: process.pid, pidStarted: STARTED });
+  await waitFor(async () => !!(await sessionById('gone-pid')) && !!(await sessionById('unknown-pid')) && !!(await sessionById('reused-pid')));
 
   assert.equal((await focus('nope')).status, 404);
   assert.equal((await focus('gone-pid', {})).status, 403, 'a POST must carry this server\'s Origin');
   assert.deepEqual(await (await focus('unknown-pid')).json(), { ok: false, reason: 'unknown' });
   assert.deepEqual(await (await focus('gone-pid')).json(), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
+  assert.deepEqual(await (await focus('reused-pid')).json(), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
   assert.equal((await fetch(`${base}/api/sessions/gone-pid/focus`)).status, 404, 'only POST focuses');
 });
 
@@ -100,29 +129,33 @@ test('the agent is the nearest parent of the hook that is not a shell', () => {
   assert.equal(agentAmong([{ pid: 9, name: 'node' }, { pid: 8, name: '/bin/sh' }]), null);
 });
 
-// ps -axo pid=,ppid=,tty=,comm= on a Mac: Claude Code in a Terminal tab, Codex in VS Code's terminal, and one in iTerm2,
-// whose shells hang from its own server process
+// ps -axo pid=,ppid=,etime=,tty=,comm= on a Mac: Claude Code in a Terminal tab, Codex in VS Code's terminal, and one in
+// iTerm2, whose shells hang from its own server process
 const MAC_PROCESSES = [
-  '    1     0 ??       /sbin/launchd',
-  '  400     1 ??       /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal',
-  '  401   400 ttys001  login',
-  '  402   401 ttys001  -zsh',
-  '  403   402 ttys001  /usr/local/bin/claude',
-  '  500     1 ??       /Applications/Visual Studio Code.app/Contents/MacOS/Electron',
-  '  501   500 ??       /Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper',
-  '  502   501 ttys004  /bin/zsh',
-  '  503   502 ttys004  /opt/homebrew/bin/codex',
-  '  600     1 ??       /Applications/iTerm.app/Contents/MacOS/iTerm2',
-  '  610     1 ??       /Users/me/Library/Application Support/iTerm2/iTermServer-3.5.0',
-  '  611   610 ttys007  -zsh',
-  '  612   611 ttys007  /usr/local/bin/claude',
+  '    1     0 3-04:05:06 ??       /sbin/launchd',
+  '  400     1    01:00:00 ??       /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal',
+  '  401   400    59:00 ttys001  login',
+  '  402   401    59:00 ttys001  -zsh',
+  '  403   402    58:30 ttys001  /usr/local/bin/claude',
+  '  500     1    02:00:00 ??       /Applications/Visual Studio Code.app/Contents/MacOS/Electron',
+  '  501   500    02:00:00 ??       /Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper',
+  '  502   501    10:00 ttys004  /bin/zsh',
+  '  503   502    09:59 ttys004  /opt/homebrew/bin/codex',
+  '  600     1    03:00:00 ??       /Applications/iTerm.app/Contents/MacOS/iTerm2',
+  '  610     1    03:00:00 ??       /Users/me/Library/Application Support/iTerm2/iTermServer-3.5.0',
+  '  611   610    00:05 ttys007  -zsh',
+  '  612   611    00:04 ttys007  /usr/local/bin/claude',
 ].join('\n');
+const PS_AT = Date.parse('2026-12-09T12:00:00Z');
 
 test('macOS: the process table, a chain of parents, the app and the terminal device', () => {
   const mac = require('../server/lib/building-blocks/agent-window-macos');
-  const table = mac.parseProcessTable(MAC_PROCESSES);
+  const table = mac.parseProcessTable(MAC_PROCESSES, PS_AT);
   assert.equal(table.size, 13);
-  assert.deepEqual(table.get(501), { pid: 501, ppid: 500, tty: '??', command: '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper' });
+  assert.deepEqual(table.get(501), { pid: 501, ppid: 500, started: PS_AT - 2 * 3600e3, tty: '??', command: '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper' });
+  assert.equal(table.get(1).started, PS_AT - ((3 * 24 + 4) * 3600 + 5 * 60 + 6) * 1000);
+  assert.equal(table.get(612).started, PS_AT - 4000);
+  assert.equal(mac.elapsedSeconds('nonsense'), null);
   assert.deepEqual(mac.chainOf(table, 403).map(each => each.pid), [403, 402, 401, 400]);
   // the app each agent runs in: Terminal; VS Code, not its helper; none for iTerm2's (its tab search finds it)
   const appOf = pid => mac.chainOf(table, pid).map(each => mac.appBundleOf(each.command)).find(Boolean) || null;
@@ -138,7 +171,24 @@ test('macOS: the process table, a chain of parents, the app and the terminal dev
   assert.match(iterm.script('/dev/ttys007'), /tty of s is "\/dev\/ttys007"/);
 });
 
+test('macOS: only the terminal the agent runs in is asked for its tab', () => {
+  const mac = require('../server/lib/building-blocks/agent-window-macos');
+  const table = mac.parseProcessTable(MAC_PROCESSES, PS_AT);
+  const asked = pid => mac.terminalsToAsk(table, pid).map(each => each.terminal.name);
+  assert.deepEqual(asked(403), ['Terminal']);
+  assert.deepEqual(asked(503), [], 'VS Code comes to the front, and no terminal asks for permission');
+  assert.deepEqual(asked(612), ['Terminal', 'iTerm2'], "iTerm2's server is no app: every terminal that runs is asked");
+});
+
+test('two readings of one start count as the same within a few seconds', () => {
+  const { sameStart } = require('../server/lib/building-blocks/agent-window');
+  assert.equal(sameStart(STARTED, STARTED + 1500), true);
+  assert.equal(sameStart(STARTED, STARTED + 60000), false);
+  assert.equal(sameStart(STARTED, null), false);
+});
+
 test('focusAgentWindow refuses what is no process id', async () => {
-  assert.deepEqual(await focusAgentWindow('1; calc'), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
-  assert.deepEqual(await focusAgentWindow(0), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
+  assert.deepEqual(await focusAgentWindow('1; calc', STARTED), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
+  assert.deepEqual(await focusAgentWindow(0, STARTED), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
+  assert.deepEqual(await focusAgentWindow(process.pid, null), { ok: false, reason: canFocusWindows ? 'gone' : 'unsupported' });
 });
