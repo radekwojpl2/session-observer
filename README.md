@@ -31,10 +31,6 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 *Route: follow a turn through tool calls and parallel subagents. Click a stop to see its input and output.*
 
-![Chat with a prompt, a tool call chip and the formatted reply](docs/chat.jpg)
-
-*Chat: prompts, thinking, tool chips and replies in order.*
-
 ![Context view with a context window grid and estimated tokens by category](docs/context.jpg)
 
 *Context: what fills the context window, down to each record.*
@@ -45,7 +41,7 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 ### Views
 
-The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
+The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. **Overview**, **Route**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview and Route show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
 
 ## How it works
 
@@ -346,7 +342,7 @@ Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
 - **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
-- **Views and panels:** **1**–**8** switch between Home, Usage, Compare, Overview, Route, Chat, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Views and panels:** **1**–**7** switch between Home, Usage, Compare, Overview, Route, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
 The same dialog has a tab with common Claude Code keys, linked to its docs.

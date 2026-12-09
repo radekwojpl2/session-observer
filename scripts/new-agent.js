@@ -18,7 +18,7 @@ const templates = (id, name) => ({
 module.exports = {
   id: '${id}',
   name: '${name}', // product names: the same in every language
-  shortName: '${name}', // over its replies in the chat
+  shortName: '${name}', // where space is short: Compare's session picker, the Context export
   color: { light: '#5b5f97', dark: '#a9adf0' }, // its tag and badge colour, light and dark theme
   command: '${id}', // the command word that starts it, to link sessions it starts from a shell call
   capture: 'in-process plugin', // or 'hook commands'

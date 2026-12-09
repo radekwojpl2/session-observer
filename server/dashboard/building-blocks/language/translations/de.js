@@ -20,7 +20,7 @@ TRANSLATIONS.de = (() => {
       task: 'Aufgabe', mcp: 'MCP', permission: 'Berechtigung', error: 'Fehler', notification: 'Hinweis',
       compact: 'Komprimierung', context: 'Kontext', lifecycle: 'Lebenszyklus', env: 'Umgebung',
     },
-    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
+    views: { home: 'Start', overview: 'Übersicht', route: 'Route', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {
@@ -222,8 +222,8 @@ TRANSLATIONS.de = (() => {
 
     event: {
       calls: l => `ruft ${l} auf`, replied: 'hat geantwortet', thought: 'hat nachgedacht', thinking: 'Denken', expanded: 'Erweitert',
-      answered: 'beantwortet', failed: 'fehlgeschlagen', permission: 'Berechtigung', asked: 'angefragt', denied: 'Abgelehnt', deniedLc: 'abgelehnt',
-      message: 'Nachricht', turn: 'Runde', done: 'fertig', turnFailed: 'Runde fehlgeschlagen', turnFailedLc: 'Runde fehlgeschlagen',
+      answered: 'beantwortet', failed: 'fehlgeschlagen', permission: 'Berechtigung', asked: 'angefragt', denied: 'Abgelehnt',
+      message: 'Nachricht', turn: 'Runde', done: 'fertig', turnFailed: 'Runde fehlgeschlagen',
       started: 'gestartet', finished: 'beendet', created: 'erstellt', completed: 'erledigt', session: 'Sitzung', ended: 'beendet',
       compacting: 'wird komprimiert', compacted: 'komprimiert', memory: 'Speicher', mcpAsks: 'MCP fragt', answeredMcp: 'MCP beantwortet',
       modelSwitch: 'Modellwechsel', modelSwitched: 'Modell gewechselt', file: 'Datei', changed: 'geändert', config: 'Konfiguration',
@@ -263,7 +263,7 @@ TRANSLATIONS.de = (() => {
     commands: 'Befehle', noCommands: 'Keine Shell-Befehle.', topN: n => `Top ${n}`, latestX: x => `zuletzt: ${x}`,
     subagents: 'Subagenten', startedAt: t => `gestartet ${t}`, problems: 'Probleme', latestFirst: 'neueste zuerst',
 
-    noConversation: 'Noch keine Unterhaltung', openTurn: 'Diese Runde öffnen', agentWorking: name => `${name} arbeitet…`, codexContextNote: 'Aus der eigenen Sitzungsdatei von Codex gelesen. Ihr Format ist nicht dokumentiert und kann sich ändern, daher können Teile fehlen. Codex speichert das Reasoning verschlüsselt: Es zählt zu den Summen, sein Text wird aber nicht angezeigt.',
+    codexContextNote: 'Aus der eigenen Sitzungsdatei von Codex gelesen. Ihr Format ist nicht dokumentiert und kann sich ändern, daher können Teile fehlen. Codex speichert das Reasoning verschlüsselt: Es zählt zu den Summen, sein Text wird aber nicht angezeigt.',
 
     eventTypes: 'Ereignistypen',
 
@@ -280,7 +280,7 @@ TRANSLATIONS.de = (() => {
     sessionsResize: 'Größe der Sitzungen ändern', sessionsResizeTitle: 'Ziehen, um die Breite der Sitzungen zu ändern. Doppelklick: Standardbreite. Tasten: ← / →', sessionsShowTitle: 'Sitzungen anzeigen', sessionsHideTitle: 'Sitzungen ausblenden',
 
     detailResize: 'Größe der Details ändern', detailResizeTitle: 'Ziehen, um die Breite der Details zu ändern. Doppelklick: Standardbreite. Tasten: ← / →', detailShowTitle: 'Details anzeigen', detailHideTitle: 'Details ausblenden', detailWideTitle: 'Details über die Ansicht verbreitern', detailNarrowTitle: 'Details wieder an die Seite',
-    pickTurn: 'Wähle eine Runde: einen Balken im Runden-Diagramm der Übersicht, einen Halt auf der Route oder eine Nachricht im Chat. Tasten: <b>[</b> / <b>]</b> vorherige / nächste Runde, <b>Esc</b> schließen.',
+    pickTurn: 'Wähle eine Runde: einen Balken im Runden-Diagramm der Übersicht oder einen Halt auf der Route. Tasten: <b>[</b> / <b>]</b> vorherige / nächste Runde, <b>Esc</b> schließen.',
     prevTitle: 'Vorherige Runde ([)', prev: '‹ Zurück', nextTitle: 'Nächste Runde (])', next: 'Weiter ›', closeTitle: 'Schließen (Esc)', close: 'Schließen',
     reply: 'Antwort', events: 'Ereignisse', newestFirst: 'neueste zuerst', noPrompt: 'Sitzungsbeginn (kein Prompt)',
     eventsCtxHint: '▸ klappt eine Zeile auf, ein Klick auf die Zeile zeigt sie im Kontext', eventsHint: 'Zeile anklicken für Details',

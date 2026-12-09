@@ -18,7 +18,7 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    views: { home: '主页', overview: '概览', route: '路线', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {
@@ -220,8 +220,8 @@ TRANSLATIONS.zh = (() => {
 
     event: {
       calls: l => `调用 ${l}`, replied: '已回复', thought: '已思考', thinking: '思考', expanded: '已展开',
-      answered: '已回答', failed: '失败', permission: '权限', asked: '请求', denied: '已拒绝', deniedLc: '已拒绝',
-      message: '消息', turn: '轮次', done: '完成', turnFailed: '轮次失败', turnFailedLc: '轮次失败',
+      answered: '已回答', failed: '失败', permission: '权限', asked: '请求', denied: '已拒绝',
+      message: '消息', turn: '轮次', done: '完成', turnFailed: '轮次失败',
       started: '已开始', finished: '已结束', created: '已创建', completed: '已完成', session: '会话', ended: '已结束',
       compacting: '压缩中', compacted: '已压缩', memory: '记忆', mcpAsks: 'MCP 提问', answeredMcp: '已回答 MCP',
       modelSwitch: '切换模型', modelSwitched: '已切换模型', file: '文件', changed: '已更改', config: '配置',
@@ -261,7 +261,7 @@ TRANSLATIONS.zh = (() => {
     commands: '命令', noCommands: '没有 Shell 命令。', topN: n => `前 ${n} 个`, latestX: x => `最近：${x}`,
     subagents: '子代理', startedAt: t => `开始于 ${t}`, problems: '问题', latestFirst: '最新在前',
 
-    noConversation: '还没有对话', openTurn: '打开这一轮', agentWorking: name => `${name} 正在工作…`, codexContextNote: '读取自 Codex 自己的会话文件。其格式没有公开文档且可能变化，因此部分内容可能缺失。Codex 以加密形式保存推理：它计入总量，但不显示其文本。',
+    codexContextNote: '读取自 Codex 自己的会话文件。其格式没有公开文档且可能变化，因此部分内容可能缺失。Codex 以加密形式保存推理：它计入总量，但不显示其文本。',
 
     eventTypes: '事件类型',
 
@@ -278,7 +278,7 @@ TRANSLATIONS.zh = (() => {
     sessionsResize: '调整会话大小', sessionsResizeTitle: '拖动以调整会话宽度。双击：默认宽度。按键：← / →', sessionsShowTitle: '显示会话', sessionsHideTitle: '隐藏会话',
 
     detailResize: '调整详情大小', detailResizeTitle: '拖动以调整详情宽度。双击：默认宽度。按键：← / →', detailShowTitle: '显示详情', detailHideTitle: '隐藏详情', detailWideTitle: '将详情扩展到整个视图', detailNarrowTitle: '将详情放回侧边',
-    pickTurn: '选择一轮：概览中轮次图表的一根柱子、路线上的一个站点，或对话中的一条消息。按键：<b>[</b> / <b>]</b> 上一轮 / 下一轮，<b>Esc</b> 关闭。',
+    pickTurn: '选择一轮：概览中轮次图表的一根柱子，或路线上的一个站点。按键：<b>[</b> / <b>]</b> 上一轮 / 下一轮，<b>Esc</b> 关闭。',
     prevTitle: '上一轮（[）', prev: '‹ 上一轮', nextTitle: '下一轮（]）', next: '下一轮 ›', closeTitle: '关闭（Esc）', close: '关闭',
     reply: '回复', events: '事件', newestFirst: '最新在前', noPrompt: '会话开始（无提示词）',
     eventsCtxHint: '▸ 展开一行，点击该行会在上下文中显示', eventsHint: '点击一行查看详情',

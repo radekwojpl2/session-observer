@@ -21,7 +21,7 @@ TRANSLATIONS.en = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    views: { home: 'Home', overview: 'Overview', route: 'Route', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -227,8 +227,8 @@ TRANSLATIONS.en = (() => {
     // what an event is: [label, detail] in rows, tooltips and route stops
     event: {
       calls: l => `calls ${l}`, replied: 'replied', thought: 'thought', thinking: 'thinking', expanded: 'Expanded',
-      answered: 'answered', failed: 'failed', permission: 'Permission', asked: 'asked', denied: 'Denied', deniedLc: 'denied',
-      message: 'Message', turn: 'Turn', done: 'done', turnFailed: 'Turn failed', turnFailedLc: 'turn failed',
+      answered: 'answered', failed: 'failed', permission: 'Permission', asked: 'asked', denied: 'Denied',
+      message: 'Message', turn: 'Turn', done: 'done', turnFailed: 'Turn failed',
       started: 'started', finished: 'finished', created: 'created', completed: 'completed', session: 'Session', ended: 'ended',
       compacting: 'compacting', compacted: 'compacted', memory: 'Memory', mcpAsks: 'MCP asks', answeredMcp: 'answered MCP',
       modelSwitch: 'Model switch', modelSwitched: 'Model switched', file: 'File', changed: 'changed', config: 'Config',
@@ -270,8 +270,7 @@ TRANSLATIONS.en = (() => {
     commands: 'Commands', noCommands: 'No shell commands.', topN: n => `top ${n}`, latestX: x => `latest: ${x}`,
     subagents: 'Subagents', startedAt: t => `started ${t}`, problems: 'Problems', latestFirst: 'latest first',
 
-    // chat
-    noConversation: 'No conversation yet', openTurn: 'Open this turn', agentWorking: name => `${name} is working…`, codexContextNote: 'Read from Codex\'s own session file, whose format is not documented and can change, so some parts may be missing. Codex stores reasoning encrypted: it counts in the totals, but its text is not shown.',
+    codexContextNote: 'Read from Codex\'s own session file, whose format is not documented and can change, so some parts may be missing. Codex stores reasoning encrypted: it counts in the totals, but its text is not shown.',
 
     // event types
     eventTypes: 'Event types',
@@ -289,7 +288,7 @@ TRANSLATIONS.en = (() => {
     details: 'Details',
     sessionsResize: 'Resize Sessions', sessionsResizeTitle: 'Drag to resize Sessions. Double-click: default width. Keys: ← / →', sessionsShowTitle: 'Show Sessions', sessionsHideTitle: 'Hide Sessions',
     detailResize: 'Resize Details', detailResizeTitle: 'Drag to resize Details. Double-click: default width. Keys: ← / →', detailShowTitle: 'Show Details', detailHideTitle: 'Hide Details', detailWideTitle: 'Widen Details over the view', detailNarrowTitle: 'Put Details back at the side',
-    pickTurn: 'Pick a turn: a bar on the Overview\'s Turns chart, a stop on the Route, or a message in the Chat. Keys: <b>[</b> / <b>]</b> previous / next turn, <b>Esc</b> close.',
+    pickTurn: 'Pick a turn: a bar on the Overview\'s Turns chart, or a stop on the Route. Keys: <b>[</b> / <b>]</b> previous / next turn, <b>Esc</b> close.',
     prevTitle: 'Previous turn ([)', prev: '‹ Prev', nextTitle: 'Next turn (])', next: 'Next ›', closeTitle: 'Close (Esc)', close: 'Close',
     reply: 'Reply', events: 'Events', newestFirst: 'newest first', noPrompt: 'Session start (no prompt)',
     eventsCtxHint: '▸ opens a row, a click on the row shows it in Context', eventsHint: 'click a row for its details',

@@ -5,6 +5,16 @@
 // script shares one global scope. Its names start with markdown / MD_: every
 // dashboard script shares one global scope.
 
+// a little markdown, for text shown inline (the Context view's replies): fenced code, `inline code`, **bold**
+function markdownLiteHtml(source) {
+  const parts = String(source ?? '').split(/```[\w-]*\n?([\s\S]*?)(?:```|$)/);
+  return parts.map((part, index) => {
+    const isCode = index % 2 === 1;
+    if (isCode) return `<pre>${escapeHtml(part.replace(/\n$/, ''))}</pre>`;
+    return escapeHtml(part).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  }).join('').trim();
+}
+
 function inlineMarkdownHtml(text) {
   return escapeHtml(text)
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')

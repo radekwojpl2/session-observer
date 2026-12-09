@@ -20,7 +20,7 @@ TRANSLATIONS.es = (() => {
       task: 'Tarea', mcp: 'MCP', permission: 'Permiso', error: 'Error', notification: 'Aviso',
       compact: 'Compactación', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Entorno',
     },
-    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
+    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
     storage: {
@@ -222,8 +222,8 @@ TRANSLATIONS.es = (() => {
 
     event: {
       calls: l => `llama a ${l}`, replied: 'respondió', thought: 'pensó', thinking: 'pensamiento', expanded: 'Expandido',
-      answered: 'respondido', failed: 'falló', permission: 'Permiso', asked: 'solicitado', denied: 'Denegado', deniedLc: 'denegado',
-      message: 'Mensaje', turn: 'Turno', done: 'hecho', turnFailed: 'Turno fallido', turnFailedLc: 'turno fallido',
+      answered: 'respondido', failed: 'falló', permission: 'Permiso', asked: 'solicitado', denied: 'Denegado',
+      message: 'Mensaje', turn: 'Turno', done: 'hecho', turnFailed: 'Turno fallido',
       started: 'iniciado', finished: 'terminado', created: 'creada', completed: 'completada', session: 'Sesión', ended: 'terminada',
       compacting: 'compactando', compacted: 'compactado', memory: 'Memoria', mcpAsks: 'MCP pregunta', answeredMcp: 'respuesta a MCP',
       modelSwitch: 'Cambio de modelo', modelSwitched: 'Modelo cambiado', file: 'Archivo', changed: 'cambiado', config: 'Configuración',
@@ -263,7 +263,7 @@ TRANSLATIONS.es = (() => {
     commands: 'Comandos', noCommands: 'No hay comandos de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,
     subagents: 'Subagentes', startedAt: t => `iniciado ${t}`, problems: 'Problemas', latestFirst: 'más recientes primero',
 
-    noConversation: 'Aún no hay conversación', openTurn: 'Abrir este turno', agentWorking: name => `${name} está trabajando…`, codexContextNote: 'Leído del propio archivo de sesión de Codex, cuyo formato no está documentado y puede cambiar, así que pueden faltar partes. Codex guarda el razonamiento cifrado: cuenta en los totales, pero su texto no se muestra.',
+    codexContextNote: 'Leído del propio archivo de sesión de Codex, cuyo formato no está documentado y puede cambiar, así que pueden faltar partes. Codex guarda el razonamiento cifrado: cuenta en los totales, pero su texto no se muestra.',
 
     eventTypes: 'Tipos de evento',
 
@@ -280,7 +280,7 @@ TRANSLATIONS.es = (() => {
     sessionsResize: 'Cambiar tamaño de Sesiones', sessionsResizeTitle: 'Arrastra para cambiar el ancho de Sesiones. Doble clic: ancho por defecto. Teclas: ← / →', sessionsShowTitle: 'Mostrar Sesiones', sessionsHideTitle: 'Ocultar Sesiones',
 
     detailResize: 'Cambiar tamaño de Detalles', detailResizeTitle: 'Arrastra para cambiar el ancho de Detalles. Doble clic: ancho por defecto. Teclas: ← / →', detailShowTitle: 'Mostrar Detalles', detailHideTitle: 'Ocultar Detalles', detailWideTitle: 'Ensanchar Detalles sobre la vista', detailNarrowTitle: 'Devolver Detalles al lateral',
-    pickTurn: 'Elige un turno: una barra en el gráfico de Turnos del Resumen, una parada en la Ruta o un mensaje en el Chat. Teclas: <b>[</b> / <b>]</b> turno anterior / siguiente, <b>Esc</b> cerrar.',
+    pickTurn: 'Elige un turno: una barra en el gráfico de Turnos del Resumen o una parada en la Ruta. Teclas: <b>[</b> / <b>]</b> turno anterior / siguiente, <b>Esc</b> cerrar.',
     prevTitle: 'Turno anterior ([)', prev: '‹ Anterior', nextTitle: 'Turno siguiente (])', next: 'Siguiente ›', closeTitle: 'Cerrar (Esc)', close: 'Cerrar',
     reply: 'Respuesta', events: 'Eventos', newestFirst: 'más recientes primero', noPrompt: 'Comienzo de la sesión (sin prompt)',
     eventsCtxHint: '▸ abre una fila, un clic en la fila la muestra en Contexto', eventsHint: 'haz clic en una fila para ver sus detalles',

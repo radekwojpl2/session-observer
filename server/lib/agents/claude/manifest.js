@@ -5,7 +5,7 @@
 module.exports = {
   id: 'claude',
   name: 'Claude Code', // product names: the same in every language
-  shortName: 'Claude', // over its replies in the chat
+  shortName: 'Claude', // where space is short: Compare's session picker, the Context export
   color: { light: '#b4532a', dark: '#e8875f' },
   command: 'claude', // the command word that starts it, to link sessions it starts from a shell call
   capture: 'hook commands',

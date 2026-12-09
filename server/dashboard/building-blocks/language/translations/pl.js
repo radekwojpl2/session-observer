@@ -22,7 +22,7 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)
     storage: {
@@ -224,8 +224,8 @@ TRANSLATIONS.pl = (() => {
 
     event: {
       calls: l => `wywołuje ${l}`, replied: 'odpowiedział', thought: 'myślał', thinking: 'myślenie', expanded: 'Rozwinięty',
-      answered: 'odpowiedź', failed: 'błąd', permission: 'Uprawnienie', asked: 'prośba', denied: 'Odmowa', deniedLc: 'odmowa',
-      message: 'Wiadomość', turn: 'Tura', done: 'gotowe', turnFailed: 'Tura nieudana', turnFailedLc: 'tura nieudana',
+      answered: 'odpowiedź', failed: 'błąd', permission: 'Uprawnienie', asked: 'prośba', denied: 'Odmowa',
+      message: 'Wiadomość', turn: 'Tura', done: 'gotowe', turnFailed: 'Tura nieudana',
       started: 'start', finished: 'koniec', created: 'utworzono', completed: 'ukończono', session: 'Sesja', ended: 'zakończona',
       compacting: 'kompaktowanie', compacted: 'skompaktowano', memory: 'Pamięć', mcpAsks: 'MCP pyta', answeredMcp: 'odpowiedź dla MCP',
       modelSwitch: 'Zmiana modelu', modelSwitched: 'Model zmieniony', file: 'Plik', changed: 'zmieniono', config: 'Konfiguracja',
@@ -265,7 +265,7 @@ TRANSLATIONS.pl = (() => {
     commands: 'Polecenia', noCommands: 'Brak poleceń powłoki.', topN: n => `top ${n}`, latestX: x => `ostatnie: ${x}`,
     subagents: 'Subagenci', startedAt: t => `start ${t}`, problems: 'Problemy', latestFirst: 'najnowsze najpierw',
 
-    noConversation: 'Brak rozmowy', openTurn: 'Otwórz tę turę', agentWorking: name => `${name} pracuje…`, codexContextNote: 'Odczytane z pliku sesji Codexa. Jego format nie jest udokumentowany i może się zmienić, więc części może brakować. Codex zapisuje rozumowanie w postaci zaszyfrowanej: liczy się do sum, ale jego tekst nie jest pokazywany.',
+    codexContextNote: 'Odczytane z pliku sesji Codexa. Jego format nie jest udokumentowany i może się zmienić, więc części może brakować. Codex zapisuje rozumowanie w postaci zaszyfrowanej: liczy się do sum, ale jego tekst nie jest pokazywany.',
 
     eventTypes: 'Typy zdarzeń',
 
@@ -282,7 +282,7 @@ TRANSLATIONS.pl = (() => {
     sessionsResize: 'Zmień rozmiar Sesji', sessionsResizeTitle: 'Przeciągnij, by zmienić szerokość Sesji. Dwuklik: domyślna szerokość. Klawisze: ← / →', sessionsShowTitle: 'Pokaż Sesje', sessionsHideTitle: 'Ukryj Sesje',
 
     detailResize: 'Zmień rozmiar Szczegółów', detailResizeTitle: 'Przeciągnij, by zmienić szerokość Szczegółów. Dwuklik: domyślna szerokość. Klawisze: ← / →', detailShowTitle: 'Pokaż Szczegóły', detailHideTitle: 'Ukryj Szczegóły', detailWideTitle: 'Rozszerz Szczegóły na cały widok', detailNarrowTitle: 'Przywróć Szczegóły z boku',
-    pickTurn: 'Wybierz turę: słupek na wykresie Tur w Przeglądzie, przystanek na Trasie lub wiadomość w Czacie. Klawisze: <b>[</b> / <b>]</b> poprzednia / następna tura, <b>Esc</b> zamknij.',
+    pickTurn: 'Wybierz turę: słupek na wykresie Tur w Przeglądzie lub przystanek na Trasie. Klawisze: <b>[</b> / <b>]</b> poprzednia / następna tura, <b>Esc</b> zamknij.',
     prevTitle: 'Poprzednia tura ([)', prev: '‹ Poprz.', nextTitle: 'Następna tura (])', next: 'Nast. ›', closeTitle: 'Zamknij (Esc)', close: 'Zamknij',
     reply: 'Odpowiedź', events: 'Zdarzenia', newestFirst: 'najnowsze najpierw', noPrompt: 'Początek sesji (bez promptu)',
     eventsCtxHint: '▸ rozwija wiersz, kliknięcie wiersza pokazuje go w Kontekście', eventsHint: 'kliknij wiersz, aby zobaczyć szczegóły',

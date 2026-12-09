@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — page helpers: elements, the stage box, storage, and animations kept in phase.
 const elementById = id => document.getElementById(id);
-// the box the Route, Chat and Context views draw into
+// the box the Route and Context views draw into
 const viewBox = () => elementById('alt');
 
 // localStorage that never throws (private windows, blocked storage)

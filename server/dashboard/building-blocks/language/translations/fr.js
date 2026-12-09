@@ -20,7 +20,7 @@ TRANSLATIONS.fr = (() => {
       task: 'Tâche', mcp: 'MCP', permission: 'Autorisation', error: 'Erreur', notification: 'Avis',
       compact: 'Compactage', context: 'Contexte', lifecycle: 'Cycle de vie', env: 'Environnement',
     },
-    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
+    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -222,8 +222,8 @@ TRANSLATIONS.fr = (() => {
 
     event: {
       calls: l => `appelle ${l}`, replied: 'a répondu', thought: 'a réfléchi', thinking: 'réflexion', expanded: 'Développé',
-      answered: 'répondu', failed: 'échec', permission: 'Autorisation', asked: 'demandée', denied: 'Refusé', deniedLc: 'refusé',
-      message: 'Message', turn: 'Tour', done: 'terminé', turnFailed: 'Tour en échec', turnFailedLc: 'tour en échec',
+      answered: 'répondu', failed: 'échec', permission: 'Autorisation', asked: 'demandée', denied: 'Refusé',
+      message: 'Message', turn: 'Tour', done: 'terminé', turnFailed: 'Tour en échec',
       started: 'démarré', finished: 'terminé', created: 'créée', completed: 'terminée', session: 'Session', ended: 'terminée',
       compacting: 'compactage', compacted: 'compacté', memory: 'Mémoire', mcpAsks: 'MCP demande', answeredMcp: 'réponse à MCP',
       modelSwitch: 'Changement de modèle', modelSwitched: 'Modèle changé', file: 'Fichier', changed: 'modifié', config: 'Configuration',
@@ -263,7 +263,7 @@ TRANSLATIONS.fr = (() => {
     commands: 'Commandes', noCommands: 'Aucune commande shell.', topN: n => `top ${n}`, latestX: x => `dernier : ${x}`,
     subagents: 'Sous-agents', startedAt: t => `démarré à ${t}`, problems: 'Problèmes', latestFirst: 'les plus récents d’abord',
 
-    noConversation: 'Pas encore de conversation', openTurn: 'Ouvrir ce tour', agentWorking: name => `${name} travaille…`, codexContextNote: 'Lu depuis le fichier de session de Codex, dont le format n’est pas documenté et peut changer : certaines parties peuvent manquer. Codex chiffre le raisonnement : il compte dans les totaux, mais son texte n’est pas affiché.',
+    codexContextNote: 'Lu depuis le fichier de session de Codex, dont le format n’est pas documenté et peut changer : certaines parties peuvent manquer. Codex chiffre le raisonnement : il compte dans les totaux, mais son texte n’est pas affiché.',
 
     eventTypes: 'Types d’événements',
 
@@ -280,7 +280,7 @@ TRANSLATIONS.fr = (() => {
     sessionsResize: 'Redimensionner les Sessions', sessionsResizeTitle: 'Faites glisser pour changer la largeur des Sessions. Double-clic : largeur par défaut. Touches : ← / →', sessionsShowTitle: 'Afficher les Sessions', sessionsHideTitle: 'Masquer les Sessions',
 
     detailResize: 'Redimensionner les Détails', detailResizeTitle: 'Faites glisser pour changer la largeur des Détails. Double-clic : largeur par défaut. Touches : ← / →', detailShowTitle: 'Afficher les Détails', detailHideTitle: 'Masquer les Détails', detailWideTitle: 'Élargir les Détails sur la vue', detailNarrowTitle: 'Remettre les Détails sur le côté',
-    pickTurn: 'Choisissez un tour : une barre du graphique des Tours dans la Vue d’ensemble, un arrêt sur le Parcours ou un message dans le Chat. Touches : <b>[</b> / <b>]</b> tour précédent / suivant, <b>Échap</b> fermer.',
+    pickTurn: 'Choisissez un tour : une barre du graphique des Tours dans la Vue d’ensemble ou un arrêt sur le Parcours. Touches : <b>[</b> / <b>]</b> tour précédent / suivant, <b>Échap</b> fermer.',
     prevTitle: 'Tour précédent ([)', prev: '‹ Préc.', nextTitle: 'Tour suivant (])', next: 'Suiv. ›', closeTitle: 'Fermer (Échap)', close: 'Fermer',
     reply: 'Réponse', events: 'Événements', newestFirst: 'les plus récents d’abord', noPrompt: 'Début de session (sans prompt)',
     eventsCtxHint: '▸ déplie une ligne, un clic sur la ligne l’affiche dans Contexte', eventsHint: 'cliquez sur une ligne pour ses détails',

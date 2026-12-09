@@ -18,7 +18,7 @@ TRANSLATIONS.ko = (() => {
       task: '작업', mcp: 'MCP', permission: '권한', error: '오류', notification: '알림',
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
-    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    views: { home: '홈', overview: '개요', route: '경로', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)
     storage: {
@@ -220,8 +220,8 @@ TRANSLATIONS.ko = (() => {
 
     event: {
       calls: l => `${l} 호출`, replied: '응답함', thought: '생각함', thinking: '생각', expanded: '확장됨',
-      answered: '답변', failed: '실패', permission: '권한', asked: '요청', denied: '거부됨', deniedLc: '거부됨',
-      message: '메시지', turn: '턴', done: '완료', turnFailed: '턴 실패', turnFailedLc: '턴 실패',
+      answered: '답변', failed: '실패', permission: '권한', asked: '요청', denied: '거부됨',
+      message: '메시지', turn: '턴', done: '완료', turnFailed: '턴 실패',
       started: '시작', finished: '종료', created: '생성됨', completed: '완료됨', session: '세션', ended: '종료됨',
       compacting: '압축 중', compacted: '압축됨', memory: '메모리', mcpAsks: 'MCP 질문', answeredMcp: 'MCP에 답변',
       modelSwitch: '모델 전환', modelSwitched: '모델 전환됨', file: '파일', changed: '변경됨', config: '설정',
@@ -261,7 +261,7 @@ TRANSLATIONS.ko = (() => {
     commands: '명령', noCommands: '셸 명령이 없습니다.', topN: n => `상위 ${n}`, latestX: x => `최근: ${x}`,
     subagents: '서브에이전트', startedAt: t => `${t} 시작`, problems: '문제', latestFirst: '최신순',
 
-    noConversation: '아직 대화가 없습니다', openTurn: '이 턴 열기', agentWorking: name => `${name}가 작업 중…`, codexContextNote: 'Codex 자체 세션 파일에서 읽었습니다. 형식이 문서화되지 않았고 바뀔 수 있어 일부가 빠질 수 있습니다. Codex는 추론을 암호화해 저장하므로 합계에는 포함되지만 내용은 표시되지 않습니다.',
+    codexContextNote: 'Codex 자체 세션 파일에서 읽었습니다. 형식이 문서화되지 않았고 바뀔 수 있어 일부가 빠질 수 있습니다. Codex는 추론을 암호화해 저장하므로 합계에는 포함되지만 내용은 표시되지 않습니다.',
 
     eventTypes: '이벤트 종류',
 
@@ -278,7 +278,7 @@ TRANSLATIONS.ko = (() => {
     sessionsResize: '세션 크기 조절', sessionsResizeTitle: '드래그해 세션 너비 조절. 더블클릭: 기본 너비. 키: ← / →', sessionsShowTitle: '세션 표시', sessionsHideTitle: '세션 숨기기',
 
     detailResize: '세부 정보 크기 조절', detailResizeTitle: '드래그해 세부 정보 너비 조절. 더블클릭: 기본 너비. 키: ← / →', detailShowTitle: '세부 정보 표시', detailHideTitle: '세부 정보 숨기기', detailWideTitle: '세부 정보를 보기 전체로 넓히기', detailNarrowTitle: '세부 정보를 옆으로 되돌리기',
-    pickTurn: '턴을 고르세요: 개요의 턴 차트 막대, 경로의 정류장, 또는 채팅의 메시지. 키: <b>[</b> / <b>]</b> 이전 / 다음 턴, <b>Esc</b> 닫기.',
+    pickTurn: '턴을 고르세요: 개요의 턴 차트 막대 또는 경로의 정류장. 키: <b>[</b> / <b>]</b> 이전 / 다음 턴, <b>Esc</b> 닫기.',
     prevTitle: '이전 턴 ([)', prev: '‹ 이전', nextTitle: '다음 턴 (])', next: '다음 ›', closeTitle: '닫기 (Esc)', close: '닫기',
     reply: '응답', events: '이벤트', newestFirst: '최신순', noPrompt: '세션 시작 (프롬프트 없음)',
     eventsCtxHint: '▸ 행 펼치기, 행을 클릭하면 컨텍스트에 표시', eventsHint: '행을 클릭해 세부 정보 보기',

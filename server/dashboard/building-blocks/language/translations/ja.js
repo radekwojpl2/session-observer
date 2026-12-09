@@ -18,7 +18,7 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {
@@ -220,8 +220,8 @@ TRANSLATIONS.ja = (() => {
 
     event: {
       calls: l => `${l} を呼び出し`, replied: '返答', thought: '思考した', thinking: '思考', expanded: '展開',
-      answered: '回答', failed: '失敗', permission: '権限', asked: '確認', denied: '拒否', deniedLc: '拒否',
-      message: 'メッセージ', turn: 'ターン', done: '完了', turnFailed: 'ターン失敗', turnFailedLc: 'ターン失敗',
+      answered: '回答', failed: '失敗', permission: '権限', asked: '確認', denied: '拒否',
+      message: 'メッセージ', turn: 'ターン', done: '完了', turnFailed: 'ターン失敗',
       started: '開始', finished: '終了', created: '作成', completed: '完了', session: 'セッション', ended: '終了',
       compacting: '圧縮中', compacted: '圧縮済み', memory: 'メモリ', mcpAsks: 'MCP からの質問', answeredMcp: 'MCP に回答',
       modelSwitch: 'モデル切替', modelSwitched: 'モデル切替済み', file: 'ファイル', changed: '変更', config: '設定',
@@ -261,7 +261,7 @@ TRANSLATIONS.ja = (() => {
     commands: 'コマンド', noCommands: 'シェルコマンドはありません。', topN: n => `上位 ${n}`, latestX: x => `最新: ${x}`,
     subagents: 'サブエージェント', startedAt: t => `${t} に開始`, problems: '問題', latestFirst: '新しい順',
 
-    noConversation: 'まだ会話はありません', openTurn: 'このターンを開く', agentWorking: name => `${name} が作業中…`, codexContextNote: 'Codex 自身のセッションファイルから読み込んでいます。形式は公開されておらず変わる可能性があるため、一部が欠けることがあります。Codex は推論を暗号化して保存するため、合計には含まれますが本文は表示されません。',
+    codexContextNote: 'Codex 自身のセッションファイルから読み込んでいます。形式は公開されておらず変わる可能性があるため、一部が欠けることがあります。Codex は推論を暗号化して保存するため、合計には含まれますが本文は表示されません。',
 
     eventTypes: 'イベントの種類',
 
@@ -278,7 +278,7 @@ TRANSLATIONS.ja = (() => {
     sessionsResize: 'セッションのサイズ変更', sessionsResizeTitle: 'ドラッグでセッションの幅を変更。ダブルクリック: 既定の幅。キー: ← / →', sessionsShowTitle: 'セッションを表示', sessionsHideTitle: 'セッションを隠す',
 
     detailResize: '詳細のサイズ変更', detailResizeTitle: 'ドラッグで詳細の幅を変更。ダブルクリック: 既定の幅。キー: ← / →', detailShowTitle: '詳細を表示', detailHideTitle: '詳細を隠す', detailWideTitle: '詳細をビュー全体に広げる', detailNarrowTitle: '詳細を横に戻す',
-    pickTurn: 'ターンを選んでください: 概要のターングラフの棒、ルートの停留所、またはチャットのメッセージ。キー: <b>[</b> / <b>]</b> 前 / 次のターン、<b>Esc</b> 閉じる。',
+    pickTurn: 'ターンを選んでください: 概要のターングラフの棒、またはルートの停留所。キー: <b>[</b> / <b>]</b> 前 / 次のターン、<b>Esc</b> 閉じる。',
     prevTitle: '前のターン ([)', prev: '‹ 前へ', nextTitle: '次のターン (])', next: '次へ ›', closeTitle: '閉じる (Esc)', close: '閉じる',
     reply: '返答', events: 'イベント', newestFirst: '新しい順', noPrompt: 'セッション開始（プロンプトなし）',
     eventsCtxHint: '▸ で行を展開、行をクリックするとコンテキストに表示', eventsHint: '行をクリックすると詳細を表示',

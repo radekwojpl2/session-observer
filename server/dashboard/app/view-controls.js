@@ -1,11 +1,11 @@
 'use strict';
-// Session Observer dashboard — the views' controls: view tabs, clicks in the Route / Chat / Context box, and hover
+// Session Observer dashboard — the views' controls: view tabs, clicks in the Route / Context box, and hover
 // links to Details.
 function initViewHover() {
   const box = viewBox();
   box.addEventListener('mouseover', event => {
     const line = event.target.closest('[data-ln]'), lineKey = line ? line.dataset.ln.split(' ')[0] : null;
-    // a chat item, route stop or model-step diamond under the mouse lights up its rows in Details
+    // a route stop or model-step diamond under the mouse lights up its rows in Details
     const item = event.target.closest('[data-seqs]');
     const seqs = item && item.dataset.seqs.trim() ? item.dataset.seqs.trim().split(/\s+/) : null;
     const seqsChanged = String(seqs) !== String(hoveredViewSeqs), lineChanged = lineKey !== hoveredLineKey;

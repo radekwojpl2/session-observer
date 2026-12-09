@@ -16,7 +16,7 @@ function textsByMessage(turn, stepsByMessage) {
 }
 
 // The rows of the event list. A finished tool call is one row, built from its result (PostToolUse) but placed where
-// the call started, so the list keeps the order things began in (as the Route and the Chat do). One API response is a
+// the call started, so the list keeps the order things began in (as the Route does). One API response is a
 // ModelStep plus a ModelText per text block: they are one row (the step's card lists the text).
 function eventRowsOfTurn(turn) {
   const resultsByToolUse = new Map(turn.events.filter(event => isToolResult(event) && event.data?.tool_use_id).map(event => [event.data.tool_use_id, event]));
@@ -94,7 +94,7 @@ function renderDetails() {
     ${detailSectionHtml('events', eventsTitle, `<div>${rows.join('')}</div>`)}${colourKeyHtml(turn)}`;
   reopenCardBoxes(panel, openBoxes);
   panel.scrollTop = scrollTop;
-  applyHoverHighlights(); // keep the row lit for the chat item / route stop under the mouse
+  applyHoverHighlights(); // keep the row lit for the route stop under the mouse
 }
 
 function selectTurn(key, seq) {

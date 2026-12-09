@@ -7,12 +7,11 @@
 // The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
-//   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–8 follow this order (features/shortcuts).
+// The keys 1–7 follow this order (features/shortcuts).
 const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
-const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
+const SESSION_VIEWS = ['overview', 'route', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
@@ -38,7 +37,7 @@ function viewScopeLabel() {
 
 function viewTabHtml(view) {
   const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
-  // each tab's tooltip names its key (1 – 8, features/shortcuts); a tab with nothing to show says why
+  // each tab's tooltip names its key (1 – 7, features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
 }
@@ -100,7 +99,6 @@ function setView(id, historyMode = 'push') {
 
 function viewHtml() {
   if (state.view === 'home') return homeViewHtml();
-  if (state.view === 'chat') return chatViewHtml();
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
@@ -130,22 +128,6 @@ function restoreContextScroll(box) {
   contextTurnShown = turnKey;
 }
 
-const isScrolledToBottom = scroller => scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
-
-// chat: jump to the selected turn when it changes; otherwise follow the bottom unless scrolled up
-function restoreChatScroll(box) {
-  const chat = box.querySelector('.chat');
-  if (!chat) return;
-  const previous = chatScroll;
-  chatScroll = { turnKey: state.selectedTurnKey };
-  const selected = state.selectedTurnKey && chat.querySelector(`.cturn[data-tk="${CSS.escape(state.selectedTurnKey)}"]`);
-  if (selected && previous.turnKey !== state.selectedTurnKey) chat.scrollTop = selected.offsetTop - chat.offsetTop - 8;
-  else chat.scrollTop = previous.atBottom !== false ? chat.scrollHeight : previous.top;
-  const remember = () => { chatScroll.atBottom = isScrolledToBottom(chat); chatScroll.top = chat.scrollTop; };
-  chat.onscroll = remember;
-  remember();
-}
-
 // home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
 const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
@@ -155,7 +137,7 @@ function restoreHomeScroll(box, top) {
 }
 
 // route: a click inside it (a stop, a turn's header or its toggle) leaves what was clicked where it is under the mouse;
-// a turn picked anywhere else (Prev / Next, keys, Details, Overview, Chat) is brought into view if it is out of sight;
+// a turn picked anywhere else (Prev / Next, keys, Details, Overview) is brought into view if it is out of sight;
 // otherwise the scroll position stays
 const ROUTE_ANCHOR_MS = 2000; // how long a click inside the route holds its place, for the redraw it causes
 let routeClickAnchor = null;  // { selector, offset, at }: what was clicked, and how far below the top of the box
@@ -219,6 +201,5 @@ function drawView(now) {
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   applyHoverHighlights();
-  restoreChatScroll(box);
   restoreRouteScroll(box, routeScroll);
 }
