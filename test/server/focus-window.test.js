@@ -14,7 +14,7 @@ const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, stopPictures } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -44,6 +44,7 @@ before(async () => {
 });
 
 after(async () => {
+  stopPictures(); // the picture helper would keep this process running until it has been idle a minute
   await stopProcess(server);
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
 });
@@ -95,7 +96,7 @@ test('a session can be focused while it runs with a known process, and the summa
 });
 
 test('GET /api/sessions/<id>/picture says why it has no picture', async () => {
-  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'picture-gone', pid: ENDED_PID });
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'picture-gone', pid: ENDED_PID, pidStarted: STARTED });
   recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'picture-unknown' });
   await waitFor(async () => !!(await sessionById('picture-gone')) && !!(await sessionById('picture-unknown')));
 
@@ -108,11 +109,16 @@ test('GET /api/sessions/<id>/picture says why it has no picture', async () => {
 // on Windows, a real picture through the PowerShell helper: of the window this test runs in, when it has one (a CI
 // runner may have none)
 test('pictureOfAgentWindow answers with a JPEG or a reason, and refuses what is no process id', { timeout: 30000 }, async () => {
-  assert.deepEqual(await pictureOfAgentWindow('1; calc', 320), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
+  assert.deepEqual(await pictureOfAgentWindow('1; calc', STARTED, 320), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
   if (!canPictureWindows) return;
-  const result = await pictureOfAgentWindow(process.pid, 320);
-  if (result.ok) assert.deepEqual([...result.image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'a JPEG');
-  else assert.ok(['nowindow', 'minimized'].includes(result.reason), result.reason);
+  // a process that runs, but did not start then: its id was given to another program
+  assert.deepEqual(await pictureOfAgentWindow(process.pid, STARTED, 320), { ok: false, reason: 'gone' });
+  const started = require('../../server/lib/building-blocks/agent-window-windows').processParents(process.pid)[0].started;
+  const result = await pictureOfAgentWindow(process.pid, started, 320);
+  if (result.ok) {
+    assert.deepEqual([...result.image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'a JPEG');
+    assert.match(result.window, /^\d+$/, 'and which window it is');
+  } else assert.ok(['nowindow', 'minimized', 'failed'].includes(result.reason), result.reason); // a CI runner may have no desktop
 });
 
 test('a session loses Focus when its agent process ends, or a newer session takes the process', () => {

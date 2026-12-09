@@ -27,6 +27,7 @@ TRANSLATIONS.en = (() => {
       intro: 'A live picture of each running agent\'s window, even one behind other windows. Click a picture to bring that window to the front.',
       empty: 'No running agent window to show. Pictures work on Windows, for sessions started or resumed while this version runs.',
       loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
+      shared: names => `Shares a window with ${names}: the picture shows the tab in front.`,
       reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Screens could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows only.', failed: 'Could not take a picture of the window.' },
     },
     storageOpen: 'Storage…',

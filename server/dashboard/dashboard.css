@@ -750,6 +750,8 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .scr-tile.act-needsYou .scr-state { color: var(--warn); font-weight: 600; }
 .scr-shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #0c0c0c; cursor: pointer; overflow: hidden; }
 .scr-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top center; }
+.scr-shared { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, .7); color: #f3c969; font-size: 12px; text-align: left; white-space: normal; }
+.scr-shared[hidden] { display: none; }
 .scr-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 80%; padding: 6px 10px; border-radius: 6px; background: rgba(0, 0, 0, .65); color: #eee; font-size: 12.5px; white-space: normal; }
 .scr-focus { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; opacity: 0; transition: opacity .15s; }
 .scr-focus svg { width: 14px; height: 14px; }

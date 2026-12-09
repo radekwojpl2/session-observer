@@ -3,9 +3,12 @@
 // is fetched again every SCREEN_REFRESH_MS, one at a time (GET /api/sessions/<id>/picture). The pictures are kept here,
 // by session, so a redraw of the view puts them straight back (showScreenPictures). A click on a picture is Focus
 // (features/home/controls.js handles [data-focus-session] in every view).
+//   Agents in the tabs of one window (Windows Terminal, an editor) share its picture, which shows the tab in front: the
+// server names the window of each picture (X-Agent-Window), and those tiles say whom they share it with.
 const SCREEN_REFRESH_MS = 1500;
 const SCREEN_WIDTH_STEP = 160; // the width asked for, rounded up to this, so one picture serves tiles of near sizes
-const screenPictures = new Map(); // session id → { url?: object URL of the newest picture, reason?: why there is none }
+// session id → { url?: object URL of the newest picture, window?: which window it shows, reason?: why there is none }
+const screenPictures = new Map();
 let screenRefreshing = false;
 
 // puts the pictures already fetched in the view's tiles, after a redraw (app/views.js)
@@ -26,6 +29,21 @@ function showScreenPicture(sessionId, box = viewBox()) {
   // a picture stays while a newer one can't be had; the note says why, over it
   note.hidden = !picture.reason;
   if (picture.reason) note.textContent = TEXT.screens.reason[picture.reason] || TEXT.screens.reason.failed;
+  const shared = box.querySelector(`[data-screen-shared="${CSS.escape(sessionId)}"]`);
+  const others = sessionsSharingWindow(sessionId, box);
+  if (shared) {
+    shared.hidden = !others.length;
+    if (others.length) shared.textContent = TEXT.screens.shared(others.join(', '));
+  }
+}
+
+// the names of the other sessions shown whose picture is of the same window as this session's
+function sessionsSharingWindow(sessionId, box) {
+  const own = screenPictures.get(sessionId);
+  if (!own || !own.window || !own.url) return [];
+  return [...box.querySelectorAll('[data-screen-picture]')].map(image => image.dataset.screenPicture)
+    .filter(id => id !== sessionId && screenPictures.get(id)?.url && screenPictures.get(id).window === own.window)
+    .map(id => state.sessions.get(id)).filter(Boolean).map(homeSessionName);
 }
 
 async function fetchScreenPicture(sessionId, width) {
@@ -34,17 +52,19 @@ async function fetchScreenPicture(sessionId, width) {
   try {
     const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/picture?width=${width}`);
     if ((response.headers.get('content-type') || '').startsWith('image/')) {
-      next = { url: URL.createObjectURL(await response.blob()) };
+      next = { url: URL.createObjectURL(await response.blob()), window: response.headers.get('x-agent-window') || null };
     } else {
       const answer = await response.json().catch(() => ({}));
-      next = { url: previous.url, reason: answer.reason || 'failed' };
+      next = { url: previous.url, window: previous.window, reason: answer.reason || 'failed' };
     }
   } catch {
-    next = { url: previous.url, reason: 'failed' };
+    next = { url: previous.url, window: previous.window, reason: 'failed' };
   }
   if (previous.url && previous.url !== next.url) URL.revokeObjectURL(previous.url);
   screenPictures.set(sessionId, next);
-  showScreenPicture(sessionId);
+  // every tile: whom one shares its window with changes with another's picture
+  const box = viewBox();
+  for (const image of box.querySelectorAll('[data-screen-picture]')) showScreenPicture(image.dataset.screenPicture, box);
 }
 
 // every tile in the view, one after the other

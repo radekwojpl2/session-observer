@@ -26,6 +26,7 @@ TRANSLATIONS.fr = (() => {
       intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres. Un clic sur une image met cette fenêtre au premier plan.',
       empty: 'Aucune fenêtre d\'agent en cours à montrer. Les images fonctionnent sous Windows, pour les sessions démarrées ou reprises avec cette version.',
       loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
+      shared: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
       reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant qu\'Écrans puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows.', failed: 'Impossible de capturer une image de la fenêtre.' },
     },
     storageOpen: 'Stockage…',

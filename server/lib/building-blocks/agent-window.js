@@ -54,7 +54,8 @@ async function focusAgentWindow(pid, started) {
   try { return await platform().focusWindow(pid, started); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-// a picture of an agent process's window, at most maxWidth pixels wide → { ok, image?: Buffer (JPEG), reason? }
+// a picture of an agent process's window, at most maxWidth pixels wide → { ok, image?: Buffer (JPEG), window?, reason? }
+// (window: which window it is, the same for agents in the tabs of one window)
 // reason: unsupported | gone | nowindow | minimized | failed; `started`: when the agent started
 async function pictureOfAgentWindow(pid, started, maxWidth) {
   if (!canPictureWindows) return { ok: false, reason: 'unsupported' };
@@ -63,4 +64,9 @@ async function pictureOfAgentWindow(pid, started, maxWidth) {
   try { return await platform().pictureOfWindow(pid, started, maxWidth); } catch { return { ok: false, reason: 'failed' }; }
 }
 
-module.exports = { canFocusWindows, canPictureWindows, agentProcess, focusAgentWindow, pictureOfAgentWindow, agentAmong, programName, sameStart, START_TOLERANCE_MS };
+// stops what taking pictures keeps running (the Windows helper), so a process that took some can end
+function stopPictures() {
+  if (canPictureWindows) platform().stopPictures();
+}
+
+module.exports = { canFocusWindows, canPictureWindows, agentProcess, focusAgentWindow, pictureOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };

@@ -26,6 +26,7 @@ TRANSLATIONS.es = (() => {
       intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas. Haz clic en una imagen para traer esa ventana al frente.',
       empty: 'No hay ventanas de agentes en marcha que mostrar. Las imágenes funcionan en Windows, para sesiones iniciadas o reanudadas con esta versión.',
       loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
+      shared: names => `Comparte ventana con ${names}: la imagen muestra la pestaña de delante.`,
       reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Pantallas pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows.', failed: 'No se pudo tomar una imagen de la ventana.' },
     },
     storageOpen: 'Almacenamiento…',

@@ -129,8 +129,14 @@ public static class SessionObserverWindow {
 }
 "@
 function Test-AgentProcess([int]$TargetPid, [double]$Started) {
-  $agent = Get-CimInstance Win32_Process -Filter "ProcessId=$TargetPid" -Property CreationDate
-  return [bool]$agent -and [Math]::Abs(([DateTimeOffset]$agent.CreationDate).ToUnixTimeMilliseconds() - $Started) -le $StartTolerance
+  # .NET is quick; a process of another user or an elevated one hides its start from it, and CIM is asked instead
+  $start = $null
+  try { $start = [System.Diagnostics.Process]::GetProcessById($TargetPid).StartTime } catch { }
+  if (-not $start) {
+    $agent = Get-CimInstance Win32_Process -Filter "ProcessId=$TargetPid" -Property CreationDate
+    if ($agent) { $start = $agent.CreationDate }
+  }
+  return [bool]$start -and [Math]::Abs(([DateTimeOffset]$start).ToUnixTimeMilliseconds() - $Started) -le $StartTolerance
 }
 function Find-AgentWindow([int]$TargetPid) {
   $window = [SessionObserverWindow]::ConsoleWindowOf($TargetPid)
@@ -177,7 +183,7 @@ function focusWindow(pid, started) {
 
 // ---- pictures: one PowerShell kept running while they are asked for, as starting one takes a second or more
 // It reads "<pid> <started> <max width>" lines and answers each with one line:
-// image <base64 JPEG> | gone | nowindow | minimized | failed.
+// image <window handle> <base64 JPEG> | gone | nowindow | minimized | failed.
 // Its standard input and output are read once before it attaches to an agent's console, so they stay its pipes.
 const PICTURE_SCRIPT = String.raw`
 [SessionObserverWindow]::UseRealPixels()
@@ -189,7 +195,7 @@ while ($null -ne ($line = $in.ReadLine())) {
     if (-not (Test-AgentProcess ([int]$ask[0]) ([double]$ask[1]))) { $answer = 'gone' }
     elseif (($window = Find-AgentWindow ([int]$ask[0])) -eq [IntPtr]::Zero) { $answer = 'nowindow' }
     elseif ([SessionObserverWindow]::IsMinimized($window)) { $answer = 'minimized' }
-    else { $picture = [SessionObserverWindow]::Picture($window, [int]$ask[2]); if ($picture) { $answer = "image $picture" } }
+    else { $picture = [SessionObserverWindow]::Picture($window, [int]$ask[2]); if ($picture) { $answer = "image $([long]$window) $picture" } }
   } catch { }
   $out.WriteLine($answer); $out.Flush()
 }
@@ -224,7 +230,8 @@ ${PICTURE_SCRIPT}`;
       const next = helper.waiting.shift();
       if (!next) continue;
       clearTimeout(next.timer);
-      if (line.startsWith('image ')) next.resolve({ ok: true, image: Buffer.from(line.slice(6), 'base64') });
+      const image = /^image (\d+) (\S+)$/.exec(line);
+      if (image) next.resolve({ ok: true, window: image[1], image: Buffer.from(image[2], 'base64') });
       else next.resolve({ ok: false, reason: ['gone', 'nowindow', 'minimized'].includes(line) ? line : 'failed' });
     }
   });
@@ -234,8 +241,9 @@ ${PICTURE_SCRIPT}`;
   return helper;
 }
 
-// a picture of a running agent process's window → { ok, image?: Buffer (JPEG), reason? }; `started`: when it started
-// reason: gone | nowindow | minimized | failed
+// a picture of a running agent process's window → { ok, image?: Buffer (JPEG), window?, reason? }; `started`: when
+// it started. window: the window's handle, the same for agents in the tabs of one window. reason: gone | nowindow |
+// minimized | failed
 function pictureOfWindow(pid, started, maxWidth) {
   const helper = pictureHelper || (pictureHelper = startPictureHelper());
   clearTimeout(helper.idleTimer);
@@ -249,4 +257,9 @@ function pictureOfWindow(pid, started, maxWidth) {
   });
 }
 
-module.exports = { processParents, focusWindow, pictureOfWindow };
+// stops the picture helper now, instead of when it has been idle a while
+function stopPictures() {
+  if (pictureHelper) stopPictureHelper(pictureHelper);
+}
+
+module.exports = { processParents, focusWindow, pictureOfWindow, stopPictures };

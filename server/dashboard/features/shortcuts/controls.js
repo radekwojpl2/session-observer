@@ -22,7 +22,7 @@ function handleShortcutKey(event) {
     if (event.key === 'Escape' && event.target.id === 'q') event.target.blur(); // Esc leaves the search
     return;
   }
-  const viewIndex = '12345678'.indexOf(event.key);
+  const viewIndex = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1; // the views, in the order of their tabs
   if (event.key === 'j' || event.key === ']') selectAdjacentTurn(1);
   else if (event.key === 'k' || event.key === '[') selectAdjacentTurn(-1);
   else if (event.key === 'g') selectEdgeTurn(-1);

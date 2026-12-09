@@ -28,6 +28,7 @@ TRANSLATIONS.pl = (() => {
       intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami. Kliknięcie podglądu przenosi to okno na wierzch.',
       empty: 'Brak okien działających agentów do pokazania. Podgląd działa w systemie Windows, dla sesji uruchomionych lub wznowionych w tej wersji.',
       loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
+      shared: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
       reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Ekrany mogły znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemie Windows.', failed: 'Nie udało się zrobić zdjęcia okna.' },
     },
     storageOpen: 'Miejsce na dysku…',

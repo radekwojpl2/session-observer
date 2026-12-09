@@ -44,7 +44,8 @@ async function getPicture(request, response, url, sessionId) {
   const result = await service.pictureOfSession(sessionId, width);
   if (!result) return sendError(response, 404, 'unknown session');
   if (!result.ok) return sendJson(response, 200, result);
-  response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': result.image.length, 'Cache-Control': 'no-store' });
+  // X-Agent-Window: which window it is, so the view can tell sessions in the tabs of one window apart
+  response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': result.image.length, 'Cache-Control': 'no-store', 'X-Agent-Window': result.window || '' });
   response.end(result.image);
 }
 

@@ -39,7 +39,7 @@ function viewScopeLabel() {
 
 function viewTabHtml(view) {
   const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
-  // each tab's tooltip names its key (1 – 8, features/shortcuts); a tab with nothing to show says why
+  // each tab's tooltip names its key (1 – 9, features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
 }

@@ -17,7 +17,7 @@ function screenTileHtml(session) {
         <span class="muted scr-path" title="${escapeHtml(session.cwd || '')}">${escapeHtml(baseName(session.cwd) || '')}</span>
         <span class="scr-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
       <button class="scr-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.screens.focus(name))}">
-        <img data-screen-picture="${id}" alt=""><span class="scr-note" data-screen-note="${id}">${escapeHtml(TEXT.screens.loading)}</span>
+        <img data-screen-picture="${id}" alt=""><span class="scr-note" data-screen-note="${id}">${escapeHtml(TEXT.screens.loading)}</span><span class="scr-shared" data-screen-shared="${id}" hidden></span>
         <span class="scr-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
 }
 
