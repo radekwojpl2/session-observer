@@ -10,10 +10,11 @@ const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, focusAgentWindow } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -25,6 +26,14 @@ let PORT, base, server;
 const env = () => ({ ...process.env, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT: String(PORT), OBSERVER_AUTOSTART: '0' });
 const recorder = createRecorder({ agent: 'claude', logDir: SESSION_LOGS, env: {} });
 const sessionById = async id => (await (await fetch(base + '/api/sessions')).json()).find(session => session.id === id);
+const picture = id => fetch(`${base}/api/sessions/${encodeURIComponent(id)}/picture?width=320`);
+// fetch never sends a Host of its own: the status of a picture asked for under another name, as a rebound DNS name sends it
+const pictureStatusUnderHost = (id, host) => new Promise((resolve, reject) => {
+  http.get({ host: '127.0.0.1', port: PORT, path: `/api/sessions/${encodeURIComponent(id)}/picture`, headers: { Host: host } }, response => {
+    response.resume();
+    resolve(response.statusCode);
+  }).on('error', reject);
+});
 const focus = (id, headers = { Origin: base }) => fetch(`${base}/api/sessions/${encodeURIComponent(id)}/focus`, { method: 'POST', headers });
 
 before(async () => {
@@ -76,10 +85,34 @@ test('a session can be focused while it runs with a known process, and the summa
   assert.equal(withPid.canFocus, canFocusWindows);
   assert.equal('pid' in withPid || 'pidStarted' in withPid, false);
   assert.equal((await sessionById('no-pid')).canFocus, false);
+  assert.equal(withPid.canPicture, canPictureWindows);
+  assert.equal((await sessionById('no-pid')).canPicture, false);
 
   recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'with-pid' });
   await waitFor(async () => (await sessionById('with-pid')).ended);
   assert.equal((await sessionById('with-pid')).canFocus, false);
+  assert.equal((await sessionById('with-pid')).canPicture, false);
+});
+
+test('GET /api/sessions/<id>/picture says why it has no picture', async () => {
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'picture-gone', pid: ENDED_PID });
+  recorder.record('SessionStart', { source: 'startup' }, { sessionId: 'picture-unknown' });
+  await waitFor(async () => !!(await sessionById('picture-gone')) && !!(await sessionById('picture-unknown')));
+
+  assert.equal((await picture('nope')).status, 404);
+  assert.equal(await pictureStatusUnderHost('picture-gone', 'attacker.example:' + PORT), 403, 'a page on another name (DNS rebinding) gets nothing');
+  assert.deepEqual(await (await picture('picture-unknown')).json(), { ok: false, reason: 'unknown' });
+  assert.deepEqual(await (await picture('picture-gone')).json(), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
+});
+
+// on Windows, a real picture through the PowerShell helper: of the window this test runs in, when it has one (a CI
+// runner may have none)
+test('pictureOfAgentWindow answers with a JPEG or a reason, and refuses what is no process id', { timeout: 30000 }, async () => {
+  assert.deepEqual(await pictureOfAgentWindow('1; calc', 320), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
+  if (!canPictureWindows) return;
+  const result = await pictureOfAgentWindow(process.pid, 320);
+  if (result.ok) assert.deepEqual([...result.image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'a JPEG');
+  else assert.ok(['nowindow', 'minimized'].includes(result.reason), result.reason);
 });
 
 test('a session loses Focus when its agent process ends, or a newer session takes the process', () => {
