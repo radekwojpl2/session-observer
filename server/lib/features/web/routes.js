@@ -13,6 +13,7 @@ const context = require('../context/context-endpoints');
 const exportEndpoints = require('../export/export-endpoints');
 const analyses = require('../analyses/analyses-endpoints');
 const usage = require('../usage/usage-endpoints');
+const storage = require('../storage/storage-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -29,17 +30,20 @@ const ROUTES = {
   '/api/export': exportEndpoints.getExport,
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
   '/api/usage': usage.getUsage,
+  '/api/storage': storage.getStorage,
 };
 
 // Paths with an id in them, and requests answered for one method only. Each returns false when the request is not
 // its own, and they are asked in this order before ROUTES:
 //   /dashboard/<file>                                   dashboard-endpoints.js
 //   POST /api/clear, POST /api/history/older            event-log-endpoints.js
+//   POST /api/storage/delete-before                     storage-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>    sessions-endpoints.js
 const HANDLERS = [
   dashboard.handleDashboardAsset,
   eventLog.handleLogChanges,
+  storage.handleStorageChanges,
   analyses.handleSessionReports,
   sessions.handleSessionChanges,
 ];

@@ -1,0 +1,26 @@
+// Storage endpoints (HTTP).
+//   GET  /api/storage                            what the data folder holds, and where each agent keeps its sessions
+//   POST /api/storage/delete-before?day=<day>    remove the day folders before that UTC day (YYYY-MM-DD, at most today),
+//                                                but the pinned sessions → { days, sessions, bytes, keptPinned, failed }
+'use strict';
+const { sendJson, sendError, sendServerError } = require('../web/http');
+const service = require('./storage-service');
+
+function getStorage(request, response) {
+  try { sendJson(response, 200, service.storageUse()); } catch (error) { sendServerError(response, error); }
+}
+
+// the POST. Returns false when the request is not it.
+function handleStorageChanges(request, response, url) {
+  if (request.method !== 'POST' || url.pathname !== '/api/storage/delete-before') return false;
+  try {
+    const result = service.deleteDaysBefore(url.searchParams.get('day'));
+    if (!result) sendError(response, 400, 'day is a day (YYYY-MM-DD), at most today');
+    else sendJson(response, 200, result);
+  } catch (error) {
+    sendServerError(response, error);
+  }
+  return true;
+}
+
+module.exports = { getStorage, handleStorageChanges };

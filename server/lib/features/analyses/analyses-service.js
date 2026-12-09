@@ -61,5 +61,5 @@ function reportAsShown(html) {
 module.exports = {
   MAX_REPORT_BYTES, REPORT_POLICY,
   isReportKind, isKnownSession, listReports, listAllReports, readReport, saveReport, removeReport, reportAsShown,
-  removeReportsOf: repository.removeReportsOf, removeAllReports: repository.removeAllReports,
+  removeReportsOf: repository.removeReportsOf, removeReportsOfKey: repository.removeReportsOfKey, removeAllReports: repository.removeAllReports,
 };

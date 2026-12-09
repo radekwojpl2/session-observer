@@ -28,7 +28,8 @@
       <label class="hmenu-row"><span data-t="language">Language</span><select id="lang" data-t-title="language" data-t-aria="language" title="Language" aria-label="Language"></select></label>
       <a class="hmenu-link" id="reportIssue" target="_blank" rel="noopener noreferrer"><span data-t="reportIssue">Report an issue</span> <span aria-hidden="true">↗</span></a>
       <hr>
-      <button id="clearLog" data-t-title="clearLogTitle" title="Delete the local event log" data-t="clearLog">Clear log</button>
+      <!-- what is on disk, where each agent's logs are, deleting old days and Clear log (features/storage) -->
+      <button id="storageOpen" data-t="storageOpen">Storage…</button>
     </div>
   </details>
   <!-- the project on GitHub (the mark is GitHub's logo, drawn inline: the page loads nothing from outside) -->
@@ -89,6 +90,7 @@
 
 <dialog id="shortcuts" class="panel"></dialog>
 <dialog id="analyzePrefs" class="panel"></dialog>
+<dialog id="storage" class="panel"></dialog>
 
 <!-- Plain scripts sharing one global scope (no modules, no build). Order matters: a file uses names from the ones above it.
      building-blocks/ know nothing about the features; features/<feature>/ are grouped by function (model, render, controls);
@@ -172,6 +174,9 @@
 <script src="dashboard/features/usage/model.js"></script>
 <script src="dashboard/features/usage/render.js"></script>
 <script src="dashboard/features/usage/controls.js"></script>
+<script src="dashboard/features/storage/model.js"></script>
+<script src="dashboard/features/storage/render.js"></script>
+<script src="dashboard/features/storage/controls.js"></script>
 <script src="dashboard/features/alerts/model.js"></script>
 <script src="dashboard/features/alerts/controls.js"></script>
 <script src="dashboard/features/shortcuts/model.js"></script>

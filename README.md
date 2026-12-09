@@ -264,7 +264,7 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 
 Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive.
 
-To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, delete the day folders you no longer need (`~/.claude/session-observer` by default). This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
+To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 
 ## Troubleshooting
 
@@ -315,6 +315,10 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 
 **Usage** shows what your sessions cost and used, day by day in your time zone: over the last 7, 14, 30 or 90 days, as cost (estimated at API prices, see [Cost estimates](#cost-estimates)) or as tokens. A stacked bar per day splits each day by agent, model or project, and lists below give the same numbers by agent, by model and by project, with the sessions that cost the most (click one to open it). It follows the agent filter and the search. Only loaded sessions count: when the period starts before the oldest loaded day, the view says so and offers **Load sessions before …**. The same numbers come from `GET /api/usage?from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&tz=<time zone>`: each session's cost and tokens per day and model, and its prompts.
 
+### Storage
+
+**⚙ Settings → Storage…** shows what Session Observer keeps on disk and where each agent keeps its own sessions. It lists the size of the session logs by agent and by month, the reports, and the other files in the data folder (such as `events.sqlite` or a backup that an older version left). It also shows the folder of each agent's sessions, as the loaded sessions name them: Claude Code transcripts, Codex rollouts, OpenCode's database, pi and omp session files. Session Observer only reads those files, and never changes or deletes them. Pick a day to delete the session logs before it, with their reports. Pinned sessions are kept. **Clear log** is there too. To delete old days on their own, set `OBSERVER_KEEP_DAYS` (see [Config](#config)). The same numbers come from `GET /api/storage`. `POST /api/storage/delete-before?day=<YYYY-MM-DD>` deletes the days, as UTC day folders.
+
 ### Desktop notifications
 
 Choose **Notify** under **⚙ Settings** in the header to get a desktop notification when a session needs you (a permission, a question, an MCP server asking), and optionally when a turn finishes. The browser asks for permission the first time. Notifications appear only while the dashboard window is not focused. Click one to open that session.
@@ -359,6 +363,7 @@ Want another language? [Open an issue to request one](https://github.com/radekwo
 | OBSERVER_HOST | 127.0.0.1 | Bind address |
 | OBSERVER_MAX_EVENTS | 5000 | Events kept in memory per session (the log keeps them all, and `/api/export` reads it) |
 | OBSERVER_LOAD_DAYS | 7 | Days of session folders read at start, today included; 0 reads every day |
+| OBSERVER_KEEP_DAYS | 0 | Days of session folders kept, today included. Older days, with their reports, are deleted at start and once a day. Pinned sessions are kept. 0 keeps every day |
 | OBSERVER_CONTEXT_FIELD | 100000 | Maximum characters shown per context field |
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
 

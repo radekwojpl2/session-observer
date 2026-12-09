@@ -20,6 +20,7 @@ function initControls() {
   initAnalyzePreferenceControls();
   initCompareControls();
   initUsageControls();
+  initStorageControls();
   initAlertControls();
   initShortcutControls();
   initPointerHold();

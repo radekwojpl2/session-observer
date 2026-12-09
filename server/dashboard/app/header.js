@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — the header: the version (linked to its release notes), connection, working sessions,
-// Freeze, the Settings menu (theme, language, Report an issue, Clear log) and the GitHub button.
+// Freeze, the Settings menu (theme, language, Report an issue, Storage…) and the GitHub button.
 // (The Notify menu is features/alerts.)
 const NEXT_THEME = { auto: 'dark', dark: 'light', light: 'auto' };
 const PAGE_TITLE = document.title;
@@ -84,8 +84,4 @@ function initHeaderButtons() {
     });
   }
   elementById('hdrBusy').onclick = event => { if (event.target.closest('[data-go-home]')) setView('home'); };
-  elementById('clearLog').onclick = async () => {
-    if (!confirm(TEXT.clearConfirm)) return;
-    await fetch('/api/clear', { method: 'POST' });
-  };
 }

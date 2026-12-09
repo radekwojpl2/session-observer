@@ -826,6 +826,36 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 #analyzePrefs .prfoot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 #analyzePrefs .prdelete[data-confirm] { color: var(--err); border-color: var(--err); }
 @media (max-width: 560px) { #analyzePrefs .prform { grid-template-columns: minmax(0, 1fr); gap: 4px; } #analyzePrefs .prform > div, #analyzePrefs .prform > select { margin-bottom: 8px; } }
+/* Storage (features/storage): what is on disk, where the logs are, deleting old days */
+#storage { padding: 0; width: min(760px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; color: var(--text); box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+#storage::backdrop { background: rgba(0, 0, 0, .45); }
+#storage .kbody { padding: 14px 18px 18px; }
+#storage .khead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+#storage h2 { font-size: 16px; margin: 0; }
+.stg section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.stg h3 { margin: 0 0 8px; font-size: 13px; }
+.stg h4 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.stg code { font-size: 12px; overflow-wrap: anywhere; }
+.stg-total { margin: 0; line-height: 1.7; }
+.stg-total b { font-size: 18px; }
+.stg-note { margin: 6px 0 0; font-size: 12px; }
+.stg-loc { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 0; }
+.stg-loc .agent-tag { justify-self: start; margin-left: 0; }
+.stg-what { font-weight: 600; }
+.stg-copy { padding: 1px 8px; font-size: 12px; }
+.stg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.stg-row { display: grid; grid-template-columns: minmax(90px, 1.2fr) minmax(40px, 1fr) 7em; align-items: center; gap: 8px; padding: 3px 0; }
+.stg-name { display: flex; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stg-name .agent-tag { margin-left: 0; }
+.stg-bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.stg-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); opacity: .6; }
+.stg-size { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.stg-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.stg-delete label { display: flex; align-items: center; gap: 8px; }
+.stg-danger-button { color: var(--err); border-color: color-mix(in srgb, var(--err) 55%, var(--line)); }
+.stg-danger-button:disabled { color: var(--faint); border-color: var(--line); cursor: not-allowed; }
+.stg-result.ok { color: var(--ok); } .stg-result.bad { color: var(--err); }
+.stg-clear { display: flex; align-items: center; gap: 10px; }
 #shortcuts .ktable { width: 100%; border-collapse: collapse; }
 #shortcuts .ktable td { padding: 6px 4px; border-top: 1px solid var(--line-2); vertical-align: top; }
 #shortcuts .kgrp th { padding: 14px 4px 4px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }

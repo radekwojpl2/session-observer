@@ -15,6 +15,7 @@ const eventLog = require('./lib/features/event-log/event-log-service');
 const LOG_POLL_MS = 400;
 const PING_MS = 15000;
 const BUSY_TRANSCRIPT_POLL_MS = 2000;
+const RETENTION_MS = 24 * 60 * 60 * 1000; // OBSERVER_KEEP_DAYS: old days are removed once a day
 
 function warnIfReachableFromOtherMachines() {
   if (LOOPBACK_NAMES.has(HOST.toLowerCase())) return;
@@ -37,6 +38,7 @@ server.on('error', error => {
 server.listen(PORT, HOST, () => {
   eventLog.protectDataDir();
   eventLog.loadExistingEvents();
+  setInterval(eventLog.applyRetention, RETENTION_MS);
   setInterval(eventLog.readNewLogEvents, LOG_POLL_MS);
   setInterval(pingClients, PING_MS);
   setInterval(eventLog.pollBusyTranscripts, BUSY_TRANSCRIPT_POLL_MS);

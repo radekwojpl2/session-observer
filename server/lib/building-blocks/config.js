@@ -15,6 +15,9 @@ const DELETED_SESSIONS_FILE = path.join(DATA_DIR, 'deleted-sessions.jsonl');
 const ANALYSES_DIR = path.join(DATA_DIR, 'analyses'); // the reports agents send back (features/analyses)
 // days of session folders read at start, today included; the dashboard can load older ones (0: every day)
 const LOAD_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days) : 7))(Number(process.env.OBSERVER_LOAD_DAYS || 7));
+// days of session folders kept, today included: older ones are deleted at start and once a day, but for pinned
+// sessions (features/event-log). 0, the default: every day is kept.
+const KEEP_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days) : 0))(Number(process.env.OBSERVER_KEEP_DAYS || 0));
 
 const MAX_EVENTS_PER_SESSION = Number(process.env.OBSERVER_MAX_EVENTS || 5000);
 const MAX_ALL_EVENTS = Number(process.env.OBSERVER_MAX_ALL_EVENTS || 10000);
@@ -41,7 +44,7 @@ function readPluginVersion() {
 const VERSION = readPluginVersion();
 
 module.exports = {
-  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS,
+  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS, KEEP_DAYS,
   MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS, CONTEXT_WINDOW, CONTEXT_FIELD_MAX,
   TOKEN, EXTRA_ALLOWED_HOSTS, DASHBOARD_PAGE, DASHBOARD_ASSETS_DIR, VERSION,
 };
