@@ -1,0 +1,30 @@
+name: Dev build trigger
+
+# Starts the dev build (dev-build.yml, as main has it) when a pull request that counts for it changes: it gets or loses
+# the label "dev", or a pull request with the label gets a push, is reopened or closed. dev-build.yml cannot listen to
+# pull requests itself: GitHub blocks pull_request_target on public repositories, and on pull_request it would run as
+# the pull request has it, with a token that can write. This file runs as the pull request has it too, so it does one
+# thing only: it asks main's dev-build.yml to run. A pull request from a fork gets a read-only token, so it starts
+# nothing; the build leaves forks out anyway. A stacked pull request (its base is not main) runs this file only when its
+# branch has it; the hourly dev build catches it otherwise.
+on:
+  pull_request:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && (((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
+      || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev')))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write   # start a workflow: a run started with this token still runs, unlike most of its events
+    steps:
+      - name: Start the dev build on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run dev-build.yml --repo "$GITHUB_REPOSITORY" --ref main

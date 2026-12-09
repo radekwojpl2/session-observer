@@ -11,37 +11,35 @@ name: Dev build
 # dev-release, and the dev branch gets no version commits. Dev builds go to GitHub only, not to npm. The 5 newest dev
 # prereleases stay; the build deletes the others.
 #
-# pull_request_target runs this file as main has it, with a token that can write, also for a pull request from a fork.
-# Thus the jobs that can write never run the code of a pull request: they only merge it with git. The build leaves out
-# pull requests from forks. The smoke test runs the build with a read-only token. GitHub refuses a push from that token
-# when it changes a file in .github/workflows, so the build also leaves out pull requests that change one.
+# It runs only as main has it: on a push to main, every hour, and when dev-build-trigger.yml starts it for a labeled
+# pull request. (GitHub blocks pull_request_target on public repositories, and on pull_request this file would run as
+# the pull request has it, with a token that can write.) The hourly run catches pushes to stacked pull requests, whose
+# base branch has no trigger; a run with nothing new makes no build. The jobs that can write never run the code of a
+# pull request: they only merge it with git. The build leaves out pull requests from forks. The smoke test runs the
+# build with a read-only token. GitHub refuses a push from that token when it changes a file in .github/workflows, so
+# the build also leaves out pull requests that change one.
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [labeled, unlabeled, synchronize, reopened, closed]
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build even when nothing changed since the last dev build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# One build at a time. GitHub keeps one waiting run and cancels an older one, so a run that does not count (the same
-# test as the build job's "if") gets a group of its own: it must never push out a waiting build.
+# one build at a time; GitHub keeps one waiting run, the newest, which sees everything the older ones would have
 concurrency:
-  group: >-
-    ${{ (github.event_name != 'pull_request_target'
-    || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
-    || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev')))
-    && 'dev-build' || format('dev-build-skipped-{0}', github.run_id) }}
-  cancel-in-progress: false   # a build stopped half way leaves a tag; the newest waiting run goes next
+  group: dev-build
+  cancel-in-progress: false   # a build stopped half way leaves a tag
 
 jobs:
   build:
-    # a pull request event counts when it adds or removes the label "dev", or comes from a pull request with the label
-    if: >-
-      github.event_name != 'pull_request_target'
-      || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'dev')
-      || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && contains(github.event.pull_request.labels.*.name, 'dev'))
     runs-on: ubuntu-latest
     permissions:
       contents: write        # push the tag, make the prerelease
@@ -50,7 +48,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
     env:
       GH_TOKEN: ${{ github.token }}
-      EVENT: ${{ github.event_name }}
+      FORCE: ${{ inputs.force || false }}
       RUN: ${{ github.run_number }}
       ATTEMPT: ${{ github.run_attempt }}
     steps:
@@ -95,7 +93,7 @@ jobs:
             fi
           done < "$RUNNER_TEMP/labeled"
           # the dev branch moves only after a build that passed: the same tree again needs no new build
-          if [ "$EVENT" != workflow_dispatch ] && git rev-parse --verify --quiet origin/dev > /dev/null \
+          if [ "$FORCE" != true ] && git rev-parse --verify --quiet origin/dev > /dev/null \
             && [ "$(git rev-parse 'dev^{tree}')" = "$(git rev-parse 'origin/dev^{tree}')" ]; then
             echo "The dev build has not changed since the last one."
             echo "changed=false" >> "$GITHUB_OUTPUT"
