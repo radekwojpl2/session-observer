@@ -48,7 +48,7 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .hmenu > summary::-webkit-details-marker { display: none; }
 .hmenu > summary::before, .hmenu > summary::after { content: none; } /* no disclosure arrow: it is a menu button */
 .hmenu > summary:hover, .hmenu[open] > summary { border-color: var(--muted); }
-.hmenu-box { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 240px; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
+.hmenu-box { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: min(240px, calc(100vw - 16px)); max-width: calc(100vw - 16px); box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
 .hmenu-box > button, .hmenu-box > select { width: 100%; text-align: left; }
 .hmenu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); }
 .hmenu-row select { flex: 1; min-width: 0; }
