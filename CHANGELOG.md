@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/radekwojpl2/session-observer/compare/v0.31.1...v0.32.0) (2026-12-10)
+
+
+### Features
+
+* Focus an agent's window, and see each running agent's window on Home ([#208](https://github.com/radekwojpl2/session-observer/issues/208)) ([23dc177](https://github.com/radekwojpl2/session-observer/commit/23dc17797a1e2b7944a2a93a8792b8b489b0b887))
+
 ## [0.31.1](https://github.com/radekwojpl2/session-observer/compare/v0.31.0...v0.31.1) (2026-12-09)
 
 
