@@ -21,6 +21,19 @@ TRANSLATIONS.es = (() => {
       compact: 'Compactación', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Entorno',
     },
     views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'En marcha',
+      intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas, o el texto de su terminal. Haz clic en una para traer esa ventana al frente.',
+      loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
+      shared: names => `Comparte ventana con ${names}: aquí se ve su propia pestaña, como texto.`,
+      sharedPicture: names => `Comparte ventana con ${names}: la imagen muestra la pestaña de delante.`,
+      behindText: 'Otra pestaña está delante en esta ventana: aquí se ve su texto.',
+      minimizedText: 'La ventana está minimizada: aquí se ve su texto.',
+      noPictureText: 'macOS aún no deja que Session Observer grabe la pantalla, así que aquí se ve el texto. Para ver imágenes, activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.',
+      modeLabel: 'Mostrar cada ventana como', mode: { picture: 'Imagen', text: 'Texto' },
+      reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Session Observer pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows y macOS.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.', screenRecording: 'macOS no deja que Session Observer grabe la pantalla: activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.', automation: 'macOS no deja que Session Observer lea la terminal: permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', notext: 'Esta terminal no deja que Session Observer lea su texto: en macOS, el texto funciona en Terminal e iTerm2.' },
+    },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
     storage: {
@@ -237,6 +250,8 @@ TRANSLATIONS.es = (() => {
     home: {
       pinned: 'Sesiones fijadas', pinSession: 'Fijar sesión', unpinSession: 'Desfijar sesión',
       pinFailed: reason => `No se pudo actualizar la fijación de la sesión: ${reason}`,
+      focus: 'Enfocar', focusTitle: 'Traer al frente la ventana de este agente',
+      focusFailed: { notAllowed: 'macOS no dejó que Session Observer controle tu terminal. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', gone: 'El agente ya no se está ejecutando.', unknown: 'Esta sesión empezó antes de que Enfocar pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', nowindow: 'No se encontró la ventana del agente.', refused: 'Windows no dejó que la ventana pasara al frente.', failed: 'Algo salió mal al traer la ventana al frente.', unsupported: 'Enfocar solo funciona en Windows y macOS.', remote: 'Esta página está abierta desde otro equipo: Enfocar solo funciona en el equipo del agente.', other: r => `No se pudo enfocar la ventana: ${r}` },
       needsYou: 'Te espera', allClear: 'Ahora mismo nada te espera.',
       permission: t => (t ? `Permiso para usar ${t}` : 'Hace falta permiso'), question: 'Pregunta para ti', mcp: s => `${s || 'Un servidor MCP'} pide datos`,
       inSubagent: t => `en el subagente ${t}`, noSessions: 'No hay sesiones en este intervalo.', done: 'terminado', more: n => `+${n} más`, open: 'Abrir esta sesión',

@@ -45,7 +45,7 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 ### Views
 
-The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
+The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. Home shows what needs you, then a live picture or the terminal text of each running agent's window (on Windows and macOS; click one to bring that window to the front), then every session by project. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
 
 ## How it works
 

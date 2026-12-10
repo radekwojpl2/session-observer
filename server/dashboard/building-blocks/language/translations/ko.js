@@ -19,6 +19,19 @@ TRANSLATIONS.ko = (() => {
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
     views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: '실행 중',
+      intro: '실행 중인 각 에이전트의 창을 실시간으로 보여 줍니다. 다른 창 뒤에 있어도 보입니다. 터미널의 텍스트로도 볼 수 있습니다. 클릭하면 그 창이 앞으로 옵니다.',
+      loading: '이미지를 가져오는 중…', focus: name => `${name} 창을 앞으로 가져오기`,
+      shared: names => `${names}와(과) 창을 함께 씁니다. 이 세션의 탭을 텍스트로 보여 줍니다.`,
+      sharedPicture: names => `${names}와(과) 창을 함께 씁니다. 이미지는 앞에 있는 탭을 보여 줍니다.`,
+      behindText: '이 창에서 다른 탭이 앞에 있어 텍스트를 보여 줍니다.',
+      minimizedText: '창이 최소화되어 있어 텍스트를 보여 줍니다.',
+      noPictureText: 'macOS가 아직 Session Observer의 화면 기록을 허용하지 않아 텍스트를 보여 줍니다. 이미지를 보려면 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.',
+      modeLabel: '창 표시 방식', mode: { picture: '이미지', text: '텍스트' },
+      reason: { minimized: '창이 최소화되어 있습니다.', nowindow: '에이전트의 창을 찾을 수 없습니다.', gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 Session Observer가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', unsupported: '창 이미지는 Windows와 macOS에서만 사용할 수 있습니다.', failed: '창 이미지를 가져올 수 없습니다.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', textFailed: '터미널의 텍스트를 읽을 수 없습니다.', screenRecording: 'macOS가 Session Observer의 화면 기록을 허용하지 않습니다. 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.', automation: 'macOS가 Session Observer의 터미널 읽기를 허용하지 않습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', notext: '이 터미널은 Session Observer가 텍스트를 읽도록 허용하지 않습니다. macOS에서 텍스트는 터미널과 iTerm2에서 사용할 수 있습니다.' },
+    },
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)
     storage: {
@@ -235,6 +248,8 @@ TRANSLATIONS.ko = (() => {
     home: {
       pinned: '고정된 세션', pinSession: '세션 고정', unpinSession: '세션 고정 해제',
       pinFailed: reason => `세션 고정을 변경하지 못했습니다: ${reason}`,
+      focus: '앞으로', focusTitle: '이 에이전트의 창을 앞으로 가져오기',
+      focusFailed: { notAllowed: 'macOS가 Session Observer의 터미널 제어를 허용하지 않았습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', gone: '에이전트가 더 이상 실행 중이 아닙니다.', unknown: '이 세션은 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개하세요.', nowindow: '에이전트의 창을 찾을 수 없습니다.', refused: 'Windows가 창을 앞으로 가져오는 것을 허용하지 않았습니다.', failed: '창을 앞으로 가져오는 중 문제가 발생했습니다.', unsupported: '이 기능은 Windows와 macOS에서만 작동합니다.', remote: '이 페이지는 다른 컴퓨터에서 열려 있습니다. 창 표시는 에이전트가 실행 중인 컴퓨터에서만 작동합니다.', other: r => `창을 앞으로 가져올 수 없습니다: ${r}` },
       needsYou: '내 응답 필요', allClear: '지금 응답이 필요한 항목이 없습니다.',
       permission: t => (t ? `${t} 사용 권한` : '권한 필요'), question: '나에게 온 질문', mcp: s => `${s || 'MCP 서버'}가 입력을 요청함`,
       inSubagent: t => `서브에이전트 ${t}`, noSessions: '이 기간에는 세션이 없습니다.', done: '완료', more: n => `+${n}개 더`, open: '이 세션 열기',

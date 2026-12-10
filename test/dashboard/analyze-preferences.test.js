@@ -18,6 +18,7 @@ function page({ stored = {}, language = 'en' } = {}) {
   const context = vm.createContext({
     URLSearchParams, Intl,
     location: { origin: 'http://127.0.0.1:4777', hostname: '127.0.0.1', hash: '' },
+    isRemoteDashboard: () => false, // building-blocks/dom.js
     LANGUAGE: language, LANGUAGE_NAMES: { en: 'English', pl: 'Polski' },
     TEXT: { analyze: {}, preferences: { newName: n => `Profile ${n}` } },
     SETTING_KEYS: { reportsSeen: 'so.reportsSeen', analyzeProfiles: 'so.anProfiles', analyzeProfile: 'so.anProfile' },

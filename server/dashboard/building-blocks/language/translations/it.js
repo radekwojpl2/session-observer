@@ -21,6 +21,19 @@ TRANSLATIONS.it = (() => {
       compact: 'Compattazione', context: 'Contesto', lifecycle: 'Ciclo di vita', env: 'Ambiente',
     },
     views: { home: 'Home', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'In esecuzione',
+      intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
+      loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
+      shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
+      sharedPicture: names => `Condivide la finestra con ${names}: l'immagine mostra la scheda in primo piano.`,
+      behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',
+      minimizedText: 'La finestra è ridotta a icona: qui si vede il suo testo.',
+      noPictureText: 'macOS non permette ancora a Session Observer di registrare lo schermo, quindi qui si vede il testo. Per vedere le immagini, attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.',
+      modeLabel: 'Mostra ogni finestra come', mode: { picture: 'Immagine', text: 'Testo' },
+      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Session Observer potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows e macOS.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.', screenRecording: 'macOS non permette a Session Observer di registrare lo schermo: attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.', automation: 'macOS non permette a Session Observer di leggere il terminale: consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', notext: 'Questo terminale non permette a Session Observer di leggerne il testo: su macOS il testo funziona in Terminale e iTerm2.' },
+    },
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
     storage: {
@@ -237,6 +250,8 @@ TRANSLATIONS.it = (() => {
     home: {
       pinned: 'Sessioni fissate', pinSession: 'Fissa sessione', unpinSession: 'Rimuovi la sessione dalle fissate',
       pinFailed: reason => `Impossibile aggiornare il contrassegno della sessione: ${reason}`,
+      focus: 'Mostra', focusTitle: 'Porta in primo piano la finestra di questo agente',
+      focusFailed: { notAllowed: 'macOS non ha permesso a Session Observer di controllare il terminale. Consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', gone: 'L’agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Mostra potesse trovarne la finestra: avviala o riprendila di nuovo.', nowindow: 'Finestra dell’agente non trovata.', refused: 'Windows non ha lasciato passare la finestra in primo piano.', failed: 'Qualcosa è andato storto nel portare la finestra in primo piano.', unsupported: 'Mostra funziona solo su Windows e macOS.', remote: 'Questa pagina è aperta da un altro computer: Mostra funziona solo sul computer dell’agente.', other: r => `Impossibile mostrare la finestra: ${r}` },
       needsYou: 'Ti aspetta', allClear: 'Al momento niente ti aspetta.',
       permission: t => (t ? `Permesso di usare ${t}` : 'Serve un permesso'), question: 'Domanda per te', mcp: s => `${s || 'Un server MCP'} chiede un input`,
       inSubagent: t => `nel subagente ${t}`, noSessions: 'Nessuna sessione in questo intervallo.', done: 'finito', more: n => `+${n} altri`, open: 'Apri questa sessione',

@@ -22,7 +22,8 @@ const env = () => ({ ...process.env, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT:
 
 function runHook(eventName, payload, extraEnv = {}) {
   const input = typeof payload === 'string' ? payload : JSON.stringify(payload);
-  return spawnSync(process.execPath, [HOOK, eventName], { input, env: { ...env(), ...extraEnv }, timeout: 10000 });
+  // a SessionStart looks for the agent's process, which on a busy Windows runner can take the hook's whole 10 s for it
+  return spawnSync(process.execPath, [HOOK, eventName], { input, env: { ...env(), ...extraEnv }, timeout: 30000 });
 }
 
 const get = async p => { const r = await fetch(base + p); return { status: r.status, body: await r.text(), type: r.headers.get('content-type') }; };

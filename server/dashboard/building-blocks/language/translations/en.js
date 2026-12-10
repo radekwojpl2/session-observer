@@ -22,6 +22,19 @@ TRANSLATIONS.en = (() => {
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
     views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'Running',
+      intro: 'A live picture of each running agent\'s window, even one behind other windows, or the text its terminal shows. Click one to bring that window to the front.',
+      loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
+      shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
+      sharedPicture: names => `Shares a window with ${names}: the picture shows the tab in front.`,
+      behindText: 'Another tab is in front in this window: this shows its text.',
+      minimizedText: 'The window is minimized: this shows its text.',
+      noPictureText: 'macOS does not let Session Observer record the screen yet, so this shows the text. To see pictures, turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.',
+      modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
+      reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Session Observer could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
+    },
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -243,6 +256,8 @@ TRANSLATIONS.en = (() => {
     home: {
       pinned: 'Pinned sessions', pinSession: 'Pin session', unpinSession: 'Unpin session',
       pinFailed: reason => `Could not update the session pin: ${reason}`,
+      focus: 'Focus', focusTitle: 'Bring this agent\'s window to the front',
+      focusFailed: { notAllowed: 'macOS did not let Session Observer control your terminal. Allow it in System Settings → Privacy & Security → Automation.', gone: 'The agent is no longer running.', unknown: 'This session started before Focus could find its window: start or resume it again.', nowindow: 'Could not find the agent\'s window.', refused: 'Windows did not let the window come to the front.', failed: 'Something went wrong while bringing the window to the front.', unsupported: 'Focus works only on Windows and macOS.', remote: 'This page is open from another machine: Focus works only on the agent\'s own machine.', other: r => `Could not focus the window: ${r}` },
       needsYou: 'Needs you', allClear: 'Nothing needs you right now.',
       permission: t => (t ? `Permission to use ${t}` : 'Permission needed'), question: 'Question for you', mcp: s => `${s || 'An MCP server'} asks for input`,
       inSubagent: t => `in subagent ${t}`, noSessions: 'No sessions in this range.', done: 'done', more: n => `+${n} more`, open: 'Open this session',

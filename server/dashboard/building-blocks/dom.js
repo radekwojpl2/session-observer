@@ -19,6 +19,7 @@ const SETTING_KEYS = {
   compare: 'so.compare', compareWide: 'so.compareWide', compareTab: 'so.compareTab', compareDiffOnly: 'so.compareDiffOnly',
   reportsSeen: 'so.reportsSeen', analyzeProfiles: 'so.anProfiles', analyzeProfile: 'so.anProfile',
   sessionView: 'so.sessionView', usagePeriod: 'so.usagePeriod', usageGrouping: 'so.usageGroup', usageMeasure: 'so.usageMeasure',
+  missionControlMode: 'so.missionControlMode', homeCollapsed: 'so.homeCollapsed',
 };
 
 // CSS animations restart when their element is re-rendered: this placeholder becomes a negative delay that keeps
@@ -35,3 +36,7 @@ function setSelectValue(id, value, fallback) {
   select.value = String(fallback);
   return fallback;
 }
+
+// opened from another machine (OBSERVER_HOST with a token): what acts on this machine's windows is not for it
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);

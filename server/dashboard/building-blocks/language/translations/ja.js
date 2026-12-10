@@ -19,6 +19,19 @@ TRANSLATIONS.ja = (() => {
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
     views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: '実行中',
+      intro: '実行中の各エージェントのウィンドウをライブで表示します。ほかのウィンドウの後ろにあっても表示されます。ターミナルのテキストとしても表示できます。クリックすると、そのウィンドウが前面に出ます。',
+      loading: '画像を取得中…', focus: name => `${name} のウィンドウを前面に出す`,
+      shared: names => `${names} と同じウィンドウです。このセッション自身のタブをテキストで表示しています。`,
+      sharedPicture: names => `${names} と同じウィンドウです。画像は前面のタブを表示しています。`,
+      behindText: 'このウィンドウでは別のタブが前面にあるため、テキストを表示しています。',
+      minimizedText: 'ウィンドウが最小化されているため、テキストを表示しています。',
+      noPictureText: 'macOS がまだ Session Observer に画面収録を許可していないため、テキストを表示しています。画像を見るには、ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。',
+      modeLabel: 'ウィンドウの表示方法', mode: { picture: '画像', text: 'テキスト' },
+      reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは Session Observer がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows と macOS でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。', noconsole: 'このエージェントには、テキストを読み取れるターミナルがありません。', textFailed: 'ターミナルのテキストを読み取れませんでした。', screenRecording: 'macOS が Session Observer に画面収録を許可していません。ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。', automation: 'macOS が Session Observer にターミナルの読み取りを許可していません。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', notext: 'このターミナルは Session Observer にテキストの読み取りを許可していません。macOS では、テキストはターミナルと iTerm2 で使えます。' },
+    },
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {
@@ -235,6 +248,8 @@ TRANSLATIONS.ja = (() => {
     home: {
       pinned: 'ピン留めしたセッション', pinSession: 'セッションをピン留め', unpinSession: 'ピン留めを解除',
       pinFailed: reason => `セッションのピン留めを更新できませんでした: ${reason}`,
+      focus: '前面に表示', focusTitle: 'このエージェントのウィンドウを前面に表示',
+      focusFailed: { notAllowed: 'macOS が Session Observer によるターミナルの操作を許可しませんでした。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', gone: 'エージェントはもう実行されていません。', unknown: 'このセッションはウィンドウを特定できるようになる前に開始されました。もう一度開始または再開してください。', nowindow: 'エージェントのウィンドウが見つかりません。', refused: 'Windows がウィンドウを前面に出すことを許可しませんでした。', failed: 'ウィンドウを前面に表示する途中で問題が発生しました。', unsupported: 'この機能は Windows と macOS でのみ動作します。', remote: 'このページは別のマシンから開かれています。ウィンドウの表示はエージェントのマシン上でのみ動作します。', other: r => `ウィンドウを前面に表示できませんでした: ${r}` },
       needsYou: '対応待ち', allClear: '今は対応待ちのものはありません。',
       permission: t => (t ? `${t} の使用許可` : '許可が必要'), question: 'あなたへの質問', mcp: s => `${s || 'MCP サーバー'} が入力を求めています`,
       inSubagent: t => `サブエージェント ${t} 内`, noSessions: 'この期間のセッションはありません。', done: '完了', more: n => `ほか ${n} 件`, open: 'このセッションを開く',

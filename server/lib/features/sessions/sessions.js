@@ -13,6 +13,7 @@ const { trackParents, parentOf } = require('./tracking/session-links');
 const { contextUsage } = require('./tracking/observed-context');
 const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
 const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
+const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
 const sessions = new Map(); // session id → session
@@ -24,6 +25,10 @@ function newSession(id) {
   return {
     id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
     model: null, permission_mode: null, transcript_path: null, source: null,
+    // the agent's process and when it started, from its newest SessionStart (none there: unknown; building-blocks/agent-window.js)
+    // processGone: the server found that process ended; processTakenOver: a newer session started in it, and this one has
+    // had no event since (sessions-service.js checkAgentProcesses)
+    pid: null, pidStarted: null, pidAt: null, processGone: false, processTakenOver: false, endedAt: null,
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -94,12 +99,15 @@ function updateSessionFields(session, event, data) {
 function updateLifecycle(session, event, data) {
   switch (event.event) {
     case 'SessionStart':
-      session.ended = false;
+      // the hook writes a SessionStart late (it looks for the agent's process first): one from before the end does not
+      // start the session again
+      if (!session.endedAt || event.ts >= session.endedAt) session.ended = false;
       session.source = data.source || session.source;
       if (typeof data.agent_type === 'string' && data.agent_type) session.agentType = data.agent_type;
       break;
     case 'SessionEnd':
       session.ended = true;
+      if (!session.endedAt || event.ts > session.endedAt) session.endedAt = event.ts;
       session.busy = false;
       session.endReason = data.reason || null;
       session.pendingToolStarts.clear();
@@ -158,6 +166,10 @@ function ingest(event) {
   // every event says which agent it is from: the hook's own, or its session's (for events made from a transcript)
   if (event.agent) session.agent = event.agent;
   else event.agent = session.agent;
+  // each start of the agent is a new process: one that names none leaves it unknown, not the last one's
+  if (event.event === 'SessionStart' && (!session.pidAt || event.ts >= session.pidAt)) {
+    session.pid = event.pid || null; session.pidStarted = event.pidStarted || null; session.pidAt = event.ts; session.processGone = false; session.processTakenOver = false;
+  }
 
   updateSessionFields(session, event, data);
   increment(session.counts, event.category);
@@ -193,10 +205,12 @@ function subagentSessionCount(session) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, ...fields } = session;
+  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   return {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
+    canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
+    canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)
   };
 }
 

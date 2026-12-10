@@ -21,6 +21,19 @@ TRANSLATIONS.fr = (() => {
       compact: 'Compactage', context: 'Contexte', lifecycle: 'Cycle de vie', env: 'Environnement',
     },
     views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'En cours',
+      intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres, ou le texte de son terminal. Un clic met cette fenêtre au premier plan.',
+      loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
+      shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
+      sharedPicture: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
+      behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',
+      minimizedText: 'La fenêtre est réduite : on voit ici son texte.',
+      noPictureText: 'macOS ne laisse pas encore Session Observer enregistrer l’écran : on voit donc ici le texte. Pour voir les images, activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.',
+      modeLabel: 'Montrer chaque fenêtre en', mode: { picture: 'Image', text: 'Texte' },
+      reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant que Session Observer puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows et macOS.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.', screenRecording: 'macOS ne laisse pas Session Observer enregistrer l’écran : activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.', automation: 'macOS ne laisse pas Session Observer lire le terminal : autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', notext: 'Ce terminal ne laisse pas Session Observer lire son texte : sous macOS, le texte fonctionne dans Terminal et iTerm2.' },
+    },
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -237,6 +250,8 @@ TRANSLATIONS.fr = (() => {
     home: {
       pinned: 'Sessions épinglées', pinSession: 'Épingler la session', unpinSession: 'Désépingler la session',
       pinFailed: reason => `Impossible de modifier l’épinglage de la session: ${reason}`,
+      focus: 'Afficher', focusTitle: 'Mettre la fenêtre de cet agent au premier plan',
+      focusFailed: { notAllowed: 'macOS n’a pas laissé Session Observer contrôler votre terminal. Autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', gone: 'L’agent ne tourne plus.', unknown: 'Cette session a démarré avant qu’Afficher puisse trouver sa fenêtre : relancez-la ou reprenez-la.', nowindow: 'Fenêtre de l’agent introuvable.', refused: 'Windows n’a pas laissé la fenêtre passer au premier plan.', failed: 'Un problème est survenu en affichant la fenêtre au premier plan.', unsupported: 'Afficher ne fonctionne que sous Windows et macOS.', remote: 'Cette page est ouverte depuis une autre machine : Afficher ne fonctionne que sur la machine de l’agent.', other: r => `Impossible d’afficher la fenêtre: ${r}` },
       needsYou: 'Vous attend', allClear: 'Rien ne vous attend pour l’instant.',
       permission: t => (t ? `Autorisation d’utiliser ${t}` : 'Autorisation requise'), question: 'Question pour vous', mcp: s => `${s || 'Un serveur MCP'} demande une saisie`,
       inSubagent: t => `dans le sous-agent ${t}`, noSessions: 'Aucune session sur cette période.', done: 'terminé', more: n => `+${n} autres`, open: 'Ouvrir cette session',

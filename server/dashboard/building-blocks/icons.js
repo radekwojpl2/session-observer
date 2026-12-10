@@ -18,6 +18,7 @@ const ICONS = {
   turn: '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/>',
   compare: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
+  focus: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M10 16l4.5-4.5M11 11.5h3.5V15"/>',
 };
 
 const iconSvg = (id, className = 'ic') => `<svg class="${className}" viewBox="0 0 24 24">${ICONS[id] || ICONS.other}</svg>`;

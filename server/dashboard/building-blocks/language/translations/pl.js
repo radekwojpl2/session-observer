@@ -23,6 +23,19 @@ TRANSLATIONS.pl = (() => {
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
     views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'Działające',
+      intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami, albo tekst jego terminala. Kliknięcie przenosi to okno na wierzch.',
+      loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
+      shared: names => `To samo okno co ${names}: tu widać własną kartę tej sesji, jako tekst.`,
+      sharedPicture: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
+      behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',
+      minimizedText: 'Okno jest zminimalizowane: tu widać jego tekst.',
+      noPictureText: 'macOS nie pozwala jeszcze Session Observer nagrywać ekranu, więc tu widać tekst. Aby zobaczyć podgląd, włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.',
+      modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
+      reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Session Observer mógł znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemach Windows i macOS.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.', screenRecording: 'macOS nie pozwala Session Observer nagrywać ekranu: włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.', automation: 'macOS nie pozwala Session Observer odczytać terminala: zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', notext: 'Ten terminal nie pozwala Session Observer odczytać swojego tekstu: w macOS tekst działa w Terminalu i iTerm2.' },
+    },
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)
     storage: {
@@ -239,6 +252,8 @@ TRANSLATIONS.pl = (() => {
     home: {
       pinned: 'Przypięte sesje', pinSession: 'Przypnij sesję', unpinSession: 'Odepnij sesję',
       pinFailed: reason => `Nie udało się zmienić przypięcia sesji: ${reason}`,
+      focus: 'Pokaż okno', focusTitle: 'Przenieś okno tego agenta na wierzch',
+      focusFailed: { notAllowed: 'macOS nie pozwolił Session Observer sterować terminalem. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', gone: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim dało się znaleźć jej okno: uruchom ją lub wznów ponownie.', nowindow: 'Nie znaleziono okna agenta.', refused: 'Windows nie pozwolił przenieść okna na wierzch.', failed: 'Coś poszło nie tak przy przenoszeniu okna na wierzch.', unsupported: 'Pokazywanie okna działa tylko w Windows i macOS.', remote: 'Ta strona jest otwarta z innego komputera: okno da się pokazać tylko na komputerze agenta.', other: r => `Nie udało się pokazać okna: ${r}` },
       needsYou: 'Czeka na Ciebie', allClear: 'Nic teraz na Ciebie nie czeka.',
       permission: t => (t ? `Zgoda na użycie ${t}` : 'Potrzebna zgoda'), question: 'Pytanie do Ciebie', mcp: s => `${s || 'Serwer MCP'} prosi o dane`,
       inSubagent: t => `w subagencie ${t}`, noSessions: 'Brak sesji w tym zakresie.', done: 'zakończono', more: n => `+${n} więcej`, open: 'Otwórz tę sesję',

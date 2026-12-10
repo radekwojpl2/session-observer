@@ -18,6 +18,7 @@ function page({ stored = {} } = {}) {
   const context = vm.createContext({
     URLSearchParams,
     location: { origin: 'http://127.0.0.1:4777', hostname: '127.0.0.1', hash: '' },
+    isRemoteDashboard: () => false, // building-blocks/dom.js
     ALL_SESSIONS: 'all',
     state: { scope: SESSION, view: 'analyze', sessions: new Map([[SESSION, { id: SESSION }]]) },
     TEXT: { analyze: {} },

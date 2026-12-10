@@ -2,6 +2,9 @@
 // into its plugin folder, which requires this file and exports createOpencodePlugin(). Every hook and bus event goes
 // through translate.js into the same log as the hook commands (scripts/hook.js). Like a hook, it must never break
 // OpenCode: every handler swallows its errors and returns nothing OpenCode would act on.
+//   The plugin runs in OpenCode's process (opencode.exe, in the terminal), so a SessionStart keeps that process as the
+// agent's, for Focus and Home's Running section. A subagent's session (one with a parent) keeps none: it runs in the same process, and
+// its window is its parent's.
 'use strict';
 const os = require('os');
 const path = require('path');
@@ -15,10 +18,15 @@ const quietly = fn => async (...args) => { try { fn(...args); } catch { /* never
 function createOpencodePlugin() {
   return async () => {
     let hook = null;
-    try { hook = require(HOOK_SCRIPT); } catch { return {}; } // no observer: no hooks, OpenCode runs as usual
+    let ownAgentProcess;
+    try {
+      hook = require(HOOK_SCRIPT);
+      ({ ownAgentProcess } = require('../../../building-blocks/agent-window'));
+    } catch { return {}; } // no observer: no hooks, OpenCode runs as usual
     const translator = createOpencodeTranslator({
       emit: (eventName, sessionId, data, { native = null, parents = [], ts = null } = {}) =>
-        hook.recordEvent({ ...data, session_id: sessionId, hook_event_name: eventName }, eventName, AGENT, parents, native, ts),
+        hook.recordEvent({ ...data, session_id: sessionId, hook_event_name: eventName }, eventName, AGENT, parents, native, ts,
+          eventName === 'SessionStart' && !parents.length ? ownAgentProcess() : null),
       // OpenCode runs on Bun: the dashboard server is started with the node on PATH
       onFirstSession: () => { hook.ensureServer('node').catch(() => {}); },
       // OpenCode's database, by OpenCode's own environment (the server's can differ)

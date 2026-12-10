@@ -60,6 +60,22 @@ function toggleFrozen() {
   scheduleRender('header');
 }
 
+// a dropdown menu opens under its button, right edges lined up. In a narrow window the header wraps and the button
+// can land at the left of a line, where that box would start outside the window: it moves back in, MENU_MARGIN_PX
+// from the edge
+const MENU_MARGIN_PX = 8;
+function keepMenuInWindow(menu) {
+  const box = menu.querySelector('.hmenu-box');
+  if (!box) return;
+  box.style.transform = '';
+  if (!menu.open) return;
+  const { left, right } = box.getBoundingClientRect();
+  const width = document.documentElement.clientWidth;
+  const shift = left < MENU_MARGIN_PX ? MENU_MARGIN_PX - left
+    : right > width - MENU_MARGIN_PX ? width - MENU_MARGIN_PX - right : 0;
+  if (shift) box.style.transform = `translateX(${Math.round(shift)}px)`;
+}
+
 function initHeaderButtons() {
   elementById('repoLink').href = REPO_URL;
   elementById('reportIssue').href = REPO_URL + '/issues/new';
@@ -75,7 +91,9 @@ function initHeaderButtons() {
   document.addEventListener('click', event => {
     for (const menu of menus) if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
+  window.addEventListener('resize', () => { for (const menu of menus) if (menu.open) keepMenuInWindow(menu); });
   for (const menu of menus) {
+    menu.addEventListener('toggle', () => keepMenuInWindow(menu));
     menu.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !menu.open) return;
       event.stopPropagation();

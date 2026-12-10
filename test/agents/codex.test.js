@@ -21,8 +21,11 @@ const SESSION = 'codex-sess-1';
 let port, server;
 
 const env = () => ({ ...process.env, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT: String(port), OBSERVER_AUTOSTART: '0' });
+// HOOK_TIMEOUT_MS: a SessionStart looks for the agent's process, which on a busy Windows runner can take the hook's
+// whole 10 s for it; cut short, the hook writes nothing
+const HOOK_TIMEOUT_MS = 30000;
 const runHook = (eventName, payload, ...extraArgs) =>
-  spawnSync(process.execPath, [HOOK, eventName, ...extraArgs], { input: JSON.stringify(payload), env: env(), timeout: 10000 });
+  spawnSync(process.execPath, [HOOK, eventName, ...extraArgs], { input: JSON.stringify(payload), env: env(), timeout: HOOK_TIMEOUT_MS });
 const codexHook = (eventName, fields) =>
   runHook(eventName, { hook_event_name: eventName, session_id: SESSION, cwd: '/work/app', model: 'gpt-5-codex', ...fields }, '--agent', 'codex');
 

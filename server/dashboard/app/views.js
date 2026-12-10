@@ -1,7 +1,8 @@
 'use strict';
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
 // The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
-//   home     — every agent as a tree (project → session → subagents), and what waits on you
+//   home     — what waits on you, a live picture of each running agent's window (a click brings it
+//              to the front, features/mission-control), and every agent as a tree (project → session → subagents)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
 // The session's — they show the session picked on the left, or All activity:
@@ -10,7 +11,7 @@
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–8 follow this order (features/shortcuts).
+// The keys 1–9 follow this order (features/shortcuts).
 const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
@@ -38,7 +39,7 @@ function viewScopeLabel() {
 
 function viewTabHtml(view) {
   const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
-  // each tab's tooltip names its key (1 – 8, features/shortcuts); a tab with nothing to show says why
+  // each tab's tooltip names its key (1 – 9, features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
 }
@@ -99,7 +100,7 @@ function setView(id, historyMode = 'push') {
 }
 
 function viewHtml() {
-  if (state.view === 'home') return homeViewHtml();
+  if (state.view === 'home') return homeViewHtml(runningTilesHtml());
   if (state.view === 'chat') return chatViewHtml();
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
@@ -146,7 +147,8 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you scrolled to
+// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you
+// scrolled to
 const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
 function restoreHomeScroll(box, top) {
@@ -191,6 +193,17 @@ function restoreRouteScroll(box, before) {
 }
 
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
+// the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
+// class and first data-* attribute (a tile of Home's Running section, a Focus button); null when there is none such
+function focusedControlSelector(box) {
+  const active = document.activeElement;
+  if (!active || active === box || !box.contains(active)) return null;
+  const data = [...active.attributes].find(attribute => attribute.name.startsWith('data-'));
+  if (!data) return null;
+  const className = active.classList[0] ? `.${CSS.escape(active.classList[0])}` : '';
+  return `${active.tagName.toLowerCase()}${className}[${data.name}="${CSS.escape(data.value)}"]`;
+}
+
 function drawView(now) {
   if (!viewNeedsDrawing && now - lastViewDrawAt < VIEW_REDRAW_MS) return;
   if (pointerHeld) return; // a click in progress: drawn once it is released (rendering.js)
@@ -207,15 +220,18 @@ function drawView(now) {
   const routeScroll = rememberRouteScroll(box), homeScroll = rememberHomeScroll(box);
   const focusedPin = document.activeElement?.dataset.pinSession;
   const wasInPins = focusedPin && document.activeElement.closest('.hpins');
+  const focusedControl = focusedPin ? null : focusedControlSelector(box);
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
   restoreHomeScroll(box, homeScroll);
+  if (state.view === 'home') showScreenPictures(box); // features/mission-control keeps the pictures out of the HTML
   if (focusedPin && state.view === 'home') {
     const selector = `[data-pin-session="${CSS.escape(focusedPin)}"]`;
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);
     pin?.focus({ preventScroll: true });
   }
+  if (focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   applyHoverHighlights();

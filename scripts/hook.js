@@ -23,6 +23,9 @@ function agentFromArguments(args) {
 
 // loaded when needed, not at the top: a missing or broken module must not make the hook fail
 const recorderModule = () => require('../server/lib/building-blocks/event-recorder');
+function agentProcess() {
+  try { return require('../server/lib/building-blocks/agent-window').agentProcess(); } catch (error) { return { missing: `failed: ${error && error.message}` }; }
+}
 
 // where each agent puts its session id in the commands it runs (its manifest's parentEnv)
 function parentSources() {
@@ -39,10 +42,12 @@ function parentSessions(ownId, env = process.env) {
 // in-process plugin calls it with an event it translated. `extraParents`: sessions known to have started this one.
 // owner-only: the log holds prompts, file contents and command output (mode applies when created; no-op on Windows)
 // one file per session, in the folder of the UTC day it was last active (moved there by its first event of the day)
-// `ts`: when it happened, when not now (a model step placed where its request began)
-function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null) {
+// `ts`: when it happened, when not now (a model step placed where its request began); `agentProcess`: the agent's
+// process, { pid, started }, or { missing: why it was not found }
+function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null, agentProcess = null) {
   const recorder = recorderModule().createRecorder({ agent: agent || DEFAULT_AGENT, logDir: SESSION_LOG_DIR, parentSources: parentSources() });
-  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts });
+  const { pid = null, started = null, missing = null } = agentProcess || {};
+  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts, pid, pidStarted: started, pidMissing: missing });
 }
 
 function isPortInUse(port) {
@@ -83,8 +88,14 @@ async function main() {
   try { payload = JSON.parse(input); } catch { payload = { raw: input }; }
 
   const eventName = payload.hook_event_name || process.argv[2] || 'Unknown';
-  const event = recordEvent(payload, eventName, agentFromArguments(process.argv.slice(2)));
-  if (event && event.event === 'SessionStart') await ensureServer();
+  // once a session: the agent's process, for the dashboard's Focus button (under a second on Windows; the hook runs
+  // async). Meanwhile the agent goes on, and the hooks of its next events may write first: the event keeps the time it
+  // came, and the server puts it in its place. The server starts first, so the lookup does not hold it up.
+  const isStart = eventName === 'SessionStart';
+  const ts = isStart ? new Date().toISOString() : null;
+  if (isStart) await ensureServer();
+  const agent = isStart ? agentProcess() : null;
+  recordEvent(payload, eventName, agentFromArguments(process.argv.slice(2)), [], null, ts, agent);
 }
 
 if (require.main === module) main().catch(() => {}).finally(() => process.exit(0));

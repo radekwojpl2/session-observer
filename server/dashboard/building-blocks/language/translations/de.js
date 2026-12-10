@@ -21,6 +21,19 @@ TRANSLATIONS.de = (() => {
       compact: 'Komprimierung', context: 'Kontext', lifecycle: 'Lebenszyklus', env: 'Umgebung',
     },
     views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
+    // the Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'Laufend',
+      intro: 'Ein Live-Bild des Fensters jedes laufenden Agenten, auch wenn es hinter anderen Fenstern liegt, oder der Text seines Terminals. Ein Klick darauf holt dieses Fenster nach vorn.',
+      loading: 'Bild wird aufgenommen…', focus: name => `Fenster von ${name} nach vorn holen`,
+      shared: names => `Teilt ein Fenster mit ${names}: Hier steht der eigene Tab, als Text.`,
+      sharedPicture: names => `Teilt ein Fenster mit ${names}: Das Bild zeigt den Tab im Vordergrund.`,
+      behindText: 'Ein anderer Tab ist in diesem Fenster vorn: Hier steht sein Text.',
+      minimizedText: 'Das Fenster ist minimiert: Hier steht sein Text.',
+      noPictureText: 'macOS erlaubt Session Observer noch keine Bildschirmaufnahme, daher steht hier der Text. Für Bilder schalte die App, aus der das Dashboard gestartet wurde (meist dein Terminal), unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme ein und starte sie neu.',
+      modeLabel: 'Jedes Fenster zeigen als', mode: { picture: 'Bild', text: 'Text' },
+      reason: { minimized: 'Das Fenster ist minimiert.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', gone: 'Der Agent läuft nicht mehr.', ended: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Session Observer ihr Fenster finden konnte: Starte sie neu oder setze sie fort.', unsupported: 'Bilder von Fenstern gibt es nur unter Windows und macOS.', failed: 'Vom Fenster konnte kein Bild aufgenommen werden.', noconsole: 'Dieser Agent hat kein Terminal, aus dem sich Text lesen lässt.', textFailed: 'Der Text des Terminals konnte nicht gelesen werden.', screenRecording: 'macOS erlaubt Session Observer keine Bildschirmaufnahme: Schalte die App, aus der das Dashboard gestartet wurde (meist dein Terminal), unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme ein und starte sie neu.', automation: 'macOS erlaubt Session Observer nicht, das Terminal zu lesen: Erlaube es unter Systemeinstellungen → Datenschutz & Sicherheit → Automation.', notext: 'Dieses Terminal lässt Session Observer seinen Text nicht lesen: Unter macOS geht Text in Terminal und iTerm2.' },
+    },
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {
@@ -237,6 +250,8 @@ TRANSLATIONS.de = (() => {
     home: {
       pinned: 'Angepinnt', pinSession: 'Session anpinnen', unpinSession: 'Pin lösen',
       pinFailed: reason => `Der Session-Pin konnte nicht geändert werden: ${reason}`,
+      focus: 'Fokus', focusTitle: 'Das Fenster dieses Agenten in den Vordergrund holen',
+      focusFailed: { notAllowed: 'macOS hat Session Observer die Steuerung deines Terminals nicht erlaubt. Erlaube sie unter Systemeinstellungen → Datenschutz & Sicherheit → Automation.', gone: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Fokus ihr Fenster finden konnte: starte sie neu oder setze sie fort.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', refused: 'Windows hat das Fenster nicht in den Vordergrund gelassen.', failed: 'Beim Holen des Fensters in den Vordergrund ist etwas schiefgegangen.', unsupported: 'Fokus funktioniert nur unter Windows und macOS.', remote: 'Diese Seite ist von einem anderen Rechner aus geöffnet: Fokus funktioniert nur auf dem Rechner des Agenten.', other: r => `Das Fenster konnte nicht fokussiert werden: ${r}` },
       needsYou: 'Wartet auf dich', allClear: 'Gerade wartet nichts auf dich.',
       permission: t => (t ? `Erlaubnis für ${t}` : 'Erlaubnis nötig'), question: 'Frage an dich', mcp: s => `${s || 'Ein MCP-Server'} bittet um Eingabe`,
       inSubagent: t => `im Subagent ${t}`, noSessions: 'Keine Sitzungen in diesem Zeitraum.', done: 'fertig', more: n => `+${n} weitere`, open: 'Diese Sitzung öffnen',

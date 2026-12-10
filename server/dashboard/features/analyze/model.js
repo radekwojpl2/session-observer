@@ -169,8 +169,6 @@ function takeAnalyzeReports({ id, reports }) {
 
 // ---- the prompts
 const exportPath = (sessionId, query = '') => `/api/export?session=${encodeURIComponent(sessionId)}${query}`;
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
-const isRemoteDashboard = () => !LOOPBACK_HOSTS.has(location.hostname);
 // the curl line the agent runs; from another machine it needs the server's OBSERVER_TOKEN
 const tokenHeader = () => (isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : '');
 const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${location.origin}${exportPath(sessionId, query)}"`;
