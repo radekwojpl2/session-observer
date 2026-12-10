@@ -34,14 +34,15 @@ function sessionsSharingWindow(sessionId, box) {
     .map(id => state.sessions.get(id)).filter(Boolean).map(homeSessionName);
 }
 
-// why a tile shows text: 'mode' (text mode), and in picture mode 'behind' | 'shared' | 'minimized'; null when it shows
-// its picture
+// why a tile shows text: 'mode' (text mode), and in picture mode 'behind' | 'shared' | 'minimized' | 'noPicture' (macOS did
+// not let the server record the screen); null when it shows its picture
 function screenTextReason(sessionId, box) {
   const shot = screenPictures.get(sessionId);
   if (hasNoConsole(shot)) return null;
   if (screenMode === 'text') return 'mode';
   if (!shot) return null;
   if (shot.minimized) return 'minimized';
+  if (shot.reason === 'screenRecording') return 'noPicture';
   if (shot.inFront === false) return 'behind';
   if (shot.inFront == null && sessionsSharingWindow(sessionId, box).length) return 'shared';
   return null;
@@ -74,7 +75,7 @@ function showScreenPicture(sessionId, box = viewBox()) {
   // in picture mode, why this tile is text; a tile that has no text yet shows the window's tab in front, and says so
   const others = textReason === 'shared' ? sessionsSharingWindow(sessionId, box) : [];
   const why = others.length ? (showText ? TEXT.screens.shared : TEXT.screens.sharedPicture)(others.join(', '))
-    : showText && textReason === 'minimized' ? TEXT.screens.minimizedText : showText && textReason === 'behind' ? TEXT.screens.behindText : '';
+    : showText && textReason === 'noPicture' ? TEXT.screens.noPictureText : showText && textReason === 'minimized' ? TEXT.screens.minimizedText : showText && textReason === 'behind' ? TEXT.screens.behindText : '';
   if (shared) { shared.hidden = !why; shared.textContent = why; }
 }
 

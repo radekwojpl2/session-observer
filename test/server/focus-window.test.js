@@ -134,20 +134,38 @@ test('GET /api/sessions/<id>/picture says why it has no picture', async () => {
   assert.deepEqual(await (await picture('picture-gone')).json(), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
 });
 
-// on Windows, a real picture through the PowerShell helper: of the window this test runs in, when it has one (a CI
-// runner may have none)
+// on Windows and macOS, a real picture (the PowerShell helper; screencapture): of the window this test runs in, when it
+// has one (a CI runner may have none)
+// the platform's own half of agent-window.js
+const platformWindows = () => require(`../../server/lib/building-blocks/agent-window-${process.platform === 'win32' ? 'windows' : 'macos'}`);
+
+test('macOS: the answer of a terminal tab, its text as rows, and the width of a PNG', () => {
+  const { parseTabAnswer, screenOfText, pngWidth } = require('../../server/lib/building-blocks/agent-window-macos');
+  assert.deepEqual(parseTabAnswer('found\t39958\ttrue\tfalse\t80\t3\nfirst\n❯ hi'),
+    { window: '39958', inFront: true, minimized: false, cols: 80, rows: 3, text: 'first\n❯ hi' });
+  assert.equal(parseTabAnswer('nowindow'), null);
+  // the last rows of the text, padded to the window's rows and cut to its columns, in the default colors
+  assert.deepEqual(screenOfText('one\ntwo\nthree\nfour\n', 3, 2), { cols: 3, rows: 2, cursor: null, lines: [[['thr', 7]], [['fou', 7]]] });
+  assert.deepEqual(screenOfText('only', 10, 3).lines, [[['only', 7]], [], []]);
+  const png = Buffer.alloc(24);
+  png.write('IHDR', 12, 'latin1');
+  png.writeUInt32BE(1140, 16);
+  assert.equal(pngWidth(png), 1140);
+  assert.equal(pngWidth(Buffer.from('not a png')), 0);
+});
+
 test('pictureOfAgentWindow answers with a JPEG or a reason, and refuses what is no process id', { timeout: 30000 }, async () => {
   assert.deepEqual(await pictureOfAgentWindow('1; calc', STARTED, 320), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
   if (!canPictureWindows) return;
   // a process that runs, but did not start then: its id was given to another program
   assert.deepEqual(await pictureOfAgentWindow(process.pid, STARTED, 320), { ok: false, reason: 'gone' });
-  const started = require('../../server/lib/building-blocks/agent-window-windows').processParents(process.pid)[0].started;
+  const started = platformWindows().processParents(process.pid)[0].started;
   const result = await pictureOfAgentWindow(process.pid, started, 320);
   if (result.ok) {
     assert.deepEqual([...result.image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'a JPEG');
     assert.match(result.window, /^\d+$/, 'and which window it is');
     assert.ok([true, false, null].includes(result.inFront), 'and whether its tab is the one in front');
-  } else assert.ok(['nowindow', 'minimized', 'failed'].includes(result.reason), result.reason); // a CI runner may have no desktop
+  } else assert.ok(['nowindow', 'minimized', 'screenRecording', 'failed'].includes(result.reason), result.reason); // a CI runner may have no desktop
 });
 
 test('a session loses Focus when its agent process ends, or a newer session takes the process', () => {
@@ -181,12 +199,13 @@ test('GET /api/sessions/<id>/text says why it has no text', async () => {
   assert.deepEqual(await (await text('text-gone')).json(), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
 });
 
-// on Windows, the real text of the console this test runs in, when it has one (a CI runner may have none)
+// on Windows and macOS, the real text of the console or terminal tab this test runs in, when it has one (a CI runner may
+// have none)
 test('textOfAgentWindow answers with the rows of colored text of the console, or a reason', { timeout: 30000 }, async () => {
   assert.deepEqual(await textOfAgentWindow('1; calc', STARTED), { ok: false, reason: canPictureWindows ? 'gone' : 'unsupported' });
   if (!canPictureWindows) return;
   assert.deepEqual(await textOfAgentWindow(process.pid, STARTED), { ok: false, reason: 'gone' });
-  const started = require('../../server/lib/building-blocks/agent-window-windows').processParents(process.pid)[0].started;
+  const started = platformWindows().processParents(process.pid)[0].started;
   const result = await textOfAgentWindow(process.pid, started);
   if (result.ok) {
     assert.ok(result.cols > 0 && result.rows > 0, 'its size');
@@ -195,7 +214,7 @@ test('textOfAgentWindow answers with the rows of colored text of the console, or
       assert.ok(line.reduce((width, [part]) => width + [...part].length, 0) <= result.cols, 'none wider than the console');
       for (const [, colors] of line) assert.ok(Number.isInteger(colors) && colors >= 0 && colors < 256, 'of its 16 × 16 colors');
     }
-  } else assert.ok(['noconsole', 'failed'].includes(result.reason), result.reason); // a CI runner may have no console
+  } else assert.ok(['noconsole', 'notext', 'automation', 'failed'].includes(result.reason), result.reason); // a CI runner may have no console
 });
 
 test('a resumed session whose start names no process forgets the old one', async () => {

@@ -24,15 +24,16 @@ TRANSLATIONS.pt = (() => {
     // the Screens view (features/screens)
     screens: {
       intro: 'Uma imagem ao vivo da janela de cada agente em execução, mesmo atrás de outras janelas, ou o texto do seu terminal. Clique em uma para trazer essa janela para a frente.',
-      empty: 'Nenhuma janela de agente em execução para mostrar. As imagens funcionam no Windows, para sessões iniciadas ou retomadas com esta versão.',
+      empty: 'Nenhuma janela de agente em execução para mostrar. As imagens funcionam no Windows e no macOS, para sessões iniciadas ou retomadas com esta versão.',
       loading: 'Capturando a imagem…', focus: name => `Trazer para a frente a janela de ${name}`,
       shared: names => `Compartilha a janela com ${names}: aqui aparece a própria aba, como texto.`,
       sharedPicture: names => `Compartilha a janela com ${names}: a imagem mostra a aba da frente.`,
       remote: 'Esta página está aberta de outra máquina: Telas mostra as janelas só na máquina dos agentes.',
       behindText: 'Outra aba está na frente nesta janela: aqui aparece o texto dela.',
       minimizedText: 'A janela está minimizada: aqui aparece o texto dela.',
+      noPictureText: 'O macOS ainda não deixa o Session Observer gravar a tela, então aqui aparece o texto. Para ver imagens, ative o app de onde o painel foi iniciado (em geral o seu terminal) em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela, e reinicie esse app.',
       modeLabel: 'Mostrar cada janela como', mode: { picture: 'Imagem', text: 'Texto' },
-      reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Telas pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows.', failed: 'Não foi possível capturar uma imagem da janela.', noconsole: 'Este agente não tem um terminal de onde ler texto.', textFailed: 'Não foi possível ler o texto do terminal.' },
+      reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Telas pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows e no macOS.', failed: 'Não foi possível capturar uma imagem da janela.', noconsole: 'Este agente não tem um terminal de onde ler texto.', textFailed: 'Não foi possível ler o texto do terminal.', screenRecording: 'O macOS não deixa o Session Observer gravar a tela: ative o app de onde o painel foi iniciado (em geral o seu terminal) em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela, e reinicie esse app.', automation: 'O macOS não deixa o Session Observer ler o terminal: permita em Ajustes do Sistema → Privacidade e Segurança → Automação.', notext: 'Este terminal não deixa o Session Observer ler o texto dele: no macOS, o texto funciona no Terminal e no iTerm2.' },
     },
     storageOpen: 'Armazenamento…',
     // the Storage dialog (features/storage)

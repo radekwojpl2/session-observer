@@ -24,15 +24,16 @@ TRANSLATIONS.it = (() => {
     // the Screens view (features/screens)
     screens: {
       intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
-      empty: 'Nessuna finestra di agenti in esecuzione da mostrare. Le immagini funzionano su Windows, per le sessioni avviate o riprese con questa versione.',
+      empty: 'Nessuna finestra di agenti in esecuzione da mostrare. Le immagini funzionano su Windows e macOS, per le sessioni avviate o riprese con questa versione.',
       loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
       shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
       sharedPicture: names => `Condivide la finestra con ${names}: l'immagine mostra la scheda in primo piano.`,
       remote: 'Questa pagina è aperta da un altro computer: Schermi mostra le finestre solo sul computer degli agenti.',
       behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',
       minimizedText: 'La finestra è ridotta a icona: qui si vede il suo testo.',
+      noPictureText: 'macOS non permette ancora a Session Observer di registrare lo schermo, quindi qui si vede il testo. Per vedere le immagini, attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.',
       modeLabel: 'Mostra ogni finestra come', mode: { picture: 'Immagine', text: 'Testo' },
-      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Schermi potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.' },
+      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Schermi potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows e macOS.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.', screenRecording: 'macOS non permette a Session Observer di registrare lo schermo: attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.', automation: 'macOS non permette a Session Observer di leggere il terminale: consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', notext: 'Questo terminale non permette a Session Observer di leggerne il testo: su macOS il testo funziona in Terminale e iTerm2.' },
     },
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)

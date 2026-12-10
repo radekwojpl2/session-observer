@@ -24,15 +24,16 @@ TRANSLATIONS.fr = (() => {
     // the Screens view (features/screens)
     screens: {
       intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres, ou le texte de son terminal. Un clic met cette fenêtre au premier plan.',
-      empty: 'Aucune fenêtre d\'agent en cours à montrer. Les images fonctionnent sous Windows, pour les sessions démarrées ou reprises avec cette version.',
+      empty: 'Aucune fenêtre d\'agent en cours à montrer. Les images fonctionnent sous Windows et macOS, pour les sessions démarrées ou reprises avec cette version.',
       loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
       shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
       sharedPicture: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
       remote: 'Cette page est ouverte depuis une autre machine : Écrans ne montre les fenêtres que sur la machine des agents.',
       behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',
       minimizedText: 'La fenêtre est réduite : on voit ici son texte.',
+      noPictureText: 'macOS ne laisse pas encore Session Observer enregistrer l’écran : on voit donc ici le texte. Pour voir les images, activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.',
       modeLabel: 'Montrer chaque fenêtre en', mode: { picture: 'Image', text: 'Texte' },
-      reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant qu\'Écrans puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.' },
+      reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant qu\'Écrans puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows et macOS.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.', screenRecording: 'macOS ne laisse pas Session Observer enregistrer l’écran : activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.', automation: 'macOS ne laisse pas Session Observer lire le terminal : autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', notext: 'Ce terminal ne laisse pas Session Observer lire son texte : sous macOS, le texte fonctionne dans Terminal et iTerm2.' },
     },
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
