@@ -33,17 +33,24 @@ npx session-observer@latest install                  # every agent on this machi
 npx session-observer@latest install codex opencode   # only these
 ~~~
 
+Dev builds (`main` and pull requests not released yet):
+
+~~~sh
+npx session-observer@latest install --dev      # the dev builds
+npx session-observer@latest install --stable   # back to the releases
+~~~
+
+Then:
+
 1. Restart your agents.
 2. Codex only: run `/hooks` and trust Session Observer.
 3. Open [http://localhost:4777](http://localhost:4777).
 
-Update:
+Update (stays on the channel you installed):
 
 ~~~sh
 npx session-observer@latest update
 ~~~
-
-Dev builds: `install --dev`; back to releases: `install --stable`. To install by hand or from a clone, see [docs/guide.md](docs/guide.md#install-by-hand).
 
 ## Screenshots and features
 
@@ -75,7 +82,7 @@ Dev builds: `install --dev`; back to releases: `install --stable`. To install by
 | OpenCode | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-opencode.js --remove` |
 | pi and omp | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-pi.js --remove` |
 
-`<version>` is the folder in `~/.claude/session-observer/app/`. From a clone, run the same scripts from its `scripts/` folder.
+`<version>` is the folder in `~/.claude/session-observer/app/`.
 
 To delete the recorded sessions too, stop the dashboard and delete `~/.claude/session-observer`.
 
