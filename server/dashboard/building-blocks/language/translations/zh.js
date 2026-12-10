@@ -18,8 +18,8 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '任务控制中心', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
-    // Mission Control's Running section on Home (features/mission-control)
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    // the Running section on Home (features/mission-control)
     missionControl: {
       running: '运行中',
       intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面；也可以显示其终端中的文本。点击可将该窗口置于最前。',
@@ -30,7 +30,7 @@ TRANSLATIONS.zh = (() => {
       minimizedText: '窗口已最小化：此处显示其文本。',
       noPictureText: 'macOS 尚未允许 Session Observer 录制屏幕，因此此处显示文本。要查看图像，请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。',
       modeLabel: '窗口显示方式', mode: { picture: '图像', text: '文本' },
-      reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在“任务控制中心”能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows 和 macOS。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。', screenRecording: 'macOS 不允许 Session Observer 录制屏幕：请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。', automation: 'macOS 不允许 Session Observer 读取终端：请在 系统设置 → 隐私与安全性 → 自动化 中允许。', notext: '此终端不允许 Session Observer 读取其文本：在 macOS 上，文本适用于“终端”和 iTerm2。' },
+      reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在 Session Observer 能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows 和 macOS。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。', screenRecording: 'macOS 不允许 Session Observer 录制屏幕：请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。', automation: 'macOS 不允许 Session Observer 读取终端：请在 系统设置 → 隐私与安全性 → 自动化 中允许。', notext: '此终端不允许 Session Observer 读取其文本：在 macOS 上，文本适用于“终端”和 iTerm2。' },
     },
     storageOpen: '存储…',
     // the Storage dialog (features/storage)

@@ -3,7 +3,7 @@
 // through translate.js into the same log as the hook commands (scripts/hook.js). Like a hook, it must never break
 // OpenCode: every handler swallows its errors and returns nothing OpenCode would act on.
 //   The plugin runs in OpenCode's process (opencode.exe, in the terminal), so a SessionStart keeps that process as the
-// agent's, for Focus and Mission Control. A subagent's session (one with a parent) keeps none: it runs in the same process, and
+// agent's, for Focus and Home's Running section. A subagent's session (one with a parent) keeps none: it runs in the same process, and
 // its window is its parent's.
 'use strict';
 const os = require('os');

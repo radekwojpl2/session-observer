@@ -1,6 +1,6 @@
 // The window an agent runs in: which process is the agent (scripts/hook.js asks once, at SessionStart, and the event
 // keeps it as `pid`, with when it started as `pidStarted`), bringing that process's window to the front (the dashboard's
-// Focus button), and a picture of that window and the text its console shows (Mission Control). Focus, pictures and text on
+// Focus button), and a picture of that window and the text its console shows (Home's Running section). Focus, pictures and text on
 // Windows (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere they say they can't. None of them throws.
 //   Process ids are reused: a process with the agent's id that did not start when the agent did is another program,
 // and counts as the agent gone.

@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Mission Control, the Running section of Home: a live picture of the window each running agent
+// Session Observer dashboard — the Running section of Home (features/mission-control): a live picture of the window each running agent
 // works in, as a virtual machine manager shows its machines, or the text its terminal shows. A tile brings that window to the front
 // (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/mission-control/controls.js
 // fetches them and puts them in, so a redraw of Home keeps the ones it has.

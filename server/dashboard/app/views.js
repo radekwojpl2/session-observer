@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
 // The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
-//   home     — Mission Control: what waits on you, a live picture of each running agent's window (a click brings it
+//   home     — what waits on you, a live picture of each running agent's window (a click brings it
 //              to the front, features/mission-control), and every agent as a tree (project → session → subagents)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
@@ -194,7 +194,7 @@ function restoreRouteScroll(box, before) {
 
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
 // the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
-// class and first data-* attribute (a Mission Control tile, a Focus button); null when there is none such
+// class and first data-* attribute (a tile of Home's Running section, a Focus button); null when there is none such
 function focusedControlSelector(box) {
   const active = document.activeElement;
   if (!active || active === box || !box.contains(active)) return null;

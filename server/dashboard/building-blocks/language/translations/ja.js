@@ -18,8 +18,8 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ミッションコントロール', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
-    // Mission Control's Running section on Home (features/mission-control)
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    // the Running section on Home (features/mission-control)
     missionControl: {
       running: '実行中',
       intro: '実行中の各エージェントのウィンドウをライブで表示します。ほかのウィンドウの後ろにあっても表示されます。ターミナルのテキストとしても表示できます。クリックすると、そのウィンドウが前面に出ます。',
@@ -30,7 +30,7 @@ TRANSLATIONS.ja = (() => {
       minimizedText: 'ウィンドウが最小化されているため、テキストを表示しています。',
       noPictureText: 'macOS がまだ Session Observer に画面収録を許可していないため、テキストを表示しています。画像を見るには、ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。',
       modeLabel: 'ウィンドウの表示方法', mode: { picture: '画像', text: 'テキスト' },
-      reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは「ミッションコントロール」がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows と macOS でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。', noconsole: 'このエージェントには、テキストを読み取れるターミナルがありません。', textFailed: 'ターミナルのテキストを読み取れませんでした。', screenRecording: 'macOS が Session Observer に画面収録を許可していません。ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。', automation: 'macOS が Session Observer にターミナルの読み取りを許可していません。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', notext: 'このターミナルは Session Observer にテキストの読み取りを許可していません。macOS では、テキストはターミナルと iTerm2 で使えます。' },
+      reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは Session Observer がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows と macOS でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。', noconsole: 'このエージェントには、テキストを読み取れるターミナルがありません。', textFailed: 'ターミナルのテキストを読み取れませんでした。', screenRecording: 'macOS が Session Observer に画面収録を許可していません。ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。', automation: 'macOS が Session Observer にターミナルの読み取りを許可していません。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', notext: 'このターミナルは Session Observer にテキストの読み取りを許可していません。macOS では、テキストはターミナルと iTerm2 で使えます。' },
     },
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)

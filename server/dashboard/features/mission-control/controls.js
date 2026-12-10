@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Mission Control, the controls: while Home shows and the page is in sight, each tile is
+// Session Observer dashboard — Home's Running section (features/mission-control), the controls: while Home shows and the page is in sight, each tile is
 // fetched again every SCREEN_REFRESH_MS, one at a time, as a picture (GET /api/sessions/<id>/picture) or as the text
 // its console shows (GET /api/sessions/<id>/text). What was fetched is kept here, by session, so a redraw of the view
 // puts it straight back (showScreenPictures). A click on a tile is Focus (features/home/controls.js handles

@@ -22,8 +22,8 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Centrum dowodzenia', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
-    // Mission Control's Running section on Home (features/mission-control)
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Działające',
       intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami, albo tekst jego terminala. Kliknięcie przenosi to okno na wierzch.',
@@ -34,7 +34,7 @@ TRANSLATIONS.pl = (() => {
       minimizedText: 'Okno jest zminimalizowane: tu widać jego tekst.',
       noPictureText: 'macOS nie pozwala jeszcze Session Observer nagrywać ekranu, więc tu widać tekst. Aby zobaczyć podgląd, włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.',
       modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
-      reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Centrum dowodzenia mogło znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemach Windows i macOS.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.', screenRecording: 'macOS nie pozwala Session Observer nagrywać ekranu: włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.', automation: 'macOS nie pozwala Session Observer odczytać terminala: zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', notext: 'Ten terminal nie pozwala Session Observer odczytać swojego tekstu: w macOS tekst działa w Terminalu i iTerm2.' },
+      reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Session Observer mógł znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemach Windows i macOS.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.', screenRecording: 'macOS nie pozwala Session Observer nagrywać ekranu: włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.', automation: 'macOS nie pozwala Session Observer odczytać terminala: zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', notext: 'Ten terminal nie pozwala Session Observer odczytać swojego tekstu: w macOS tekst działa w Terminalu i iTerm2.' },
     },
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)

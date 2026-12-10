@@ -195,7 +195,7 @@ test('an omp subagent is a session of its own, nested under the session that ran
   const mainEvents = await getJson('/api/events?session=omp-main');
   assert.equal(mainEvents.filter(event => event.event === 'Stop').length, 1, "the main session's turn ends at session_stop only");
   assert.equal(main.busy, false);
-  // the subagent runs in its parent's process: that process is its parent's, and Focus and Mission Control are its parent's
+  // the subagent runs in its parent's process: that process is its parent's, and Focus and its tile on Home are its parent's
   const { canFocusWindows } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'agent-window.js'));
   const startOf = async id => (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'SessionStart');
   assert.equal((await startOf('omp-main')).pid, canFocusWindows ? process.pid : undefined);

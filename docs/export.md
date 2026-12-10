@@ -82,7 +82,7 @@ HTML page, no scripts, the evidence links, the `curl` that sends it) come last a
 
 ### The report the agent sends back
 
-Each prompt asks the agent for its report as one HTML page, sent back with `curl`. Mission Control lists the newest reports of
+Each prompt asks the agent for its report as one HTML page, sent back with `curl`. Home lists the newest reports of
 every session, and the Analyze view a session's own; the Analyze view opens one as soon as it comes. Its links (T8, a
 tool's name) open that turn or tool call in the dashboard.
 

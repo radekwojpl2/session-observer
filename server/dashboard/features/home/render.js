@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Home, shown as Mission Control: what waits on you, on top, then the live windows of
+// Session Observer dashboard — Home: what waits on you, on top, then the live windows of
 // the running agents (features/mission-control), then every agent as a tree: project folder → session
 // → its subagents, and the agent sessions it started (Claude Code running Codex, or Codex Claude Code). A row opens its
 // session.
@@ -132,7 +132,7 @@ function homeReportsHtml() {
     () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
 }
 
-// running: Mission Control's Running section (runningTilesHtml), which app/views.js passes in
+// running: Home's Running section (runningTilesHtml), which app/views.js passes in
 function homeViewHtml(running = '') {
   const matching = homeMatchingSessions();
   const cutoff = rangeCutoffIso();

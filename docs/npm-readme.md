@@ -8,7 +8,7 @@ subagents, context use and failures as they happen. This package is the command 
 [![License: MIT](https://img.shields.io/github/license/radekwojpl2/session-observer?label=license&color=brightgreen)](https://github.com/radekwojpl2/session-observer/blob/main/LICENSE)
 [![Dependencies: zero](https://img.shields.io/badge/dependencies-zero-brightgreen)](https://github.com/radekwojpl2/session-observer#development)
 
-![Mission Control with the sessions grouped by project folder, what each one is doing, and the views in the header](https://raw.githubusercontent.com/radekwojpl2/session-observer/main/docs/home.jpg)
+![Home with the sessions grouped by project folder, what each one is doing, and the views in the header](https://raw.githubusercontent.com/radekwojpl2/session-observer/main/docs/home.jpg)
 
 ## Install
 

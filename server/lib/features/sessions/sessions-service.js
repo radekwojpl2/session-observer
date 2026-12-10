@@ -90,7 +90,7 @@ function processRuns(pid) {
 }
 
 // a session whose agent's process ended without a SessionEnd (its terminal closed, it crashed) loses its Focus button
-// and its Mission Control tile. So does one whose process a newer session started in, while it has had no event since: Claude
+// and its tile on Home. So does one whose process a newer session started in, while it has had no event since: Claude
 // Code runs one session at a time (/resume, /clear), but the Codex app runs several, and one that goes on gets them
 // back. A subagent's session that runs in its parent's process takes nothing. Open pages hear of it. On a timer
 // (server.js), and at the start.

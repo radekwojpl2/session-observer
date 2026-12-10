@@ -732,7 +732,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
   .frow { grid-template-columns: 14px 70px minmax(0, 1fr); } .frow .who span { display: none; }
 }
 
-/* Mission Control's Running section on Home (features/mission-control): a live picture of each running agent's window, in a
+/* the Running section on Home (features/mission-control): a live picture of each running agent's window, in a
    grid of tiles; a picture is Focus */
 .mc-intro { margin: -2px 0 14px; font-size: 12.5px; }
 .mc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 16px; }

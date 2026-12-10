@@ -20,8 +20,8 @@ TRANSLATIONS.es = (() => {
       task: 'Tarea', mcp: 'MCP', permission: 'Permiso', error: 'Error', notification: 'Aviso',
       compact: 'Compactación', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Entorno',
     },
-    views: { home: 'Control de misión', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
-    // Mission Control's Running section on Home (features/mission-control)
+    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso' },
+    // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'En marcha',
       intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas, o el texto de su terminal. Haz clic en una para traer esa ventana al frente.',
@@ -32,7 +32,7 @@ TRANSLATIONS.es = (() => {
       minimizedText: 'La ventana está minimizada: aquí se ve su texto.',
       noPictureText: 'macOS aún no deja que Session Observer grabe la pantalla, así que aquí se ve el texto. Para ver imágenes, activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.',
       modeLabel: 'Mostrar cada ventana como', mode: { picture: 'Imagen', text: 'Texto' },
-      reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Control de misión pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows y macOS.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.', screenRecording: 'macOS no deja que Session Observer grabe la pantalla: activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.', automation: 'macOS no deja que Session Observer lea la terminal: permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', notext: 'Esta terminal no deja que Session Observer lea su texto: en macOS, el texto funciona en Terminal e iTerm2.' },
+      reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Session Observer pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows y macOS.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.', screenRecording: 'macOS no deja que Session Observer grabe la pantalla: activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.', automation: 'macOS no deja que Session Observer lea la terminal: permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', notext: 'Esta terminal no deja que Session Observer lea su texto: en macOS, el texto funciona en Terminal e iTerm2.' },
     },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)

@@ -20,8 +20,8 @@ TRANSLATIONS.it = (() => {
       task: 'Attività', mcp: 'MCP', permission: 'Permesso', error: 'Errore', notification: 'Avviso',
       compact: 'Compattazione', context: 'Contesto', lifecycle: 'Ciclo di vita', env: 'Ambiente',
     },
-    views: { home: 'Controllo missione', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo' },
-    // Mission Control's Running section on Home (features/mission-control)
+    views: { home: 'Home', overview: 'Panoramica', route: 'Percorso', chat: 'Chat', context: 'Contesto', analyze: 'Analizza', compare: 'Confronta', usage: 'Utilizzo' },
+    // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'In esecuzione',
       intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
@@ -32,7 +32,7 @@ TRANSLATIONS.it = (() => {
       minimizedText: 'La finestra è ridotta a icona: qui si vede il suo testo.',
       noPictureText: 'macOS non permette ancora a Session Observer di registrare lo schermo, quindi qui si vede il testo. Per vedere le immagini, attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.',
       modeLabel: 'Mostra ogni finestra come', mode: { picture: 'Immagine', text: 'Testo' },
-      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Controllo missione potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows e macOS.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.', screenRecording: 'macOS non permette a Session Observer di registrare lo schermo: attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.', automation: 'macOS non permette a Session Observer di leggere il terminale: consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', notext: 'Questo terminale non permette a Session Observer di leggerne il testo: su macOS il testo funziona in Terminale e iTerm2.' },
+      reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Session Observer potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows e macOS.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.', screenRecording: 'macOS non permette a Session Observer di registrare lo schermo: attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.', automation: 'macOS non permette a Session Observer di leggere il terminale: consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', notext: 'Questo terminale non permette a Session Observer di leggerne il testo: su macOS il testo funziona in Terminale e iTerm2.' },
     },
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
