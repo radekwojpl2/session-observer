@@ -1,8 +1,8 @@
 'use strict';
 // Session Observer dashboard — the middle stage: switching between the views, and drawing the one shown.
 // The header shows the views in two groups. Across sessions — the session picked on the left changes nothing in them:
-//   home     — every agent as a tree (project → session → subagents), and what waits on you
-//   screens  — a live picture of each running agent's window; a click brings it to the front (features/screens)
+//   home     — Mission Control: what waits on you, a live picture of each running agent's window (a click brings it
+//              to the front, features/mission-control), and every agent as a tree (project → session → subagents)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
 // The session's — they show the session picked on the left, or All activity:
@@ -12,12 +12,12 @@
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
 // The keys 1–9 follow this order (features/shortcuts).
-const WORKSPACE_VIEWS = ['home', 'screens', 'usage', 'compare'];
+const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage', 'screens']); // they use the Details panel's room themselves
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
@@ -100,13 +100,12 @@ function setView(id, historyMode = 'push') {
 }
 
 function viewHtml() {
-  if (state.view === 'home') return homeViewHtml();
+  if (state.view === 'home') return homeViewHtml(runningTilesHtml());
   if (state.view === 'chat') return chatViewHtml();
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
   if (state.view === 'usage') return usageViewHtml();
-  if (state.view === 'screens') return screensViewHtml();
   return routeViewHtml();
 }
 
@@ -148,12 +147,12 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home, compare, usage and screens: the whole view scrolls, and live updates redraw it often, so keep where you
+// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you
 // scrolled to
-const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage, .screens')?.scrollTop ?? 0;
+const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
 function restoreHomeScroll(box, top) {
-  const home = box.querySelector('.home, .cmp, .usage, .screens');
+  const home = box.querySelector('.home, .cmp, .usage');
   if (home) home.scrollTop = top;
 }
 
@@ -195,7 +194,7 @@ function restoreRouteScroll(box, before) {
 
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
 // the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
-// class and first data-* attribute (a Screens tile, a Focus button); null when there is none such
+// class and first data-* attribute (a Mission Control tile, a Focus button); null when there is none such
 function focusedControlSelector(box) {
   const active = document.activeElement;
   if (!active || active === box || !box.contains(active)) return null;
@@ -226,7 +225,7 @@ function drawView(now) {
   const analyzeScroll = rememberAnalyzeScroll(box);
   box.innerHTML = withAnimationPhase(html, now);
   restoreHomeScroll(box, homeScroll);
-  if (state.view === 'screens') showScreenPictures(box); // features/screens keeps the pictures out of the HTML
+  if (state.view === 'home') showScreenPictures(box); // features/mission-control keeps the pictures out of the HTML
   if (focusedPin && state.view === 'home') {
     const selector = `[data-pin-session="${CSS.escape(focusedPin)}"]`;
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);

@@ -19,9 +19,9 @@
 
 The screenshots come from real Claude Code, Codex and OpenCode sessions. The numbered labels were added for this README; the dashboard doesn't show them.
 
-![Home with the sessions grouped by project folder, what each one is doing, and the views in the header](docs/home.jpg)
+![Mission Control with the sessions grouped by project folder, what each one is doing, and the views in the header](docs/home.jpg)
 
-*Home: pinned sessions above the project tree. Click a session's star on Home or in the left session list to pin or unpin it. Pinned sessions stay above other sessions in their group and remain visible outside the selected date range.*
+*Mission Control: pinned sessions above the project tree. Click a session's star on Mission Control or in the left session list to pin or unpin it. Pinned sessions stay above other sessions in their group and remain visible outside the selected date range.*
 
 ![Overview of a session: its totals and cost, one bar per turn, context use and activity by group, with the open turn in Details](docs/overview.jpg)
 
@@ -45,7 +45,7 @@ The screenshots come from real Claude Code, Codex and OpenCode sessions. The num
 
 ### Views
 
-The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
+The header shows the views in two groups. **Mission Control**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. Mission Control shows what needs you, then a live picture or the terminal text of each running agent's window (on Windows and macOS; click one to bring that window to the front), then every session by project. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Mission Control, Usage or Compare opens the session view used last.
 
 ## How it works
 
@@ -271,9 +271,9 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 ## Tricky details
 
 - **Hooks stay out of the way.** The hook writes events quickly, swallows errors and exits successfully so it does not block the coding session.
-- **Remove one session's Observer data.** Use its × button on Home or in the session list to delete its JSONL file. If the agent is still running, later events can create a new entry. Its original transcript, rollout, OpenCode session or pi / omp session file is not deleted.
+- **Remove one session's Observer data.** Use its × button on Mission Control or in the session list to delete its JSONL file. If the agent is still running, later events can create a new entry. Its original transcript, rollout, OpenCode session or pi / omp session file is not deleted.
 - **The sessions are not merged.** Claude Code, Codex, OpenCode, pi and omp sessions share a dashboard, but each keeps its own transcript and session identity.
-- **Agents started by agents are linked.** When Claude Code runs `codex exec`, or Codex runs `claude -p`, the new session nests under the one that started it on Home, Overview says "started by", and the call that started it links to it. The hook reads the parent from the environment: `CLAUDE_CODE_SESSION_ID`, or `CODEX_SESSION_ID` with `CODEX_TOOL_CALL_ID`. OpenCode, pi and omp set `OBSERVER_PARENT_AGENT` and `OBSERVER_PARENT_SESSION` for what they run. Claude Code started by Claude Code is not linked: Claude Code replaces that variable with its own id.
+- **Agents started by agents are linked.** When Claude Code runs `codex exec`, or Codex runs `claude -p`, the new session nests under the one that started it on Mission Control, Overview says "started by", and the call that started it links to it. The hook reads the parent from the environment: `CLAUDE_CODE_SESSION_ID`, or `CODEX_SESSION_ID` with `CODEX_TOOL_CALL_ID`. OpenCode, pi and omp set `OBSERVER_PARENT_AGENT` and `OBSERVER_PARENT_SESSION` for what they run. Claude Code started by Claude Code is not linked: Claude Code replaces that variable with its own id.
 - **Codex hooks need trust.** Trust them once in Codex with /hooks. The CLI script preserves your other hooks, but its paths point to this clone.
 - **Context sizes are estimates.** Transcript formats and token counts differ by agent. Codex's rollout format is undocumented and may change; encrypted reasoning text cannot be recovered by the dashboard.
 
@@ -322,7 +322,7 @@ The demo opens at http://localhost:4800.
 
 ### Export a session for an agent to analyse
 
-`GET /api/export?session=<session id>` returns the session as compact JSON: its summary, tokens and cost, and a timeline of its prompts, model steps, tool calls with their results, and compactions. Ask an agent to fetch it and analyse the session. For a long session, `&turns=3-5` takes some of its turns, `&compaction=1` the turns before and after its first compaction, and `&output=none` leaves the tool output out. The dashboard's **Analyze** view has the prompts ready for the selected session, with Copy: the whole session, the turns around a compaction, or one turn. Each asks the agent for checks, pointers, rules, skills, hooks and settings ready to apply, ranked by what they would save, and for what to put where: the always-loaded instruction file stays short. The agent sends its report back as an HTML page: Home lists the newest reports, the Analyze view opens one as it comes, and its links open the turns and tool calls it cites. A preference profile, picked above the prompts and kept in the browser, tells the agent who you are, what matters most to you, and the report's language, length and layout ([docs/export.md#preferences](docs/export.md#preferences)). The same prompts are in [docs/export.md#analyze](docs/export.md#analyze). Any recorded session exports, also one older than the loaded days or longer than `OBSERVER_MAX_EVENTS`: it is read from its log files. The format: [docs/export.md](docs/export.md).
+`GET /api/export?session=<session id>` returns the session as compact JSON: its summary, tokens and cost, and a timeline of its prompts, model steps, tool calls with their results, and compactions. Ask an agent to fetch it and analyse the session. For a long session, `&turns=3-5` takes some of its turns, `&compaction=1` the turns before and after its first compaction, and `&output=none` leaves the tool output out. The dashboard's **Analyze** view has the prompts ready for the selected session, with Copy: the whole session, the turns around a compaction, or one turn. Each asks the agent for checks, pointers, rules, skills, hooks and settings ready to apply, ranked by what they would save, and for what to put where: the always-loaded instruction file stays short. The agent sends its report back as an HTML page: Mission Control lists the newest reports, the Analyze view opens one as it comes, and its links open the turns and tool calls it cites. A preference profile, picked above the prompts and kept in the browser, tells the agent who you are, what matters most to you, and the report's language, length and layout ([docs/export.md#preferences](docs/export.md#preferences)). The same prompts are in [docs/export.md#analyze](docs/export.md#analyze). Any recorded session exports, also one older than the loaded days or longer than `OBSERVER_MAX_EVENTS`: it is read from its log files. The format: [docs/export.md](docs/export.md).
 
 ### Compare sessions
 
@@ -346,7 +346,7 @@ Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
 - **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
-- **Views and panels:** **1**–**8** switch between Home, Usage, Compare, Overview, Route, Chat, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Views and panels:** **1**–**8** switch between Mission Control, Usage, Compare, Overview, Route, Chat, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
 The same dialog has a tab with common Claude Code keys, linked to its docs.

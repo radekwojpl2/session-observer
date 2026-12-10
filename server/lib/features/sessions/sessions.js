@@ -210,7 +210,7 @@ function sessionSummary(session) {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
-    canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window in the Screens view (the same)
+    canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window in the Mission Control view (the same)
   };
 }
 

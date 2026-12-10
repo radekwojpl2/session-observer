@@ -151,7 +151,7 @@ async function focusWindow(pid, started) {
   return { ok: false, reason: refusedApps.length ? 'notAllowed' : 'nowindow' };
 }
 
-// ---- pictures and text (the Screens view)
+// ---- pictures and text (Mission Control)
 //   The agent's tab, asked of Terminal or iTerm2 through AppleScript, says which window it is, whether it is the tab in
 // front, the window's size in characters and the text it shows. Terminal's window id is the system's window number,
 // which screencapture takes; iTerm2's is looked for among its windows, as is the front window of any other app the

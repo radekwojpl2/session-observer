@@ -19,7 +19,7 @@ const SETTING_KEYS = {
   compare: 'so.compare', compareWide: 'so.compareWide', compareTab: 'so.compareTab', compareDiffOnly: 'so.compareDiffOnly',
   reportsSeen: 'so.reportsSeen', analyzeProfiles: 'so.anProfiles', analyzeProfile: 'so.anProfile',
   sessionView: 'so.sessionView', usagePeriod: 'so.usagePeriod', usageGrouping: 'so.usageGroup', usageMeasure: 'so.usageMeasure',
-  screensMode: 'so.screensMode',
+  missionControlMode: 'so.missionControlMode', homeCollapsed: 'so.homeCollapsed',
 };
 
 // CSS animations restart when their element is re-rendered: this placeholder becomes a negative delay that keeps

@@ -1,8 +1,16 @@
 'use strict';
 // Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
-// agent's window to the front; a report opens in the Analyze view.
+// agent's window to the front; a report opens in the Analyze view; a section's chevron collapses or expands it.
+function toggleHomeSection(section) {
+  if (!homeCollapsed.delete(section)) homeCollapsed.add(section);
+  storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
+  markViewDirty();
+}
+
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
+    const collapseButton = event.target.closest('[data-home-collapse]');
+    if (collapseButton) return toggleHomeSection(collapseButton.dataset.homeCollapse);
     const pinButton = event.target.closest('[data-pin-session]');
     if (pinButton) return toggleSessionPin(pinButton);
     const focusButton = event.target.closest('[data-focus-session]');

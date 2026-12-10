@@ -1,11 +1,25 @@
 'use strict';
-// Session Observer dashboard — Home: what waits on you, on top, then every agent as a tree: project folder → session
+// Session Observer dashboard — Home, shown as Mission Control: what waits on you, on top, then the live windows of
+// the running agents (features/mission-control), then every agent as a tree: project folder → session
 // → its subagents, and the agent sessions it started (Claude Code running Codex, or Codex Claude Code). A row opens its
 // session.
 const WAIT_TEXT_MAX = 160;
 const SUBAGENT_DESCRIPTION_MAX = 90;
 const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', inactive: 'dot', ended: 'dot' };
 const homePastShown = new Map(); // project → whether you opened (true) or closed (false) its past sessions
+// the Home sections you collapsed ('running', 'reports', 'pinned', 'sessions'), kept across visits; home/controls.js
+// toggles them
+const homeCollapsed = new Set(String(storage.get(SETTING_KEYS.homeCollapsed, '')).split(',').filter(Boolean));
+
+// every Home section opens the same way: a collapse chevron, its title, how many it holds, then what else it shows
+// (extra, such as a "new" mark or the Picture | Text switch), which a collapsed section leaves out
+function homeSectionHtml(section, className, { title, count, extra = '' }, body) {
+  const shut = homeCollapsed.has(section);
+  const label = escapeHtml(shut ? TEXT.expand : TEXT.collapse);
+  return `<section class="hsec ${className}${shut ? ' shut' : ''}"><div class="home-heading">`
+    + `<button class="hsec-tog" type="button" data-home-collapse="${section}" aria-expanded="${!shut}" title="${label}" aria-label="${label}"></button>`
+    + `<h2>${escapeHtml(title)}</h2><span class="hcount">${count}</span>${shut ? '' : extra}</div>${shut ? '' : body()}</section>`;
+}
 
 const homeSessionName = session => sessionName(session);
 const homeAgentTag = session => `<span class="agent-tag agent-${agentKey(session.agent)}">${escapeHtml(agentName(session.agent))}</span>`;
@@ -38,7 +52,7 @@ function needsYouHtml(sessions) {
       </button>
       ${sessionFocusHtml(session, 'hneed-focus', true)}
     </div>`).join('');
-  return `<section class="hsec hneeds on"><h3>${iconSvg('you')} ${escapeHtml(TEXT.home.needsYou)} <span class="hcount">${waiting.length}</span></h3>${cards}</section>`;
+  return `<section class="hsec hneeds on"><h3>${iconSvg('you')} ${escapeHtml(TEXT.home.needsYou)} <span class="hcount warn">${waiting.length}</span></h3>${cards}</section>`;
 }
 
 function subagentRowHtml(subagent) {
@@ -83,7 +97,7 @@ function projectHtml(project, startedUnder) {
   const shown = homePastShown.get(projectId) ?? (!!state.searchText || past.some(session => session.id === state.scope));
   const openPast = shown ? ' open' : '';
   const archived = past.length
-    ? `<li class="harchive"><details data-home-project="${escapeHtml(projectId)}"${openPast}><summary>${escapeHtml(TEXT.home.more(past.length))}</summary><ul>${past.map(session => sessionRowHtml(session, startedUnder)).join('')}</ul></details></li>`
+    ? `<li class="harchive hmore"><details data-home-project="${escapeHtml(projectId)}"${openPast}><summary>${escapeHtml(TEXT.home.more(past.length))}</summary><ul>${past.map(session => sessionRowHtml(session, startedUnder)).join('')}</ul></details></li>`
     : '';
   return `<li class="hproj"><div class="hrow">${iconSvg('files')}<b>${escapeHtml(name)}</b><span class="muted mono hpath" title="${escapeHtml(project.path)}">${escapeHtml(project.path)}</span></div>
     <ul>${current.map(session => sessionRowHtml(session, startedUnder)).join('')}${archived}</ul></li>`;
@@ -111,23 +125,28 @@ function homeReportsHtml() {
   if (!reports.length) return '';
   const rest = reports.slice(HOME_REPORTS_SHOWN);
   const more = rest.length
-    ? `<li><details data-home-reports${homeAllReportsShown ? ' open' : ''}><summary>${escapeHtml(TEXT.home.more(rest.length))}</summary><ul class="hreps">${rest.map(homeReportRowHtml).join('')}</ul></details></li>` : '';
+    ? `<li class="hmore"><details data-home-reports${homeAllReportsShown ? ' open' : ''}><summary>${escapeHtml(TEXT.home.more(rest.length))}</summary><ul class="hreps">${rest.map(homeReportRowHtml).join('')}</ul></details></li>` : '';
   const unopened = reports.filter(report => isReportNew(report.sessionId, report)).length;
-  return `<section class="hsec hreports"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span>${unopened ? `<span class="newpill">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : ''}</h3>
-    <ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul></section>`;
+  const extra = unopened ? `<span class="newpill">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : '';
+  return homeSectionHtml('reports', 'hreports', { title: TEXT.analyze.reportsTitle, count: reports.length, extra },
+    () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
 }
 
-function homeViewHtml() {
+// running: Mission Control's Running section (runningTilesHtml), which app/views.js passes in
+function homeViewHtml(running = '') {
   const matching = homeMatchingSessions();
   const cutoff = rangeCutoffIso();
   const shown = matching.filter(session => !cutoff || (session.last || '') >= cutoff);
   const pinned = matching.filter(session => session.pinned).sort(byActivityThenRecent);
   const pins = pinned.length
-    ? `<section class="hsec hpins"><div class="home-heading"><h2>${escapeHtml(TEXT.home.pinned)}</h2><span class="muted">${pinned.length}</span></div><ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul></section>` : '';
+    ? homeSectionHtml('pinned', 'hpins', { title: TEXT.home.pinned, count: pinned.length },
+      () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
   // a session started by another one Home shows sits under it, not at the top of its project
-  const { top, startedUnder } = homeStartedTree(shown);
-  const tree = top.length
-    ? `<ul class="htree">${projectTree(top).map(project => projectHtml(project, startedUnder)).join('')}</ul>`
-    : `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
-  return `<div class="home">${needsYouHtml([...state.sessions.values()])}${homeReportsHtml()}${pins}<section class="hsec hsessions"><div class="home-heading"><h2>${escapeHtml(TEXT.sessions)}</h2><span class="muted">${shown.length}</span></div>${tree}</section></div>`;
+  const tree = () => {
+    const { top, startedUnder } = homeStartedTree(shown);
+    return top.length ? `<ul class="htree">${projectTree(top).map(project => projectHtml(project, startedUnder)).join('')}</ul>`
+      : `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
+  };
+  const sessions = homeSectionHtml('sessions', 'hsessions', { title: TEXT.sessions, count: shown.length }, tree);
+  return `<div class="home">${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div>`;
 }

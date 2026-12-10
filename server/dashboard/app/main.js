@@ -21,7 +21,7 @@ function initControls() {
   initCompareControls();
   initUsageControls();
   initStorageControls();
-  initScreensControls();
+  initMissionControlControls();
   initAlertControls();
   initShortcutControls();
   initUpdateControls();

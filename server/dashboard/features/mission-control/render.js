@@ -1,0 +1,62 @@
+'use strict';
+// Session Observer dashboard — Mission Control, the Running section of Home: a live picture of the window each running agent
+// works in, as a virtual machine manager shows its machines, or the text its terminal shows. A tile brings that window to the front
+// (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/mission-control/controls.js
+// fetches them and puts them in, so a redraw of Home keeps the ones it has.
+const SCREEN_MODES = ['picture', 'text'];
+
+// the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first;
+// none in a dashboard opened from another machine, as the server pictures windows only for its own
+function missionControlSessions() {
+  if (isRemoteDashboard()) return [];
+  return homeMatchingSessions().filter(session => session.canPicture).sort(byActivityThenRecent);
+}
+
+function screenTileHtml(session) {
+  const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
+  return `<li class="mc-tile act-${activity}">
+      <div class="mc-head"><span class="${HOME_DOT[activity]}"></span>
+        <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentTag(session)}
+        <span class="muted mc-path" title="${escapeHtml(session.cwd || '')}">${escapeHtml(baseName(session.cwd) || '')}</span>
+        <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
+      <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
+        <img data-screen-picture="${id}" alt=""><pre class="mc-text" data-screen-text="${id}" hidden></pre>
+        <span class="mc-note" data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-screen-shared="${id}" hidden></span>
+        <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
+}
+
+// Picture | Text: how every tile shows its window
+function screenModeSwitchHtml() {
+  return `<span class="useg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${SCREEN_MODES.map(mode =>
+    `<button type="button" data-screen-mode="${mode}" class="${screenMode === mode ? 'cur' : ''}" aria-pressed="${screenMode === mode}">${escapeHtml(TEXT.missionControl.mode[mode])}</button>`).join('')}</span>`;
+}
+
+// the text of a console as HTML: runs of text in the console's 16 colors (t-f<foreground> t-b<background>), and its
+// cursor. screen: { cols, rows, cursor: [character, row] | null, lines: [[[text, colors], …], …] } (GET /api/sessions/<id>/text)
+function screenTextHtml(screen) {
+  const [cursorX, cursorY] = screen.cursor || [-1, -1];
+  const runHtml = (text, colors, extra = '') => {
+    const foreground = colors & 15, background = colors >> 4;
+    const classes = [foreground !== 7 && `t-f${foreground}`, background !== 0 && `t-b${background}`, extra].filter(Boolean).join(' ');
+    return classes ? `<span class="${classes}">${escapeHtml(text)}</span>` : escapeHtml(text);
+  };
+  return (screen.lines || []).map((runs, y) => {
+    let x = 0;
+    return runs.map(([text, colors]) => {
+      const start = x, chars = [...text];
+      x += chars.length;
+      if (y !== cursorY || cursorX < start || cursorX >= x) return runHtml(text, colors);
+      const at = cursorX - start;
+      return runHtml(chars.slice(0, at).join(''), colors) + runHtml(chars[at], colors, 't-cur') + runHtml(chars.slice(at + 1).join(''), colors);
+    }).join('').replace(/\s+$/, '');
+  }).join('\n');
+}
+
+// Home's Running section (app/views.js puts it in homeViewHtml): none when no agent window can be shown; collapsed,
+// it shows no tiles, so no picture is fetched
+function runningTilesHtml() {
+  const shown = missionControlSessions();
+  if (!shown.length) return '';
+  return homeSectionHtml('running', 'mc-running', { title: TEXT.missionControl.running, count: shown.length, extra: screenModeSwitchHtml() },
+    () => `<p class="muted mc-intro">${escapeHtml(TEXT.missionControl.intro)}</p><ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>`);
+}

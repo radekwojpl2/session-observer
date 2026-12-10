@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Screens, the controls: while the view shows and the page is in sight, each tile is
+// Session Observer dashboard — Mission Control, the controls: while Home shows and the page is in sight, each tile is
 // fetched again every SCREEN_REFRESH_MS, one at a time, as a picture (GET /api/sessions/<id>/picture) or as the text
 // its console shows (GET /api/sessions/<id>/text). What was fetched is kept here, by session, so a redraw of the view
 // puts it straight back (showScreenPictures). A click on a tile is Focus (features/home/controls.js handles
@@ -11,7 +11,7 @@
 // only its picture.
 const SCREEN_REFRESH_MS = 1500;
 const SCREEN_WIDTH_STEP = 160; // the width asked for, rounded up to this, so one picture serves tiles of near sizes
-let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.screensMode)) ? storage.get(SETTING_KEYS.screensMode) : 'picture';
+let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.missionControlMode)) ? storage.get(SETTING_KEYS.missionControlMode) : 'picture';
 // session id → { url?: object URL of the newest picture, window?: which window it is, reason?: why there is no
 // picture, minimized?: the window is, inFront?: its tab is (null: can't tell), screen?: the newest text, textReason?: why there is no text, noConsoleAt?: when the server said it has no console }
 const screenPictures = new Map();
@@ -71,11 +71,11 @@ function showScreenPicture(sessionId, box = viewBox()) {
   const textProblem = shot.textReason === 'failed' ? 'textFailed' : shot.textReason;
   const reason = textReason ? textProblem || (!shot.screen && shot.reason) : shot.reason;
   note.hidden = !reason;
-  if (reason) note.textContent = TEXT.screens.reason[reason] || TEXT.screens.reason.failed;
+  if (reason) note.textContent = TEXT.missionControl.reason[reason] || TEXT.missionControl.reason.failed;
   // in picture mode, why this tile is text; a tile that has no text yet shows the window's tab in front, and says so
   const others = textReason === 'shared' ? sessionsSharingWindow(sessionId, box) : [];
-  const why = others.length ? (showText ? TEXT.screens.shared : TEXT.screens.sharedPicture)(others.join(', '))
-    : showText && textReason === 'noPicture' ? TEXT.screens.noPictureText : showText && textReason === 'minimized' ? TEXT.screens.minimizedText : showText && textReason === 'behind' ? TEXT.screens.behindText : '';
+  const why = others.length ? (showText ? TEXT.missionControl.shared : TEXT.missionControl.sharedPicture)(others.join(', '))
+    : showText && textReason === 'noPicture' ? TEXT.missionControl.noPictureText : showText && textReason === 'minimized' ? TEXT.missionControl.minimizedText : showText && textReason === 'behind' ? TEXT.missionControl.behindText : '';
   if (shared) { shared.hidden = !why; shared.textContent = why; }
 }
 
@@ -113,14 +113,14 @@ async function fetchScreenText(sessionId) {
 
 // every tile in the view, one after the other: its picture, its text, or both (a picture tells whether it is needed)
 async function refreshScreenPictures() {
-  if (screenRefreshing || state.view !== 'screens' || document.hidden || state.frozen) return;
+  if (screenRefreshing || state.view !== 'home' || document.hidden || state.frozen) return;
   screenRefreshing = true;
   try {
     for (const image of [...viewBox().querySelectorAll('[data-screen-picture]')]) {
-      if (state.view !== 'screens') break;
+      if (state.view !== 'home') break;
       const sessionId = image.dataset.screenPicture;
       if (screenMode === 'picture' || hasNoConsole(screenPictures.get(sessionId))) {
-        const shot = image.closest('.scr-shot');
+        const shot = image.closest('.mc-shot');
         const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
         await fetchScreenPicture(sessionId, width);
       }
@@ -135,7 +135,7 @@ async function refreshScreenPictures() {
   // what was fetched for sessions no longer shown goes
   const shown = new Set([...viewBox().querySelectorAll('[data-screen-picture]')].map(image => image.dataset.screenPicture));
   for (const [sessionId, shot] of screenPictures) {
-    if (shown.has(sessionId) || state.view !== 'screens') continue;
+    if (shown.has(sessionId) || state.view !== 'home') continue;
     if (shot.url) URL.revokeObjectURL(shot.url);
     screenPictures.delete(sessionId);
   }
@@ -143,16 +143,16 @@ async function refreshScreenPictures() {
 
 function setScreenMode(mode) {
   screenMode = mode;
-  storage.set(SETTING_KEYS.screensMode, mode);
+  storage.set(SETTING_KEYS.missionControlMode, mode);
   markViewDirty();
   void refreshScreenPictures();
 }
 
-function initScreensControls() {
+function initMissionControlControls() {
   setInterval(() => void refreshScreenPictures(), SCREEN_REFRESH_MS);
   document.addEventListener('visibilitychange', () => void refreshScreenPictures());
   viewBox().addEventListener('click', event => {
-    const mode = state.view === 'screens' && event.target.closest('[data-screen-mode]');
+    const mode = state.view === 'home' && event.target.closest('[data-screen-mode]');
     if (mode) setScreenMode(mode.dataset.screenMode);
   });
 }

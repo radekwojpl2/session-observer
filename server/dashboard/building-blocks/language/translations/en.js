@@ -21,20 +21,19 @@ TRANSLATIONS.en = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage', screens: 'Screens' },
-    // the Screens view (features/screens)
-    screens: {
+    views: { home: 'Mission Control', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    // Mission Control's Running section on Home (features/mission-control)
+    missionControl: {
+      running: 'Running',
       intro: 'A live picture of each running agent\'s window, even one behind other windows, or the text its terminal shows. Click one to bring that window to the front.',
-      empty: 'No running agent window to show. Pictures work on Windows and macOS, for sessions started or resumed while this version runs.',
       loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
       shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
       sharedPicture: names => `Shares a window with ${names}: the picture shows the tab in front.`,
-      remote: 'This page is open from another machine: Screens shows the windows only on the agents\' own machine.',
       behindText: 'Another tab is in front in this window: this shows its text.',
       minimizedText: 'The window is minimized: this shows its text.',
       noPictureText: 'macOS does not let Session Observer record the screen yet, so this shows the text. To see pictures, turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.',
       modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
-      reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Screens could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
+      reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Mission Control could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
     },
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
