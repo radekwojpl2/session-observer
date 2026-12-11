@@ -12,6 +12,8 @@ The header shows the views in two groups. **Home**, **Usage** and **Compare** wo
 
 ## How it works
 
+Full architecture: [architecture/README.md](architecture/README.md).
+
 ~~~mermaid
 flowchart LR
   C[Claude Code] -->|plugin hooks| H[scripts/hook.js]

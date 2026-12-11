@@ -1,0 +1,52 @@
+name: Wiki
+
+# Publishes docs/ to the GitHub wiki: scripts/wiki.js makes the pages, and this workflow replaces the wiki with them.
+# docs/ is the source: an edit made in the wiki is lost on the next run.
+# The wiki repository exists only after its first page: create one page by hand once (Wiki → Create the first page).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/wiki.js'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish docs/ to the wiki
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push to the wiki repository
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Make the wiki pages
+        run: node scripts/wiki.js "$RUNNER_TEMP/pages"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - name: Replace the wiki pages and push
+        working-directory: wiki
+        run: |
+          git rm -rq --ignore-unmatch .
+          cp -R "$RUNNER_TEMP"/pages/. .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: wiki from ${GITHUB_SHA::7}"
+          git push -q
