@@ -22,8 +22,9 @@
 6. [Desktop notifications](#desktop-notifications)
 7. [Keyboard shortcuts](#keyboard-shortcuts)
 8. [Config](#config)
-9. [Privacy and stored data](#privacy-and-stored-data)
-10. [Contribute](#contribute)
+9. [Cost estimates](#cost-estimates)
+10. [Privacy and stored data](#privacy-and-stored-data)
+11. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -153,7 +154,17 @@ Environment variables of the dashboard server:
 | OBSERVER_CONTEXT_FIELD | 100000 | Maximum characters shown per context field |
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
 
-To change model prices, see [Cost estimates](docs/guide.md#cost-estimates).
+## Cost estimates
+
+Overview, Compare and Usage price each model step from its tokens at the model maker's API prices. On a subscription you don't pay per token, but the estimate still compares runs fairly. A model with no known price shows **–**.
+
+To add a model or change a price, create `~/.claude/session-observer/prices.json` (USD per million tokens) and restart the dashboard:
+
+~~~json
+{ "deepseek-v4.1-flash": { "input": 0.3, "output": 1.2, "cache_read": 0.03 } }
+~~~
+
+More: [Cost estimates](docs/guide.md#cost-estimates).
 
 ## Privacy and stored data
 
