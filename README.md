@@ -19,9 +19,11 @@
 3. [Screenshots and features](#screenshots-and-features)
 4. [Uninstall](#uninstall)
 5. [Languages](#languages)
-6. [Config](#config)
-7. [Privacy and stored data](#privacy-and-stored-data)
-8. [Contribute](#contribute)
+6. [Desktop notifications](#desktop-notifications)
+7. [Keyboard shortcuts](#keyboard-shortcuts)
+8. [Config](#config)
+9. [Privacy and stored data](#privacy-and-stored-data)
+10. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -90,7 +92,7 @@ npx session-observer@latest update
 - **Compare**: up to three sessions side by side
 - **Usage**: cost and tokens per day, by agent, model and project
 - **Analyze**: an agent reviews a session and sends back a report
-- Pinned sessions, desktop notifications, keyboard shortcuts (**?**)
+- Pinned sessions, [desktop notifications](#desktop-notifications), [keyboard shortcuts](#keyboard-shortcuts)
 - Local only: data stays in `~/.claude/session-observer`
 
 ## Uninstall
@@ -114,6 +116,26 @@ English, Deutsch, Español, Français, Italiano, 日本語, 한국어, Polski, P
 The dashboard follows your browser language. To choose another, open **⚙ Settings**.
 
 Want another language? [Request it in an issue](https://github.com/radekwojpl2/session-observer/issues/new?template=feature.yml&title=Language%3A+).
+
+## Desktop notifications
+
+Open **⚙ Settings → Notify** to get a notification when a session needs you (a permission, a question, an MCP server asking) and, if you want, when a turn finishes. They show only while the dashboard window is not focused. Click one to open its session.
+
+## Keyboard shortcuts
+
+Press **?** for the full list.
+
+| Keys | Action |
+|---|---|
+| **j** / **k** | Next / previous turn |
+| **Shift+J** / **Shift+K** | Next / previous session |
+| **u** | Next session that needs you |
+| **1**–**8** | Home, Usage, Compare, Overview, Route, Chat, Context, Analyze |
+| **\*** | Pin or unpin the session |
+| **c** | Add the session to Compare, or take it out |
+| **/** | Search |
+| **p** | Freeze live updates |
+| **Esc** | Close the turn |
 
 ## Config
 
