@@ -1,63 +1,146 @@
-# Adding an agent
+# Add an agent
 
-An agent is one folder, `server/lib/agents/<id>/`, plus its id in `AGENT_IDS`
-(`server/lib/agents/registry.js`). The dashboard needs no change: names, colours, tool groups and the agent
-filter come from the folder through `/api/agents`. OpenCode (`agents/opencode/`) is the worked example.
+An agent is one folder, `server/lib/agents/<id>/`, and its id in `AGENT_IDS`. The dashboard needs no change: it gets names, colours, tool groups and the agent filter from `/api/agents`.
 
-## 1. Start the folder
+Worked example: `server/lib/agents/opencode/`. Architecture: [architecture/README.md](architecture/README.md).
+
+## Steps
+
+~~~mermaid
+flowchart LR
+  s1["1. Make the folder<br/>new-agent.js"] --> s2["2. Capture events<br/>hook or plugin"]
+  s2 --> s3["3. Install<br/>setup.js"]
+  s3 --> s4["4. Record sessions<br/>scrub-fixture.js"]
+  s4 --> s5["5. Pass the checks"]
+  s5 --> s6["6. README section"]
+~~~
+
+## Where the agent fits
+
+~~~mermaid
+flowchart LR
+  agent([Your agent]) -->|hook command| hook[scripts/hook.js]
+  agent -->|plugin or extension| cap["&lt;id&gt;/capture/"]
+  cap -->|recordEvent| hook
+  hook --> tr["&lt;id&gt;/translate.js<br/>native → contract events"]
+  tr --> log[(session log)]
+  log --> srv[server features]
+  srv -->|registry.js| reg["&lt;id&gt;/manifest.js, tools.js,<br/>server.js"]
+  srv -->|/api/agents| dash[dashboard]
+~~~
+
+### Dependency rules
+
+~~~mermaid
+flowchart LR
+  folder["agents/&lt;id&gt;/"] --> bb[building-blocks/]
+  folder --> kit[agents/kit/]
+  kit --> feat[features/]
+  feat -->|agents/registry.js only| folder
+  folder -.->|forbidden| feat
+~~~
+
+`node test/check.js` fails when an agent uses a feature directly. If the agent needs more of the features, add it to `agents/kit/`.
+
+| Kit file | Gives |
+| --- | --- |
+| `reported-steps.js` | Model steps that the agent reports itself |
+| `listing-lines.js` | Skill listings |
+| `sessions.js` | What the agent can read or change of the server's sessions |
+| `own-file.js` | Write or remove a loader file in the agent's folder, only if Session Observer wrote it |
+
+## 1. Make the folder
 
 ~~~sh
 node scripts/new-agent.js myagent "My Agent"
 ~~~
 
-This creates the folder from a template and registers the id:
+The script makes the folder from a template. It adds the id to `AGENT_IDS` in `server/lib/agents/registry.js`.
 
-| File | What it holds |
+~~~
+server/lib/agents/myagent/
+├── manifest.js        name, colours, command, capture, runtime, context window
+├── tools.js           tool names by group and role, file input fields
+├── translate.js       native events → contract events (no I/O)
+├── server.js          optional server hooks
+├── FIDELITY.md        mapped, passed through, dropped, and why
+└── fixtures/
+    └── fixtures.json  recorded sessions and expected results
+~~~
+
+| `manifest.js` field | Value |
 | --- | --- |
-| `manifest.js` | Name, colours, the command word that starts it, how its events are captured, how its context window is known |
-| `tools.js` | Its tool names by group (files, shell) and role (command, subagent call, question, task, patch), and the input field that names a file |
-| `translate.js` | Its own events → contract events (`docs/events.md`), with no I/O so tests can feed it |
-| `server.js` | Server hooks, all optional: steps it reports, a session file to read, its Context view |
-| `FIDELITY.md` | What is mapped, passed through, or dropped, and why |
-| `fixtures/fixtures.json` | Its recorded sessions and what the server must make of them |
+| `capture` | `'hook commands'` or `'in-process plugin'` |
+| `runtime` | `'node'` or `'bun'` (with `'bun'`, the server starts with the `node` on `PATH`) |
+| `command` | Command word that starts the agent. Links sessions that an agent starts from a shell. |
+| `parentEnv` | `{ session: [...], toolCall? }`: environment variables with the parent session id |
+| `reportsContextWindow` | `true` if its steps carry `model_context_window` |
 
-`node test/agents/agents.test.js` now fails for the new agent: it has no recorded session yet. That is the to-do list.
-
-The folder's code uses `server/lib/building-blocks/` (the event contract, JSONL reading and clipping, token counts)
-and `server/lib/agents/kit/`: model steps the agent reports itself (`reported-steps.js`), skill listings
-(`listing-lines.js`), and what it may read or change of the server's sessions (`sessions.js`). When it needs more of
-the features, add it to the kit. `node test/check.js` fails when an agent requires a feature directly.
-
-## 2. Capture its events
-
-- **It has hook commands** (like Claude Code and Codex): point them at `scripts/hook.js <Event> --agent <id>`. If its
-  payloads already follow the contract, `translate.js` can stay empty.
-- **It has plugins or extensions** (like OpenCode): put the plugin in `capture/`. It requires `scripts/hook.js` and
-  calls `recordEvent(payload, eventName, '<id>', parents, native, ts)` for each translated event. Like a hook, it must
-  never break the agent: swallow every error.
-
-Keep each event's own form as `native`. Map what has a real equivalent, pass the rest through as `AgentEvent`
-(`recorder.passThrough`), and drop only noise. List what you drop in `FIDELITY.md`.
-
-## 3. Let `session-observer install` install it
-
-`npx session-observer install <id>` and `update` (`scripts/cli.js`) put an agent's capture in place through the
-`installer` its `setup.js` exports, found with `agentInstaller(id)` in the registry:
-
-| Field | What it does |
+| `server.js` hook | Use |
 | --- | --- |
-| `isSetUp(env)` | Whether the agent is on this machine, for `install` with no agent named |
-| `installed(env)` | The copy of Session Observer its hook or loader runs (`{ root, … }`), or `null` |
-| `install(env, options)` | Points the agent at this copy; `options` is what `installed` returned, kept on update |
-| `next` | What to do after installing, such as restarting the agent |
+| `modelStepFrom`, `addStepUsage` | The agent reports its model steps and tokens. |
+| `sessionContext` | Its Context view. |
+| `ownSessionFile` | Where the agent keeps the session (transcript, database). |
 
-Add the id to `AGENT_IDS` in `scripts/cli.js` too: it ships alone in the npm package, so it keeps its own list.
-`node test/check.js` fails until both are done. OpenCode's `setup.js` is the example; a script such as
-`scripts/setup-opencode.js` can use the same functions.
+After this step, `node --test test/agents/agents.test.js` fails for the new agent. It has no recorded session. This failure is the to-do list.
 
-## 4. Record real sessions
+## 2. Capture events
 
-Run the agent for real on a throwaway project, with its events going to a scratch folder:
+~~~mermaid
+flowchart TD
+  q{Does the agent<br/>run hook commands?}
+  q -->|yes: Claude Code, Codex| h["Point each hook at<br/>node scripts/hook.js &lt;Event&gt; --agent &lt;id&gt;"]
+  q -->|no: OpenCode, pi, omp| p["Put a plugin in &lt;id&gt;/capture/<br/>require scripts/hook.js<br/>call recordEvent(...)"]
+  h --> c{Payload follows<br/>the contract?}
+  c -->|yes| e[translate.js can stay empty]
+  c -->|no| t[Map events in translate.js]
+  p --> t
+~~~
+
+`recordEvent(payload, eventName, '<id>', parents, native, ts)`
+
+- Swallow every error in the plugin. The plugin must never break the agent.
+- Keep the agent's own event as `native`.
+- Map an event only if it has a real equivalent in [events.md](events.md).
+- Send all other events as `AgentEvent` (`recorder.passThrough`).
+- Drop only noise. Write each drop in `FIDELITY.md`.
+
+## 3. Install
+
+`npx session-observer install <id>` and `update` (`scripts/cli.js`) find the installer with `agentInstaller(id)`. The installer is the `installer` export of `<id>/setup.js`.
+
+~~~mermaid
+sequenceDiagram
+  participant C as scripts/cli.js
+  participant I as setup.js installer
+  C->>I: isSetUp(env)
+  I-->>C: agent is on this machine?
+  C->>I: installed(env)
+  I-->>C: { root, … } or null
+  C->>I: install(env, options)
+  Note over C,I: options = result of installed(), kept on update
+  C->>C: print installer.next
+~~~
+
+| Field | Does |
+| --- | --- |
+| `isSetUp(env)` | Tells if the agent is on this machine. Used by `install` with no agent named. |
+| `installed(env)` | Gives the copy that the hook or loader runs (`{ root, … }`), or `null`. |
+| `install(env, options)` | Points the agent at this copy. |
+| `next` | The step after install, for example "restart the agent". |
+
+Also add the id to `AGENT_IDS` in `scripts/cli.js`. The npm package ships this file alone, so it has its own list. `node test/check.js` fails until both lists match.
+
+## 4. Record sessions
+
+~~~mermaid
+flowchart LR
+  run["Run the agent on a<br/>throwaway project"] --> raw[("/tmp/so-record/sessions/…jsonl")]
+  raw --> scrub["scripts/scrub-fixture.js"]
+  scrub -->|user name, email or key found| stop([refuses to write])
+  scrub --> fx["&lt;id&gt;/fixtures/session.jsonl"]
+  fx --> json["fixtures.json:<br/>version, what it did, expect"]
+~~~
 
 ~~~sh
 OBSERVER_DATA_DIR=/tmp/so-record OBSERVER_AUTOSTART=0 myagent run "read notes.txt, then run echo ok"
@@ -65,25 +148,27 @@ node scripts/scrub-fixture.js /tmp/so-record/sessions/<day>/<hash>.jsonl \
   server/lib/agents/myagent/fixtures/session.jsonl --project /path/to/the/throwaway/project
 ~~~
 
-The scrubber replaces the project and home folders, and refuses to write if your user name, an email address or a
-key-like string is still there. Add `--keep-parents` for a subagent session whose parent you recorded too.
-
-Then add the fixture to `fixtures.json`: the agent version, what the session did, and `expect`, the session the server
-must make of it (`turns`, `toolCalls`, `tools`, `modelSteps`, `usage`, `parent`, …).
+- The scrubber replaces the project and home folders.
+- Add `--keep-parents` for a subagent session if you also recorded its parent.
+- In `fixtures.json`, set `expect`: the session that the server must make (`turns`, `toolCalls`, `tools`, `modelSteps`, `usage`, `parent`, …).
 
 ## 5. Pass the checks
 
 ~~~sh
 node test/check.js                         # the folder is complete and registered
-node --test test/agents/agents.test.js     # its sessions follow the contract and come out as expected
+node --test test/agents/agents.test.js     # its sessions follow the contract and give the expected result
 node --test test/*/*.test.js
 ~~~
 
-Add a `test/agents/<id>.test.js` for its translation, fed with what the agent really sends, and a README section on how to
-install it.
+- Add `test/agents/<id>.test.js` for its translation. Feed it what the agent really sends.
+- Add a README section: how to install the agent.
 
 ## When the agent changes
 
-Re-record its fixtures with the new version and run the conformance test: it shows what moved. Fix `translate.js` and
-`FIDELITY.md`. Change the contract (`server/lib/building-blocks/event-contract.js`, then `node scripts/events-doc.js`)
-only when the dashboard needs something new.
+~~~mermaid
+flowchart LR
+  v[New agent version] --> r[Record the fixtures again]
+  r --> t[Run agents.test.js]
+  t -->|diff| f[Fix translate.js and FIDELITY.md]
+  f -.->|only if the dashboard needs new data| c["Change event-contract.js<br/>node scripts/events-doc.js"]
+~~~

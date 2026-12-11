@@ -182,6 +182,9 @@ for (const [name, bin] of Object.entries(pkg.bin || {})) {
 // 6b. docs/events.md is the one scripts/events-doc.js writes from the event contract
 if (!require('../scripts/events-doc').isUpToDate()) fail('docs/events.md is out of date: run node scripts/events-doc.js');
 
+// 6b'. The wiki pages (scripts/wiki.js, published by .github/workflows/wiki.yml) link only to files that exist
+for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (the wiki needs it)`);
+
 // 6c. Every agent folder (server/lib/agents/<agent>/) is complete and registered, and every registered agent
 //     has its folder: a manifest naming it, a tool map, and recorded sessions the conformance test (test/agents/agents.test.js)
 //     runs

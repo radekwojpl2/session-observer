@@ -24,7 +24,8 @@
 8. [Config](#config)
 9. [Cost estimates](#cost-estimates)
 10. [Privacy and stored data](#privacy-and-stored-data)
-11. [Contribute](#contribute)
+11. [Documentation (wiki)](#documentation-wiki)
+12. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -173,6 +174,25 @@ More: [Cost estimates](docs/guide.md#cost-estimates).
 - To delete old sessions: **⚙ Settings → Storage…**, or set `OBSERVER_KEEP_DAYS`. Pinned sessions are kept. Your agents' own transcripts are not touched.
 
 More: [Privacy and stored data](docs/guide.md#privacy-and-stored-data).
+
+## Documentation (wiki)
+
+The full documentation is in the [wiki](https://github.com/radekwojpl2/session-observer/wiki).
+
+| Page | For |
+| --- | --- |
+| [Features](https://github.com/radekwojpl2/session-observer/wiki/Features) | Each view, with its numbered parts |
+| [Use cases](https://github.com/radekwojpl2/session-observer/wiki/Use-cases) | Learn, watch long tasks, find improvements, compare models, monitor cost, work with many agents |
+| [Guide](https://github.com/radekwojpl2/session-observer/wiki/Guide) | Install by hand, each agent, troubleshooting, cost estimates |
+| [Onboarding](https://github.com/radekwojpl2/session-observer/wiki/Onboarding) | Your first day on the code, dev builds |
+| [Architecture](https://github.com/radekwojpl2/session-observer/wiki/Architecture) | Goals, building blocks, runtime, decisions (arc42) |
+| [Dashboard](https://github.com/radekwojpl2/session-observer/wiki/Dashboard-architecture) | Server layers, page scripts, render loop |
+| [Windows, macOS, Linux](https://github.com/radekwojpl2/session-observer/wiki/Windows-macOS-and-Linux) | What works where, and how |
+| [CI/CD](https://github.com/radekwojpl2/session-observer/wiki/CI-CD) | Checks, releases, dev builds, wiki |
+| [Add an agent](https://github.com/radekwojpl2/session-observer/wiki/Adding-an-agent) | A new coding agent |
+| [Glossary](https://github.com/radekwojpl2/session-observer/wiki/Glossary) | Terms: turn, model step, compaction, scope, … |
+
+The wiki is made from [`docs/`](docs/) on each push to `main`. To change a page, edit its file in `docs/` and open a pull request. Edits made in the wiki are lost.
 
 ## Contribute
 
