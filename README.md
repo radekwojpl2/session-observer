@@ -20,7 +20,8 @@
 4. [Uninstall](#uninstall)
 5. [Languages](#languages)
 6. [Config](#config)
-7. [Contribute](#contribute)
+7. [Privacy and stored data](#privacy-and-stored-data)
+8. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -56,11 +57,29 @@ npx session-observer@latest update
 
 ## Screenshots and features
 
-| | |
-|---|---|
-| ![Home](docs/home.jpg) **Home** | ![Overview](docs/overview.jpg) **Overview** |
-| ![Route](docs/route.jpg) **Route** | ![Chat](docs/chat.jpg) **Chat** |
-| ![Context](docs/context.jpg) **Context** | ![Compare](docs/compare.jpg) **Compare** |
+**Home**
+
+![Home](docs/home.jpg)
+
+**Overview**
+
+![Overview](docs/overview.jpg)
+
+**Route**
+
+![Route](docs/route.jpg)
+
+**Chat**
+
+![Chat](docs/chat.jpg)
+
+**Context**
+
+![Context](docs/context.jpg)
+
+**Compare**
+
+![Compare](docs/compare.jpg)
 
 - **Home**: what needs you, live windows of running agents, every session by project
 - **Focus**: bring an agent's window to the front
@@ -113,6 +132,14 @@ Environment variables of the dashboard server:
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
 
 To change model prices, see [Cost estimates](docs/guide.md#cost-estimates).
+
+## Privacy and stored data
+
+- Sessions are stored in `~/.claude/session-observer/sessions/`. They can hold prompts, commands and tool output: treat them as sensitive.
+- The dashboard listens on `127.0.0.1` only. Nothing is sent anywhere, with two exceptions: **Analyze** gives the session to the agent you choose, and on the dev channel the server asks GitHub for a newer dev build once an hour.
+- To delete old sessions: **⚙ Settings → Storage…**, or set `OBSERVER_KEEP_DAYS`. Pinned sessions are kept. Your agents' own transcripts are not touched.
+
+More: [Privacy and stored data](docs/guide.md#privacy-and-stored-data).
 
 ## Contribute
 
