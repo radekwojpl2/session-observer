@@ -14,6 +14,7 @@ All automation is GitHub Actions in `.github/workflows/`. Overview: [README.md](
 | `deploy-site.yml` | Push to `main` that changes `public_html/` | Landing page to GitHub Pages |
 | `wiki.yml` | Push to `main` that changes `docs/` | `docs/` to the GitHub wiki |
 | Dependabot | Each week | One pull request that updates the GitHub Actions |
+| CodeQL (default setup, in the repository settings) | Pull request, push to `main` | Security scan of JavaScript and of the workflows |
 
 ~~~mermaid
 flowchart LR
