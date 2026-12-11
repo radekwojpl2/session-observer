@@ -9,6 +9,8 @@
 [![npm](https://img.shields.io/npm/v/session-observer?label=npm&logo=npm)](https://www.npmjs.com/package/session-observer)
 [![License: MIT](https://img.shields.io/github/license/radekwojpl2/session-observer?label=license&color=brightgreen)](LICENSE)
 [![Dependencies: zero](https://img.shields.io/badge/dependencies-zero-brightgreen)](#contribute)
+[![Stars](https://img.shields.io/github/stars/radekwojpl2/session-observer?style=flat&label=stars&color=blue)](https://github.com/radekwojpl2/session-observer/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/radekwojpl2/session-observer?label=last%20commit&color=brightgreen)](https://github.com/radekwojpl2/session-observer/commits/main)
 
 ## Contents
 
