@@ -232,6 +232,13 @@ To clear Observer's event history, stop the server and delete the `sessions` dir
 
   In Command Prompt, use `set OBSERVER_PORT=4778&& node server/server.js`.
 - **Events appear, but transcript details are missing:** transcript and context views read the source app's local transcript or rollout. Confirm the file is available to the same user running the dashboard.
+- **No Focus button, or no live window on Home:** Focus and live windows work only on Windows and macOS, and only in a page opened on the agent's own machine (`localhost`). A session that started before Session Observer found its window shows none: start or resume the session again. A session whose agent stopped shows none.
+- **macOS: Focus does not select the tab, or Home shows no terminal text:** allow Session Observer to control your terminal in **System Settings → Privacy & Security → Automation**. Terminal text works only in Terminal and iTerm2.
+- **macOS: Home shows text, not a picture:** turn on the app that started the dashboard (usually your terminal) in **System Settings → Privacy & Security → Screen Recording**. Then restart that app.
+- **Home shows text for a minimized window:** a minimized window has no picture. Restore the window.
+- **Windows: "Windows did not let the window come to the front":** Windows refused the focus change. Bring the window to the front by hand.
+
+How Focus and live windows work on each system: [architecture/platforms.md](architecture/platforms.md).
 
 ## Use
 
