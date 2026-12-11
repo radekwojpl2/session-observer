@@ -26,6 +26,7 @@ const PAGES = [
   ['docs/events.md', 'Events', 'Architecture', 'Event contract'],
   ['docs/architecture/ci-cd.md', 'CI-CD', 'Architecture', 'CI/CD'],
   ['docs/adding-an-agent.md', 'Adding-an-agent', 'Extend', 'Add an agent'],
+  ['docs/glossary.md', 'Glossary', 'Reference', 'Glossary'],
 ];
 const PAGE_BY_FILE = new Map(PAGES.map(([file, page]) => [file, page]));
 

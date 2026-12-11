@@ -190,6 +190,7 @@ The full documentation is in the [wiki](https://github.com/radekwojpl2/session-o
 | [Windows, macOS, Linux](https://github.com/radekwojpl2/session-observer/wiki/Windows-macOS-and-Linux) | What works where, and how |
 | [CI/CD](https://github.com/radekwojpl2/session-observer/wiki/CI-CD) | Checks, releases, dev builds, wiki |
 | [Add an agent](https://github.com/radekwojpl2/session-observer/wiki/Adding-an-agent) | A new coding agent |
+| [Glossary](https://github.com/radekwojpl2/session-observer/wiki/Glossary) | Terms: turn, model step, compaction, scope, … |
 
 The wiki is made from [`docs/`](docs/) on each push to `main`. To change a page, edit its file in `docs/` and open a pull request. Edits made in the wiki are lost.
 

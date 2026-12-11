@@ -85,6 +85,7 @@ flowchart TB
 | 9 | [architecture/platforms.md](architecture/platforms.md) | Windows, macOS, Linux |
 | 10 | [adding-an-agent.md](adding-an-agent.md) | Agent adapters |
 | 11 | [Publish a dev build](#publish-a-dev-build) | Give a pull request to testers |
+| — | [glossary.md](glossary.md) | Terms, when you need one |
 
 ## Where to make a change
 
