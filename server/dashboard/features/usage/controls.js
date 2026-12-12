@@ -23,7 +23,7 @@ function initUsageControls() {
     if (older) return void loadOlderSessions(older);
     const row = event.target.closest('[data-usage-session]');
     if (!row) return;
-    setView('overview', 'push', row.dataset.usageSession);
+    setView('overview');
     void selectScope(row.dataset.usageSession);
   });
   viewBox().addEventListener('mousemove', event => {
