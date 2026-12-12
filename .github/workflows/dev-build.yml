@@ -56,6 +56,9 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       # the commit of the build: the jobs after it use this, not the tag, which can be moved while the build waits
       commit: ${{ steps.release.outputs.commit }}
+      # the sha256 of the zip testers install: publish checks the uploaded one against it, as the .sha256 beside it can
+      # be replaced with the zip
+      sha256: ${{ steps.release.outputs.sha256 }}
     env:
       GH_TOKEN: ${{ github.token }}
       FORCE: ${{ inputs.force || false }}
@@ -182,6 +185,7 @@ jobs:
           git archive --format=zip --prefix="session-observer/" -o "$RUNNER_TEMP/$NAME.zip" HEAD \
             -- . ':!test' ':!.github' ':!release-please-config.json' ':!.release-please-manifest.json'
           (cd "$RUNNER_TEMP" && sha256sum "$NAME.zip" > "$NAME.zip.sha256")
+          echo "sha256=$(cut -d" " -f1 "$RUNNER_TEMP/$NAME.zip.sha256")" >> "$GITHUB_OUTPUT"
           git push --quiet origin "v$VERSION" \
             || { echo "::error::GitHub refused the tag. A change to .github/workflows needs a token with the workflows permission."; exit 1; }
           {
@@ -271,6 +275,20 @@ jobs:
         run: |
           TAGGED=$(git ls-remote --tags origin "refs/tags/v$VERSION" | cut -f1)
           [ "$TAGGED" = "$COMMIT" ] || { echo "::error::v$VERSION names ${TAGGED:-nothing}, not the build $COMMIT. Nothing moves."; exit 1; }
+      # install --dev downloads the zip of the release and checks it against the .sha256 beside it: both can be replaced
+      - name: The release has the zip the build made
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          NAME="session-observer-v$VERSION.zip"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" --pattern "$NAME" --pattern "$NAME.sha256"
+          ZIP=$(sha256sum "$RUNNER_TEMP/release/$NAME" | cut -d" " -f1)
+          LISTED=$(cut -d" " -f1 "$RUNNER_TEMP/release/$NAME.sha256")
+          [ -n "$SHA256" ] && [ "$ZIP" = "$SHA256" ] && [ "$LISTED" = "$SHA256" ] || {
+            echo "::error::The release has a zip or .sha256 that the build did not make (zip $ZIP, listed $LISTED, built $SHA256). Nothing moves."
+            exit 1
+          }
       # both refs or neither: retract deletes the release when this fails, so dev-release must not point at it
       - name: Push the refs
         run: |
