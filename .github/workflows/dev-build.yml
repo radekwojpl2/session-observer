@@ -210,6 +210,8 @@ jobs:
           gh release create "v$VERSION" "$RUNNER_TEMP/$NAME.zip" "$RUNNER_TEMP/$NAME.zip.sha256" --verify-tag \
             --prerelease --latest=false --title "v$VERSION (dev build)" --notes-file "$RUNNER_TEMP/notes.md"
 
+  # This job runs the build, and so the code of pull requests, in main's context: that code can write the Actions cache
+  # for main (CodeQL: cache poisoning). No workflow may restore a cache, and test/check.js (6e) fails if one does.
   smoke:
     name: Smoke test (${{ matrix.os }})
     needs: build

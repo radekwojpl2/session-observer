@@ -235,6 +235,17 @@ for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (
   }
 }
 
+// 6e. No workflow uses the Actions cache. The dev build's smoke test (dev-build.yml) runs the code of pull requests in
+//     main's context, and code there can write cache entries for main (CodeQL: cache poisoning). They harm nobody
+//     while no workflow restores a cache: a cache in release.yml, say, would run that code with its token.
+for (const file of files.filter(p => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(rel(p)))) {
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
+    if (/^\s*-?\s*uses:\s*actions\/cache\b/.test(line) || /^\s*cache(-dependency-path)?:\s*\S/.test(line)) {
+      fail(`${rel(file)}:${i + 1}: uses the Actions cache, which the dev build's pull request code can write (test/check.js, 6e)`);
+    }
+  });
+}
+
 // 7. In CI on a pull request: the title is a Conventional Commit. A squash merge puts it on main, where
 //    release-please reads it to pick the next version and write the changelog.
 const title = process.env.PR_TITLE;
