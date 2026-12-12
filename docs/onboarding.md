@@ -11,6 +11,7 @@ flowchart LR
   c --> d[Run the server<br/>on port 4778]
   d --> e[Run the checks]
   e --> f[Read the architecture]
+  f --> g[Pick a good first issue]
 ~~~
 
 ### 1. Get the code
@@ -44,6 +45,10 @@ node --test test/*/*.test.js  # hook → log → server → HTTP API
 ~~~
 
 Both must pass before each push.
+
+### 4. Pick an issue
+
+Start with an issue labelled [good first issue](https://github.com/radekwojpl2/session-observer/issues?q=is%3Aopen+label%3A%22good+first+issue%22). Write a comment on the issue before you start.
 
 ## Repository map
 

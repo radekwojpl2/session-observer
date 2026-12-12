@@ -198,6 +198,8 @@ The wiki is made from [`docs/`](docs/) on each push to `main`. To change a page,
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md): open an issue first, then send a pull request from a fork. How it works: [docs/guide.md](docs/guide.md).
 
+New here? Start with an issue labelled [good first issue](https://github.com/radekwojpl2/session-observer/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+
 ~~~sh
 node test/check.js
 node --test test/*/*.test.js

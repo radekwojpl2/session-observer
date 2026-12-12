@@ -4,6 +4,8 @@ Thanks for helping with Session Observer. This page covers how to send a change.
 
 ## Before you start
 
+- **New here?** Start with an issue labelled [good first issue](https://github.com/radekwojpl2/session-observer/issues?q=is%3Aopen+label%3A%22good+first+issue%22). Write a comment on the
+  issue before you start, so that two people do not do the same work.
 - **Open an issue first** (or find an existing one) with the [bug](https://github.com/radekwojpl2/session-observer/issues/new?template=bug.yml)
   or [feature](https://github.com/radekwojpl2/session-observer/issues/new?template=feature.yml) form. Every pull
   request links an issue, so the reason for a change is agreed on before the code is written. A short issue is
@@ -58,6 +60,16 @@ To try your branch without touching an installed copy of the plugin, run its ser
 ~~~sh
 OBSERVER_PORT=4778 node server/server.js
 ~~~
+
+## Issue titles and labels
+
+- The title is `type(scope): what changes`, the same form as a pull request title. The scope is the part of the
+  product, for example `feat(views): show or hide views from Settings`.
+- Each issue has 1 to 3 labels: one type label (`enhancement`, `bug`, `documentation`, `maintenance`) and at most
+  two area labels (`area: dashboard`, `area: server`, `area: agents`, `area: model`, `area: ci`).
+- Status labels do not count toward the 3: `good first issue`, `help wanted`, `dev`.
+- A `good first issue` is small and touches one area. It has a "Where" section that names the files, and clear
+  acceptance criteria.
 
 ## Commits and titles
 
