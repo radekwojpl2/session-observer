@@ -10,6 +10,8 @@ The details the [README](../README.md) leaves out.
 
 The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. Home shows what needs you, then a live picture or the terminal text of each running agent's window (on Windows and macOS; click one to bring that window to the front), then every session by project. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
 
+To show fewer views, clear them under **⚙ Settings → Views**. Home and Usage are always shown. The choice is kept in this browser, and the keys **1**–**9** follow the tabs that are shown. A link to a hidden view opens Home. Picking a session opens the first session view that is shown; with none shown, the view open stays. With Compare hidden, the sessions list has no compare button and **c** does nothing.
+
 ## How it works
 
 Full architecture: [architecture/README.md](architecture/README.md).
@@ -282,7 +284,7 @@ Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
 - **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
-- **Views and panels:** **1**–**8** switch between Home, Usage, Compare, Overview, Route, Chat, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Views and panels:** **1**–**8** switch between Home, Usage, Compare, Overview, Route, Chat, Context and Analyze, or the ones shown (see [Views](#views)); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
 The same dialog has a tab with common Claude Code keys, linked to its docs.
