@@ -64,6 +64,11 @@ TRANSLATIONS.pt = (() => {
       scopeTitle: name => `As visões à direita mostram ${name}. Escolha uma sessão à esquerda, ou Toda a atividade.`,
       needsSession: 'Primeiro escolha uma sessão à esquerda: esta visão mostra uma sessão',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'Visões', key: 'tecla', alwaysShown: 'sempre visível', sessionGroup: 'Da sessão',
+      keyTitle: n => `A tecla ${n} abre esta visão`, noKey: 'Sem tecla: a visão está oculta',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Custo estimado a preços da API e tokens, por dia no seu fuso horário (${zone}). Uma assinatura paga de outra forma.`,

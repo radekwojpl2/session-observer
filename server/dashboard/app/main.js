@@ -11,6 +11,7 @@ function initControls() {
   applyTheme();
   initHeaderButtons();
   initViewClicks();
+  initViewSettings();
   initViewHover();
   initDetailsControls();
   initSessionsControls();
@@ -47,7 +48,7 @@ async function boot() {
       scheduleRender('map', 'mid');
     }, RESIZE_SETTLE_MS);
   });
-  setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'replace');
+  setView(viewFromAddress(), 'replace');
   await loadSessions();
   state.scope = sessionFromAddress() || state.scope;
   leaveUnavailableView(); // a saved Context or Analyze, opened with no session to show

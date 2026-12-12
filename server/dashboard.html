@@ -19,13 +19,16 @@
   <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
   <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
   <button id="keysHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts (?)">?</button>
-  <!-- the settings: theme, notifications, language, and Clear log apart at the bottom -->
+  <!-- the settings: theme, notifications, language, the views shown in the header, and Storage apart at the bottom -->
   <details class="hmenu" id="settings">
     <summary><span aria-hidden="true">⚙</span> <span data-t="settings">Settings</span></summary>
     <div class="hmenu-box panel">
       <button id="theme">Theme: auto</button>
       <select id="notify"></select>
       <label class="hmenu-row"><span data-t="language">Language</span><select id="lang" data-t-title="language" data-t-aria="language" title="Language" aria-label="Language"></select></label>
+      <hr>
+      <!-- a checkbox for each view: the header shows only the ones checked (app/views.js) -->
+      <div class="hviews" id="viewSettings"></div>
       <a class="hmenu-link" id="reportIssue" target="_blank" rel="noopener noreferrer"><span data-t="reportIssue">Report an issue</span> <span aria-hidden="true">↗</span></a>
       <hr>
       <!-- what is on disk, where each agent's logs are, deleting old days and Clear log (features/storage) -->

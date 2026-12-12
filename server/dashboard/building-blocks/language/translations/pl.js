@@ -66,6 +66,11 @@ TRANSLATIONS.pl = (() => {
       scopeTitle: name => `Widoki po prawej pokazują: ${name}. Wybierz sesję po lewej albo Całą aktywność.`,
       needsSession: 'Najpierw wybierz sesję po lewej: ten widok pokazuje jedną sesję',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'Widoki', key: 'klawisz', alwaysShown: 'zawsze widoczny', sessionGroup: 'Wybranej sesji',
+      keyTitle: n => `Klawisz ${n} otwiera ten widok`, noKey: 'Bez klawisza: widok jest ukryty',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Szacowany koszt według cen API i tokeny, dzień po dniu w Twojej strefie czasowej (${zone}). Subskrypcja rozlicza się inaczej.`,

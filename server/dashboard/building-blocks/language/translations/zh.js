@@ -62,6 +62,11 @@ TRANSLATIONS.zh = (() => {
       scopeTitle: name => `右侧的视图显示 ${name}。在左侧选择一个会话，或“全部活动”。`,
       needsSession: '请先在左侧选择一个会话：此视图只显示一个会话',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: '视图', key: '按键', alwaysShown: '始终显示', sessionGroup: '会话的视图',
+      keyTitle: n => `按 ${n} 打开此视图`, noKey: '无按键：此视图已隐藏',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `按 API 价格估算的成本和 token，按你所在时区（${zone}）的每一天显示。订阅的计费方式不同。`,
