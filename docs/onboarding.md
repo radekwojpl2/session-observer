@@ -146,7 +146,9 @@ flowchart LR
   b --> c["Add the label dev"]
   c --> d["Dev build workflow runs<br/>(trigger: label, push)"]
   d --> e{Smoke test passed?}
-  e -->|yes| f["Testers:<br/>npx session-observer@latest install --dev"]
+  e -->|yes| h{"Admin approves<br/>(environment dev-release)"}
+  h -->|yes| f["Testers:<br/>npx session-observer@latest install --dev"]
+  h -->|no| g
   e -->|no| g[Prerelease deleted.<br/>Fix and push again.]
 ~~~
 
@@ -171,7 +173,9 @@ flowchart TD
   same -->|yes, no force| stop([no build])
   same -->|no| rel["tag + prerelease<br/>v&lt;next minor&gt;-dev.&lt;run&gt;"]
   rel --> smoke["smoke: install --dev opencode,<br/>ask /api/health<br/>Ubuntu and Windows"]
-  smoke -->|pass| pub["publish: move dev and<br/>dev-release (both or neither)"]
+  smoke -->|pass| ok{"admin approves?<br/>(run summary: each PR,<br/>its commit, its author)"}
+  ok -->|yes| pub["publish: move dev and<br/>dev-release (both or neither)"]
+  ok -->|"rejects, cancels,<br/>30 days pass"| ret
   pub --> clean[clean-up: keep 5 newest dev builds]
   smoke -->|fail| ret[retract: delete prerelease and tag]
   pub -->|fail| ret
@@ -201,6 +205,7 @@ flowchart TD
 | Problem | Do |
 | --- | --- |
 | Smoke test failed | Use **Re-run all jobs**, not **Re-run failed jobs**. The failed build deleted its tag. |
+| Waits for approval, next build queued | The admin approves or rejects **Move dev and dev-release**. The next build starts after. |
 | "is not newer than dev-release" | Start a new run (**Run workflow**). Do not re-run an old run. |
 | "The tag … exists already" | Start a new run. |
 | "The dev build has not changed" | Nothing is new. Use `-f force=true` to build again. |

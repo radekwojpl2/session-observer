@@ -2,14 +2,21 @@ name: Dev build
 
 # The dev channel (#198). Each build merges main and every open pull request with the label "dev", in the order of
 # their numbers, and makes the GitHub prerelease v<next minor>-dev.<run number>[.<attempt>] of it. A smoke test installs
-# the prerelease on Ubuntu and Windows. When it passes, the build moves two refs:
+# the prerelease on Ubuntu and Windows. When it passes and the admin approves it (#212), the build moves two refs:
 #   dev          main and the pull requests, as merged here (`npx github:radekwojpl2/session-observer#dev`)
 #   dev-release  the same, with the version written in: the Claude Code plugin session-observer-dev follows it
 #                (.claude-plugin/marketplace.json)
 # When it fails, the build deletes its prerelease. `npx session-observer@latest install --dev` and the dashboard read the
-# version in dev-release, so testers never get a build before its smoke test passes. Nobody pushes to dev or
-# dev-release, and the dev branch gets no version commits. Dev builds go to GitHub only, not to npm. The 5 newest dev
-# prereleases stay; the build deletes the others.
+# version in dev-release, so testers never get a build before its smoke test passes and the admin approves it. Nobody
+# pushes to dev or dev-release, and the dev branch gets no version commits. Dev builds go to GitHub only, not to npm.
+# The 5 newest dev prereleases stay; the build deletes the others.
+#
+# The approval (#212): the hook of a dev build runs on each agent event on the testers' machines, so a person with
+# Triage or Write access must not get code to them alone, by adding the label or by a push after the review. The job
+# that moves the refs uses the environment dev-release, whose required reviewer is the admin. The build job lists in
+# the run summary each pull request it merged, at the commit it merged, with its author: what the admin approves.
+# A build waits for the approval with the next run queued behind it (concurrency, below). A rejected, cancelled or
+# timed-out approval (30 days) deletes the prerelease, and dev and dev-release do not move.
 #
 # It runs only as main has it: on a push to main, every hour, and when dev-build-trigger.yml starts it for a labeled
 # pull request. (GitHub blocks pull_request_target on public repositories, and on pull_request this file would run as
@@ -33,7 +40,8 @@ on:
 permissions:
   contents: read
 
-# one build at a time; GitHub keeps one waiting run, the newest, which sees everything the older ones would have
+# one build at a time; GitHub keeps one waiting run, the newest, which sees everything the older ones would have.
+# A build that waits for the approval holds the queue: approve or reject it to let the next one start.
 concurrency:
   group: dev-build
   cancel-in-progress: false   # a build stopped half way leaves a tag
@@ -71,9 +79,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --quiet -C dev origin/main
           : > "$RUNNER_TEMP/merged"
-          gh pr list --label dev --state open --limit 100 --json number,isCrossRepository \
-            --jq 'sort_by(.number)[] | "\(.number) \(.isCrossRepository)"' > "$RUNNER_TEMP/labeled"
-          while read -r number fork; do
+          gh pr list --label dev --state open --limit 100 --json number,isCrossRepository,author \
+            --jq 'sort_by(.number)[] | "\(.number) \(.isCrossRepository) \(.author.login)"' > "$RUNNER_TEMP/labeled"
+          while read -r number fork author; do
             if [ "$fork" = "true" ]; then
               echo "::warning::#$number comes from a fork. The dev build leaves it out."
               continue
@@ -84,7 +92,8 @@ jobs:
               gh pr comment "$number" --edit-last --create-if-none --body "This pull request has the label \`dev\`, but it changes a file in \`.github/workflows\`. The dev build cannot push such a change, so dev build $RUN leaves it out." \
                 || echo "::warning::Could not comment on #$number."
             elif git merge --quiet --no-ff --no-edit -m "Merge #$number into the dev build" FETCH_HEAD; then
-              echo "$number" >> "$RUNNER_TEMP/merged"
+              # the commit fetched and merged here, not the head the list saw: a push in between changes it
+              echo "$number $(git rev-parse FETCH_HEAD) $author" >> "$RUNNER_TEMP/merged"
             else
               git merge --abort
               echo "::warning::#$number does not merge. The dev build leaves it out."
@@ -96,10 +105,33 @@ jobs:
           if [ "$FORCE" != true ] && git rev-parse --verify --quiet origin/dev > /dev/null \
             && [ "$(git rev-parse 'dev^{tree}')" = "$(git rev-parse 'origin/dev^{tree}')" ]; then
             echo "The dev build has not changed since the last one."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            CHANGED=false
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            CHANGED=true
           fi
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          # what the admin approves (#212): each pull request at the commit merged here, and who opened it
+          {
+            echo "### Dev build $RUN"
+            echo
+            echo "main at \`$(git rev-parse --short origin/main)\`, and these pull requests:"
+            echo
+            if [ -s "$RUNNER_TEMP/merged" ]; then
+              echo "| Pull request | Head commit | Author |"
+              echo "| --- | --- | --- |"
+              while read -r number sha author; do
+                echo "| #$number | [\`${sha:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number/commits/$sha) | $author |"
+              done < "$RUNNER_TEMP/merged"
+            else
+              echo "none: main only"
+            fi
+            echo
+            if [ "$CHANGED" = true ]; then
+              echo "The prerelease waits for its smoke test, then for the admin's approval of **Move dev and dev-release**."
+            else
+              echo "Nothing changed since the last dev build: no prerelease, and no approval to give."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Make the prerelease
         id: release
@@ -147,7 +179,7 @@ jobs:
           {
             echo "A dev build of main ($(git rev-parse --short origin/main)) and the pull requests with the label \`dev\`, before their release:"
             echo
-            if [ -s "$RUNNER_TEMP/merged" ]; then sed 's/^/- #/' "$RUNNER_TEMP/merged"; else echo "- none: main only"; fi
+            if [ -s "$RUNNER_TEMP/merged" ]; then cut -d' ' -f1 "$RUNNER_TEMP/merged" | sed 's/^/- #/'; else echo "- none: main only"; fi
             echo
             echo "Install: \`npx session-observer@latest install --dev\`. Back to the releases: \`npx session-observer@latest install --stable\`."
           } > "$RUNNER_TEMP/notes.md"
@@ -207,6 +239,11 @@ jobs:
     name: Move dev and dev-release
     needs: [build, smoke]
     runs-on: ubuntu-latest
+    # #212: the admin approves this job before it starts. The settings of the environment are in CONTRIBUTING.md
+    # (Dev builds). An environment that does not exist is created without a reviewer, so it must be made first.
+    environment:
+      name: dev-release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ needs.build.outputs.version }}
     permissions:
       contents: write
     env:
@@ -228,7 +265,8 @@ jobs:
   retract:
     name: Delete a failed prerelease
     needs: [build, smoke, publish]
-    if: failure() && needs.build.outputs.version
+    # failure: a failed job, a rejected approval, an approval that timed out; cancelled: the run was cancelled
+    if: (failure() || cancelled()) && needs.build.outputs.version
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -240,7 +278,7 @@ jobs:
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes \
             || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
             || echo "::notice::$TAG is gone already."
-          echo "::error::Dev build $TAG failed. It is deleted, and dev and dev-release did not move."
+          echo "::error::Dev build $TAG failed, was not approved or was cancelled. It is deleted, and dev and dev-release did not move."
 
   clean-up:
     name: Keep the 5 newest dev builds
