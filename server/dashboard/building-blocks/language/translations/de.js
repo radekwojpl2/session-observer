@@ -64,6 +64,11 @@ TRANSLATIONS.de = (() => {
       scopeTitle: name => `Die Ansichten rechts zeigen ${name}. Links eine Sitzung oder Alle Aktivitäten wählen.`,
       needsSession: 'Zuerst links eine Sitzung wählen: Diese Ansicht zeigt eine Sitzung',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'Ansichten', key: 'Taste', alwaysShown: 'immer sichtbar', sessionGroup: 'Der Sitzung',
+      keyTitle: n => `Taste ${n} öffnet diese Ansicht`, noKey: 'Keine Taste: Die Ansicht ist ausgeblendet',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Geschätzte Kosten zu API-Preisen und Tokens pro Tag in Ihrer Zeitzone (${zone}). Ein Abo rechnet anders ab.`,

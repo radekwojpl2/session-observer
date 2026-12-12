@@ -1,6 +1,6 @@
 'use strict';
-// Session Observer dashboard — the views' controls: view tabs, clicks in the Route / Chat / Context box, and hover
-// links to Details.
+// Session Observer dashboard — the views' controls: view tabs, Settings → Views, clicks in the Route / Chat / Context
+// box, and hover links to Details.
 function initViewHover() {
   const box = viewBox();
   box.addEventListener('mouseover', event => {
@@ -23,6 +23,14 @@ function initViewHover() {
   });
 }
 
+function initViewSettings() {
+  renderViewSettings();
+  elementById('viewSettings').addEventListener('change', event => {
+    const box = event.target.closest('[data-view-shown]');
+    if (box) setViewShown(box.dataset.viewShown, box.checked);
+  });
+}
+
 function initViewClicks() {
   elementById('layouts').onclick = event => {
     const tab = event.target.closest('[data-layout]');
@@ -40,7 +48,7 @@ function initViewClicks() {
     if (scope !== state.scope) void selectScope(scope).then(() => selectTarget(target));
     else selectTarget(target);
     openReportFrom(report);
-    setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'none');
+    setView(viewFromAddress(), 'none');
   });
   viewBox().addEventListener('click', event => {
     anchorRouteClick(event.target); // a click inside the route keeps what it clicked in place (views.js)

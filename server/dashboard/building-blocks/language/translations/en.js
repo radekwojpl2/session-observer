@@ -65,6 +65,11 @@ TRANSLATIONS.en = (() => {
       scopeTitle: name => `The views to the right show ${name}. Pick a session on the left, or All activity.`,
       needsSession: 'Pick a session on the left first: this view shows one session',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'Views', key: 'key', alwaysShown: 'always shown', sessionGroup: 'The session\'s',
+      keyTitle: n => `Key ${n} opens this view`, noKey: 'No key: the view is hidden',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Estimated cost at API prices, and tokens, per day in your time zone (${zone}). A subscription pays differently.`,

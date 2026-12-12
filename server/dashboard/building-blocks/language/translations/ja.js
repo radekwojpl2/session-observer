@@ -62,6 +62,11 @@ TRANSLATIONS.ja = (() => {
       scopeTitle: name => `右側のビューは ${name} を表示します。左でセッションまたは「すべてのアクティビティ」を選んでください。`,
       needsSession: '先に左でセッションを選んでください。このビューは 1 つのセッションを表示します',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'ビュー', key: 'キー', alwaysShown: '常に表示', sessionGroup: 'セッションのビュー',
+      keyTitle: n => `キー ${n} でこのビューを開く`, noKey: 'キーなし: このビューは非表示',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `API 料金で見積もったコストとトークン数を、お使いのタイムゾーン (${zone}) の日ごとに表示します。サブスクリプションの支払いは異なります。`,

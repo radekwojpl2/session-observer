@@ -62,6 +62,11 @@ TRANSLATIONS.ko = (() => {
       scopeTitle: name => `오른쪽 보기는 ${name}을(를) 보여 줍니다. 왼쪽에서 세션이나 모든 활동을 고르세요.`,
       needsSession: '먼저 왼쪽에서 세션을 고르세요. 이 보기는 세션 하나를 보여 줍니다',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: '보기', key: '키', alwaysShown: '항상 표시', sessionGroup: '세션 보기',
+      keyTitle: n => `${n} 키로 이 보기를 엽니다`, noKey: '키 없음: 숨긴 보기',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `API 가격으로 추정한 비용과 토큰을 사용자의 시간대(${zone}) 기준 일별로 보여 줍니다. 구독은 다르게 청구됩니다.`,

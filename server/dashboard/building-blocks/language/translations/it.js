@@ -64,6 +64,11 @@ TRANSLATIONS.it = (() => {
       scopeTitle: name => `Le viste a destra mostrano ${name}. Scegli una sessione a sinistra, o Tutta l’attività.`,
       needsSession: 'Prima scegli una sessione a sinistra: questa vista mostra una sessione',
     },
+    // Settings → Views: a checkbox for each view in the header (app/views.js)
+    viewSettings: {
+      title: 'Viste', key: 'tasto', alwaysShown: 'sempre visibile', sessionGroup: 'Della sessione',
+      keyTitle: n => `Il tasto ${n} apre questa vista`, noKey: 'Nessun tasto: la vista è nascosta',
+    },
     // the Usage view (features/usage)
     usage: {
       lead: zone => `Costo stimato ai prezzi dell’API e token, per giorno nel tuo fuso orario (${zone}). Un abbonamento paga in altro modo.`,
