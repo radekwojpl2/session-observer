@@ -22,7 +22,8 @@ function handleShortcutKey(event) {
     if (event.key === 'Escape' && event.target.id === 'q') event.target.blur(); // Esc leaves the search
     return;
   }
-  const viewIndex = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1; // the views, in the order of their tabs
+  const viewIndex = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1; // the views shown, in the order of their tabs
+  const views = shownViews();
   if (event.key === 'j' || event.key === ']') selectAdjacentTurn(1);
   else if (event.key === 'k' || event.key === '[') selectAdjacentTurn(-1);
   else if (event.key === 'g') selectEdgeTurn(-1);
@@ -33,7 +34,7 @@ function handleShortcutKey(event) {
   else if (event.key === '0') selectSessionFromKeyboard(ALL_SESSIONS);
   else if (event.key === 'u') selectNextSessionNeedingYou();
   else if (event.key === '*') toggleSelectedSessionPin();
-  else if (event.key === 'c' && state.sessions.has(state.scope)) toggleCompared(state.scope);
+  else if (event.key === 'c' && isViewShown('compare') && state.sessions.has(state.scope)) toggleCompared(state.scope);
   else if (event.key === 's') toggleSessionsHidden();
   // Details: not in a view that has none (Home, Compare), where it would change nothing but the setting
   else if ((event.key === 'd' || event.key === 'w') && elementById('panels').hasAttribute('data-no-details')) return;
@@ -41,7 +42,7 @@ function handleShortcutKey(event) {
   else if (event.key === 'w') toggleDetailSize('wide');
   else if (event.key === 'f' && state.view === 'compare') toggleCompareWide();
   else if (event.key === 'p') toggleFrozen();
-  else if (viewIndex >= 0 && VIEWS[viewIndex]) { if (isViewAvailable(VIEWS[viewIndex].id)) setView(VIEWS[viewIndex].id); }
+  else if (viewIndex >= 0 && views[viewIndex]) { if (isViewAvailable(views[viewIndex].id)) setView(views[viewIndex].id); }
   else if (event.key === '/') {
     elementById('q').focus();
     elementById('q').select();

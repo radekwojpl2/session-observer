@@ -79,6 +79,7 @@ function sessionFocusHtml(session, className, labelled = false) {
 
 // in or out of Compare (features/compare): the session's letter there while it is compared
 function sessionCompareHtml(session) {
+  if (!isViewShown('compare')) return ''; // Compare hidden in Settings → Views (app/views.js)
   const slot = compareSlotOf(session.id), full = slot < 0 && isCompareFull();
   const title = slot >= 0 ? TEXT.compare.remove : full ? TEXT.compare.full : TEXT.compare.addThis;
   return `<button class="session-compare ${slot >= 0 ? 'cmp-' + slot : ''}" type="button" data-compare-session="${escapeHtml(session.id)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(TEXT.compare.addThis)}" aria-pressed="${slot >= 0}"${full ? ' aria-disabled="true"' : ''}>${slot >= 0 ? `<span class="cap">${COMPARE_LETTERS[slot]}</span>` : iconSvg('compare')}</button>`;

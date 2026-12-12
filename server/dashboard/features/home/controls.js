@@ -37,14 +37,14 @@ function initHomeControls() {
     // a report opens in the Analyze view, in place of its prompts
     const report = event.target.closest('[data-home-report]');
     if (report) {
-      setView('analyze');
+      setView('analyze', 'push', report.dataset.homeReport);
       openReport = { sessionId: report.dataset.homeReport, kind: report.dataset.reportKind };
       return void selectScope(report.dataset.homeReport);
     }
     const row = event.target.closest('[data-home-session]');
     if (!row) return;
     // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
-    setView('route');
+    setView('route', 'push', row.dataset.homeSession);
     void selectScope(row.dataset.homeSession);
   });
 }

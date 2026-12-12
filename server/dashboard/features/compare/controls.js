@@ -6,7 +6,7 @@
 // a turn opens on the Route, in its session (the turn keys are the same there)
 async function openComparedTurn(button) {
   const { compareTurn: key, compareTurnSession: sessionId } = button.dataset;
-  setView('route');
+  setView('route', 'push', sessionId);
   if (state.scope !== sessionId) await selectScope(sessionId);
   if (findTurn(key)) selectTurn(key);
   viewNeedsDrawing = true;
@@ -97,13 +97,13 @@ function initCompareControls() {
     }
     const context = event.target.closest('[data-compare-context]');
     if (context) {
-      setView('context');
+      setView('context', 'push', context.dataset.compareContext);
       return void selectScope(context.dataset.compareContext);
     }
     if (event.target.closest('[data-compare-wide]')) return toggleCompareWide();
     const open = event.target.closest('[data-compare-open]');
     if (!open) return;
-    setView('overview');
+    setView('overview', 'push', open.dataset.compareOpen);
     void selectScope(open.dataset.compareOpen);
   });
   viewBox().addEventListener('keydown', event => {

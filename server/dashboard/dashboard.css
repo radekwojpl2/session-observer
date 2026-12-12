@@ -57,6 +57,22 @@ select, input[type=search] { background: var(--panel); border: 1px solid var(--l
 .filters .hmenu-box { min-width: 220px; gap: 10px; }
 .filters .hmenu-box select { width: 100%; }
 .hmenu-box hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+/* Settings → Views: a checkbox for each view, in the header's two groups, and the key each view shown gets */
+.hviews { display: flex; flex-direction: column; gap: 4px; }
+.hviews-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font-weight: 600; }
+.hviews-head .hviews-key { font-weight: 400; color: var(--muted); font-size: 12px; }
+.hviews-group { border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.hviews-title { padding: 4px 10px; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); }
+.hviews-row { display: flex; align-items: center; gap: 8px; padding: 5px 10px; cursor: pointer; }
+.hviews-row + .hviews-row { border-top: 1px solid var(--line); }
+.hviews-row:hover { background: var(--accent-bg); }
+.hviews-row input { margin: 0; accent-color: var(--accent); }
+.hviews-row.always { cursor: default; color: var(--muted); }
+.hviews-row.always:hover { background: none; }
+.hviews-name { flex: 1; }
+.hviews-always { color: var(--muted); font-size: 12px; }
+.hviews-key { min-width: 14px; text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hviews-row:has(input:not(:checked)) .hviews-key { color: var(--muted); }
 /* links that look like the buttons beside them: the GitHub button, and Report an issue in Settings */
 .hbtn { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 30px; padding: 0 7px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
 .hbtn:hover { border-color: var(--muted); }
