@@ -327,10 +327,16 @@ jobs:
     steps:
       - run: |
           # a run cancelled just as publish pushed: dev-release names this build, so testers need its release. When
-          # dev-release cannot be read, the release stays: a stray prerelease harms nobody, a missing one breaks install
-          if ! LIVE=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev-release" --jq .object.sha); then
-            echo "::error::Could not read dev-release, so $TAG stays. Delete it by hand if dev-release does not name it."
-            exit 1
+          # dev-release cannot be read, the release stays: a stray prerelease harms nobody, a missing one breaks install.
+          # No dev-release (before the first build that passed, or deleted) names nothing, as in the build job.
+          if ! LIVE=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev-release" --jq .object.sha 2> "$RUNNER_TEMP/live.err"); then
+            if grep -q "HTTP 404" "$RUNNER_TEMP/live.err"; then
+              LIVE=""
+            else
+              cat "$RUNNER_TEMP/live.err"
+              echo "::error::Could not read dev-release, so $TAG stays. Delete it by hand if dev-release does not name it."
+              exit 1
+            fi
           fi
           if [ -n "$COMMIT" ] && [ "$LIVE" = "$COMMIT" ]; then
             echo "::warning::dev-release names $TAG already, so it stays. The run was cancelled after publish moved the refs."
