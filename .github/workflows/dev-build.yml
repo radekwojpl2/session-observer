@@ -118,10 +118,12 @@ jobs:
             echo "main at \`$(git rev-parse --short origin/main)\`, and these pull requests:"
             echo
             if [ -s "$RUNNER_TEMP/merged" ]; then
-              echo "| Pull request | Head commit | Opened by |"
-              echo "| --- | --- | --- |"
+              # "All it brings": main to the head. Merging pull/N/head brings its base branch too, and for a stacked
+              # pull request the base is not main: the pull request's own page leaves those commits out.
+              echo "| Pull request | Head commit | All it brings | Opened by |"
+              echo "| --- | --- | --- | --- |"
               while read -r number sha author; do
-                echo "| #$number | [\`${sha:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number/commits/$sha) | $author |"
+                echo "| #$number | [\`${sha:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number/commits/$sha) | [main...\`${sha:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$(git rev-parse origin/main)...$sha) | $author |"
               done < "$RUNNER_TEMP/merged"
               echo
               echo "The opener is not always who pushed the commits. Read the commits, not only the name."
