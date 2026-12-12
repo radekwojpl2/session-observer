@@ -54,6 +54,8 @@ jobs:
       pull-requests: write   # comment on a pull request that does not merge; remove the label of a merged one
     outputs:
       version: ${{ steps.release.outputs.version }}
+      # the commit of the build: the jobs after it use this, not the tag, which can be moved while the build waits
+      commit: ${{ steps.release.outputs.commit }}
     env:
       GH_TOKEN: ${{ github.token }}
       FORCE: ${{ inputs.force || false }}
@@ -174,6 +176,7 @@ jobs:
               fs.writeFileSync(file, stamped);
             }'
           git commit --quiet -am "chore: dev build $VERSION"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git tag "v$VERSION"
           NAME="session-observer-v$VERSION"
           git archive --format=zip --prefix="session-observer/" -o "$RUNNER_TEMP/$NAME.zip" HEAD \
@@ -207,12 +210,15 @@ jobs:
         shell: bash
         env:
           TAG: v${{ needs.build.outputs.version }}
+          COMMIT: ${{ needs.build.outputs.commit }}
         run: |
-          git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null \
+          TAGGED=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" | cut -f1)
+          [ -n "$TAGGED" ] \
             || { echo "::error::$TAG was deleted after a failed run. Use \"Re-run all jobs\", not \"Re-run failed jobs\"."; exit 1; }
+          [ "$TAGGED" = "$COMMIT" ] || { echo "::error::$TAG was moved to $TAGGED after the build made it at $COMMIT."; exit 1; }
       - uses: actions/checkout@v7
         with:
-          ref: v${{ needs.build.outputs.version }}
+          ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -222,7 +228,7 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           # this build's files, as the CLI reads dev-release's once the build passed
-          SESSION_OBSERVER_DEV_RELEASE: https://raw.githubusercontent.com/${{ github.repository }}/v${{ needs.build.outputs.version }}
+          SESSION_OBSERVER_DEV_RELEASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ needs.build.outputs.commit }}
         run: |
           node scripts/cli.js install --dev opencode
           node -e '
@@ -253,11 +259,18 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
+      COMMIT: ${{ needs.build.outputs.commit }}
     steps:
+      # the commit the build made, from the pull requests in its summary; not what the tag names now: a tag can be
+      # moved while the build waits for the approval
       - uses: actions/checkout@v7
         with:
-          ref: v${{ needs.build.outputs.version }}
+          ref: ${{ needs.build.outputs.commit }}
           fetch-depth: 2
+      - name: The tag still names the build
+        run: |
+          TAGGED=$(git ls-remote --tags origin "refs/tags/v$VERSION" | cut -f1)
+          [ "$TAGGED" = "$COMMIT" ] || { echo "::error::v$VERSION names ${TAGGED:-nothing}, not the build $COMMIT. Nothing moves."; exit 1; }
       # both refs or neither: retract deletes the release when this fails, so dev-release must not point at it
       - name: Push the refs
         run: |
