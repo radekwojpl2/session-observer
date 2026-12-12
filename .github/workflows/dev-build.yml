@@ -14,7 +14,7 @@ name: Dev build
 # The approval (#212): the hook of a dev build runs on each agent event on the testers' machines, so a person with
 # Triage or Write access must not get code to them alone, by adding the label or by a push after the review. The job
 # that moves the refs uses the environment dev-release, whose required reviewer is the admin. The build job lists in
-# the run summary each pull request it merged, at the commit it merged, with its author: what the admin approves.
+# the run summary each pull request it merged, at the commit it merged, with who opened it: what the admin approves.
 # A build waits for the approval with the next run queued behind it (concurrency, below). A rejected, cancelled or
 # timed-out approval (30 days) deletes the prerelease, and dev and dev-release do not move.
 #
@@ -110,18 +110,21 @@ jobs:
             CHANGED=true
           fi
           echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
-          # what the admin approves (#212): each pull request at the commit merged here, and who opened it
+          # what the admin approves (#212): each pull request at the commit merged here, and who opened it. Who opened
+          # it, not who pushed: anyone with write access can push to a pull request, so read the commits too.
           {
             echo "### Dev build $RUN"
             echo
             echo "main at \`$(git rev-parse --short origin/main)\`, and these pull requests:"
             echo
             if [ -s "$RUNNER_TEMP/merged" ]; then
-              echo "| Pull request | Head commit | Author |"
+              echo "| Pull request | Head commit | Opened by |"
               echo "| --- | --- | --- |"
               while read -r number sha author; do
                 echo "| #$number | [\`${sha:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number/commits/$sha) | $author |"
               done < "$RUNNER_TEMP/merged"
+              echo
+              echo "The opener is not always who pushed the commits. Read the commits, not only the name."
             else
               echo "none: main only"
             fi

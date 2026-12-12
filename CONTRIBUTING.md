@@ -130,7 +130,7 @@ get code to them:
 - The job **Move dev and dev-release** uses the environment `dev-release`. Its settings (Settings → Environments):
   required reviewer: the admin; deployment branches: protected branches only; "Prevent self-review": off, because the
   admin starts most builds. If the environment is missing, GitHub makes it without a reviewer, so make it first.
-- The run summary lists each pull request in the build, at the commit merged, with its author. That is what you
+- The run summary lists each pull request in the build, at the commit merged, with who opened it. That is what you
   approve. A push after the approval goes into the next build, which waits for a new approval.
 - Reject the job, or cancel the run, and the build deletes its prerelease; `dev` and `dev-release` do not move. A build
   that nobody approves waits 30 days, then is deleted. While it waits, the next build waits behind it.

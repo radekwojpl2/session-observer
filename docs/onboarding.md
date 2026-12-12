@@ -173,7 +173,7 @@ flowchart TD
   same -->|yes, no force| stop([no build])
   same -->|no| rel["tag + prerelease<br/>v&lt;next minor&gt;-dev.&lt;run&gt;"]
   rel --> smoke["smoke: install --dev opencode,<br/>ask /api/health<br/>Ubuntu and Windows"]
-  smoke -->|pass| ok{"admin approves?<br/>(run summary: each PR,<br/>its commit, its author)"}
+  smoke -->|pass| ok{"admin approves?<br/>(run summary: each PR,<br/>its commit, who opened it)"}
   ok -->|yes| pub["publish: move dev and<br/>dev-release (both or neither)"]
   ok -->|"rejects, cancels,<br/>30 days pass"| ret
   pub --> clean[clean-up: keep 5 newest dev builds]
