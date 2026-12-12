@@ -121,8 +121,23 @@ If the change alters the dashboard visibly, also update the README screenshots i
 To let people test a pull request before it merges, add the label `dev` to it. The
 [dev build](.github/workflows/dev-build.yml) then merges `main` and every open pull request with the label, in the
 order of their numbers, and makes a GitHub prerelease `v<next minor>-dev.<run>`. A smoke test installs it on Ubuntu
-and Windows; a build that fails is deleted. Only then does the build move `dev-release`, which testers get with
-`npx session-observer@latest install --dev`.
+and Windows; a build that fails is deleted. Then the admin approves the build, and only then does it move
+`dev-release`, which testers get with `npx session-observer@latest install --dev`.
+
+The approval is there because the hook of a dev build runs on the testers' machines. A label or a push alone must not
+get code to them:
+
+- The job **Move dev and dev-release** uses the environment `dev-release`. Its settings (Settings → Environments):
+  required reviewer: the admin; deployment branches: protected branches only; "Prevent self-review": off, because the
+  admin starts most builds. If the environment is missing, GitHub makes it without a reviewer, so make it first.
+- The run summary lists each pull request in the build, at the commit merged, with who opened it and a link to all
+  it brings from `main`. That is what you approve: for a stacked pull request, that link shows its base branch too.
+  A push after the approval goes into the next build, which waits for a new approval.
+- Reject the job, or cancel the run, and the build deletes its prerelease; `dev` and `dev-release` do not move. A build
+  that nobody approves waits 30 days, then is deleted. While it waits, the next build waits behind it.
+- A deleted build (failed, rejected or cancelled) is not built again each hour: the tag `dev-retracted` names it, and
+  the next build waits until `main` or a pull request changes. To build it again, use **Re-run all jobs** on its run, or
+  **Run workflow** with `force`.
 
 - Remove the label to take the pull request out of the next dev build. Merging it to `main` removes the label.
 - A label change or a push starts a build through [dev-build-trigger.yml](.github/workflows/dev-build-trigger.yml).

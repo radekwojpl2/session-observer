@@ -40,6 +40,9 @@ jobs:
         uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
         with:
           pr-mode: true   # on a pull request, report only what it changed
+          # its default is true: it would restore main's Actions cache, which the dev build's pull request code can
+          # write, into a job with a write token and QODANA_TOKEN (test/check.js, 6e)
+          use-caches: false
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN_1914159553 }}
           QODANA_ENDPOINT: 'https://qodana.cloud'

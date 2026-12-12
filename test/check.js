@@ -235,6 +235,36 @@ for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (
   }
 }
 
+// 6e. No workflow uses the Actions cache. The dev build's smoke test (dev-build.yml) runs the code of pull requests in
+//     main's context, and code there can write cache entries for main (CodeQL: cache poisoning). They harm nobody
+//     while no workflow restores a cache: a cache in release.yml, say, would run that code with its token. Some actions
+//     cache unless a step turns it off: Qodana always, setup-node when package.json names a package manager.
+{
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const turnOff = { 'jetbrains/qodana-action': 'use-caches: false' };   // action (lower case) → the line that turns it off
+  if (pkg.packageManager || (pkg.devEngines && pkg.devEngines.packageManager)) turnOff['actions/setup-node'] = 'package-manager-cache: false';
+  const why = "The dev build's pull request code can write that cache (test/check.js, 6e).";
+  for (const file of files.filter(p => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(rel(p)))) {
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const at = `${rel(file)}:${i + 1}`;
+      const action = (/^\s*(?:-\s*)?uses:\s*['"]?([^@'"\s]+)/.exec(line) || [])[1];
+      if ((action && /^actions\/cache(\/|$)/i.test(action)) || /^\s*cache(-dependency-path)?:\s*\S/.test(line)) fail(`${at}: uses the Actions cache. ${why}`);
+      const off = action && turnOff[action.toLowerCase()];
+      if (!off) return;
+      // the step: from its "- " line to the next line indented as much or less
+      let start = i;
+      while (start > 0 && !/^\s*-\s/.test(lines[start])) start--;
+      const indent = lines[start].search(/\S/);
+      let end = start + 1;
+      while (end < lines.length && (!lines[end].trim() || lines[end].search(/\S/) > indent)) end++;
+      const [key, value] = off.split(/:\s*/);
+      const set = new RegExp(`^\\s*${key}:\\s*['"]?${value}['"]?\\s*(#.*)?$`);
+      if (!lines.slice(start, end).some(l => set.test(l))) fail(`${at}: ${action} uses the Actions cache unless the step sets "${off}". ${why}`);
+    });
+  }
+}
+
 // 7. In CI on a pull request: the title is a Conventional Commit. A squash merge puts it on main, where
 //    release-please reads it to pick the next version and write the changelog.
 const title = process.env.PR_TITLE;
