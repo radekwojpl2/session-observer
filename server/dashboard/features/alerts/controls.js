@@ -18,7 +18,7 @@ function contextAlertNotification(session, crossing) {
 
 // opens the session, and in it the turn whose model step pushed the context over, at that step
 async function openContextCrossing(sessionId, seq) {
-  if (isWorkspaceView(state.view) || state.view === 'overview') setView('route', 'push', sessionId);
+  if (isWorkspaceView(state.view) || state.view === 'overview') setView('route');
   if (state.scope !== sessionId) await selectScope(sessionId);
   selectTurnOfSeq(seq);
   viewNeedsDrawing = true;
@@ -43,7 +43,7 @@ function showAlert(alert) {
       notification.close();
       if (!state.sessions.has(alert.session.id)) return;
       if (alert.kind === 'context') return void openContextCrossing(alert.session.id, alert.crossing.seq);
-      setView('route', 'push', alert.session.id);
+      setView('route');
       void selectScope(alert.session.id);
     };
   } catch { /* the browser refused */ }
