@@ -11,7 +11,8 @@
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–9 follow this order (features/shortcuts).
+// The keys 1–9 follow this order, among the views shown (features/shortcuts).
+// Settings → Views hides the views a user does not use (all but Home and Usage); the choice is kept in this browser.
 const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
@@ -24,6 +25,19 @@ let lastViewHtml = '';
 let contextTurnShown = null; // the selected turn the Context view last scrolled to
 // the session view used last: picking a session on the left from Home, Usage or Compare opens it
 let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView)) ? storage.get(SETTING_KEYS.sessionView) : DEFAULT_SESSION_VIEW;
+const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
+
+// the views hidden in Settings → Views. The hidden ones are kept, not the shown ones, so a view added later shows.
+function readHiddenViews() {
+  let saved;
+  try { saved = JSON.parse(storage.get(SETTING_KEYS.hiddenViews, '[]')); } catch { saved = []; }
+  const known = id => VIEWS.some(view => view.id === id) && !ALWAYS_SHOWN_VIEWS.has(id);
+  return new Set(Array.isArray(saved) ? saved.filter(known) : []);
+}
+let hiddenViews = readHiddenViews();
+const isViewShown = id => !hiddenViews.has(id);
+// the views in the header, in the order of their tabs and keys
+const shownViews = () => VIEWS.filter(view => isViewShown(view.id));
 
 const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
 // the session the session views show, if one: the selected one, or the only one there is (Context and Analyze)
@@ -38,7 +52,7 @@ function viewScopeLabel() {
 }
 
 function viewTabHtml(view) {
-  const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
+  const index = shownViews().indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
   // each tab's tooltip names its key (1 – 9, features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
@@ -49,22 +63,71 @@ function viewTabHtml(view) {
 const VIEW_SCOPE_MAX = 32; // characters of the session's name before its views
 let lastViewTabsHtml = '';
 function renderViewTabs() {
-  const tabs = ids => VIEWS.filter(view => ids.includes(view.id)).map(viewTabHtml).join('');
+  const tabs = ids => shownViews().filter(view => ids.includes(view.id)).map(viewTabHtml).join('');
   const scope = viewScopeLabel();
+  // with every session view hidden, neither the session's name nor its tabs
+  const sessionTabs = SESSION_VIEWS.some(isViewShown);
   const html = `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
-    + `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
-    + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${tabs(SESSION_VIEWS)}</div></div>`;
+    + (!sessionTabs ? '' : `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
+    + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${tabs(SESSION_VIEWS)}</div></div>`);
   if (html === lastViewTabsHtml) return;
   lastViewTabsHtml = html;
   elementById('layouts').innerHTML = html;
 }
 
 // a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
-// or Overview when that one has nothing to show for it
+// or else the first session view shown that has something to show for it. With none shown, the view open stays.
 function openSessionViews(sessionId) {
   if (!isWorkspaceView(state.view)) return;
-  const nothingToShow = ONE_SESSION_VIEWS.has(lastSessionView) && sessionId === ALL_SESSIONS && state.sessions.size !== 1;
-  setView(nothingToShow ? 'overview' : lastSessionView);
+  const allActivity = sessionId === ALL_SESSIONS && state.sessions.size !== 1;
+  const canOpen = id => isViewShown(id) && !(allActivity && ONE_SESSION_VIEWS.has(id));
+  const view = [lastSessionView, ...SESSION_VIEWS].find(canOpen);
+  if (view) setView(view);
+}
+
+// the view to open in place of a hidden one: for a session view, the first session view shown that has something to
+// show, else the view open stays; for Compare, Home
+function shownViewFor(id) {
+  if (!VIEWS.some(view => view.id === id)) return 'home';
+  if (isViewShown(id)) return id;
+  if (!SESSION_VIEWS.includes(id)) return 'home';
+  const other = SESSION_VIEWS.find(view => isViewShown(view) && isViewAvailable(view));
+  if (other) return other;
+  return isViewShown(state.view) && isViewAvailable(state.view) ? state.view : 'home';
+}
+
+// the view the address asks for (?layout=…), else the one open last; a link to a hidden view opens Home
+function viewFromAddress() {
+  const id = new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home');
+  return isViewShown(id) ? id : 'home';
+}
+
+// Settings → Views: a checkbox for each view, in the two groups of the header, and the key each view shown gets
+function renderViewSettings() {
+  const words = TEXT.viewSettings, shown = shownViews();
+  const row = view => {
+    const always = ALWAYS_SHOWN_VIEWS.has(view.id), key = shown.indexOf(view) + 1;
+    return `<label class="hviews-row${always ? ' always' : ''}"><input type="checkbox" data-view-shown="${view.id}"${isViewShown(view.id) ? ' checked' : ''}${always ? ' disabled' : ''}>`
+      + `<span class="hviews-name">${escapeHtml(view.label)}</span>${always ? `<span class="hviews-always">${escapeHtml(words.alwaysShown)}</span>` : ''}`
+      + `<span class="hviews-key" title="${escapeHtml(key ? words.keyTitle(key) : words.noKey)}">${key && key <= 9 ? key : '–'}</span></label>`;
+  };
+  const group = (title, ids) => `<div class="hviews-group" role="group" aria-label="${escapeHtml(title)}"><div class="hviews-title">${escapeHtml(title)}</div>`
+    + VIEWS.filter(view => ids.includes(view.id)).map(row).join('') + '</div>';
+  elementById('viewSettings').innerHTML = `<div class="hviews-head"><span>${escapeHtml(words.title)}</span><span class="hviews-key">${escapeHtml(words.key)}</span></div>`
+    + group(TEXT.viewGroups.workspace, WORKSPACE_VIEWS) + group(words.sessionGroup, SESSION_VIEWS);
+}
+
+// a view shown or hidden in Settings → Views: the header, the keys and the sessions list's compare control follow;
+// a hidden view that is open gives way to another
+function setViewShown(id, shown) {
+  if (ALWAYS_SHOWN_VIEWS.has(id) || !VIEWS.some(view => view.id === id)) return;
+  if (shown) hiddenViews.delete(id);
+  else hiddenViews.add(id);
+  storage.set(SETTING_KEYS.hiddenViews, JSON.stringify([...hiddenViews]));
+  renderViewSettings();
+  if (isViewShown(state.view)) renderViewTabs();
+  else setView(state.view, 'replace');
+  scheduleRender('sessions');
 }
 
 // the selection changed to All activity under Context or Analyze: to Overview, which has an all-sessions mode
@@ -73,7 +136,7 @@ function leaveUnavailableView() {
 }
 
 function setView(id, historyMode = 'push') {
-  if (!VIEWS.some(view => view.id === id)) id = 'home';
+  id = shownViewFor(id); // a jump to a hidden view (a click on Home, a notification) opens another
   if (historyMode !== 'none') {
     const address = new URL(location.href);
     if (address.searchParams.get('layout') !== id) {
