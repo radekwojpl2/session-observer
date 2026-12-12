@@ -111,6 +111,15 @@ jobs:
             && [ "$(git rev-parse 'dev^{tree}')" = "$(git rev-parse 'origin/dev^{tree}')" ]; then
             echo "The dev build has not changed since the last one."
             CHANGED=false
+          # the tag dev-retracted names the last build that retract deleted (it failed, or the admin rejected or
+          # cancelled it). The same tree again would ask the same approval each hour, so it waits for a change. A re-run
+          # ("Re-run all jobs") or force builds it again.
+          elif [ "$FORCE" != true ] && [ "$ATTEMPT" = 1 ] \
+            && git rev-parse --verify --quiet 'refs/tags/dev-retracted^{tree}' > /dev/null \
+            && [ "$(git rev-parse 'dev^{tree}')" = "$(git rev-parse 'refs/tags/dev-retracted^{tree}')" ]; then
+            echo "This is the dev build that was deleted last (dev-retracted). It waits for a change, a re-run or force."
+            CHANGED=false
+            RETRACTED=true
           else
             CHANGED=true
           fi
@@ -138,6 +147,9 @@ jobs:
             echo
             if [ "$CHANGED" = true ]; then
               echo "The prerelease waits for its smoke test, then for the admin's approval of **Move dev and dev-release**."
+            elif [ "$RETRACTED" = true ]; then
+              echo "This is the build that was deleted last (failed, rejected or cancelled): no prerelease until a pull request"
+              echo "or main changes. To build it again, use **Re-run all jobs** on that run, or **Run workflow** with force."
             else
               echo "Nothing changed since the last dev build: no prerelease, and no approval to give."
             fi
@@ -321,6 +333,15 @@ jobs:
           if [ -n "$COMMIT" ] && [ "$LIVE" = "$COMMIT" ]; then
             echo "::warning::dev-release names $TAG already, so it stays. The run was cancelled after publish moved the refs."
             exit 0
+          fi
+          # remember the tree, so the next runs do not build it again (build: dev-retracted). dev: the commit before
+          # the one that sets the version.
+          if [ -n "$COMMIT" ]; then
+            DEV=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT" --jq '.parents[0].sha') || DEV=""
+            if [ -z "$DEV" ] || ! { gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/dev-retracted" -f sha="$DEV" -F force=true \
+                || gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/dev-retracted -f sha="$DEV"; } > /dev/null; then
+              echo "::warning::Could not move dev-retracted. The next run builds the same tree again."
+            fi
           fi
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes \
             || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \

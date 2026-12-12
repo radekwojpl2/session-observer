@@ -135,6 +135,9 @@ get code to them:
   A push after the approval goes into the next build, which waits for a new approval.
 - Reject the job, or cancel the run, and the build deletes its prerelease; `dev` and `dev-release` do not move. A build
   that nobody approves waits 30 days, then is deleted. While it waits, the next build waits behind it.
+- A deleted build (failed, rejected or cancelled) is not built again each hour: the tag `dev-retracted` names it, and
+  the next build waits until `main` or a pull request changes. To build it again, use **Re-run all jobs** on its run, or
+  **Run workflow** with `force`.
 
 - Remove the label to take the pull request out of the next dev build. Merging it to `main` removes the label.
 - A label change or a push starts a build through [dev-build-trigger.yml](.github/workflows/dev-build-trigger.yml).

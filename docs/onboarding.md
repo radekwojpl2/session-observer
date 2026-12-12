@@ -209,3 +209,4 @@ flowchart TD
 | "is not newer than dev-release" | Start a new run (**Run workflow**). Do not re-run an old run. |
 | "The tag … exists already" | Start a new run. |
 | "The dev build has not changed" | Nothing is new. Use `-f force=true` to build again. |
+| "the dev build that was deleted last" | The same pull requests as a build that failed or that you rejected (`dev-retracted`). Push a change, use **Re-run all jobs** on that run, or `-f force=true`. |
