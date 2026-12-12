@@ -42,8 +42,9 @@ const shownViews = () => VIEWS.filter(view => isViewShown(view.id));
 const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
 // the session the session views show, if one: the selected one, or the only one there is (Context and Analyze)
 const hasOneSession = () => state.scope !== ALL_SESSIONS || state.sessions.size === 1;
-// a view the header offers now: Context and Analyze only with one session
-const isViewAvailable = id => !ONE_SESSION_VIEWS.has(id) || hasOneSession();
+// a view the header offers now, or once sessionId is selected: Context and Analyze only with one session
+const isViewAvailable = (id, sessionId) => !ONE_SESSION_VIEWS.has(id)
+  || (sessionId === undefined ? hasOneSession() : sessionId !== ALL_SESSIONS || state.sessions.size === 1);
 
 // what the session views show: the selected session's name, or All activity
 function viewScopeLabel() {
@@ -86,14 +87,14 @@ function openSessionViews(sessionId) {
 }
 
 // the view to open in place of a hidden one: for a session view, the first session view shown that has something to
-// show, else the view open stays; for Compare, Home
-function shownViewFor(id) {
+// show, else the view open stays; for Compare, Home. sessionId: the session the caller selects next, if one.
+function shownViewFor(id, sessionId) {
   if (!VIEWS.some(view => view.id === id)) return 'home';
   if (isViewShown(id)) return id;
   if (!SESSION_VIEWS.includes(id)) return 'home';
-  const other = SESSION_VIEWS.find(view => isViewShown(view) && isViewAvailable(view));
+  const other = SESSION_VIEWS.find(view => isViewShown(view) && isViewAvailable(view, sessionId));
   if (other) return other;
-  return isViewShown(state.view) && isViewAvailable(state.view) ? state.view : 'home';
+  return isViewShown(state.view) && isViewAvailable(state.view, sessionId) ? state.view : 'home';
 }
 
 // the view the address asks for (?layout=…), else the one open last; a link to a hidden view opens Home
@@ -113,8 +114,11 @@ function renderViewSettings() {
   };
   const group = (title, ids) => `<div class="hviews-group" role="group" aria-label="${escapeHtml(title)}"><div class="hviews-title">${escapeHtml(title)}</div>`
     + VIEWS.filter(view => ids.includes(view.id)).map(row).join('') + '</div>';
-  elementById('viewSettings').innerHTML = `<div class="hviews-head"><span>${escapeHtml(words.title)}</span><span class="hviews-key">${escapeHtml(words.key)}</span></div>`
+  // a box ticked with the keyboard keeps the focus across the redraw, so Tab and Esc still work in the menu
+  const box = elementById('viewSettings'), focused = document.activeElement?.dataset?.viewShown;
+  box.innerHTML = `<div class="hviews-head"><span>${escapeHtml(words.title)}</span><span class="hviews-key">${escapeHtml(words.key)}</span></div>`
     + group(TEXT.viewGroups.workspace, WORKSPACE_VIEWS) + group(words.sessionGroup, SESSION_VIEWS);
+  if (focused) box.querySelector(`[data-view-shown="${focused}"]`)?.focus();
 }
 
 // a view shown or hidden in Settings → Views: the header, the keys and the sessions list's compare control follow;
@@ -135,8 +139,10 @@ function leaveUnavailableView() {
   if (!isViewAvailable(state.view)) setView('overview', 'replace');
 }
 
-function setView(id, historyMode = 'push') {
-  id = shownViewFor(id); // a jump to a hidden view (a click on Home, a notification) opens another
+// sessionId: the session the caller selects right after (a click on Home, a notification), so a hidden view gives way
+// to one that has something to show for that session, not for the one selected now
+function setView(id, historyMode = 'push', sessionId = undefined) {
+  id = shownViewFor(id, sessionId); // a jump to a hidden view opens another
   if (historyMode !== 'none') {
     const address = new URL(location.href);
     if (address.searchParams.get('layout') !== id) {

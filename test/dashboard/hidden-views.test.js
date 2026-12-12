@@ -11,8 +11,9 @@ const vm = require('node:vm');
 const VIEWS_JS = path.join(__dirname, '..', '..', 'server', 'dashboard', 'app', 'views.js');
 const LABELS = { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' };
 
-function element() {
-  return { innerHTML: '', dataset: {}, toggleAttribute() {} };
+// an element of the fake page; focused: the selectors given focus by querySelector(…).focus()
+function element(focused = []) {
+  return { innerHTML: '', dataset: {}, toggleAttribute() {}, querySelector: selector => ({ focus: () => focused.push(selector) }) };
 }
 
 // views.js with its page around it faked; hidden: the views saved as hidden, search: the address's ?…
@@ -21,6 +22,7 @@ function loadViews({ hidden, search = '', scope = 'session-1' } = {}) {
   if (hidden) saved.set('so.hiddenViews', JSON.stringify(hidden));
   const elements = {};
   const rendered = [];
+  const focused = [];
   const context = vm.createContext({
     TEXT: {
       views: LABELS,
@@ -34,8 +36,8 @@ function loadViews({ hidden, search = '', scope = 'session-1' } = {}) {
     location: { href: `http://127.0.0.1:4777/${search}`, search },
     URL, URLSearchParams,
     history: { pushState() {}, replaceState() {} },
-    document: { querySelector: () => element(), body: element() },
-    elementById: id => (elements[id] ||= element()),
+    document: { querySelector: () => element(), body: element(), activeElement: null },
+    elementById: id => (elements[id] ||= element(focused)),
     escapeHtml: text => String(text),
     shorten: text => text,
     sessionName: session => session.id,
@@ -45,7 +47,7 @@ function loadViews({ hidden, search = '', scope = 'session-1' } = {}) {
   });
   vm.runInContext(fs.readFileSync(VIEWS_JS, 'utf8'), context, { filename: VIEWS_JS });
   const run = code => vm.runInContext(code, context);
-  return { run, saved, elements, rendered, state: context.state };
+  return { run, saved, elements, rendered, focused, state: context.state, document: context.document };
 }
 
 const shownIds = page => page.run('shownViews().map(view => view.id)');
@@ -151,4 +153,96 @@ test('Settings → Views names the key each view shown gets, and none for a hidd
   page.run('renderViewSettings()');
   const keys = [...page.elements.viewSettings.innerHTML.matchAll(/data-view-shown="(\w+)".*?class="hviews-key"[^>]*>([^<]+)</g)].map(([, id, key]) => `${id}:${key}`);
   assert.deepEqual(keys, ['home:1', 'usage:2', 'compare:–', 'overview:3', 'route:–', 'chat:4', 'context:–', 'analyze:5']);
+});
+
+test('a jump to a hidden view with the session it opens picks a view that has something to show for that session', () => {
+  // All activity is selected, so Context has nothing to show now; the session the click selects next has
+  const page = loadViews({ hidden: ['overview', 'route', 'chat'], scope: '__all__' });
+  page.run(`setView('route', 'push', 'session-1')`);
+  assert.equal(page.state.view, 'context');
+});
+
+test('a jump to a hidden view without a session picks for the session selected now', () => {
+  const page = loadViews({ hidden: ['overview', 'route', 'chat'], scope: '__all__' });
+  page.run(`setView('route')`);
+  assert.equal(page.state.view, 'home', 'Context and Analyze have nothing to show for All activity');
+});
+
+test('a box ticked in Settings → Views keeps the keyboard focus across the redraw', () => {
+  const page = loadViews();
+  page.document.activeElement = { dataset: { viewShown: 'compare' } };
+  page.run(`setViewShown('compare', false)`);
+  assert.deepEqual(page.focused, ['[data-view-shown="compare"]']);
+});
+
+test('a redraw of Settings → Views moves no focus when no box had it', () => {
+  const page = loadViews();
+  page.document.activeElement = { dataset: {} };
+  page.run('renderViewSettings()');
+  assert.deepEqual(page.focused, []);
+});
+
+// the shortcuts dialog (features/shortcuts): the keys 1–9 name the views shown, and the Compare keys go with Compare
+const SHORTCUTS_DIR = path.join(__dirname, '..', '..', 'server', 'dashboard', 'features', 'shortcuts');
+
+function shortcutsHtml(hidden) {
+  // the views in the header's order, as views.js lists them
+  const views = ['home', 'usage', 'compare', 'overview', 'route', 'chat', 'context', 'analyze'].map(id => ({ id, label: LABELS[id] }));
+  const context = vm.createContext({
+    TEXT: { shortcuts: new Proxy({ views: 'Views' }, { get: (words, key) => words[key] ?? `<${String(key)}>` }) },
+    shownViews: () => views.filter(view => !hidden.includes(view.id)),
+    isViewShown: id => !hidden.includes(id),
+    escapeHtml: text => String(text),
+  });
+  for (const file of ['model.js', 'render.js']) vm.runInContext(fs.readFileSync(path.join(SHORTCUTS_DIR, file), 'utf8'), context, { filename: file });
+  return vm.runInContext('shortcutSectionHtml(SHORTCUT_SECTIONS[0])', context);
+}
+
+test('the shortcuts dialog names only the views shown for the keys 1–9', () => {
+  const html = shortcutsHtml(['compare', 'route']);
+  assert.match(html, /Views: Home, Usage, Overview, Chat, Context, Analyze</);
+});
+
+test('the shortcuts dialog leaves out the Compare keys while Compare is hidden', () => {
+  assert.doesNotMatch(shortcutsHtml(['compare']), /<compareSession>|<compareWide>/);
+  const shown = shortcutsHtml([]);
+  assert.match(shown, /<compareSession>/);
+  assert.match(shown, /<compareWide>/);
+});
+
+// Home's Reports section (features/home/render.js): each report opens in Analyze, so the section goes while Analyze is
+// hidden. Runs render.js in a vm with what homeReportsHtml reads faked.
+const HOME_RENDER_JS = path.join(__dirname, '..', '..', 'server', 'dashboard', 'features', 'home', 'render.js');
+
+function loadHomeReports({ analyzeShown }) {
+  let fetched = 0;
+  const context = vm.createContext({
+    storage: { get: (key, fallback) => fallback },
+    SETTING_KEYS: { homeCollapsed: 'so.homeCollapsed' },
+    TEXT: { expand: 'Expand', collapse: 'Collapse', home: { more: n => `${n} more` }, analyze: { reportsTitle: 'Reports', newCount: n => `${n} new` } },
+    state: { sessions: new Map([['session-1', { id: 'session-1' }]]) },
+    allReports: { list: null },
+    fetchAllReports: () => { fetched++; },
+    isReportNew: () => false,
+    isViewShown: id => id !== 'analyze' || analyzeShown,
+    escapeHtml: text => String(text),
+  });
+  vm.runInContext(fs.readFileSync(HOME_RENDER_JS, 'utf8'), context, { filename: HOME_RENDER_JS });
+  const run = code => vm.runInContext(code, context);
+  run('homeReportRowHtml = report => `<li data-home-report="${report.sessionId}"></li>`'); // the row's own look is not tested here
+  return { run, fetched: () => fetched };
+}
+
+test('Home shows no Reports section while Analyze is hidden, and fetches no reports for it', () => {
+  const page = loadHomeReports({ analyzeShown: false });
+  assert.equal(page.run('homeReportsHtml()'), '');
+  assert.equal(page.fetched(), 0);
+});
+
+test('Home shows its Reports section while Analyze is shown', () => {
+  const page = loadHomeReports({ analyzeShown: true });
+  page.run('homeReportsHtml()');
+  assert.equal(page.fetched(), 1, 'the list is fetched the first time');
+  page.run(`allReports.list = [{ sessionId: 'session-1', kind: 'review', savedAt: 0 }]`);
+  assert.match(page.run('homeReportsHtml()'), /data-home-report="session-1"/);
 });

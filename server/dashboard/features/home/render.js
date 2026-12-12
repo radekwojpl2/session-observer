@@ -104,7 +104,7 @@ function projectHtml(project, startedUnder) {
 }
 
 // The reports agents sent back (features/analyze), newest first: each opens in the Analyze view. Only sessions the
-// dashboard holds; the rest of the list opens on request.
+// dashboard holds; the rest of the list opens on request. None while Analyze is hidden in Settings → Views (app/views.js).
 const HOME_REPORTS_SHOWN = 5;
 let homeAllReportsShown = false;
 
@@ -120,6 +120,7 @@ function homeReportRowHtml(report) {
 }
 
 function homeReportsHtml() {
+  if (!isViewShown('analyze')) return '';
   if (allReports.list === null) fetchAllReports();
   const reports = (allReports.list || []).filter(report => state.sessions.has(report.sessionId));
   if (!reports.length) return '';

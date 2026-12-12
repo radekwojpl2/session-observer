@@ -6,12 +6,12 @@ let shortcutSection = SHORTCUT_SECTIONS[0].id;
 const keyHtml = keys => keys.map(key => '<span class="kalt">' + key.split(' ').map(step => step.split('+').map(part => `<kbd>${escapeHtml(part)}</kbd>`).join('+')).join(' ') + '</span>')
   .join(` <span class="muted">${escapeHtml(TEXT.shortcuts.or)}</span> `);
 
-// what a row does; the view keys name the views as the tabs do
-const shortcutText = row => (row.what === 'views' ? `${TEXT.shortcuts.views}: ${VIEWS.map(view => view.label).join(', ')}` : TEXT.shortcuts[row.what]);
+// what a row does; the view keys name the views shown, in the order of their tabs and keys (app/views.js)
+const shortcutText = row => (row.what === 'views' ? `${TEXT.shortcuts.views}: ${shownViews().map(view => view.label).join(', ')}` : TEXT.shortcuts[row.what]);
 
 function shortcutSectionHtml(section) {
   const note = TEXT.shortcuts[section.id + 'Note'];
-  const rows = section.rows.map(row => row.group ? `<tr class="kgrp"><th colspan="2">${escapeHtml(TEXT.shortcuts[row.group])}</th></tr>` : `<tr><td class="kkeys">${keyHtml(row.keys)}</td><td>${escapeHtml(shortcutText(row))}</td></tr>`).join('');
+  const rows = section.rows.filter(row => !row.view || isViewShown(row.view)).map(row => row.group ? `<tr class="kgrp"><th colspan="2">${escapeHtml(TEXT.shortcuts[row.group])}</th></tr>` : `<tr><td class="kkeys">${keyHtml(row.keys)}</td><td>${escapeHtml(shortcutText(row))}</td></tr>`).join('');
   const docs = section.docs ? ` <a href="${escapeHtml(section.docs)}" target="_blank" rel="noopener noreferrer">${escapeHtml(TEXT.shortcuts.fullList)}</a>` : '';
   return (note || docs ? `<p class="muted knote">${escapeHtml(note || '')}${docs}</p>` : '') + `<table class="ktable"><tbody>${rows}</tbody></table>`;
 }
