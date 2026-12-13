@@ -12,7 +12,7 @@ TRANSLATIONS.es = (() => {
       step: noun('paso', 'pasos'), modelStep: noun('paso del modelo', 'pasos del modelo'), turn: noun('turno', 'turnos'), problem: noun('problema', 'problemas'),
       edit: noun('edición', 'ediciones'), read: noun('lectura', 'lecturas'), run: noun('ejecución', 'ejecuciones'), program: noun('programa', 'programas'),
       subagent: noun('subagente', 'subagentes'), prompt: noun('prompt', 'prompts'), skill: noun('habilidad', 'habilidades'), plugin: noun('plugin', 'plugins'),
-      mcpServer: noun('servidor MCP', 'servidores MCP'), item: noun('elemento', 'elementos'), compaction: noun('compactación', 'compactaciones'),
+      mcpServer: noun('servidor MCP', 'servidores MCP'), item: noun('elemento', 'elementos'), compaction: noun('compactación', 'compactaciones'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PR'),
     },
     groups: { you: 'Tú', model: 'Modelo', files: 'Archivos', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Red', browser: 'Navegador', agents: 'Agentes', skills: 'Habilidades', context: 'Contexto', other: 'Otros' },
     categories: {
@@ -274,6 +274,7 @@ TRANSLATIONS.es = (() => {
     activityByGroup: 'Actividad por grupo', noActivity: 'Aún no hay actividad.',
     groupSub: (a, idle) => `${a} activos${idle ? ` · ${idle} inactivos ocultos` : ''} · barras = últimos 15 min · clic para filtrar`,
     lastX: x => `última: ${x}`, barsHint: l => `barras: últimos 15 min · clic para filtrar por ${l}`,
+    gitWork: { opened: 'abierto', merged: 'fusionado', noBranch: 'sin rama', openTurn: 'clic para abrir el turno de origen' },
     files: 'Archivos', noFiles: 'No se leyó ni editó ningún archivo.', filesSub: (n, top) => `${n} usados · top ${top}`, openLatest: 'clic para abrir la última llamada',
     commands: 'Comandos', noCommands: 'No hay comandos de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,
     subagents: 'Subagentes', startedAt: t => `iniciado ${t}`, problems: 'Problemas', latestFirst: 'más recientes primero',

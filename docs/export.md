@@ -304,6 +304,7 @@ what the agent sent, as it sent it. A field that is unknown is left out. Times a
 | <a id="subagents"></a>`subagents` | Its [Subagent](#Subagent)s. |
 | <a id="compactions"></a>`compactions` | Its [Compaction](#Compaction)s, in order, without their `summary` (that is on the timeline node with the same `index`). |
 | <a id="waitingFor"></a>`waitingFor` | What it waits on you for now: `[{ kind, tool, text, since, agentId }]`. |
+| <a id="git"></a>`git` | Its [GitWork](#GitWork): the commits its `git commit` calls made and the pull requests it opened, viewed or merged. Absent when it has none. |
 | <a id="eventCount"></a>`eventCount` | Its events: hook events and those read from its transcript. |
 | <a id="exportedAt"></a>`exportedAt` | When the export was made. |
 | <a id="generator"></a>`generator` | The Session Observer version that made it. |
@@ -328,6 +329,7 @@ A node a subagent made has <a id="subagentId"></a>`subagentId`.
 - <a id="TokenUsage"></a>**TokenUsage** (`tokens`): <a id="inputTokens"></a>`inputTokens`, <a id="outputTokens"></a>`outputTokens`, <a id="cacheReadTokens"></a>`cacheReadTokens`, <a id="cacheWriteTokens"></a>`cacheWriteTokens`, <a id="cacheWrite1hTokens"></a>`cacheWrite1hTokens` (the part of the cache writes kept for an hour), <a id="contextTokens"></a>`contextTokens` (the context the step read).
 - <a id="ContextUsage"></a>**ContextUsage** (`context`): `contextTokens`, <a id="contextWindow"></a>`contextWindow`, <a id="contextFill"></a>`contextFill` (0 to 1).
 - <a id="TimelineSelection"></a>**TimelineSelection** (`selection`): <a id="fromTurn"></a>`fromTurn`, <a id="toTurn"></a>`toTurn` (absent: to the end), <a id="compaction"></a>`compaction` (the `index` of the compaction asked for), <a id="selectedNodes"></a>`selectedNodes` and <a id="timelineNodes"></a>`timelineNodes` (the nodes in the whole timeline).
+- <a id="GitWork"></a>**GitWork** (`git`): <a id="commits"></a>`commits`, oldest first, each with `sha`, <a id="subject"></a>`subject`, <a id="branch"></a>`branch` (absent: made with no branch), `time`, `turn` (the turn whose call made it) and <a id="folder"></a>`folder` (only when it is not `workingDirectory`); <a id="pullRequests"></a>`pullRequests`, each with `number`, <a id="repo"></a>`repo` (`owner/name`), <a id="url"></a>`url`, <a id="created"></a>`created` and <a id="merged"></a>`merged` (`true` when the session opened or merged it), and `turn` (the turn that opened it, or else the first that named it).
 - <a id="Subagent"></a>**Subagent** (in `subagents`): `id`, `agentType`, `description` (what its call asked), <a id="background"></a>`background`, `startTime`, `endTime`.
 
 Strings were cut short when they were recorded (`OBSERVER_MAX_FIELD`). For a session's whole context, in full, use

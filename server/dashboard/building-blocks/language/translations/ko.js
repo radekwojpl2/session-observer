@@ -10,7 +10,7 @@ TRANSLATIONS.ko = (() => {
     nouns: {
       tool: noun('도구'), toolCall: noun('도구 호출'), call: noun('호출'), step: noun('단계'), modelStep: noun('모델 단계'),
       turn: noun('턴'), problem: noun('문제'), edit: noun('편집'), read: noun('읽기'), run: noun('실행'), program: noun('프로그램'),
-      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'), compaction: noun('압축'),
+      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'), compaction: noun('압축'), commit: noun('커밋'), pullRequest: noun('PR'),
     },
     groups: { you: '나', model: '모델', files: '파일', shell: '셸', git: 'Git', mcp: 'MCP', network: '네트워크', browser: '브라우저', agents: '에이전트', skills: '스킬', context: '컨텍스트', other: '기타' },
     categories: {
@@ -272,6 +272,7 @@ TRANSLATIONS.ko = (() => {
     activityByGroup: '그룹별 활동', noActivity: '아직 활동이 없습니다.',
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
+    gitWork: { opened: '생성', merged: '병합됨', noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     files: '파일', noFiles: '읽거나 편집한 파일이 없습니다.', filesSub: (n, top) => `사용 ${n} · 상위 ${top}`, openLatest: '클릭해 최근 호출 열기',
     commands: '명령', noCommands: '셸 명령이 없습니다.', topN: n => `상위 ${n}`, latestX: x => `최근: ${x}`,
     subagents: '서브에이전트', startedAt: t => `${t} 시작`, problems: '문제', latestFirst: '최신순',

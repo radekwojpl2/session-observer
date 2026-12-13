@@ -1,5 +1,6 @@
 'use strict';
-// Session Observer dashboard — Overview: stat tiles, then charts and lists for the session (or all activity).
+// Session Observer dashboard — Overview: stat tiles, then charts and lists for the session (or all activity), and a
+// session's Git card.
 // Charts are drawn in px: measured card widths by chart, so the next draw matches its card.
 let measuredChartWidths = {};
 
@@ -18,6 +19,7 @@ function overviewChartsHtml(session, filterNote) {
     + turnChartHtml(turns, width, filterNote)
     + (session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '')
     + toolGroupCardsHtml()
+    + (session ? gitCardHtml(session) : '') // features/git
     + filesListHtml(events) + commandsListHtml(events) + subagentsListHtml(events) + problemsListHtml(events)
     + '</div>';
 }

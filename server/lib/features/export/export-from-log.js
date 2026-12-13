@@ -13,6 +13,7 @@ const { MIGRATED_FIELD, filesOfSession } = require('../../building-blocks/sessio
 const { sessions } = require('../sessions/sessions');
 const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
 const transcripts = require('../sessions/transcript-reader');
+const { resolveGitWork } = require('../git/git-service');
 const { sessionExport, exportOptions } = require('./session-export');
 
 const EXIT = { badUse: 2, noLog: 3, noCompaction: 4 };
@@ -35,7 +36,7 @@ function logEvents(sessionId) {
   return events.sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));
 }
 
-function exportFromLog(sessionId, query) {
+async function exportFromLog(sessionId, query) {
   const options = exportOptions(new URLSearchParams(query));
   if (options.error) return { exit: EXIT.badUse, message: options.error };
   const events = logEvents(sessionId);
@@ -47,6 +48,7 @@ function exportFromLog(sessionId, query) {
   // (after the read: a session that waits on you schedules its transcript to be read again, every 1.5 s, and that
   // timer would keep this process alive until the server's timeout kills it)
   transcripts.cancelScheduledReads();
+  await resolveGitWork(); // its commits, from their repositories
   const document = sessionExport(session, options);
   return document ? { exit: 0, document } : { exit: EXIT.noCompaction };
 }
@@ -57,10 +59,11 @@ if (require.main === module) {
     process.stderr.write('usage: export-from-log.js <session id> [query]\n');
     process.exit(EXIT.badUse);
   }
-  const result = exportFromLog(sessionId, query);
-  if (result.message) process.stderr.write(result.message + '\n');
-  // (it ends once its answer is written, so nothing left running can hold it open)
-  process.stdout.write(result.document ? JSON.stringify(result.document) : '', () => process.exit(result.exit));
+  exportFromLog(sessionId, query).then(result => {
+    if (result.message) process.stderr.write(result.message + '\n');
+    // (it ends once its answer is written, so nothing left running can hold it open)
+    process.stdout.write(result.document ? JSON.stringify(result.document) : '', () => process.exit(result.exit));
+  });
 }
 
 module.exports = { EXIT };
