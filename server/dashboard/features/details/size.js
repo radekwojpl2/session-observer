@@ -31,6 +31,11 @@ function detailSizeButtonsHtml() {
     + ` <button id="detailHide" title="${escapeHtml(TEXT.detailHideTitle)}">»</button></span>`;
 }
 
+// a click that opens a turn from a view that does not show it (the Overview's rows): a hidden Details comes back
+function showHiddenDetails() {
+  if (detailSize === 'hidden') setDetailSize('side');
+}
+
 // d and w (features/shortcuts): hide or show Details, widen it over the view or put it back
 const toggleDetailSize = size => setDetailSize(detailSize === size ? 'side' : size);
 
