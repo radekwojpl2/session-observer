@@ -12,9 +12,8 @@ function commitRowHtml(commit) {
 }
 
 function prRowHtml(pr) {
-  const done = [pr.created ? TEXT.gitWork.opened : '', pr.merged ? TEXT.gitWork.merged : ''].filter(Boolean).join(' · ');
   return `<div class="vrow" data-seq="${pr.seq}" ${tooltipAttribute(`${pr.url}\n${TEXT.gitWork.openTurn}`)}>
-    <span class="a">${techBadgeIcon('github')}<a class="mono" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">#${pr.number}</a> <span class="d">${escapeHtml(pr.repo)}</span></span><span class="b">${escapeHtml(done)}</span></div>`;
+    <span class="a">${techBadgeIcon('github')}<a class="mono" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">#${pr.number}</a> <span class="d">${escapeHtml(pr.repo)}</span></span></div>`;
 }
 
 // the card, or '' when the session made no commit and worked on no PR

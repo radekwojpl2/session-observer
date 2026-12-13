@@ -272,7 +272,7 @@ TRANSLATIONS.zh = (() => {
     activityByGroup: '按组统计的活动', noActivity: '还没有活动。',
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
-    gitWork: { opened: '已创建', merged: '已合并', noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
+    gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     files: '文件', noFiles: '没有读取或编辑任何文件。', filesSub: (n, top) => `涉及 ${n} 个 · 前 ${top} 个`, openLatest: '点击打开最近一次调用',
     commands: '命令', noCommands: '没有 Shell 命令。', topN: n => `前 ${n} 个`, latestX: x => `最近：${x}`,
     subagents: '子代理', startedAt: t => `开始于 ${t}`, problems: '问题', latestFirst: '最新在前',

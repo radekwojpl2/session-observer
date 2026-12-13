@@ -33,10 +33,10 @@ test('commits, newest first, with their short sha, subject and branch, each open
   assert.match(html, /no branch/);
 });
 
-test('a PR: its number links to it, and the row opens the turn that opened it', () => {
-  const html = gitCardHtml({ git: { commits: [], prs: [{ number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', created: true, merged: true, seq: 20 }] } });
+test('a PR: its number links to it, and the row opens the turn that first named it', () => {
+  const html = gitCardHtml({ git: { commits: [], prs: [{ number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', seq: 20 }] } });
   assert.match(html, /1 PR\b/);
   assert.match(html, /data-seq="20"/);
   assert.match(html, /<a class="mono" href="https:\/\/github.com\/o\/r\/pull\/208" target="_blank" rel="noopener noreferrer">#208<\/a>/);
-  assert.match(html, /opened · merged/);
+  assert.doesNotMatch(html, /class="b"/); // no state: just the PR
 });

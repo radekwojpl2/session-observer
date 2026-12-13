@@ -272,7 +272,7 @@ TRANSLATIONS.ja = (() => {
     activityByGroup: 'グループ別アクティビティ', noActivity: 'まだアクティビティはありません。',
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
-    gitWork: { opened: '作成', merged: 'マージ済み', noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
+    gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     files: 'ファイル', noFiles: '読み取りも編集もされたファイルはありません。', filesSub: (n, top) => `使用 ${n} · 上位 ${top}`, openLatest: 'クリックで最新の呼び出しを開く',
     commands: 'コマンド', noCommands: 'シェルコマンドはありません。', topN: n => `上位 ${n}`, latestX: x => `最新: ${x}`,
     subagents: 'サブエージェント', startedAt: t => `${t} に開始`, problems: '問題', latestFirst: '新しい順',

@@ -274,7 +274,7 @@ TRANSLATIONS.pt = (() => {
     activityByGroup: 'Atividade por grupo', noActivity: 'Ainda não há atividade.',
     groupSub: (a, idle) => `${a} ativos${idle ? ` · ${idle} ociosos ocultos` : ''} · barras = últimos 15 min · clique para filtrar`,
     lastX: x => `último: ${x}`, barsHint: l => `barras: últimos 15 min · clique para filtrar por ${l}`,
-    gitWork: { opened: 'aberto', merged: 'mesclado', noBranch: 'sem branch', openTurn: 'clique para abrir o turno de origem' },
+    gitWork: { noBranch: 'sem branch', openTurn: 'clique para abrir o turno de origem' },
     files: 'Arquivos', noFiles: 'Nenhum arquivo lido ou editado.', filesSub: (n, top) => `${n} usados · top ${top}`, openLatest: 'clique para abrir a última chamada',
     commands: 'Comandos', noCommands: 'Nenhum comando de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,
     subagents: 'Subagentes', startedAt: t => `iniciado ${t}`, problems: 'Problemas', latestFirst: 'mais recentes primeiro',

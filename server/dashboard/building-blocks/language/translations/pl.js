@@ -276,7 +276,7 @@ TRANSLATIONS.pl = (() => {
     activityByGroup: 'Aktywność według grup', noActivity: 'Brak aktywności.',
     groupSub: (a, idle) => `aktywne: ${a}${idle ? ` · ukryte bezczynne: ${idle}` : ''} · słupki = ostatnie 15 min · kliknij, aby filtrować`,
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
-    gitWork: { opened: 'otwarty', merged: 'scalony', noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
+    gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
     files: 'Pliki', noFiles: 'Nie odczytano ani nie edytowano plików.', filesSub: (n, top) => `użyte: ${n} · top ${top}`, openLatest: 'kliknij, aby otworzyć ostatnie wywołanie',
     commands: 'Polecenia', noCommands: 'Brak poleceń powłoki.', topN: n => `top ${n}`, latestX: x => `ostatnie: ${x}`,
     subagents: 'Subagenci', startedAt: t => `start ${t}`, problems: 'Problemy', latestFirst: 'najnowsze najpierw',

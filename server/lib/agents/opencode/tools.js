@@ -19,4 +19,5 @@ module.exports = {
     edit: ['write', 'edit', 'patch', 'multiedit'],
   },
   pathFields: ['filePath'],
+  shellOutputFields: [], // (a shell tool's result is the text it printed: translate.js takes it out)
 };

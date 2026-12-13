@@ -40,12 +40,13 @@ function shellCommandOf(toolName, input) {
   return typeof command === 'string' && command.trim() ? command : null;
 }
 
-// the text a shell call printed: its result as text (Claude Code's { stdout, stderr }, the other agents' string)
+// the text a shell call printed: its result when that is a string, or else the fields where its agent's result holds
+// the text (<agent>/tools.js shellOutputFields)
+const SHELL_OUTPUT_FIELDS = [...new Set(AGENTS.flatMap(agent => agent.tools.shellOutputFields))];
 function shellOutputOf(response) {
   if (typeof response === 'string') return response;
   if (!response || typeof response !== 'object') return '';
-  const parts = [response.stdout, response.stderr, response.output].filter(part => typeof part === 'string');
-  return parts.length ? parts.join('\n') : JSON.stringify(response);
+  return SHELL_OUTPUT_FIELDS.map(field => response[field]).filter(part => typeof part === 'string').join('\n');
 }
 
 // the contract's events an agent's sessions can have: its own, and those the server makes for every agent

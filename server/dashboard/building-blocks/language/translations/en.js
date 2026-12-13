@@ -281,7 +281,7 @@ TRANSLATIONS.en = (() => {
     activityByGroup: 'Activity by group', noActivity: 'No activity yet.',
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
-    gitWork: { opened: 'opened', merged: 'merged', noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
+    gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     files: 'Files', noFiles: 'No files read or edited.', filesSub: (n, top) => `${n} touched · top ${top}`, openLatest: 'click to open the latest call',
     commands: 'Commands', noCommands: 'No shell commands.', topN: n => `top ${n}`, latestX: x => `latest: ${x}`,
     subagents: 'Subagents', startedAt: t => `started ${t}`, problems: 'Problems', latestFirst: 'latest first',

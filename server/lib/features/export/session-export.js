@@ -266,7 +266,7 @@ function gitWorkOf(session, summary) {
       folder: commit.folder !== summary.cwd ? commit.folder : undefined,
     })) : undefined,
     pullRequests: git.prs.length ? git.prs.map(pr => compact({
-      number: pr.number, repo: pr.repo, url: pr.url, created: pr.created || undefined, merged: pr.merged || undefined, turn: turns.get(pr.seq),
+      number: pr.number, repo: pr.repo, url: pr.url, turn: turns.get(pr.seq),
     })) : undefined,
   });
 }

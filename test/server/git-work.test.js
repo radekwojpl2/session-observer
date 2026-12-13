@@ -68,7 +68,7 @@ test('a long command of git options is read in linear time (CodeQL js/redos)', (
 
 test('PRs in what gh printed: the one each action is about', () => {
   const created = prsIn('Creating pull request for feat into main in o/r\n\nhttps://github.com/o/r/pull/208\n', new Set(['create']));
-  assert.deepEqual(created, [{ url: 'https://github.com/o/r/pull/208', repo: 'o/r', number: 208, created: true }]);
+  assert.deepEqual(created, [{ url: 'https://github.com/o/r/pull/208', repo: 'o/r', number: 208 }]);
   // a body that links to another PR: only the PR's own url
   const viewed = prsIn('title:\tx\nstate:\tOPEN\nurl:\thttps://github.com/o/r/pull/12\n--\nFollows https://github.com/o/r/pull/9', new Set(['view']));
   assert.deepEqual(viewed, [{ url: 'https://github.com/o/r/pull/12', repo: 'o/r', number: 12 }]);
@@ -76,7 +76,10 @@ test('PRs in what gh printed: the one each action is about', () => {
   assert.equal(prsIn('https://github.com/o/r/pull/13\n', new Set(['view']))[0].number, 13);
   assert.deepEqual(prsIn('Body that links https://github.com/o/r/pull/9 only', new Set(['view'])), []);
   const merged = prsIn('✓ Squashed and merged pull request o/r#226 (ci: x)\n✓ Deleted local branch feat', new Set(['merge']));
-  assert.deepEqual(merged, [{ url: 'https://github.com/o/r/pull/226', repo: 'o/r', number: 226, merged: true }]);
+  assert.deepEqual(merged, [{ url: 'https://github.com/o/r/pull/226', repo: 'o/r', number: 226 }]);
+  // a view leaves nothing behind that makes the next create miss its URL
+  prsIn('url:\thttps://github.com/o/r/pull/12\n', new Set(['view']));
+  assert.equal(prsIn('https://github.com/o/r/pull/14\n', new Set(['create'])).length, 1);
 });
 
 test('Claude Code: `git commit -q` prints no sha, and the commit is found with its subject and branch', async () => {
@@ -103,7 +106,7 @@ test('Codex: `git add -A && git commit -m`, on another branch', async () => {
   git('switch', '-q', '-c', 'feat/y');
   send('G-codex', 'codex', 'SessionStart', { cwd: repo });
   writeFile('b.txt', 'b');
-  shellCall('G-codex', 'codex', 'exec_command', 'exec-1', 'git add -A && git commit -m "fix: y"', () => { git('add', '-A'); return git('commit', '-m', 'fix: y'); });
+  shellCall('G-codex', 'codex', 'Bash', 'call_1', 'git add -A && git commit -m "fix: y"', () => { git('add', '-A'); return git('commit', '-m', 'fix: y'); });
   await resolveGitWork();
   const [commit] = sessionSummary(sessions.get('G-codex')).git.commits;
   assert.equal(commit.subject, 'fix: y');
@@ -152,7 +155,7 @@ test('a repository that is gone: no commits, no failure', async () => {
   assert.equal(sessionSummary(sessions.get('G-gone')).git, null);
 });
 
-test('PRs a session opened and merged, once each, and the export lists them with the commits', async () => {
+test('PRs a session opened, viewed and merged, once each, and the export lists them with the commits', async () => {
   await nextSecond();
   send('G-pr', 'claude', 'SessionStart', { cwd: repo });
   send('G-pr', 'claude', 'UserPromptSubmit', { prompt: 'ship it', cwd: repo });
@@ -166,13 +169,21 @@ test('PRs a session opened and merged, once each, and the export lists them with
   await resolveGitWork();
   const { prs } = sessionSummary(sessions.get('G-pr')).git;
   assert.equal(prs.length, 1);
-  assert.deepEqual({ ...prs[0], ts: undefined, seq: undefined }, { number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', created: true, merged: true, ts: undefined, seq: undefined });
-  assert.ok(prs[0].seq > created); // its result, in the turn of the call that opened it
+  assert.deepEqual({ ...prs[0], ts: undefined, seq: undefined }, { number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', ts: undefined, seq: undefined });
+  assert.ok(prs[0].seq > created); // the result of the call that first named it
 
   const exported = sessionExport(sessions.get('G-pr')).git;
-  assert.deepEqual(exported.pullRequests, [{ number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', created: true, merged: true, turn: 2 }]);
+  assert.deepEqual(exported.pullRequests, [{ number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', turn: 2 }]);
   assert.equal(exported.commits.length, 1);
   assert.deepEqual({ ...exported.commits[0], sha: undefined, time: undefined }, { sha: undefined, subject: 'feat: v', branch: 'main', time: undefined, turn: 1 });
+});
+
+test('a PR on a GitHub Enterprise host, then merged: one PR, with its own URL', () => {
+  send('G-ghe', 'claude', 'SessionStart', { cwd: repo });
+  shellCall('G-ghe', 'claude', 'Bash', 'toolu_e1', 'gh pr create --fill', null, { response: { stdout: 'https://github.example.com/o/r/pull/5\n', stderr: '' } });
+  shellCall('G-ghe', 'claude', 'Bash', 'toolu_e2', 'gh pr merge 5 --auto --squash', null, { response: { stdout: '✓ Pull request o/r#5 will be automatically merged via squash when all requirements are met', stderr: '' } });
+  const { prs } = sessionSummary(sessions.get('G-ghe')).git;
+  assert.deepEqual(prs.map(pr => pr.url), ['https://github.example.com/o/r/pull/5']);
 });
 
 test('a branch deleted after its merge: the branch HEAD was on when the commit was made', () => {

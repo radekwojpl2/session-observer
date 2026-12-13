@@ -272,7 +272,7 @@ TRANSLATIONS.ko = (() => {
     activityByGroup: '그룹별 활동', noActivity: '아직 활동이 없습니다.',
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
-    gitWork: { opened: '생성', merged: '병합됨', noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
+    gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     files: '파일', noFiles: '읽거나 편집한 파일이 없습니다.', filesSub: (n, top) => `사용 ${n} · 상위 ${top}`, openLatest: '클릭해 최근 호출 열기',
     commands: '명령', noCommands: '셸 명령이 없습니다.', topN: n => `상위 ${n}`, latestX: x => `최근: ${x}`,
     subagents: '서브에이전트', startedAt: t => `${t} 시작`, problems: '문제', latestFirst: '최신순',

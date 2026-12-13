@@ -51,7 +51,8 @@ function commitFolder(command, cwd) {
 // ---- pull requests in what gh printed
 const PR_URL = /(?<host>https?:\/\/[^\s/"'<>]+)\/(?<repo>[\w.-]+\/[\w.-]+)\/pull\/(?<number>\d+)/g;
 const prOfUrl = ({ groups: { host, repo, number } }) => ({ url: `${host}/${repo}/pull/${number}`, repo, number: Number(number) });
-const firstUrlIn = text => { PR_URL.lastIndex = 0; const match = PR_URL.exec(text || ''); return match ? prOfUrl(match) : null; };
+const FIRST_PR_URL = new RegExp(PR_URL.source); // not global: exec on PR_URL would leave its lastIndex for the next matchAll
+const firstUrlIn = text => { const match = FIRST_PR_URL.exec(text || ''); return match ? prOfUrl(match) : null; };
 
 // the PR each action is about: `gh pr create` prints its URL last; `gh pr view` names its own on a `url:` line (or in
 // its --json, or alone with -q .url), and its body can link to others; `gh pr merge` prints "merged pull request o/r#12"
@@ -59,7 +60,7 @@ function prsIn(output, actions) {
   const found = [];
   if (actions.has('create')) {
     const urls = [...output.matchAll(PR_URL)];
-    if (urls.length) found.push({ ...prOfUrl(urls.at(-1)), created: true });
+    if (urls.length) found.push(prOfUrl(urls.at(-1)));
   }
   if (actions.has('view')) {
     const own = firstUrlIn(/^url:\s*(?<url>\S+)/m.exec(output)?.groups.url) || firstUrlIn(/"url"\s*:\s*"(?<url>[^"]+)"/.exec(output)?.groups.url)
@@ -68,7 +69,7 @@ function prsIn(output, actions) {
   }
   if (actions.has('merge')) {
     for (const { groups: { repo, number } } of output.matchAll(/pull request (?<repo>[\w.-]+\/[\w.-]+)#(?<number>\d+)/gi)) {
-      found.push({ url: `https://github.com/${repo}/pull/${number}`, repo, number: Number(number), merged: true });
+      found.push({ url: `https://github.com/${repo}/pull/${number}`, repo, number: Number(number) }); // (the host: when no other call named it)
     }
   }
   return found;
@@ -76,17 +77,12 @@ function prsIn(output, actions) {
 
 const gitOf = session => (session.git ||= { commits: [], prs: [] });
 
-// adds a PR the session worked on, or what it did to one it already has; the turn it links to is the one that opened
-// it, or else the first that named it
+// adds a PR the session worked on, once: the same repo and number is the same PR, whichever host its URL names (`gh pr
+// merge` prints no URL); the turn it links to is the first that named it
 function addPr(session, pr, event) {
   const prs = gitOf(session).prs;
-  const known = prs.find(each => each.url === pr.url);
-  if (!known) {
-    prs.push({ number: pr.number, repo: pr.repo, url: pr.url, created: !!pr.created, merged: !!pr.merged, ts: event.ts, seq: event.seq });
-    return;
-  }
-  if (pr.created && !known.created) Object.assign(known, { created: true, ts: event.ts, seq: event.seq });
-  if (pr.merged) known.merged = true;
+  if (prs.some(each => each.number === pr.number && each.repo.toLowerCase() === pr.repo.toLowerCase())) return;
+  prs.push({ number: pr.number, repo: pr.repo, url: pr.url, ts: event.ts, seq: event.seq });
 }
 
 // ---- commit calls, until git-service.js looks them up
