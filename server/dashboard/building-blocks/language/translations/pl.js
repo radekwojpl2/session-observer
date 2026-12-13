@@ -14,7 +14,7 @@ TRANSLATIONS.pl = (() => {
       edit: noun('edycja', 'edycje', 'edycji'), read: noun('odczyt', 'odczyty', 'odczytów'), run: noun('uruchomienie', 'uruchomienia', 'uruchomień'),
       program: noun('program', 'programy', 'programów'), subagent: noun('subagent', 'subagenci', 'subagentów'), prompt: noun('prompt', 'prompty', 'promptów'),
       skill: noun('umiejętność', 'umiejętności', 'umiejętności'), plugin: noun('wtyczka', 'wtyczki', 'wtyczek'),
-      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'), compaction: noun('kompaktowanie', 'kompaktowania', 'kompaktowań'),
+      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'), compaction: noun('kompaktowanie', 'kompaktowania', 'kompaktowań'), commit: noun('commit', 'commity', 'commitów'), pullRequest: noun('PR', 'PR-y', 'PR-ów'),
     },
     groups: { you: 'Ty', model: 'Model', files: 'Pliki', shell: 'Powłoka', git: 'Git', mcp: 'MCP', network: 'Sieć', browser: 'Przeglądarka', agents: 'Agenci', skills: 'Umiejętności', context: 'Kontekst', other: 'Inne' },
     categories: {
@@ -276,6 +276,7 @@ TRANSLATIONS.pl = (() => {
     activityByGroup: 'Aktywność według grup', noActivity: 'Brak aktywności.',
     groupSub: (a, idle) => `aktywne: ${a}${idle ? ` · ukryte bezczynne: ${idle}` : ''} · słupki = ostatnie 15 min · kliknij, aby filtrować`,
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
+    gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
     files: 'Pliki', noFiles: 'Nie odczytano ani nie edytowano plików.', filesSub: (n, top) => `użyte: ${n} · top ${top}`, openLatest: 'kliknij, aby otworzyć ostatnie wywołanie',
     commands: 'Polecenia', noCommands: 'Brak poleceń powłoki.', topN: n => `top ${n}`, latestX: x => `ostatnie: ${x}`,
     subagents: 'Subagenci', startedAt: t => `start ${t}`, problems: 'Problemy', latestFirst: 'najnowsze najpierw',

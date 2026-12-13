@@ -60,7 +60,7 @@ The script makes the folder from a template. It adds the id to `AGENT_IDS` in `s
 ~~~
 server/lib/agents/myagent/
 ├── manifest.js        name, colours, command, capture, runtime, context window
-├── tools.js           tool names by group and role, file input fields
+├── tools.js           tool names by group and role, file input fields, shell output fields
 ├── translate.js       native events → contract events (no I/O)
 ├── server.js          optional server hooks
 ├── FIDELITY.md        mapped, passed through, dropped, and why

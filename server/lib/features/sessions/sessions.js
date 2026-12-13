@@ -13,6 +13,7 @@ const { trackParents, parentOf } = require('./tracking/session-links');
 const { contextUsage } = require('./tracking/observed-context');
 const { noteEffort, noteDefaultEffort } = require('./tracking/effort');
 const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
+const { trackGitWork } = require('../git/git-calls');
 const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
@@ -51,6 +52,9 @@ function newSession(id) {
     pendingToolStarts: new Map(), // tool_use_id → when the call started (ms), until its result arrives
     subagentDescriptionsWaiting: [], // what each subagent call asked, and whether it runs in the background, until its SubagentStart
     subagentCalls: new Set(), // the ids of its calls that start subagents, to count the sessions they started
+    git: null, // the commits it made and the PRs it worked on: { commits, prs } (features/git), null: none
+    gitCalls: new Map(), // its `git commit` calls, until their results (features/git/git-calls.js)
+    gitLookups: [], // its finished `git commit` calls, until features/git/git-service.js finds their commits
   };
 }
 
@@ -184,6 +188,7 @@ function ingest(event) {
   if (event.category === 'error') session.failures++;
   trackNeedsYou(session, event, data);
   trackSubagents(session, event, data);
+  trackGitWork(session, event, data);
   if (trackParents(session, event)) session.parentsChanged = true; // the server sends its parents' summaries again
   if (event.event === 'InstructionsLoaded' && !(session.latestInstructions?.ts > event.ts)) session.latestInstructions = event;
 
@@ -205,7 +210,7 @@ function subagentSessionCount(session) {
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
-  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
+  const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   return {
     ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,

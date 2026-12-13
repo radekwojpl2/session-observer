@@ -33,12 +33,13 @@ test('every manifest names the agent, its colours, its command and how its event
   }
 });
 
-test('every tool map has its groups, all roles and its path fields', () => {
+test('every tool map has its groups, all roles, its path fields and its shell output fields', () => {
   for (const id of AGENT_IDS) {
     const { tools } = agentById(id);
     assert.ok(Array.isArray(tools.groups.files) && Array.isArray(tools.groups.shell), `${id}: groups`);
     for (const role of ROLES) assert.ok(Array.isArray(tools.roles[role]), `${id}: roles.${role}`);
     assert.ok(Array.isArray(tools.pathFields), `${id}: pathFields`);
+    assert.ok(Array.isArray(tools.shellOutputFields), `${id}: shellOutputFields`);
     for (const name of tools.roles.command) assert.ok(tools.groups.shell.includes(name), `${id}: ${name} runs commands, so it is a shell tool`);
     for (const name of [...tools.roles.read, ...tools.roles.edit]) assert.ok(tools.groups.files.includes(name), `${id}: ${name} reads or changes a file, so it is a file tool`);
     assert.ok(!tools.roles.read.some(name => tools.roles.edit.includes(name)), `${id}: a tool reads or changes a file, not both`);

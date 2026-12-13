@@ -10,7 +10,7 @@ TRANSLATIONS.ja = (() => {
     nouns: {
       tool: noun('ツール'), toolCall: noun('ツール呼び出し'), call: noun('呼び出し'), step: noun('ステップ'), modelStep: noun('モデルステップ'),
       turn: noun('ターン'), problem: noun('問題'), edit: noun('編集'), read: noun('読み取り'), run: noun('実行'), program: noun('プログラム'),
-      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'),
+      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'), commit: noun('コミット'), pullRequest: noun('PR'),
     },
     groups: { you: 'あなた', model: 'モデル', files: 'ファイル', shell: 'シェル', git: 'Git', mcp: 'MCP', network: 'ネットワーク', browser: 'ブラウザ', agents: 'エージェント', skills: 'スキル', context: 'コンテキスト', other: 'その他' },
     categories: {
@@ -272,6 +272,7 @@ TRANSLATIONS.ja = (() => {
     activityByGroup: 'グループ別アクティビティ', noActivity: 'まだアクティビティはありません。',
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
+    gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     files: 'ファイル', noFiles: '読み取りも編集もされたファイルはありません。', filesSub: (n, top) => `使用 ${n} · 上位 ${top}`, openLatest: 'クリックで最新の呼び出しを開く',
     commands: 'コマンド', noCommands: 'シェルコマンドはありません。', topN: n => `上位 ${n}`, latestX: x => `最新: ${x}`,
     subagents: 'サブエージェント', startedAt: t => `${t} に開始`, problems: '問題', latestFirst: '新しい順',

@@ -3,8 +3,11 @@
 // context chart's crosshair.
 function initOverviewClicks() {
   elementById('mid').onclick = event => {
+    if (event.target.closest('a[href]')) return; // a link (a PR on the Git card) opens itself, not the turn of its row
+    // the Overview shows no turn: the one a bar or a row opens shows in Details, brought back if it was hidden
     const turnLink = event.target.closest('[data-key]');
     if (turnLink) {
+      showHiddenDetails();
       selectTurn(turnLink.dataset.key);
       viewNeedsDrawing = true;
       renderOverview();
@@ -12,7 +15,9 @@ function initOverviewClicks() {
     }
     const eventLink = event.target.closest('[data-seq]');
     if (eventLink) {
-      if (selectTurnOfSeq(Number(eventLink.dataset.seq))) { viewNeedsDrawing = true; renderOverview(); }
+      const seq = Number(eventLink.dataset.seq);
+      if (turnBySeq.has(seq)) showHiddenDetails();
+      if (selectTurnOfSeq(seq)) { viewNeedsDrawing = true; renderOverview(); }
       return;
     }
     const groupCard = event.target.closest('[data-st]');

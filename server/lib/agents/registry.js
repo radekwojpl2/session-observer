@@ -32,6 +32,23 @@ const allAgentServers = () => AGENT_IDS.map(agentServer).filter(Boolean);
 // tool names don't clash between agents, and an event's role shouldn't depend on guessing its agent
 const toolsWithRole = role => new Set(AGENTS.flatMap(agent => agent.tools.roles[role] || []));
 
+// the command a tool call runs in a shell (its tool has the 'command' role), or null
+const SHELL_TOOLS = toolsWithRole('command');
+function shellCommandOf(toolName, input) {
+  if (!SHELL_TOOLS.has(toolName)) return null;
+  const command = input?.command;
+  return typeof command === 'string' && command.trim() ? command : null;
+}
+
+// the text a shell call printed: its result when that is a string, or else the fields where its agent's result holds
+// the text (<agent>/tools.js shellOutputFields)
+const SHELL_OUTPUT_FIELDS = [...new Set(AGENTS.flatMap(agent => agent.tools.shellOutputFields))];
+function shellOutputOf(response) {
+  if (typeof response === 'string') return response;
+  if (!response || typeof response !== 'object') return '';
+  return SHELL_OUTPUT_FIELDS.map(field => response[field]).filter(part => typeof part === 'string').join('\n');
+}
+
 // the contract's events an agent's sessions can have: its own, and those the server makes for every agent
 const eventsOf = id => Object.keys(EVENTS).filter(name => EVENTS[name].agents.includes(id) || EVENTS[name].agents.includes('server'));
 
@@ -51,4 +68,4 @@ function agentInstaller(id) {
   }
 }
 
-module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, publicAgents, agentServer, allAgentServers, agentInstaller };
+module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, publicAgents, agentServer, allAgentServers, agentInstaller };

@@ -12,7 +12,7 @@ TRANSLATIONS.fr = (() => {
       modelStep: noun('étape du modèle', 'étapes du modèle'), turn: noun('tour', 'tours'), problem: noun('problème', 'problèmes'), edit: noun('modification', 'modifications'),
       read: noun('lecture', 'lectures'), run: noun('exécution', 'exécutions'), program: noun('programme', 'programmes'), subagent: noun('sous-agent', 'sous-agents'),
       prompt: noun('prompt', 'prompts'), skill: noun('compétence', 'compétences'), plugin: noun('plugin', 'plugins'), mcpServer: noun('serveur MCP', 'serveurs MCP'),
-      item: noun('élément', 'éléments'), compaction: noun('compactage', 'compactages'),
+      item: noun('élément', 'éléments'), compaction: noun('compactage', 'compactages'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PR'),
     },
     groups: { you: 'Vous', model: 'Modèle', files: 'Fichiers', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Réseau', browser: 'Navigateur', agents: 'Agents', skills: 'Compétences', context: 'Contexte', other: 'Autre' },
     categories: {
@@ -274,6 +274,7 @@ TRANSLATIONS.fr = (() => {
     activityByGroup: 'Activité par groupe', noActivity: 'Aucune activité pour l’instant.',
     groupSub: (a, idle) => `${a} actifs${idle ? ` · ${idle} inactifs masqués` : ''} · barres = 15 dernières min · cliquez pour filtrer`,
     lastX: x => `dernier : ${x}`, barsHint: l => `barres : 15 dernières min · cliquez pour filtrer sur ${l}`,
+    gitWork: { noBranch: 'aucune branche', openTurn: 'cliquez pour ouvrir le tour d\'origine' },
     files: 'Fichiers', noFiles: 'Aucun fichier lu ni modifié.', filesSub: (n, top) => `${n} utilisés · top ${top}`, openLatest: 'cliquez pour ouvrir le dernier appel',
     commands: 'Commandes', noCommands: 'Aucune commande shell.', topN: n => `top ${n}`, latestX: x => `dernier : ${x}`,
     subagents: 'Sous-agents', startedAt: t => `démarré à ${t}`, problems: 'Problèmes', latestFirst: 'les plus récents d’abord',

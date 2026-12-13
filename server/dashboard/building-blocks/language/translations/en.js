@@ -13,7 +13,7 @@ TRANSLATIONS.en = (() => {
       modelStep: noun('model step', 'model steps'), turn: noun('turn', 'turns'), problem: noun('problem', 'problems'), edit: noun('edit', 'edits'),
       read: noun('read', 'reads'), run: noun('run', 'runs'), program: noun('program', 'programs'), subagent: noun('subagent', 'subagents'),
       prompt: noun('prompt', 'prompts'), skill: noun('skill', 'skills'), plugin: noun('plugin', 'plugins'), mcpServer: noun('MCP server', 'MCP servers'),
-      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'),
+      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PRs'),
     },
     groups: { you: 'You', model: 'Model', files: 'Files', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Network', browser: 'Browser', agents: 'Agents', skills: 'Skills', context: 'Context', other: 'Other' },
     categories: {
@@ -281,6 +281,7 @@ TRANSLATIONS.en = (() => {
     activityByGroup: 'Activity by group', noActivity: 'No activity yet.',
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
+    gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     files: 'Files', noFiles: 'No files read or edited.', filesSub: (n, top) => `${n} touched · top ${top}`, openLatest: 'click to open the latest call',
     commands: 'Commands', noCommands: 'No shell commands.', topN: n => `top ${n}`, latestX: x => `latest: ${x}`,
     subagents: 'Subagents', startedAt: t => `started ${t}`, problems: 'Problems', latestFirst: 'latest first',

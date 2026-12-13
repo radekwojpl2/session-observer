@@ -243,6 +243,34 @@ function subagentNode(subagent) {
   });
 }
 
+// the turn each event is in, by its seq (0 before the first prompt)
+function turnsBySeq(session) {
+  const turns = new Map();
+  let turn = 0;
+  for (const event of session.events) {
+    if (event.event === 'UserPromptSubmit') turn += 1;
+    turns.set(event.seq, turn);
+  }
+  return turns;
+}
+
+// the commits it made and the PRs it worked on (features/git), each with the turn that made it; a commit's folder only
+// when it is not the working directory
+function gitWorkOf(session, summary) {
+  const git = summary.git;
+  if (!git || (!git.commits.length && !git.prs.length)) return undefined;
+  const turns = turnsBySeq(session);
+  return compact({
+    commits: git.commits.length ? git.commits.map(commit => compact({
+      sha: commit.sha, subject: commit.subject, branch: commit.branch, time: commit.time, turn: turns.get(commit.seq),
+      folder: commit.folder !== summary.cwd ? commit.folder : undefined,
+    })) : undefined,
+    pullRequests: git.prs.length ? git.prs.map(pr => compact({
+      number: pr.number, repo: pr.repo, url: pr.url, turn: turns.get(pr.seq),
+    })) : undefined,
+  });
+}
+
 const nonEmpty = map => (map && Object.keys(map).length ? map : undefined);
 
 // the document, or null when the options name a compaction the session does not have
@@ -291,6 +319,7 @@ function sessionExport(session, options = {}) {
     subagents: summary.subagentList?.length ? summary.subagentList.map(subagentNode) : undefined,
     compactions: compactions.length ? compactions.map(({ type: _type, summary: _text, turn: _turn, ...rest }) => rest) : undefined, // summary: on the timeline node
     waitingFor: summary.needsYou?.length ? summary.needsYou : undefined,
+    git: gitWorkOf(session, summary),
     eventCount: summary.eventCount,
     exportedAt: new Date().toISOString(),
     generator: `Session Observer ${VERSION}`,
