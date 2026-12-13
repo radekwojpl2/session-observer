@@ -27,17 +27,17 @@ function commitsOfReflog(text) {
   for (const line of text.split('\n')) {
     const [sha, time, selector, action = '', ...subject] = line.split(FIELD);
     if (!sha) continue;
-    const head = /^HEAD@\{(\d+)\}$/.exec(selector || '');
-    if (head) headEntries.push({ index: Number(head[1]), sha, action });
+    const head = /^HEAD@\{(?<index>\d+)}$/.exec(selector || '');
+    if (head) headEntries.push({ index: Number(head.groups.index), sha, action });
     if (!/^commit\b/.test(action)) continue;
-    const branch = /^refs\/heads\/(.+)@\{\d+\}$/.exec(selector || '')?.[1] || null;
+    const branch = /^refs\/heads\/(?<branch>.+)@\{\d+}$/.exec(selector || '')?.groups.branch || null;
     const known = bySha.get(sha);
     if (known) { known.branch ||= branch; continue; }
     bySha.set(sha, { sha, time: Number(time), branch, subject: subject.join(FIELD).trim() });
   }
   let onBranch = null;
   for (const entry of headEntries.sort((a, b) => b.index - a.index)) { // oldest first
-    const moved = /^checkout: moving from .+ to (.+)$/.exec(entry.action)?.[1] ?? /^rebase.*\(finish\): returning to refs\/heads\/(.+)$/.exec(entry.action)?.[1];
+    const moved = /^checkout: moving from .+ to (?<to>.+)$/.exec(entry.action)?.groups.to ?? /^rebase.*\(finish\): returning to refs\/heads\/(?<to>.+)$/.exec(entry.action)?.groups.to;
     if (moved !== undefined) onBranch = /^[0-9a-f]{7,40}$/.test(moved) ? null : moved; // a sha: no branch
     else if (/^commit\b/.test(entry.action) && bySha.get(entry.sha)) bySha.get(entry.sha).branch ||= onBranch;
   }

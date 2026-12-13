@@ -6,9 +6,13 @@
 const path = require('path');
 const { shellCommandOf, shellOutputOf } = require('../../agents/registry');
 
-// `git commit`, also with options before it (`git -C ../repo commit`, `git -c user.name=x commit`), not a word in a path
-const GIT_COMMIT = /(?:^|[\s;&|(`"'])git(?:\.exe)?((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+commit(?=$|[\s;&|)"'`])/i;
-const GH_PR = /(?:^|[\s;&|(`"'])gh(?:\.exe)?\s+pr\s+(create|view|merge)(?=$|[\s;&|)"'`])/gi;
+// `git` as a command word, not a word in a path (`.git/commit-msg`); then the words after it, one at a time: a quoted
+// word or a plain one, up to the end of that command (; & | ( ) `). Read word by word, not with one pattern for the
+// whole command, so a long command cannot make the match backtrack (CodeQL js/redos).
+const GIT_WORD = /(?:^|[\s;&|(`"'])git(?:\.exe)?(?=\s)/g;
+const NEXT_WORD = /\s*(?<word>"[^"]*"|'[^']*'|[^\s;&|()`"']+)/y;
+const OPTIONS_WITH_VALUE = new Set(['-C', '-c']); // `git -C <folder>`, `git -c <name>=<value>`
+const GH_PR = /(?:^|[\s;&|(`"'])gh(?:\.exe)?\s+pr\s+(?<action>create|view|merge)(?=$|[\s;&|)"'`])/gi;
 // a call is over at its result, or when its turn ends: an interrupted call gets no result at all
 const ANSWERS_A_CALL = new Set(['PostToolUse', 'PostToolUseFailure', 'PermissionDenied']);
 const ENDS_THE_TURN = new Set(['UserPromptSubmit', 'Stop', 'StopFailure', 'Interrupt', 'SessionEnd']);
@@ -16,18 +20,37 @@ const ENDS_THE_TURN = new Set(['UserPromptSubmit', 'Stop', 'StopFailure', 'Inter
 // the sessions with commit calls git-service.js has not looked up yet
 const waitingSessions = new Set();
 
-// the folder a `git commit` runs in: its -C folder, or the call's own
+// the word at `index` in the command, or null; NEXT_WORD.lastIndex is then just past it
+function wordAt(command, index) {
+  NEXT_WORD.lastIndex = index;
+  return NEXT_WORD.exec(command)?.groups.word ?? null;
+}
+const unquoted = word => (/^"[^"]*"$|^'[^']*'$/.test(word) ? word.slice(1, -1) : word);
+
+// the folder a `git commit` runs in (its -C folder, or the call's own), or null when the command runs none: its git
+// options are skipped (`git -C ../repo commit`, `git -c user.name=x commit`, `git --no-pager commit`)
 function commitFolder(command, cwd) {
-  const match = GIT_COMMIT.exec(command);
-  if (!match) return null;
-  const folder = /-C\s+("[^"]*"|'[^']*'|[^\s;&|]+)/.exec(match[1] || '')?.[1]?.replace(/^["']|["']$/g, '');
-  if (!folder) return cwd;
-  return cwd ? path.resolve(cwd, folder) : folder;
+  for (const git of command.matchAll(GIT_WORD)) {
+    let folder = null;
+    let word = wordAt(command, git.index + git[0].length);
+    while (word !== null && word.startsWith('-')) {
+      if (OPTIONS_WITH_VALUE.has(word)) {
+        const value = wordAt(command, NEXT_WORD.lastIndex);
+        if (value === null) break;
+        if (word === '-C') folder = unquoted(value);
+      }
+      word = wordAt(command, NEXT_WORD.lastIndex);
+    }
+    if (word !== 'commit') continue;
+    if (!folder) return cwd;
+    return cwd ? path.resolve(cwd, folder) : folder;
+  }
+  return null;
 }
 
 // ---- pull requests in what gh printed
-const PR_URL = /https?:\/\/[^\s/"'<>]+\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/g;
-const prOfUrl = match => ({ url: `${match[0].match(/^https?:\/\/[^/]+/)[0]}/${match[1]}/${match[2]}/pull/${match[3]}`, repo: `${match[1]}/${match[2]}`, number: Number(match[3]) });
+const PR_URL = /(?<host>https?:\/\/[^\s/"'<>]+)\/(?<repo>[\w.-]+\/[\w.-]+)\/pull\/(?<number>\d+)/g;
+const prOfUrl = ({ groups: { host, repo, number } }) => ({ url: `${host}/${repo}/pull/${number}`, repo, number: Number(number) });
 const firstUrlIn = text => { PR_URL.lastIndex = 0; const match = PR_URL.exec(text || ''); return match ? prOfUrl(match) : null; };
 
 // the PR each action is about: `gh pr create` prints its URL last; `gh pr view` names its own on a `url:` line (or in
@@ -39,13 +62,13 @@ function prsIn(output, actions) {
     if (urls.length) found.push({ ...prOfUrl(urls.at(-1)), created: true });
   }
   if (actions.has('view')) {
-    const own = firstUrlIn(/^url:\s*(\S+)/m.exec(output)?.[1]) || firstUrlIn(/"url"\s*:\s*"([^"]+)"/.exec(output)?.[1])
-      || firstUrlIn(/View this pull request on GitHub:\s*(\S+)/.exec(output)?.[1]) || (/^\s*\S+\s*$/.test(output) ? firstUrlIn(output) : null);
+    const own = firstUrlIn(/^url:\s*(?<url>\S+)/m.exec(output)?.groups.url) || firstUrlIn(/"url"\s*:\s*"(?<url>[^"]+)"/.exec(output)?.groups.url)
+      || firstUrlIn(/View this pull request on GitHub:\s*(?<url>\S+)/.exec(output)?.groups.url) || (/^\s*\S+\s*$/.test(output) ? firstUrlIn(output) : null);
     if (own) found.push(own);
   }
   if (actions.has('merge')) {
-    for (const match of output.matchAll(/pull request ([\w.-]+)\/([\w.-]+)#(\d+)/gi)) {
-      found.push({ url: `https://github.com/${match[1]}/${match[2]}/pull/${match[3]}`, repo: `${match[1]}/${match[2]}`, number: Number(match[3]), merged: true });
+    for (const { groups: { repo, number } } of output.matchAll(/pull request (?<repo>[\w.-]+\/[\w.-]+)#(?<number>\d+)/gi)) {
+      found.push({ url: `https://github.com/${repo}/pull/${number}`, repo, number: Number(number), merged: true });
     }
   }
   return found;
@@ -89,7 +112,7 @@ function trackGitWork(session, event, data) {
     if (event.event !== 'PostToolUse') return;
     const command = shellCommandOf(data.tool_name, data.tool_input);
     if (!command) return;
-    const actions = new Set([...command.matchAll(GH_PR)].map(match => match[1].toLowerCase()));
+    const actions = new Set([...command.matchAll(GH_PR)].map(match => match.groups.action.toLowerCase()));
     if (!actions.size) return;
     for (const pr of prsIn(shellOutputOf(data.tool_response), actions)) addPr(session, pr, event);
     return;

@@ -1,6 +1,6 @@
 // Git service: finds the commits each `git commit` call of a session made (git-calls.js keeps the calls) and adds them
-// to the session; open pages hear of it. A commit is one the repository's reflogs list with a commit time between the
-// call's start and its result. Each repository is read once per round, and one round runs at a time.
+// to the session; open pages hear of it. Its commits are those that the repository's reflogs list with a commit time
+// between the call's start and its result. Each repository is read once per round, and one round runs at a time.
 'use strict';
 const { broadcast } = require('../../building-blocks/live-updates');
 const { sessionSummary } = require('../sessions/sessions');

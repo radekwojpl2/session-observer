@@ -53,6 +53,17 @@ test('the folder a `git commit` runs in, and commands that are not one', () => {
   assert.equal(commitFolder('git log --grep commit', '/w'), null);
   assert.equal(commitFolder('cat .git/commit-msg', '/w'), null);
   assert.equal(commitFolder('echo legit commit', '/w'), null);
+  assert.equal(commitFolder('git -C "/my repo" --no-pager commit -m x', '/w'), path.resolve('/w', '/my repo'));
+  assert.equal(commitFolder('git status; git commit -m x', '/w'), '/w');
+  assert.equal(commitFolder('git -C', '/w'), null);
+});
+
+test('a long command of git options is read in linear time (CodeQL js/redos)', () => {
+  for (const attack of ['git ' + '-c ! '.repeat(50000), 'git -c ' + '"" -c '.repeat(50000), 'git ' + '-C "" '.repeat(50000) + 'x']) {
+    const started = Date.now();
+    assert.equal(commitFolder(attack, '/w'), null);
+    assert.ok(Date.now() - started < 1000, `${attack.slice(0, 20)}…: ${Date.now() - started} ms`);
+  }
 });
 
 test('PRs in what gh printed: the one each action is about', () => {
