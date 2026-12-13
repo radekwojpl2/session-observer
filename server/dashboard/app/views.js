@@ -14,9 +14,25 @@
 // The keys 1–9 follow this order (features/shortcuts).
 const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
+const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
+const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'context', 'analyze', 'compare']);
 const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
+function loadHiddenViews() {
+try {
+  const parsed = JSON.parse(storage.get(SETTING_KEYS.hiddenViews, '[]'));
+if (Array.isArray(parsed)) return new Set(parsed.filter(id => TOGGLEABLE_VIEWS.has(id)));
+} catch { /* ignore */ }
+return new Set();
+}
+const hiddenViews = loadHiddenViews();
+function isViewShown(id) { return VIEWS.some(view => view.id === id) && !hiddenViews.has(id); }
+function visibleViews() { return VIEWS.filter(view => !hiddenViews.has(view.id)); }
+function firstVisibleSessionView(sessionId = state.scope) {
+const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
+return SESSION_VIEWS.find(id => !hiddenViews.has(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession)) || null;
+}
 const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
@@ -37,8 +53,8 @@ function viewScopeLabel() {
   return session ? sessionName(session) : TEXT.allActivity;
 }
 
-function viewTabHtml(view) {
-  const index = VIEWS.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
+function viewTabHtml(view, shownViews) {
+  const index = shownViews.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
   // each tab's tooltip names its key (1 – 9, features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
@@ -49,31 +65,64 @@ function viewTabHtml(view) {
 const VIEW_SCOPE_MAX = 32; // characters of the session's name before its views
 let lastViewTabsHtml = '';
 function renderViewTabs() {
-  const tabs = ids => VIEWS.filter(view => ids.includes(view.id)).map(viewTabHtml).join('');
+  const shown = visibleViews();
+  const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
+  const sessionTabs = tabs(SESSION_VIEWS);
   const html = `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
-    + `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
-    + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${tabs(SESSION_VIEWS)}</div></div>`;
+    + (sessionTabs
+      ? `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
+        + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${sessionTabs}</div></div>`
+      : '');
   if (html === lastViewTabsHtml) return;
   lastViewTabsHtml = html;
   elementById('layouts').innerHTML = html;
 }
 
-// a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
-// or Overview when that one has nothing to show for it
-function openSessionViews(sessionId) {
-  if (!isWorkspaceView(state.view)) return;
-  const nothingToShow = ONE_SESSION_VIEWS.has(lastSessionView) && sessionId === ALL_SESSIONS && state.sessions.size !== 1;
-  setView(nothingToShow ? 'overview' : lastSessionView);
+function renderSettingsViews() {
+  const box = elementById('settingsViews');
+  if (!box) return;
+  const shown = visibleViews();
+  const groupHtml = ids => `<div class="hmenu-vgroup">${ids.map(id => {
+    const view = VIEWS.find(v => v.id === id);
+    const locked = ALWAYS_SHOWN_VIEWS.has(id);
+    const checked = !hiddenViews.has(id);
+    const keyIndex = shown.indexOf(view);
+    const key = keyIndex >= 0 ? `<kbd class="hmenu-key">${keyIndex + 1}</kbd>` : '<span class="hmenu-key"></span>';
+    return `<label class="hmenu-view${locked ? ' locked' : ''}"><input type="checkbox" data-toggle-view="${id}"${checked ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${escapeHtml(view.label)}</span>${key}</label>`;
+  }).join('')}</div>`;
+  box.innerHTML = groupHtml(WORKSPACE_VIEWS) + groupHtml(SESSION_VIEWS);
 }
 
-// the selection changed to All activity under Context or Analyze: to Overview, which has an all-sessions mode
+function setViewVisible(id, visible) {
+  if (!TOGGLEABLE_VIEWS.has(id)) return;
+  if (visible) hiddenViews.delete(id);
+  else hiddenViews.add(id);
+  storage.set(SETTING_KEYS.hiddenViews, JSON.stringify([...hiddenViews]));
+  if (!visible && state.view === id) setView('home', 'replace');
+  else renderViewTabs();
+  renderSettingsViews();
+  if (id === 'compare' && typeof scheduleRender === 'function') scheduleRender('sessions');
+}
+
+// a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
+// or the first visible session view when that one is hidden or has nothing to show for it
+function openSessionViews(sessionId) {
+  if (!isWorkspaceView(state.view)) return;
+  const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
+  const canUseLast = isViewShown(lastSessionView) && (!ONE_SESSION_VIEWS.has(lastSessionView) || oneSession);
+  const next = canUseLast ? lastSessionView : firstVisibleSessionView(sessionId);
+  if (next) setView(next);
+}
+
+// the selection changed to All activity under Context or Analyze, or the open view was hidden
 function leaveUnavailableView() {
-  if (!isViewAvailable(state.view)) setView('overview', 'replace');
+  if (!isViewShown(state.view)) return setView('home', 'replace');
+  if (!isViewAvailable(state.view)) setView(firstVisibleSessionView(state.scope) || 'home', 'replace');
 }
 
 function setView(id, historyMode = 'push') {
-  if (!VIEWS.some(view => view.id === id)) id = 'home';
+  if (!isViewShown(id)) id = 'home';
   if (historyMode !== 'none') {
     const address = new URL(location.href);
     if (address.searchParams.get('layout') !== id) {
