@@ -32,6 +32,23 @@ TRANSLATIONS.zh = (() => {
       modeLabel: '窗口显示方式', mode: { picture: '图像', text: '文本' },
       reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在 Session Observer 能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows 和 macOS。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。', screenRecording: 'macOS 不允许 Session Observer 录制屏幕：请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。', automation: 'macOS 不允许 Session Observer 读取终端：请在 系统设置 → 隐私与安全性 → 自动化 中允许。', notext: '此终端不允许 Session Observer 读取其文本：在 macOS 上，文本适用于“终端”和 iTerm2。' },
     },
+    modelOpen: '模型…',
+    firstPromptLbl: '第一条提示词：',
+    modelSettings: {
+      title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
+      intro: '对于代理没有命名的会话，可选的模型会在其第一轮结束时为它命名。默认关闭：此时不会向任何模型发送请求。',
+      onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
+      provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
+      url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',
+      modelsFailed: error => `无法列出模型：${error}`, reloadModels: '重新加载模型',
+      key: '密钥', keyPh: '可选', keyKept: '已保存，输入新密钥以替换', keySaved: '已保存一个密钥。页面从不显示它。', removeKey: '删除密钥',
+      context: '上下文（token）', contextNote: '模型运行时的上下文窗口。会话文本会被截断以适应它。',
+      remoteWarning: '此 URL 不在这台机器上：会话中的提示词、回复和命令会离开这台机器。部分免费方案可能将其用于训练。',
+      save: '保存', saving: '正在保存…', saved: '已保存。', saveFailed: error => `无法保存：${error}`,
+      test: '测试', testing: '正在询问模型…', testOk: (reply, time) => `模型在 ${time} 内回答：${reply}`, testFailed: error => `模型没有回答：${error}`,
+      statusTitle: '上一次请求', status: { off: '关闭', unknown: '已开启，尚无请求', ok: '已回答', unreachable: '无法连接', limited: '已达上限', key: '密钥被拒绝', error: '失败' },
+      queued: n => `${n} 个等待中`,
+    },
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {

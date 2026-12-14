@@ -217,7 +217,7 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 
 ## Privacy and stored data
 
-Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive.
+Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first turns of a session that has no name, with secrets hidden, go to the model you pick (see [Session names from a model](#session-names-from-a-model)); a model that is not on this machine gets them over the network.
 
 To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 
@@ -271,6 +271,18 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 ### Storage
 
 **⚙ Settings → Storage…** shows what Session Observer keeps on disk and where each agent keeps its own sessions. It lists the size of the session logs by agent and by month, the reports, and the other files in the data folder (such as `events.sqlite` or a backup that an older version left). It also shows the folder of each agent's sessions, as the loaded sessions name them: Claude Code transcripts, Codex rollouts, OpenCode's database, pi and omp session files. Session Observer only reads those files, and never changes or deletes them. Pick a day to delete the session logs before it, with their reports. Pinned sessions are kept. **Clear log** is there too. To delete old days on their own, set `OBSERVER_KEEP_DAYS` (see [Config](../README.md#config)). The same numbers come from `GET /api/storage`. `POST /api/storage/delete-before?day=<YYYY-MM-DD>` deletes the days, as UTC day folders.
+
+### Session names from a model
+
+A session's name is the start of its first prompt. A long or vague prompt makes a poor name. **⚙ Settings → Model…** can turn on a model that gives each session a short name when its first turn ends. It is off by default: then no request goes to a model.
+
+- **Provider**: Off, Ollama (`http://localhost:11434/v1`), LM Studio (`http://localhost:1234/v1`) or a custom URL. Each serves the OpenAI-compatible API (`/v1/models`, `/v1/chat/completions`), so a cloud provider with a free tier works too (GitHub Models, Groq, OpenRouter). A URL that is not on this machine shows a warning: session text leaves the machine, and some free tiers can use it for training.
+- **Model**: the list comes from the provider. A small local model is enough for names. A model that thinks first (Gemma 4, Qwen 3) is asked not to (`reasoning_effort: "none"`); a provider that refuses that field gets the request again without it.
+- **Key**: optional. It stays on the server, in `model.json` in the data folder (file mode `0600`). The page never gets it back. A new URL drops the saved key.
+- **Context (tokens)**: the model's context window. The session text is cut to fit it.
+- **Test** saves the settings and asks the model one short question.
+
+What the model reads: the first two turns of the session, as `/api/export?output=none` gives them (prompts, replies and the main argument of each tool call, no tool output), with secrets hidden as •••. Its answer is used as plain text, at most 60 characters. The model gets no tools. Requests go one at a time, in a queue; the sessions that wait are named in one request. A session that has a name gets no new request. Names are kept in `session-names.json` in the data folder, so they stay after a restart. When the model is off, not reachable or at its limit, the dashboard works as before and the names keep their last value. The hover card of a named session shows its first prompt. Only the dashboard on this machine can change these settings (`GET` and `PUT /api/model`, `POST /api/model/models`, `POST /api/model/test`).
 
 ### Desktop notifications
 

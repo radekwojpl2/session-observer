@@ -35,6 +35,24 @@ TRANSLATIONS.en = (() => {
       modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
       reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Session Observer could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
     },
+    modelOpen: 'Model…',
+    firstPromptLbl: 'First prompt:', // a session the model named: its hover card shows the prompt it started with
+    // Settings → Model (features/model-connection)
+    modelSettings: {
+      title: 'Model', close: 'Close', loading: 'Loading…', cantLoad: error => `Could not load the settings: ${error}`,
+      intro: 'An optional model names each session whose agent gives it no name, when its first turn ends. It is off by default: then no request goes to a model.',
+      onlyHere: 'Only the dashboard on this machine can change these settings.',
+      provider: 'Provider', providers: { off: 'Off', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom URL' },
+      url: 'URL', model: 'Model', pickModel: 'model id', loadingModels: 'Loading the models…', noModels: 'The provider lists no models.',
+      modelsFailed: error => `Could not list the models: ${error}`, reloadModels: 'Load the models again',
+      key: 'Key', keyPh: 'optional', keyKept: 'saved, type to replace it', keySaved: 'A key is saved. The page never shows it.', removeKey: 'Remove the key',
+      context: 'Context (tokens)', contextNote: 'The context window the model runs with. Session text is cut to fit it.',
+      remoteWarning: 'This URL is not on this machine: prompts, replies and commands from your sessions leave it. Some free tiers can use them for training.',
+      save: 'Save', saving: 'Saving…', saved: 'Saved.', saveFailed: error => `Could not save: ${error}`,
+      test: 'Test', testing: 'Asking the model…', testOk: (reply, time) => `The model answers in ${time}: ${reply}`, testFailed: error => `The model does not answer: ${error}`,
+      statusTitle: 'Last request', status: { off: 'Off', unknown: 'On, no request yet', ok: 'Answered', unreachable: 'Not reachable', limited: 'At its limit', key: 'Key refused', error: 'Failed' },
+      queued: n => `${n} waiting`,
+    },
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {

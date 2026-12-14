@@ -36,6 +36,23 @@ TRANSLATIONS.pl = (() => {
       modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
       reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Session Observer mógł znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemach Windows i macOS.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.', screenRecording: 'macOS nie pozwala Session Observer nagrywać ekranu: włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.', automation: 'macOS nie pozwala Session Observer odczytać terminala: zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', notext: 'Ten terminal nie pozwala Session Observer odczytać swojego tekstu: w macOS tekst działa w Terminalu i iTerm2.' },
     },
+    modelOpen: 'Model…',
+    firstPromptLbl: 'Pierwszy prompt:',
+    modelSettings: {
+      title: 'Model', close: 'Zamknij', loading: 'Wczytywanie…', cantLoad: error => `Nie udało się wczytać ustawień: ${error}`,
+      intro: 'Opcjonalny model nadaje nazwę każdej sesji, której agent nie nazwał, gdy kończy się jej pierwsza tura. Domyślnie jest wyłączony: wtedy żadne zapytanie nie trafia do modelu.',
+      onlyHere: 'Te ustawienia można zmienić tylko w panelu na tym komputerze.',
+      provider: 'Dostawca', providers: { off: 'Wyłączony', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Własny URL' },
+      url: 'URL', model: 'Model', pickModel: 'id modelu', loadingModels: 'Wczytywanie modeli…', noModels: 'Dostawca nie podaje żadnych modeli.',
+      modelsFailed: error => `Nie udało się pobrać listy modeli: ${error}`, reloadModels: 'Wczytaj modele ponownie',
+      key: 'Klucz', keyPh: 'opcjonalny', keyKept: 'zapisany, wpisz nowy, aby go zastąpić', keySaved: 'Klucz jest zapisany. Strona nigdy go nie pokazuje.', removeKey: 'Usuń klucz',
+      context: 'Kontekst (tokeny)', contextNote: 'Okno kontekstu, z którym działa model. Tekst sesji jest przycinany, aby się zmieścił.',
+      remoteWarning: 'Ten URL nie jest na tym komputerze: prompty, odpowiedzi i polecenia z sesji go opuszczają. Niektóre darmowe plany mogą ich używać do trenowania.',
+      save: 'Zapisz', saving: 'Zapisywanie…', saved: 'Zapisano.', saveFailed: error => `Nie udało się zapisać: ${error}`,
+      test: 'Test', testing: 'Pytanie do modelu…', testOk: (reply, time) => `Model odpowiada w ${time}: ${reply}`, testFailed: error => `Model nie odpowiada: ${error}`,
+      statusTitle: 'Ostatnie zapytanie', status: { off: 'Wyłączony', unknown: 'Włączony, jeszcze bez zapytań', ok: 'Odpowiedział', unreachable: 'Nieosiągalny', limited: 'Limit wyczerpany', key: 'Klucz odrzucony', error: 'Błąd' },
+      queued: n => `oczekujące: ${n}`,
+    },
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)
     storage: {

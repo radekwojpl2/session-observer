@@ -34,6 +34,23 @@ TRANSLATIONS.es = (() => {
       modeLabel: 'Mostrar cada ventana como', mode: { picture: 'Imagen', text: 'Texto' },
       reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Session Observer pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows y macOS.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.', screenRecording: 'macOS no deja que Session Observer grabe la pantalla: activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.', automation: 'macOS no deja que Session Observer lea la terminal: permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', notext: 'Esta terminal no deja que Session Observer lea su texto: en macOS, el texto funciona en Terminal e iTerm2.' },
     },
+    modelOpen: 'Modelo…',
+    firstPromptLbl: 'Primer prompt:',
+    modelSettings: {
+      title: 'Modelo', close: 'Cerrar', loading: 'Cargando…', cantLoad: error => `No se pudieron cargar los ajustes: ${error}`,
+      intro: 'Un modelo opcional da nombre a cada sesión a la que su agente no se lo da, cuando termina su primer turno. Por defecto está apagado: así no se envía ninguna petición a un modelo.',
+      onlyHere: 'Solo el panel de esta máquina puede cambiar estos ajustes.',
+      provider: 'Proveedor', providers: { off: 'Apagado', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL propia' },
+      url: 'URL', model: 'Modelo', pickModel: 'id del modelo', loadingModels: 'Cargando los modelos…', noModels: 'El proveedor no lista ningún modelo.',
+      modelsFailed: error => `No se pudieron listar los modelos: ${error}`, reloadModels: 'Cargar los modelos de nuevo',
+      key: 'Clave', keyPh: 'opcional', keyKept: 'guardada, escribe otra para reemplazarla', keySaved: 'Hay una clave guardada. La página nunca la muestra.', removeKey: 'Quitar la clave',
+      context: 'Contexto (tokens)', contextNote: 'La ventana de contexto con la que funciona el modelo. El texto de la sesión se recorta para que quepa.',
+      remoteWarning: 'Esta URL no está en esta máquina: los prompts, respuestas y comandos de tus sesiones salen de ella. Algunos niveles gratuitos pueden usarlos para entrenar.',
+      save: 'Guardar', saving: 'Guardando…', saved: 'Guardado.', saveFailed: error => `No se pudo guardar: ${error}`,
+      test: 'Probar', testing: 'Preguntando al modelo…', testOk: (reply, time) => `El modelo responde en ${time}: ${reply}`, testFailed: error => `El modelo no responde: ${error}`,
+      statusTitle: 'Última petición', status: { off: 'Apagado', unknown: 'Encendido, sin peticiones aún', ok: 'Respondió', unreachable: 'No disponible', limited: 'En su límite', key: 'Clave rechazada', error: 'Falló' },
+      queued: n => `${n} en espera`,
+    },
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
     storage: {

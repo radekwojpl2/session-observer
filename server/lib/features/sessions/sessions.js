@@ -6,6 +6,7 @@ const { effortLevel } = require('../../building-blocks/event-contract');
 const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
+const { nameOf } = require('../session-names/session-names-repository');
 const { categoryOf, SUBAGENT_TOOLS } = require('./tracking/event-categories');
 const { trackNeedsYou } = require('./tracking/needs-you');
 const { trackSubagents } = require('./tracking/subagent-list');
@@ -212,7 +213,8 @@ function subagentSessionCount(session) {
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   return {
-    ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
+    ...fields, modelName: nameOf(session.id), // the name the model gave it (features/session-names), or null
+    subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)

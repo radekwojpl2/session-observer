@@ -32,6 +32,23 @@ TRANSLATIONS.ja = (() => {
       modeLabel: 'ウィンドウの表示方法', mode: { picture: '画像', text: 'テキスト' },
       reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは Session Observer がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows と macOS でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。', noconsole: 'このエージェントには、テキストを読み取れるターミナルがありません。', textFailed: 'ターミナルのテキストを読み取れませんでした。', screenRecording: 'macOS が Session Observer に画面収録を許可していません。ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。', automation: 'macOS が Session Observer にターミナルの読み取りを許可していません。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', notext: 'このターミナルは Session Observer にテキストの読み取りを許可していません。macOS では、テキストはターミナルと iTerm2 で使えます。' },
     },
+    modelOpen: 'モデル…',
+    firstPromptLbl: '最初のプロンプト:',
+    modelSettings: {
+      title: 'モデル', close: '閉じる', loading: '読み込み中…', cantLoad: error => `設定を読み込めませんでした: ${error}`,
+      intro: 'エージェントが名前を付けないセッションに、最初のターンが終わったとき任意のモデルが名前を付けます。既定ではオフで、そのときモデルへのリクエストは一切送られません。',
+      onlyHere: 'この設定を変更できるのは、このマシンのダッシュボードだけです。',
+      provider: 'プロバイダー', providers: { off: 'オフ', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'カスタム URL' },
+      url: 'URL', model: 'モデル', pickModel: 'モデル ID', loadingModels: 'モデルを読み込み中…', noModels: 'プロバイダーにモデルがありません。',
+      modelsFailed: error => `モデルの一覧を取得できませんでした: ${error}`, reloadModels: 'モデルを再読み込み',
+      key: 'キー', keyPh: '任意', keyKept: '保存済み。置き換えるには入力', keySaved: 'キーが保存されています。ページには表示されません。', removeKey: 'キーを削除',
+      context: 'コンテキスト (トークン)', contextNote: 'モデルが使うコンテキストウィンドウ。セッションのテキストは収まるように切り詰められます。',
+      remoteWarning: 'この URL はこのマシン上にありません。セッションのプロンプト、応答、コマンドが外部に送られます。無料プランによっては学習に使われることがあります。',
+      save: '保存', saving: '保存中…', saved: '保存しました。', saveFailed: error => `保存できませんでした: ${error}`,
+      test: 'テスト', testing: 'モデルに問い合わせ中…', testOk: (reply, time) => `モデルが ${time} で応答: ${reply}`, testFailed: error => `モデルが応答しません: ${error}`,
+      statusTitle: '最後のリクエスト', status: { off: 'オフ', unknown: 'オン、リクエストはまだありません', ok: '応答あり', unreachable: '接続できません', limited: '上限に達しました', key: 'キーが拒否されました', error: '失敗' },
+      queued: n => `待機中 ${n} 件`,
+    },
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {

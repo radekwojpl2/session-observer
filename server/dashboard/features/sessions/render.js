@@ -10,7 +10,10 @@ const SESSION_STATUS = {
 };
 const sessionStatus = session => SESSION_STATUS[sessionActivity(session)]();
 
-const sessionTitle = session => stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+// the name the model gave it (features/model-connection), else the start of its first prompt
+const sessionTitle = session => session.modelName || stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+// the text a search looks in: every name the session goes by
+const sessionSearchText = session => [session.agentType, session.modelName, session.title, session.cwd, session.id].join(' ').toLowerCase();
 // a session another one started under a name (an omp subagent: "LineCounter"), by that name first: its prompt is the
 // task's boilerplate
 const sessionName = session => (session.agentType && session.parent ? `${session.agentType} · ${sessionTitle(session)}` : sessionTitle(session));
@@ -32,7 +35,7 @@ const SESSION_ORDERS = {
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
   const matchesSearch = session => !state.searchText
-    || ((session.agentType || '') + ' ' + (session.title || '') + ' ' + (session.cwd || '') + ' ' + session.id).toLowerCase().includes(state.searchText)
+    || sessionSearchText(session).includes(state.searchText)
     || state.scope === session.id;
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return [...state.sessions.values()]
@@ -105,6 +108,7 @@ function sessionCardHtml(session, show) {
         <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span><span class="sacts">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}${deleteButton}</span></div>
         ${where || agentTag ? `<div class="sline"><span class="where">${escapeHtml(where)}</span>${agentTag}</div>` : ''}
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
+        ${session.modelName && session.title ? `<div class="meta sprompt">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.title), TITLE_PREVIEW_MAX))}</div>` : ''}
         <div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>
       </div>`;

@@ -919,6 +919,24 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .stg-danger-button:disabled { color: var(--faint); border-color: var(--line); cursor: not-allowed; }
 .stg-result.ok { color: var(--ok); } .stg-result.bad { color: var(--err); }
 .stg-clear { display: flex; align-items: center; gap: 10px; }
+/* Settings → Model (features/model-connection): the optional model that names sessions */
+#modelSettings { padding: 0; width: min(620px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; color: var(--text); box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+#modelSettings::backdrop { background: rgba(0, 0, 0, .45); }
+#modelSettings .kbody { padding: 14px 18px 18px; }
+#modelSettings .khead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+#modelSettings h2 { font-size: 16px; margin: 0; }
+.mdl-form { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.mdl-form input, .mdl-form select { width: 100%; box-sizing: border-box; }
+.mdl-form input[readonly] { color: var(--muted); }
+.mdl-wide { grid-column: 2; margin: -2px 0 2px; }
+.mdl-pick { display: flex; gap: 6px; min-width: 0; }
+.mdl-pick input { flex: 1; min-width: 0; }
+.mdl-warn { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--text); background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.mdl-form .mdl-warn { margin: -2px 0 2px; }
+.mdl-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.mdl-status { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.mdl-status.ok { color: var(--ok); } .mdl-status.bad { color: var(--err); }
+.sprompt { font-style: italic; overflow-wrap: anywhere; }
 #shortcuts .ktable { width: 100%; border-collapse: collapse; }
 #shortcuts .ktable td { padding: 6px 4px; border-top: 1px solid var(--line-2); vertical-align: top; }
 #shortcuts .kgrp th { padding: 14px 4px 4px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }

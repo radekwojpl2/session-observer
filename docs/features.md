@@ -125,5 +125,6 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Keyboard shortcuts | Keys 1–8 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
 | Languages | 10 languages. | [README.md](../README.md#languages) |
 | Storage | Deletes the days before a date. | [guide.md](guide.md#storage) |
+| Session names from a model | Optional. A local or cloud model names sessions after their first turn. | [guide.md](guide.md#session-names-from-a-model) |
 | Export | One session as JSON for an agent. | [export.md](export.md) |
 | Dev channel | Shows **dev** and a link when a newer dev build is out. | [onboarding.md](onboarding.md#publish-a-dev-build) |

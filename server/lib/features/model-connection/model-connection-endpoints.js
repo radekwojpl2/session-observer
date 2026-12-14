@@ -1,0 +1,60 @@
+// Model connection endpoints (HTTP): Settings → Model.
+//   GET  /api/model           the settings (never the key: hasKey says whether one is saved) and how the last request went
+//   PUT  /api/model           save them: { provider, url, model, contextTokens, key?, removeKey? } → the same as GET
+//   POST /api/model/models    the models a provider serves: { url, key? } → { models } or { failed: { kind, message } }
+//   POST /api/model/test      ask the saved model one short question → { ok, reply, ms } or { ok: false, kind, message }
+// The changes and the calls the server makes for them are for this machine only: a dashboard opened from another one
+// can't send session text to an address of its choice.
+'use strict';
+const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
+const { isLoopbackPeer } = require('../web/request-guard');
+const service = require('./model-connection-service');
+
+const MAX_BODY_BYTES = 16 * 1024;
+
+function getModel(request, response) {
+  sendJson(response, 200, service.publicState());
+}
+
+async function readJson(request) {
+  const text = await readBody(request, MAX_BODY_BYTES);
+  if (text === null) return { error: 'the body is too long' };
+  try { return { body: JSON.parse(text || '{}') }; } catch { return { error: 'the body is JSON' }; }
+}
+
+async function putModel(request, response) {
+  const { body, error } = await readJson(request);
+  if (error) return sendError(response, 400, error);
+  const result = service.updateSettings(body);
+  if (result.error) return sendError(response, 400, result.error);
+  sendJson(response, 200, result.state);
+}
+
+async function postModels(request, response) {
+  const { body, error } = await readJson(request);
+  if (error) return sendError(response, 400, error);
+  const result = await service.modelsAt(body);
+  if (result.error) return sendError(response, 400, result.error);
+  sendJson(response, 200, result);
+}
+
+async function postTest(request, response) {
+  sendJson(response, 200, await service.testModel());
+}
+
+const CHANGES = {
+  'PUT /api/model': putModel,
+  'POST /api/model/models': postModels,
+  'POST /api/model/test': postTest,
+};
+
+// a change or a call. Returns false when the request is none of them.
+function handleModelChanges(request, response, url) {
+  const change = CHANGES[`${request.method} ${url.pathname}`];
+  if (!change) return false;
+  if (!isLoopbackPeer(request)) { sendError(response, 403, 'only from this machine'); return true; }
+  change(request, response).catch(error => sendServerError(response, error));
+  return true;
+}
+
+module.exports = { getModel, handleModelChanges };

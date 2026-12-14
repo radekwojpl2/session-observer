@@ -1,0 +1,129 @@
+'use strict';
+// Session Observer dashboard — Settings → Model, its data: the model connection the server keeps (GET /api/model: the
+// settings, never the key), the form's values before they are saved, the models a provider serves, and saving and
+// testing them (PUT /api/model, POST /api/model/models, POST /api/model/test).
+const modelConnectionView = {
+  answer: null, error: null,     // GET /api/model
+  draft: null,                   // the form: { provider, url, model, key, removeKey, contextTokens }
+  models: null, modelsError: null, modelsFor: null, // the models the draft's URL serves, and that URL
+  busy: null,                    // 'save' | 'test' while one runs
+  result: null,                  // { ok, text } of the last save or test
+};
+
+const MODEL_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+// whether the address is on this machine (the server checks again): session text sent anywhere else leaves it
+function isLoopbackModelUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return MODEL_LOOPBACK_HOSTS.has(host) || /^127(?:\.\d{1,3}){3}$/.test(host);
+  } catch { return false; }
+}
+
+const draftFromAnswer = answer => ({ provider: answer.provider, url: answer.url, model: answer.model, key: '', removeKey: false, contextTokens: answer.contextTokens });
+
+async function modelRequest(path, method = 'GET', body) {
+  const response = await fetch(path, body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error || response.status);
+  return answer;
+}
+
+async function loadModelConnection() {
+  try {
+    modelConnectionView.answer = await modelRequest('/api/model');
+    modelConnectionView.error = null;
+    modelConnectionView.draft = draftFromAnswer(modelConnectionView.answer);
+  } catch (error) {
+    modelConnectionView.error = error.message;
+  }
+  renderModelDialog();
+  if (modelConnectionView.draft?.provider !== 'off') void loadProviderModels();
+}
+
+// the models the draft's URL serves (with the key typed, or the saved one)
+async function loadProviderModels() {
+  const draft = modelConnectionView.draft;
+  if (!draft || draft.provider === 'off' || !draft.url) return;
+  const url = draft.url;
+  modelConnectionView.modelsFor = url;
+  modelConnectionView.models = null;
+  modelConnectionView.modelsError = null;
+  renderModelDialog();
+  try {
+    const answer = await modelRequest('/api/model/models', 'POST', { url, key: draft.key || undefined });
+    if (modelConnectionView.modelsFor !== url) return; // the URL changed meanwhile
+    if (answer.failed) modelConnectionView.modelsError = answer.failed.message;
+    else modelConnectionView.models = answer.models;
+    // one model, or none picked yet: the first one
+    if (answer.models?.length && !draft.model) draft.model = answer.models[0];
+  } catch (error) {
+    modelConnectionView.modelsError = error.message;
+  }
+  renderModelDialog();
+}
+
+// a new provider: its URL (a custom one keeps the URL typed), and its models
+function pickModelProvider(provider) {
+  const draft = modelConnectionView.draft, providers = modelConnectionView.answer.providers;
+  const known = Object.values(providers).filter(Boolean);
+  draft.provider = provider;
+  if (provider !== 'custom') draft.url = providers[provider] || '';
+  else if (known.includes(draft.url)) draft.url = '';
+  draft.model = provider === modelConnectionView.answer.provider ? modelConnectionView.answer.model : '';
+  modelConnectionView.result = null;
+  modelConnectionView.models = null;
+  modelConnectionView.modelsError = null;
+  renderModelDialog();
+  void loadProviderModels();
+}
+
+const settingsOfDraft = draft => ({
+  provider: draft.provider, url: draft.provider === 'off' ? undefined : draft.url, model: draft.model,
+  contextTokens: draft.contextTokens, ...(draft.key ? { key: draft.key } : {}), ...(draft.removeKey ? { removeKey: true } : {}),
+});
+
+async function saveModelConnection() {
+  modelConnectionView.busy = 'save';
+  renderModelDialog();
+  try {
+    modelConnectionView.answer = await modelRequest('/api/model', 'PUT', settingsOfDraft(modelConnectionView.draft));
+    modelConnectionView.draft = draftFromAnswer(modelConnectionView.answer);
+    modelConnectionView.result = { ok: true, text: TEXT.modelSettings.saved };
+    return true;
+  } catch (error) {
+    modelConnectionView.result = { ok: false, text: TEXT.modelSettings.saveFailed(error.message) };
+    return false;
+  } finally {
+    modelConnectionView.busy = null;
+    renderModelDialog();
+  }
+}
+
+// Test saves the form first: it asks the saved model
+async function testModelConnection() {
+  if (!(await saveModelConnection())) return;
+  modelConnectionView.busy = 'test';
+  modelConnectionView.result = null;
+  renderModelDialog();
+  try {
+    const answer = await modelRequest('/api/model/test', 'POST', {});
+    modelConnectionView.result = answer.ok
+      ? { ok: true, text: TEXT.modelSettings.testOk(answer.reply, formatDuration(answer.ms)) }
+      : { ok: false, text: TEXT.modelSettings.testFailed(answer.message) };
+  } catch (error) {
+    modelConnectionView.result = { ok: false, text: TEXT.modelSettings.testFailed(error.message) };
+  }
+  modelConnectionView.busy = null;
+  renderModelDialog();
+}
+
+// the server's message: how the last request went, and the settings another page saved
+function takeModelState(answer) {
+  const saved = modelConnectionView.answer;
+  modelConnectionView.answer = answer;
+  if (!modelConnectionView.draft || !saved) return;
+  const changedElsewhere = ['provider', 'url', 'model', 'contextTokens'].some(field => saved[field] !== answer[field]);
+  if (changedElsewhere && !modelConnectionView.busy) modelConnectionView.draft = draftFromAnswer(answer);
+  if (changedElsewhere) renderModelDialog();
+  else renderModelStatus();
+}
