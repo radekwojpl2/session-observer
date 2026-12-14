@@ -162,7 +162,7 @@ TRANSLATIONS.pl = (() => {
     },
     themes: { auto: 'auto', dark: 'ciemny', light: 'jasny' },
 
-    language: 'Język', settings: 'Ustawienia', langAuto: 'Auto',
+    language: 'Język', settings: 'Ustawienia', settingsViews: 'Widoki', langAuto: 'Auto',
     githubTitle: 'Session Observer na GitHubie', reportIssue: 'Zgłoś problem', releaseNotes: 'Kliknij, aby zobaczyć, co zmieniło się w tej wersji.',
     devTitle: 'Wersja deweloperska: main i pull requesty z etykietą „dev”, przed ich wydaniem. Aby wrócić do wydań, uruchom: npx session-observer@latest install --stable',
     devUpdate: v => `dostępna ${v}`, devUpdateTitle: command => `Jest nowsza wersja deweloperska. Aby zaktualizować, uruchom: ${command}. Kliknij, aby zobaczyć, co się zmieniło.`,

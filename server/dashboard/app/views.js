@@ -82,6 +82,7 @@ function renderViewTabs() {
 function renderSettingsViews() {
   const box = elementById('settingsViews');
   if (!box) return;
+  const focused = document.activeElement?.dataset?.toggleView;
   const shown = visibleViews();
   const groupHtml = ids => `<div class="hmenu-vgroup">${ids.map(id => {
     const view = VIEWS.find(v => v.id === id);
@@ -92,6 +93,7 @@ function renderSettingsViews() {
     return `<label class="hmenu-view${locked ? ' locked' : ''}"><input type="checkbox" data-toggle-view="${id}"${checked ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${escapeHtml(view.label)}</span>${key}</label>`;
   }).join('')}</div>`;
   box.innerHTML = groupHtml(WORKSPACE_VIEWS) + groupHtml(SESSION_VIEWS);
+  if (focused) box.querySelector?.(`[data-toggle-view="${focused}"]`)?.focus();
 }
 
 function setViewVisible(id, visible) {
@@ -103,6 +105,14 @@ function setViewVisible(id, visible) {
   else renderViewTabs();
   renderSettingsViews();
   if (id === 'compare' && typeof scheduleRender === 'function') scheduleRender('sessions');
+  if (id === 'analyze' && state.view === 'home') { viewNeedsDrawing = true; if (typeof scheduleRender === 'function') scheduleRender('view'); }
+}
+
+function openSessionView(id, sessionId = state.scope) {
+  const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
+  const canOpen = isViewShown(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession);
+  const next = canOpen ? id : firstVisibleSessionView(sessionId);
+  if (next) setView(next);
 }
 
 // a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,

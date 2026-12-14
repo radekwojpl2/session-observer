@@ -160,7 +160,7 @@ TRANSLATIONS.de = (() => {
     },
     themes: { auto: 'auto', dark: 'dunkel', light: 'hell' },
 
-    language: 'Sprache', settings: 'Einstellungen', langAuto: 'Auto',
+    language: 'Sprache', settings: 'Einstellungen', settingsViews: 'Ansichten', langAuto: 'Auto',
     githubTitle: 'Session Observer auf GitHub', reportIssue: 'Problem melden', releaseNotes: 'Klicken, um zu sehen, was sich in dieser Version geändert hat.',
     devTitle: 'Ein Dev-Build: main und die Pull-Requests mit dem Label „dev“, vor ihrem Release. Zurück zu den Releases mit: npx session-observer@latest install --stable',
     devUpdate: v => `${v} verfügbar`, devUpdateTitle: command => `Ein neuerer Dev-Build ist verfügbar. Zum Aktualisieren ausführen: ${command}. Klicken, um zu sehen, was sich geändert hat.`,

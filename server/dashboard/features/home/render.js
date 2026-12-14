@@ -120,6 +120,7 @@ function homeReportRowHtml(report) {
 }
 
 function homeReportsHtml() {
+  if (!isViewShown('analyze')) return '';
   if (allReports.list === null) fetchAllReports();
   const reports = (allReports.list || []).filter(report => state.sessions.has(report.sessionId));
   if (!reports.length) return '';

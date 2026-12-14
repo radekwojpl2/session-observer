@@ -163,7 +163,7 @@ TRANSLATIONS.en = (() => {
     themes: { auto: 'auto', dark: 'dark', light: 'light' },
 
     // header and filters (the page's own text)
-    language: 'Language', settings: 'Settings', langAuto: 'Auto',
+    language: 'Language', settings: 'Settings', settingsViews: 'Views', langAuto: 'Auto',
     githubTitle: 'Session Observer on GitHub', reportIssue: 'Report an issue', releaseNotes: 'Click to see what changed in this version.',
     devTitle: 'A dev build: main and the pull requests with the label "dev", before their release. To go back to the releases, run: npx session-observer@latest install --stable',
     devUpdate: v => `${v} available`, devUpdateTitle: command => `A newer dev build is available. To update, run: ${command}. Click to see what changed.`,
