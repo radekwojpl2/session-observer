@@ -160,7 +160,7 @@ TRANSLATIONS.es = (() => {
     },
     themes: { auto: 'auto', dark: 'oscuro', light: 'claro' },
 
-    language: 'Idioma', settings: 'Ajustes', langAuto: 'Auto',
+    language: 'Idioma', settings: 'Ajustes', settingsViews: 'Vistas', langAuto: 'Auto',
     githubTitle: 'Session Observer en GitHub', reportIssue: 'Informar de un problema', releaseNotes: 'Haz clic para ver qué cambió en esta versión.',
     devTitle: 'Una versión de desarrollo: main y las pull requests con la etiqueta "dev", antes de su publicación. Para volver a las versiones publicadas, ejecuta: npx session-observer@latest install --stable',
     devUpdate: v => `${v} disponible`, devUpdateTitle: command => `Hay una versión de desarrollo más reciente. Para actualizar, ejecuta: ${command}. Haz clic para ver qué cambió.`,

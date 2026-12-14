@@ -158,7 +158,7 @@ TRANSLATIONS.zh = (() => {
     },
     themes: { auto: '自动', dark: '深色', light: '浅色' },
 
-    language: '语言', settings: '设置', langAuto: '自动',
+    language: '语言', settings: '设置', settingsViews: '视图', langAuto: '自动',
     githubTitle: 'GitHub 上的 Session Observer', reportIssue: '报告问题', releaseNotes: '点击查看此版本的更改。',
     devTitle: '开发版本：包含 main 和带有 “dev” 标签的拉取请求，在发布之前。要回到正式版本，请运行：npx session-observer@latest install --stable',
     devUpdate: v => `${v} 可用`, devUpdateTitle: command => `有更新的开发版本可用。要更新，请运行：${command}。点击查看更改。`,

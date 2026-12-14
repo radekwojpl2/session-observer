@@ -147,7 +147,7 @@ function initSessionsControls() {
     if (!link) return;
     event.preventDefault();
     event.stopPropagation();
-    setView('route');
+    openSessionView('route', link.dataset.openSession);
     void selectScope(link.dataset.openSession);
   }, true);
 }
