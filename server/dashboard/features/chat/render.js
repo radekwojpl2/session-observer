@@ -17,7 +17,8 @@ function markdownLiteHtml(source) {
 // known: its state class ("run" / "fail" / nothing) and the result's seq (added to its data-seqs).
 const chipStatePlaceholder = toolUseId => `__R${toolUseId || ''}__`;
 const chipResultPlaceholder = toolUseId => `__S${toolUseId || ''}__`;
-const removeUnfilledPlaceholders = html => html.replace(/__R\S*?__(?=[\s"])/g, '').replace(/__S\S*?__(?=")/g, '');
+const chipDurationPlaceholder = toolUseId => `__D${toolUseId || ''}__`; // how long it took, once the result is in
+const removeUnfilledPlaceholders = html => html.replace(/__R\S*?__(?=[\s"])/g, '').replace(/__S\S*?__(?=")/g, '').replace(/__D\S*?__(?=<)/g, '');
 
 // the events the chat shows: the main agent's, plus subagents starting and stopping
 const isShownInChat = event => (!event.data?.subagent && event.data?.agent_id == null) || event.event === 'SubagentStart' || event.event === 'SubagentStop';
@@ -28,16 +29,28 @@ function chatSessionHeader(sessionId) {
   return `<div class="csess">${escapeHtml(truncateToColumns(name, 60))}</div>`;
 }
 
-function chatTurnHeader(turn) {
+// a turn starts with a small grey pill: Turn n of m, when, the model and thinking level, tools, subagents, problems
+function chatTurnHeader(turn, sessionTurns) {
   const classes = [state.selectedTurnKey === turn.key && 'sel', anyFilterActive() && !turnMatchesFilters(turn) && 'dim'].filter(Boolean).join(' ');
   // the turn's model and thinking level, as badges
   const runAs = modelBadgeHtml(turnModel(turn)) + effortBadgeHtml(turnEffort(turn));
-  const summary = `${formatTime(turn.start)}${runAs ? ` <span class="effs">${runAs}</span>` : ''}${turn.toolCount ? ' · ' + escapeHtml(countOf(turn.toolCount, 'tool')) : ''}${turn.problemCount ? ' · ✕' + turn.problemCount : ''}`;
-  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}">${summary}</div>`;
+  const index = sessionTurns ? sessionTurns.indexOf(turn) : -1;
+  const subagents = turn.events.filter(event => event.event === 'SubagentStart').length;
+  const parts = [
+    index >= 0 ? escapeHtml(TEXT.turnOf(index + 1, sessionTurns.length)) : '',
+    formatTime(turn.start),
+    runAs ? `<span class="effs">${runAs}</span>` : '',
+    turn.toolCount ? escapeHtml(countOf(turn.toolCount, 'tool')) : '',
+    subagents ? escapeHtml(countOf(subagents, 'subagent')) : '',
+    turn.problemCount ? `<span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '',
+  ].filter(Boolean);
+  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span></div>`;
 }
 
-const chipHtml = (event, { classes = '', seqs = event.seq, color, icon, body }) =>
-  `<span class="ctool${classes ? ' ' + classes : ''}" data-seq="${event.seq}" data-seqs="${seqs}"${color ? ` style="--c:var(--s-${color})"` : ''} title="${eventTooltip(event)}">${icon}<span>${body}</span></span>`;
+// a chip: a white pill, its kind as a small tag (the icon and the tool's name), then what it was about and how long it took
+const chipHtml = (event, { classes = '', seqs = event.seq, color, icon, kind, body, took = '' }) =>
+  `<span class="ctool${classes ? ' ' + classes : ''}" data-seq="${event.seq}" data-seqs="${seqs}"${color ? ` style="--c:var(--s-${color})"` : ''} title="${eventTooltip(event)}">`
+  + `<span class="ck">${icon}<b>${kind}</b></span><span class="ca">${body}</span><span class="cms">${took}</span></span>`;
 
 function toolCallChip(event) {
   const data = event.data || {}, group = toolGroupOfEvent(event) || 'other';
@@ -47,13 +60,15 @@ function toolCallChip(event) {
     seqs: `${event.seq}${chipResultPlaceholder(data.tool_use_id)}`,
     color: group,
     icon: eventIconHtml(event, group),
-    body: `<b>${escapeHtml(toolDisplayName(data.tool_name))}</b> ${escapeHtml(truncateToColumns(argument, 40))}`,
+    kind: escapeHtml(toolDisplayName(data.tool_name)),
+    body: escapeHtml(truncateToColumns(argument, 40)),
+    took: chipDurationPlaceholder(data.tool_use_id),
   });
 }
 
 const subagentChip = (event, word) => chipHtml(event, {
-  color: 'agents', icon: iconSvg('agents'),
-  body: `<b>${escapeHtml(event.data?.agent_type || TEXT.subagentLc)}</b> ${escapeHtml(word)}`,
+  classes: 'sub', color: 'agents', icon: iconSvg('agents'),
+  kind: escapeHtml(event.data?.agent_type || TEXT.subagentLc), body: escapeHtml(word),
 });
 
 // a compaction, from its PreCompact and PostCompact (an agent may send only one): when, why, from how many tokens; the
@@ -67,17 +82,17 @@ function chatCompactionHtml(pre, post, running = false) {
   return `<div class="ccomp" data-seq="${event.seq}" data-seqs="${seqs}"${summary}>${iconSvg('context')} ${label}${details}${bubbleTime(event.ts)}</div>`;
 }
 
-const bubbleTime = ts => `<span class="bt">${formatTime(ts)}</span>`;
+const bubbleTime = (ts, who) => `<span class="bt">${who ? escapeHtml(who) + ' · ' : ''}${formatTime(ts)}</span>`;
 
 // One turn as bubbles and chips, added to chat.html. A text bubble belongs to the model step it came from: hovering /
 // clicking it reaches that step's row in Details. A tool result can come in a later turn (a background command): its
 // placeholders are filled in the whole chat written so far.
-function addChatTurn(chat, turn) {
+function addChatTurn(chat, turn, sessionTurns) {
   const stepSeqByMessage = new Map(turn.events.filter(event => event.event === 'ModelStep' && event.data?.msg_id).map(event => [event.data.msg_id, event.seq]));
   const seqsOfText = event => [event.seq, stepSeqByMessage.get(event.data?.msg_id)].filter(seq => seq != null).join(' ');
   const runningToolIds = new Set();
   let chips = [], modelSaidSomething = false, stopEvent = null, compactionStart = null;
-  chat.html += chatTurnHeader(turn);
+  chat.html += chatTurnHeader(turn, sessionTurns);
 
   const flushChips = () => {
     if (chips.length) chat.html += `<div class="ctools">${chips.join('')}</div>`;
@@ -94,7 +109,7 @@ function addChatTurn(chat, turn) {
     switch (event.event) {
       case 'UserPromptSubmit':
         flushChips();
-        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts)}</div>`;
+        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts, TEXT.groups.you)}</div>`;
         break;
       case 'ModelText': {
         const text = String(data.text || '').trim();
@@ -102,7 +117,8 @@ function addChatTurn(chat, turn) {
         flushChips();
         const seqAttributes = `data-seq="${stepSeqByMessage.get(data.msg_id) ?? event.seq}" data-seqs="${seqsOfText(event)}"`;
         if (data.kind === 'thinking') {
-          chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" ${seqAttributes}>${escapeHtml(text)}</div>`;
+          // a small outlined pill, one line; the whole text on hover, and in Details
+          chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" title="${escapeHtml(shorten(text, TOOLTIP_PREVIEW_MAX))}" ${seqAttributes}>${escapeHtml(text)}</div>`;
         } else {
           modelSaidSomething = true;
           chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>`;
@@ -117,13 +133,14 @@ function addChatTurn(chat, turn) {
         if (data.tool_use_id) {
           runningToolIds.delete(data.tool_use_id);
           fill(chipResultPlaceholder(data.tool_use_id), ' ' + event.seq);
+          fill(chipDurationPlaceholder(data.tool_use_id), event.duration_ms != null ? escapeHtml(formatDuration(event.duration_ms)) : '');
         }
         if (event.event === 'PostToolUseFailure') fill(`__R${data.tool_use_id}__`, 'fail');
         break;
       case 'SubagentStart': chips.push(subagentChip(event, TEXT.event.started)); break;
       case 'SubagentStop': chips.push(subagentChip(event, TEXT.event.done)); break;
       case 'PermissionDenied':
-        chips.push(chipHtml(event, { classes: 'fail', icon: iconSvg('you'), body: `${escapeHtml(TEXT.event.deniedLc)} ${escapeHtml(toolDisplayName(data.tool_name))}` }));
+        chips.push(chipHtml(event, { classes: 'fail', icon: iconSvg('you'), kind: escapeHtml(TEXT.event.deniedLc), body: escapeHtml(toolDisplayName(data.tool_name)) }));
         break;
       case 'PreCompact':
         if (turn.abandonedCompactions?.has(event.seq)) break; // no compaction came of it
@@ -158,16 +175,40 @@ function finalReplyBubble(stopEvent, modelSaidSomething) {
   return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${bubbleTime(stopEvent.ts)}</div>`;
 }
 
+// the view's header, on the band: the agent, model and thinking level, how many turns, tools and problems; the session's
+// title (or All activity, for every session)
+function chatHeaderHtml(turns) {
+  const sessionIds = [...new Set(turns.map(turn => turn.sessionId))];
+  const single = sessionIds.length === 1 && state.scope !== ALL_SESSIONS;
+  const session = single ? state.sessions.get(sessionIds[0]) : null;
+  const latest = turns[turns.length - 1];
+  const modelName = single ? String(turnModel(latest) || session?.model || '').replace(/^claude-/, '') : '';
+  const effort = single ? turnEffort(latest) : '';
+  const tools = turns.reduce((sum, turn) => sum + (turn.toolCount || 0), 0);
+  const problems = turns.reduce((sum, turn) => sum + (turn.problemCount || 0), 0);
+  const meta = [single ? agentName(agentOfSession(sessionIds[0])) : '', modelName, effort ? effortLevelName(effort) : '',
+    countOf(turns.length, 'turn'), countOf(tools, 'tool')].filter(Boolean).map(escapeHtml);
+  if (problems) meta.push(`<span class="err">${escapeHtml(countOf(problems, 'problem'))}</span>`);
+  const title = session ? stripTags(sessionName(session)) || baseName(session.cwd) : TEXT.allActivity;
+  return `<header class="vhead chead"><div class="vhead-main"><div class="vhead-meta">${meta.join(' · ')}</div><h2 class="vhead-title">${escapeHtml(title)}</h2></div></header>`;
+}
+
 function chatViewHtml() {
   const showsSessionNames = state.scope === ALL_SESSIONS;
   const turns = allTurns.slice(-CHAT_TURNS_MAX);
-  if (!turns.length) return `<div class="chat"><div class="cempty">${TEXT.noConversation}</div></div>`;
+  if (!turns.length) return `<div class="chatv"><div class="chat"><div class="cempty">${TEXT.noConversation}</div></div></div>`;
+  // each session's turns, to number a turn within its session
+  const turnsBySession = new Map();
+  for (const turn of allTurns) {
+    if (!turnsBySession.has(turn.sessionId)) turnsBySession.set(turn.sessionId, []);
+    turnsBySession.get(turn.sessionId).push(turn);
+  }
   const chat = { html: '<div class="chat">' };
   let lastSessionId = null;
   for (const turn of turns) {
     if (showsSessionNames && turn.sessionId !== lastSessionId) chat.html += chatSessionHeader(turn.sessionId);
     lastSessionId = turn.sessionId;
-    addChatTurn(chat, turn);
+    addChatTurn(chat, turn, turnsBySession.get(turn.sessionId));
   }
-  return removeUnfilledPlaceholders(chat.html) + '</div>';
+  return `<div class="chatv">${chatHeaderHtml(turns)}${removeUnfilledPlaceholders(chat.html)}</div></div>`;
 }

@@ -76,13 +76,15 @@ test("a turn divider's prompt stops short of the thinking level badge when the t
   })()`, context);
   assert.equal(vm.runInContext('turnContextInfo([turn], turn)', context), null, 'the turn has no context badge');
   assert.equal(vm.runInContext('turnContextInfo([turn], turn)', context), null, 'the turn has no context badge');
+  // the label: "Turn n" and the time and prompt after it (two tspans, a space apart)
+  const labelOf = svg => svg.match(/<text x="[^"]*" y="[^"]*">(.*?)<\/text>/)[1].replace(/<\/tspan><tspan[^>]*>/g, ' ').replace(/<[^>]+>/g, '');
   for (const boxWidth of [500, 700, 900]) {
     const { svg, labelX, charWidth } = divider(boxWidth);
-    const label = svg.match(/<text x="[^"]*" y="[^"]*">([^<]*)<\/text>/)[1];
+    const label = labelOf(svg);
     const badgeLeft = Number(svg.match(/data-left="([^"]*)"/)[1]);
     assert.ok(labelX + label.length * charWidth <= badgeLeft, `at ${boxWidth}px the label (${label.length} columns) runs under the badge at ${badgeLeft}px`);
   }
   // a wide panel: the prompt keeps its fixed columns, less the badge's
-  const wide = divider(2400).svg.match(/<text x="[^"]*" y="[^"]*">([^<]*)<\/text>/)[1];
+  const wide = labelOf(divider(2400).svg);
   assert.ok(wide.length > 90, 'a wide panel still shows a long prompt');
 });

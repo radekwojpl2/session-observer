@@ -10,75 +10,87 @@
 </head>
 <body>
 <header class="topbar">
-  <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2d4d"/><stop offset="1" stop-color="#0e0f11"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#logoGrad)"/><path d="M7 32C14 20 22 15 32 15s18 5 25 17c-7 12-15 17-25 17S14 44 7 32z" fill="none" stroke="#e6e7ea" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="none" stroke="#2d3036" stroke-width="4.5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="40 62.8" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4" fill="#fb923c"/></svg>Session Observer<a class="ver" id="ver" target="_blank" rel="noopener noreferrer" data-t-title="verTitle" title="Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server."></a><span class="ver-dev" id="verDev" hidden data-t-title="devTitle">dev</span><a class="ver-new" id="verNew" hidden target="_blank" rel="noopener noreferrer"></a></h1>
-  <span class="pill" data-t-title="connTitle" title="Live connection to the local server"><span class="dot" id="conn"></span><span id="connTxt" data-t="connecting">connecting…</span></span>
-  <!-- the views switch the whole page, so they sit in the header: those across sessions (Home, Usage, Compare), then
-       what the session's views show and their tabs (Overview, Route, Chat, Context, Analyze), drawn by app/views.js -->
+  <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Context, Analyze) sit here; those across
+       sessions (Home, Usage, Compare) are places above the sessions list, copied here while that list is hidden (app/views.js) -->
   <div class="views" id="layouts" role="group" aria-label="View" data-t-aria="view"></div>
   <span class="grow"></span>
-  <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
-  <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
-  <button id="keysHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts (?)">?</button>
-  <!-- the settings: theme, notifications, language, and Clear log apart at the bottom -->
-  <details class="hmenu" id="settings">
-    <summary><span aria-hidden="true">⚙</span> <span data-t="settings">Settings</span></summary>
-    <div class="hmenu-box panel">
-      <button id="theme">Theme: auto</button>
-      <select id="notify"></select>
-      <label class="hmenu-row"><span data-t="language">Language</span><select id="lang" data-t-title="language" data-t-aria="language" title="Language" aria-label="Language"></select></label>
-      <a class="hmenu-link" id="reportIssue" target="_blank" rel="noopener noreferrer"><span data-t="reportIssue">Report an issue</span> <span aria-hidden="true">↗</span></a>
-      <hr>
-      <div class="hmenu-section">
-        <div class="hmenu-title" data-t="settingsViews">Views</div>
-        <div class="hmenu-views" id="settingsViews"></div>
+  <!-- the tools, in one group: connection and working sessions, Freeze, ?, Settings, GitHub -->
+  <div class="tools" id="tools">
+    <span class="pill" data-t-title="connTitle" title="Live connection to the local server"><span class="dot" id="conn"></span><span id="connTxt" data-t="connecting">connecting…</span></span>
+    <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
+    <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
+    <button id="keysHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts (?)">?</button>
+    <!-- the settings: theme, notifications, language, and Clear log apart at the bottom -->
+    <details class="hmenu" id="settings">
+      <summary data-t-title="settings" title="Settings"><svg class="gear" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.6M8 12.8v1.6M14.4 8h-1.6M3.2 8H1.6M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1M12.5 12.5l-1.1-1.1M4.6 4.6 3.5 3.5"/></svg><span data-t="settings">Settings</span></summary>
+      <div class="hmenu-box panel" role="group" data-t-aria="settings" aria-label="Settings">
+        <div class="hmenu-head" data-t="settings">Settings</div>
+        <!-- each setting is a row: its name, and its control on the right -->
+        <div class="hmenu-line"><span data-t="themeLabel">Theme</span>
+          <div class="vseg" id="theme" role="radiogroup" data-t-aria="themeLabel" aria-label="Theme">
+            <button type="button" role="radio" data-theme-pick="auto">auto</button><button type="button" role="radio" data-theme-pick="light">light</button><button type="button" role="radio" data-theme-pick="dark">dark</button>
+          </div>
+        </div>
+        <label class="hmenu-line" data-t-title="glassTitle"><span data-t="glassLabel">Glass</span><input type="checkbox" class="hswitch-box" id="glass"><span class="hswitch" aria-hidden="true"></span></label>
+        <div class="hmenu-line"><span class="hsel hsel-wide"><select id="notify"></select></span></div>
+        <label class="hmenu-line"><span data-t="language">Language</span><span class="hsel"><select id="lang" data-t-title="language" data-t-aria="language" title="Language" aria-label="Language"></select></span></label>
+        <a class="hmenu-link" id="reportIssue" target="_blank" rel="noopener noreferrer"><span data-t="reportIssue">Report an issue</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h10.5V15M19.5 4.5 6 18"/></svg></a>
+        <hr>
+        <div class="hmenu-section">
+          <div class="hmenu-title"><b data-t="settingsViews">Views</b> <span data-t="settingsViewsSub">in the sidebar and toolbar · their keys</span></div>
+          <div class="hmenu-views" id="settingsViews"></div>
+        </div>
+        <hr>
+        <!-- what is on disk, where each agent's logs are, deleting old days and Clear log (features/storage) -->
+        <button id="storageOpen" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.25" rx="8.25" ry="3"/><path d="M3.75 5.25v13.5c0 1.65 3.75 3 8.25 3s8.25-1.35 8.25-3V5.25M3.75 12c0 1.65 3.75 3 8.25 3s8.25-1.35 8.25-3"/></svg><span class="hmenu-two"><b data-t="storageOpen">Storage…</b><span data-t="storageSub">what is on disk, old days, Clear log</span></span></button>
       </div>
-      <hr>
-      <!-- what is on disk, where each agent's logs are, deleting old days and Clear log (features/storage) -->
-      <button id="storageOpen" data-t="storageOpen">Storage…</button>
-    </div>
-  </details>
-  <!-- the project on GitHub (the mark is GitHub's logo, drawn inline: the page loads nothing from outside) -->
-  <a class="hbtn" id="repoLink" target="_blank" rel="noopener noreferrer" data-t-title="githubTitle" data-t-aria="githubTitle" title="Session Observer on GitHub" aria-label="Session Observer on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </details>
+    <!-- the project on GitHub (the mark is GitHub's logo, drawn inline: the page loads nothing from outside) -->
+    <a class="hbtn" id="repoLink" target="_blank" rel="noopener noreferrer" data-t-title="githubTitle" data-t-aria="githubTitle" title="Session Observer on GitHub" aria-label="Session Observer on GitHub"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
 </header>
-
-<section class="panel filters" id="filters">
-  <label><span data-t="range">Range</span>
-    <select id="range">
-      <option value="3600000" data-t="range1h">last 1 h</option>
-      <option value="21600000" data-t="range6h">last 6 h</option>
-      <option value="86400000" data-t="range24h">last 24 h</option>
-      <option value="604800000" data-t="range7d">last 7 d</option>
-      <option value="0" data-t="rangeAll">everything</option>
-    </select>
-  </label>
-  <!-- how the sessions list is ordered: all but "last activity" keep it still while sessions work -->
-  <label data-t-title="sessionOrderTitle" title="How the sessions list is ordered. Only &quot;last activity&quot; reshuffles it while sessions work."><span data-t="sessionOrder">Order</span>
-    <select id="sessionOrder">
-      <option value="started" data-t="orderStarted">newest started</option>
-      <option value="activity" data-t="orderActivity">last activity</option>
-      <option value="name" data-t="orderName">name</option>
-      <option value="project" data-t="orderProject">project</option>
-    </select>
-  </label>
-  <label class="search"><span data-t="search">Search</span><input type="search" id="q" data-t-ph="searchPh" placeholder="prompts, replies, commands, paths, errors…"></label>
-  <!-- the filters that narrow what the view shows; the button counts the ones set -->
-  <details class="hmenu" id="filterMenu">
-    <summary><span data-t="filters">Filters</span><span class="hmenu-count" id="filterCount" hidden></span></summary>
-    <div class="hmenu-box panel">
-      <label id="groupFilter" data-t-title="groupTitle" title="Which part of the map: Files, Shell, Git, MCP…"><span data-t="group">Tool group</span><select id="station"></select></label>
-      <label id="agentFilter" style="display:none" data-t-title="agentTitle" title="Show sessions from one agent, or from all of them"><span data-t="agent">Agent</span>
-        <select id="agent"><option value="" data-t="allAgents">all agents</option></select>
-      </label>
-      <label class="check" id="problemsFilter"><input type="checkbox" id="problems"> <span data-t="onlyProblems">only problems</span></label>
-      <hr>
-      <button id="clearFilters" data-t="resetFilters">Reset filters</button>
-    </div>
-  </details>
-</section>
 
 <section class="panels" id="panels">
   <div class="swrap" id="sessionsWrap">
-    <button class="srail" id="sessionsShow" data-t-title="sessionsShowTitle"><span>»</span> <span data-t="sessions">Sessions</span></button>
+    <button class="srail" id="sessionsShow" data-t-title="sessionsShowTitle"><svg class="rail-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11"/></svg><span class="rail-name" data-t="sessions">Sessions</span><kbd aria-hidden="true">s</kbd></button>
+    <!-- the views across sessions (Home, Usage, Compare), drawn by app/views.js -->
+    <!-- the app's name and version, and the button that hides this column (features/sessions/size.js) -->
+    <h1 class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2d4d"/><stop offset="1" stop-color="#0e0f11"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#logoGrad)"/><path d="M7 32C14 20 22 15 32 15s18 5 25 17c-7 12-15 17-25 17S14 44 7 32z" fill="none" stroke="#e6e7ea" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="none" stroke="#2d3036" stroke-width="4.5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="40 62.8" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4" fill="#fb923c"/></svg>Session Observer<a class="ver" id="ver" target="_blank" rel="noopener noreferrer" data-t-title="verTitle" title="Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server."></a><span class="ver-dev" id="verDev" hidden data-t-title="devTitle">dev</span><a class="ver-new" id="verNew" hidden target="_blank" rel="noopener noreferrer"></a><button class="shide" id="sessionsHide" type="button" data-t-title="sessionsHideTitle" data-t-aria="sessionsHideTitle" title="Hide Sessions" aria-label="Hide Sessions"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11M3.4 5.5h1M3.4 7.5h1"/></svg></button></h1>
+    <nav class="places" id="places"></nav>
+    <section class="filters" id="filters">
+      <label><span data-t="range">Range</span>
+        <select id="range">
+          <option value="3600000" data-t="range1h">last 1 h</option>
+          <option value="21600000" data-t="range6h">last 6 h</option>
+          <option value="86400000" data-t="range24h">last 24 h</option>
+          <option value="604800000" data-t="range7d">last 7 d</option>
+          <option value="0" data-t="rangeAll">everything</option>
+        </select>
+      </label>
+      <!-- how the sessions list is ordered: all but "last activity" keep it still while sessions work -->
+      <label data-t-title="sessionOrderTitle" title="How the sessions list is ordered. Only &quot;last activity&quot; reshuffles it while sessions work."><span data-t="sessionOrder">Order</span>
+        <select id="sessionOrder">
+          <option value="started" data-t="orderStarted">newest started</option>
+          <option value="activity" data-t="orderActivity">last activity</option>
+          <option value="name" data-t="orderName">name</option>
+          <option value="project" data-t="orderProject">project</option>
+        </select>
+      </label>
+      <label class="search"><span data-t="search">Search</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="M15.9 15.9 21 21"/></svg><input type="search" id="q" data-t-ph="searchPh" placeholder="prompts, replies, commands, paths, errors…"><kbd class="khint" aria-hidden="true">/</kbd></label>
+      <!-- the filters that narrow what the view shows; the button counts the ones set -->
+      <details class="hmenu" id="filterMenu">
+        <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6.75 12h10.5M10.5 18h3"/></svg><span data-t="filters">Filters</span><span class="hmenu-count" id="filterCount" hidden></span></summary>
+        <div class="hmenu-box panel">
+          <label id="groupFilter" data-t-title="groupTitle" title="Which part of the map: Files, Shell, Git, MCP…"><span data-t="group">Tool group</span><select id="station"></select></label>
+          <label id="agentFilter" style="display:none" data-t-title="agentTitle" title="Show sessions from one agent, or from all of them"><span data-t="agent">Agent</span>
+            <select id="agent"><option value="" data-t="allAgents">all agents</option></select>
+          </label>
+          <label class="check" id="problemsFilter"><input type="checkbox" id="problems"> <span data-t="onlyProblems">only problems</span></label>
+          <hr>
+          <button id="clearFilters" data-t="resetFilters">Reset filters</button>
+        </div>
+      </details>
+    </section>
     <aside class="panel" id="sessions"></aside>
     <div class="ssplit" id="sessionsSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="sessionsResizeTitle" data-t-aria="sessionsResize"></div>
   </div>
@@ -88,7 +100,7 @@
   </main>
   <div class="dwrap" id="detailWrap">
     <div class="dsplit" id="detailSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="detailResizeTitle" data-t-aria="detailResize"></div>
-    <button class="drail" id="detailShow" data-t-title="detailShowTitle"><span>«</span> <span data-t="details">Details</span></button>
+    <button class="drail" id="detailShow" data-t-title="detailShowTitle"><svg class="rail-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M10 2.5v11"/></svg><span class="rail-name" data-t="details">Details</span><kbd aria-hidden="true">d</kbd></button>
     <aside class="panel" id="detail"></aside>
   </div>
 </section>
@@ -172,6 +184,7 @@
 <script src="dashboard/features/analyze/controls.js"></script>
 <script src="dashboard/features/analyze/preferences/controls.js"></script>
 <script src="dashboard/features/home/model.js"></script>
+<script src="dashboard/features/home/timeline.js"></script>
 <script src="dashboard/features/home/render.js"></script>
 <script src="dashboard/features/home/controls.js"></script>
 <script src="dashboard/features/compare/render.js"></script>

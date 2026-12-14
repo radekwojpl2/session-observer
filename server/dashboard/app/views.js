@@ -60,23 +60,41 @@ function viewTabHtml(view, shownViews) {
   return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
 }
 
-// the tabs: the views across sessions, then what the session's views show, and their tabs. Drawn again when the
-// selection or a session's name changes (renderHeader), and only when something in them did.
-const VIEW_SCOPE_MAX = 32; // characters of the session's name before its views
-let lastViewTabsHtml = '';
+// a view across sessions as a place at the top of the sessions list: its icon, name and key
+function placeHtml(view, shownViews) {
+  const index = shownViews.indexOf(view), current = view.id === state.view;
+  // Home counts the sessions that wait on you
+  const waiting = view.id === 'home' && typeof sessionsNeedingYou === 'function' && state.sessions ? sessionsNeedingYou([...state.sessions.values()]).length : 0;
+  const badge = waiting ? `<span class="place-need">${escapeHtml(TEXT.needYouCount(waiting))}</span>` : '';
+  return `<button type="button" class="place${current ? ' cur' : ''}" data-layout="${view.id}"${current ? ' aria-current="page"' : ''} title="${escapeHtml(`${view.label} (${index + 1})`)}" aria-keyshortcuts="${index + 1}">`
+    + `${iconSvg(view.id)}<span>${escapeHtml(view.label)}</span>${badge}<kbd>${index + 1}</kbd></button>`;
+}
+
+// The tabs. The views across sessions are places at the top of the sessions list (#places); the header keeps a copy of
+// them that shows only while that list is hidden. Then the session's views, whose tooltip says what they show (the
+// session picked on the left, or All activity). Drawn again when the selection or a session's name changes
+// (renderHeader), and only when something in them did.
+let lastViewTabsHtml = '', lastPlacesHtml = '';
 function renderViewTabs() {
   const shown = visibleViews();
   const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
   const sessionTabs = tabs(SESSION_VIEWS);
-  const html = `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
+  const html = `<div class="layouts vplaces" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
     + (sessionTabs
-      ? `<div class="vsession"><span class="vscope${state.scope === ALL_SESSIONS ? ' all' : ''}" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">${escapeHtml(shorten(scope, VIEW_SCOPE_MAX))}</span>`
+      ? `<div class="vsession" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">`
         + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${sessionTabs}</div></div>`
       : '');
-  if (html === lastViewTabsHtml) return;
-  lastViewTabsHtml = html;
-  elementById('layouts').innerHTML = html;
+  if (html !== lastViewTabsHtml) {
+    lastViewTabsHtml = html;
+    elementById('layouts').innerHTML = html;
+  }
+  const places = elementById('places');
+  const placesHtml = shown.filter(view => WORKSPACE_VIEWS.includes(view.id)).map(view => placeHtml(view, shown)).join('');
+  if (places && placesHtml !== lastPlacesHtml) {
+    lastPlacesHtml = placesHtml;
+    places.innerHTML = placesHtml;
+  }
 }
 
 function renderSettingsViews() {
@@ -90,7 +108,9 @@ function renderSettingsViews() {
     const checked = !hiddenViews.has(id);
     const keyIndex = shown.indexOf(view);
     const key = keyIndex >= 0 ? `<kbd class="hmenu-key">${keyIndex + 1}</kbd>` : '<span class="hmenu-key"></span>';
-    return `<label class="hmenu-view${locked ? ' locked' : ''}"><input type="checkbox" data-toggle-view="${id}"${checked ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${escapeHtml(view.label)}</span>${key}</label>`;
+    // a row: the view, "always shown" for Home and Usage, its key, and a switch (the checkbox, drawn as one)
+    return `<label class="hmenu-view${locked ? ' locked' : ''}"><input type="checkbox" class="hswitch-box" data-toggle-view="${id}"${checked ? ' checked' : ''}${locked ? ' disabled' : ''}>`
+      + `<span class="hmenu-vname">${escapeHtml(view.label)}</span>${locked ? `<span class="hmenu-note">${escapeHtml(TEXT.alwaysShown)}</span>` : ''}${key}<span class="hswitch" aria-hidden="true"></span></label>`;
   }).join('')}</div>`;
   box.innerHTML = groupHtml(WORKSPACE_VIEWS) + groupHtml(SESSION_VIEWS);
   if (focused) box.querySelector?.(`[data-toggle-view="${focused}"]`)?.focus();

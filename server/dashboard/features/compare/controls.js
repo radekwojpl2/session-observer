@@ -49,7 +49,15 @@ function openCompareDrill(sessionId, seq) {
   if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
 }
 
+// The header stays at the top as Compare scrolls, showing only the sessions' cards: its top sits that far above the
+// view's top (the cards' place in it, which changes with the window's width)
+function keepCompareCardsPinned() {
+  const pinned = viewBox().querySelector('.cmp-head .cmp-pinned');
+  if (pinned) viewBox().style.setProperty('--cmp-stick', Math.max(0, pinned.offsetTop - 12) + 'px');
+}
+
 function initCompareControls() {
+  viewBox().addEventListener('scroll', event => { if (event.target.classList?.contains('cmp')) keepCompareCardsPinned(); }, true);
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
     if (event.target.closest('[data-compare-full-prompts]')) {

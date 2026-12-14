@@ -9,6 +9,7 @@ function initControls() {
   initLanguageMenu();
   initFilterControls();
   applyTheme();
+  applyGlass();
   initHeaderButtons();
   initViewClicks();
   initViewHover();
