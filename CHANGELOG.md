@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.33.0](https://github.com/radekwojpl2/session-observer/compare/v0.32.0...v0.33.0) (2026-12-14)
+
+
+### Features
+
+* **git:** show the commits and PRs of a session ([#230](https://github.com/radekwojpl2/session-observer/issues/230)) ([c0c8149](https://github.com/radekwojpl2/session-observer/commit/c0c814933089120a63a7df68ed0b517b1998a15e))
+* **views:** show or hide views from Settings ([#222](https://github.com/radekwojpl2/session-observer/issues/222)) ([c9c1c19](https://github.com/radekwojpl2/session-observer/commit/c9c1c198d543efb613afe999b163b9034dc587c4))
+* **views:** show or hide views from Settings ([#233](https://github.com/radekwojpl2/session-observer/issues/233)) ([b52ebca](https://github.com/radekwojpl2/session-observer/commit/b52ebca550208ab9800aa6327895ae98ca27e853))
+
+
+### Reverts
+
+* show or hide views from Settings ([#222](https://github.com/radekwojpl2/session-observer/issues/222)) ([#224](https://github.com/radekwojpl2/session-observer/issues/224)) ([25d58b3](https://github.com/radekwojpl2/session-observer/commit/25d58b37bdc1f521721e35405aa885249ebf0b94))
+
 ## [0.32.0](https://github.com/radekwojpl2/session-observer/compare/v0.31.1...v0.32.0) (2026-12-10)
 
 

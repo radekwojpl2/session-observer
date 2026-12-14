@@ -24,6 +24,14 @@ function initViewHover() {
 }
 
 function initViewClicks() {
+  renderSettingsViews();
+  const settingsViews = elementById('settingsViews');
+  if (settingsViews) {
+    settingsViews.addEventListener('change', event => {
+      const box = event.target.closest('[data-toggle-view]');
+      if (box) setViewVisible(box.dataset.toggleView, box.checked);
+      });
+  }
   elementById('layouts').onclick = event => {
     const tab = event.target.closest('[data-layout]');
     if (!tab || tab.getAttribute('aria-disabled') === 'true') return; // Context or Analyze, with no session to show

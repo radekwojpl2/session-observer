@@ -160,7 +160,7 @@ TRANSLATIONS.fr = (() => {
     },
     themes: { auto: 'auto', dark: 'sombre', light: 'clair' },
 
-    language: 'Langue', settings: 'Réglages', langAuto: 'Auto',
+    language: 'Langue', settings: 'Réglages', settingsViews: 'Vues', langAuto: 'Auto',
     githubTitle: 'Session Observer sur GitHub', reportIssue: 'Signaler un problème', releaseNotes: 'Cliquez pour voir ce qui a changé dans cette version.',
     devTitle: 'Une version de développement : main et les pull requests avec le label « dev », avant leur publication. Pour revenir aux versions publiées, exécutez : npx session-observer@latest install --stable',
     devUpdate: v => `${v} disponible`, devUpdateTitle: command => `Une version de développement plus récente est disponible. Pour mettre à jour, exécutez : ${command}. Cliquez pour voir ce qui a changé.`,
