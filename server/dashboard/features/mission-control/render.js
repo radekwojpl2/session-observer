@@ -16,7 +16,7 @@ function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   return `<li class="mc-tile act-${activity}">
       <div class="mc-head"><span class="${HOME_DOT[activity]}"></span>
-        <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentTag(session)}
+        <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${modelNameMarkHtml(session)}${escapeHtml(name)}</span></button>${homeAgentTag(session)}
         <span class="muted mc-path" title="${escapeHtml(session.cwd || '')}">${escapeHtml(baseName(session.cwd) || '')}</span>
         <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
       <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">

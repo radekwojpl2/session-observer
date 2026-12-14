@@ -153,6 +153,7 @@ test('a turn that ends names its session; sessions that wait meanwhile share one
   const named = await sessionsOf(base);
   assert.equal(named.get('name-1').modelName, 'alert(1) Shop search page');
   assert.equal(named.get('name-2').modelName, 'Fix the checkout total');
+  assert.equal(named.get('name-2').modelNameBy, 'small-model'); // the page marks the name ✦ and names the model
   assert.equal(named.get('name-3').modelName, 'Add dark mode');
   assert.equal(named.get('name-1').title.startsWith('add a search page'), true); // the first prompt stays
   const firstInput = JSON.stringify(model.requests[0].body.messages);

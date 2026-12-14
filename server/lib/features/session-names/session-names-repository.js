@@ -35,6 +35,8 @@ function save() {
 
 // the name the model gave the session, or null
 const nameOf = sessionId => loaded().get(sessionLogKey(sessionId))?.name || null;
+// the model that gave it, or null
+const namedBy = sessionId => loaded().get(sessionLogKey(sessionId))?.model || null;
 
 function saveNames(entries) {
   if (!entries.length) return;
@@ -58,4 +60,4 @@ function clearNames() {
   try { fs.unlinkSync(file); } catch { /* none */ }
 }
 
-module.exports = { nameOf, saveNames, removeNameOf, removeNamesOfKeys, clearNames };
+module.exports = { nameOf, namedBy, saveNames, removeNameOf, removeNamesOfKeys, clearNames };

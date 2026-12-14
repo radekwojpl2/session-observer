@@ -13,7 +13,7 @@ const SCRIPTS = [
   'building-blocks/dom.js', 'building-blocks/format.js', 'features/sessions/render.js',
 ];
 const globals = 'const localStorage = { getItem: () => null }; const navigator = { languages: ["en"] }; const document = {};';
-const { sessionName, sessionSearchText } = new Function(globals + SCRIPTS.map(source).join('\n') + '\nreturn { sessionName, sessionSearchText };')();
+const { sessionName, sessionSearchText, modelNameMarkHtml } = new Function(globals + SCRIPTS.map(source).join('\n') + '\nreturn { sessionName, sessionSearchText, modelNameMarkHtml };')();
 
 const session = fields => ({ id: 'abcdef123456', cwd: '/work/shop', title: 'please fix the <b>login</b> bug', modelName: null, ...fields });
 
@@ -27,4 +27,12 @@ test('a search finds a session by the model\'s name and by its first prompt', ()
   const text = sessionSearchText(session({ modelName: 'Login repair' }));
   assert.ok(text.includes('login repair'));
   assert.ok(text.includes('please fix'));
+});
+
+test('a name a model made carries ✦, whose tooltip names the model; a name from the prompt carries none', () => {
+  const mark = modelNameMarkHtml(session({ modelName: 'Fix login', modelNameBy: 'gemma<b>' }));
+  assert.match(mark, /✦/);
+  assert.match(mark, /title="Name from the model gemma&lt;b&gt;"/);
+  assert.match(mark, /aria-label="Name from the model gemma&lt;b&gt;"/);
+  assert.equal(modelNameMarkHtml(session()), '');
 });

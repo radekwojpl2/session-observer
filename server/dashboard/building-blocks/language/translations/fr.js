@@ -35,6 +35,7 @@ TRANSLATIONS.fr = (() => {
       reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant que Session Observer puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows et macOS.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.', screenRecording: 'macOS ne laisse pas Session Observer enregistrer l’écran : activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.', automation: 'macOS ne laisse pas Session Observer lire le terminal : autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', notext: 'Ce terminal ne laisse pas Session Observer lire son texte : sous macOS, le texte fonctionne dans Terminal et iTerm2.' },
     },
     modelOpen: 'Modèle…',
+    modelNameMark: model => (model ? `Nom donné par le modèle ${model}` : 'Nom donné par un modèle'),
     firstPromptLbl: 'Premier prompt :',
     modelSettings: {
       title: 'Modèle', close: 'Fermer', loading: 'Chargement…', cantLoad: error => `Impossible de charger les réglages : ${error}`,

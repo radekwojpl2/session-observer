@@ -33,6 +33,7 @@ TRANSLATIONS.ja = (() => {
       reason: { minimized: 'ウィンドウが最小化されています。', nowindow: 'エージェントのウィンドウが見つかりません。', gone: 'エージェントはもう実行されていません。', ended: 'エージェントはもう実行されていません。', unknown: 'このセッションは Session Observer がウィンドウを見つけられるようになる前に始まりました。もう一度開始または再開してください。', unsupported: 'ウィンドウの画像は Windows と macOS でのみ使えます。', failed: 'ウィンドウの画像を取得できませんでした。', noconsole: 'このエージェントには、テキストを読み取れるターミナルがありません。', textFailed: 'ターミナルのテキストを読み取れませんでした。', screenRecording: 'macOS が Session Observer に画面収録を許可していません。ダッシュボードを起動したアプリ（通常はターミナル）をシステム設定 → プライバシーとセキュリティ → 画面収録でオンにし、そのアプリを再起動してください。', automation: 'macOS が Session Observer にターミナルの読み取りを許可していません。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', notext: 'このターミナルは Session Observer にテキストの読み取りを許可していません。macOS では、テキストはターミナルと iTerm2 で使えます。' },
     },
     modelOpen: 'モデル…',
+    modelNameMark: model => (model ? `モデル ${model} による名前` : 'モデルによる名前'),
     firstPromptLbl: '最初のプロンプト:',
     modelSettings: {
       title: 'モデル', close: '閉じる', loading: '読み込み中…', cantLoad: error => `設定を読み込めませんでした: ${error}`,

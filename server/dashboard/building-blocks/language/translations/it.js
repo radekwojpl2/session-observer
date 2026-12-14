@@ -35,6 +35,7 @@ TRANSLATIONS.it = (() => {
       reason: { minimized: 'La finestra è ridotta a icona.', nowindow: 'Impossibile trovare la finestra dell\'agente.', gone: 'L\'agente non è più in esecuzione.', ended: 'L\'agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Session Observer potesse trovarne la finestra: avviala o riprendila di nuovo.', unsupported: 'Le immagini delle finestre funzionano solo su Windows e macOS.', failed: 'Impossibile acquisire un\'immagine della finestra.', noconsole: 'Questo agente non ha un terminale da cui leggere il testo.', textFailed: 'Impossibile leggere il testo del terminale.', screenRecording: 'macOS non permette a Session Observer di registrare lo schermo: attiva l’app da cui è stata avviata la dashboard (di solito il terminale) in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, poi riavvia quell’app.', automation: 'macOS non permette a Session Observer di leggere il terminale: consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', notext: 'Questo terminale non permette a Session Observer di leggerne il testo: su macOS il testo funziona in Terminale e iTerm2.' },
     },
     modelOpen: 'Modello…',
+    modelNameMark: model => (model ? `Nome dal modello ${model}` : 'Nome da un modello'),
     firstPromptLbl: 'Primo prompt:',
     modelSettings: {
       title: 'Modello', close: 'Chiudi', loading: 'Caricamento…', cantLoad: error => `Impossibile caricare le impostazioni: ${error}`,

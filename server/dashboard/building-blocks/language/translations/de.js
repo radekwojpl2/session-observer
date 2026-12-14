@@ -35,6 +35,7 @@ TRANSLATIONS.de = (() => {
       reason: { minimized: 'Das Fenster ist minimiert.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', gone: 'Der Agent läuft nicht mehr.', ended: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Session Observer ihr Fenster finden konnte: Starte sie neu oder setze sie fort.', unsupported: 'Bilder von Fenstern gibt es nur unter Windows und macOS.', failed: 'Vom Fenster konnte kein Bild aufgenommen werden.', noconsole: 'Dieser Agent hat kein Terminal, aus dem sich Text lesen lässt.', textFailed: 'Der Text des Terminals konnte nicht gelesen werden.', screenRecording: 'macOS erlaubt Session Observer keine Bildschirmaufnahme: Schalte die App, aus der das Dashboard gestartet wurde (meist dein Terminal), unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme ein und starte sie neu.', automation: 'macOS erlaubt Session Observer nicht, das Terminal zu lesen: Erlaube es unter Systemeinstellungen → Datenschutz & Sicherheit → Automation.', notext: 'Dieses Terminal lässt Session Observer seinen Text nicht lesen: Unter macOS geht Text in Terminal und iTerm2.' },
     },
     modelOpen: 'Modell…',
+    modelNameMark: model => (model ? `Name vom Modell ${model}` : 'Name von einem Modell'),
     firstPromptLbl: 'Erster Prompt:',
     modelSettings: {
       title: 'Modell', close: 'Schließen', loading: 'Wird geladen…', cantLoad: error => `Die Einstellungen konnten nicht geladen werden: ${error}`,

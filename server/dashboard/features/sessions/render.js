@@ -12,6 +12,9 @@ const sessionStatus = session => SESSION_STATUS[sessionActivity(session)]();
 
 // the name the model gave it (features/model-connection), else the start of its first prompt
 const sessionTitle = session => session.modelName || stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
+// ✦ before a name a model made, so it is never taken for the user's own words; its tooltip names the model
+const modelNameMarkHtml = session => (session.modelName
+  ? `<span class="ai-mark" role="img" title="${escapeHtml(TEXT.modelNameMark(session.modelNameBy || ''))}" aria-label="${escapeHtml(TEXT.modelNameMark(session.modelNameBy || ''))}">✦</span>` : '');
 // the text a search looks in: every name the session goes by
 const sessionSearchText = session => [session.agentType, session.modelName, session.title, session.cwd, session.id].join(' ').toLowerCase();
 // a session another one started under a name (an omp subagent: "LineCounter"), by that name first: its prompt is the
@@ -97,7 +100,7 @@ function sessionCardHtml(session, show) {
   const outputTokens = session.usage ? session.usage.output : 0;
   const lastTool = !session.ended && session.lastTool
     ? `<div class="meta">${escapeHtml(TEXT.lastLbl)} <b>${escapeHtml(toolDisplayName(session.lastTool.name))}</b> <span class="mono">${escapeHtml(shorten(session.lastTool.arg, 60))}</span></div>` : '';
-  const name = escapeHtml(sessionName(session));
+  const name = modelNameMarkHtml(session) + escapeHtml(sessionName(session));
   const agentTag = show.agent ? agentBadgeHtml(session.agent, 'agent-tag') : '';
   const where = [session.last ? formatAgo(session.last) : '', baseName(session.cwd || '')].filter(Boolean).join(' · ');
   const meta = `${session.last ? escapeHtml(formatAgo(session.last)) : ''} · ${escapeHtml(countOf(session.turns || 0, 'turn'))} · ${escapeHtml(countOf(session.toolCalls || 0, 'tool'))}`
@@ -108,6 +111,7 @@ function sessionCardHtml(session, show) {
         <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span><span class="sacts">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}${deleteButton}</span></div>
         ${where || agentTag ? `<div class="sline"><span class="where">${escapeHtml(where)}</span>${agentTag}</div>` : ''}
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
+        ${session.modelName ? `<div class="meta">${escapeHtml(TEXT.modelNameMark(session.modelNameBy || ''))}</div>` : ''}
         ${session.modelName && session.title ? `<div class="meta sprompt">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.title), TITLE_PREVIEW_MAX))}</div>` : ''}
         <div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>

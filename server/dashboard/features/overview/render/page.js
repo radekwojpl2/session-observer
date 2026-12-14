@@ -73,7 +73,7 @@ function sessionTilesHtml(session) {
 }
 
 function sessionOverviewHtml(session, filterNote) {
-  return `<h2>${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
+  return `<h2>${modelNameMarkHtml(session)}${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
       <p class="lead">${sessionLeadHtml(session)}</p>${sessionLinksHtml(session)}
       <div class="tiles">${sessionTilesHtml(session)}</div>
       ${overviewChartsHtml(session, filterNote)}`;

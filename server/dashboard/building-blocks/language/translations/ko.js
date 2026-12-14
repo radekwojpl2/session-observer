@@ -33,6 +33,7 @@ TRANSLATIONS.ko = (() => {
       reason: { minimized: '창이 최소화되어 있습니다.', nowindow: '에이전트의 창을 찾을 수 없습니다.', gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 Session Observer가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', unsupported: '창 이미지는 Windows와 macOS에서만 사용할 수 있습니다.', failed: '창 이미지를 가져올 수 없습니다.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', textFailed: '터미널의 텍스트를 읽을 수 없습니다.', screenRecording: 'macOS가 Session Observer의 화면 기록을 허용하지 않습니다. 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.', automation: 'macOS가 Session Observer의 터미널 읽기를 허용하지 않습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', notext: '이 터미널은 Session Observer가 텍스트를 읽도록 허용하지 않습니다. macOS에서 텍스트는 터미널과 iTerm2에서 사용할 수 있습니다.' },
     },
     modelOpen: '모델…',
+    modelNameMark: model => (model ? `모델 ${model}이(가) 붙인 이름` : '모델이 붙인 이름'),
     firstPromptLbl: '첫 프롬프트:',
     modelSettings: {
       title: '모델', close: '닫기', loading: '불러오는 중…', cantLoad: error => `설정을 불러오지 못했습니다: ${error}`,

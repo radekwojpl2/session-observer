@@ -25,7 +25,7 @@ const isShownInChat = event => (!event.data?.subagent && event.data?.agent_id ==
 function chatSessionHeader(sessionId) {
   const session = state.sessions.get(sessionId);
   const name = session ? sessionTitle(session) : sessionId.slice(0, 8);
-  return `<div class="csess">${escapeHtml(truncateToColumns(name, 60))}</div>`;
+  return `<div class="csess">${session ? modelNameMarkHtml(session) : ''}${escapeHtml(truncateToColumns(name, 60))}</div>`;
 }
 
 function chatTurnHeader(turn) {

@@ -35,6 +35,7 @@ TRANSLATIONS.es = (() => {
       reason: { minimized: 'La ventana está minimizada.', nowindow: 'No se encontró la ventana del agente.', gone: 'El agente ya no está en marcha.', ended: 'El agente ya no está en marcha.', unknown: 'Esta sesión empezó antes de que Session Observer pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', unsupported: 'Las imágenes de ventanas solo funcionan en Windows y macOS.', failed: 'No se pudo tomar una imagen de la ventana.', noconsole: 'Este agente no tiene una terminal de la que leer texto.', textFailed: 'No se pudo leer el texto de la terminal.', screenRecording: 'macOS no deja que Session Observer grabe la pantalla: activa la app desde la que se inició el panel (normalmente tu terminal) en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y reinicia esa app.', automation: 'macOS no deja que Session Observer lea la terminal: permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', notext: 'Esta terminal no deja que Session Observer lea su texto: en macOS, el texto funciona en Terminal e iTerm2.' },
     },
     modelOpen: 'Modelo…',
+    modelNameMark: model => (model ? `Nombre del modelo ${model}` : 'Nombre de un modelo'),
     firstPromptLbl: 'Primer prompt:',
     modelSettings: {
       title: 'Modelo', close: 'Cerrar', loading: 'Cargando…', cantLoad: error => `No se pudieron cargar los ajustes: ${error}`,

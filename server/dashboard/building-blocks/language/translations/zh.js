@@ -33,6 +33,7 @@ TRANSLATIONS.zh = (() => {
       reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在 Session Observer 能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows 和 macOS。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。', screenRecording: 'macOS 不允许 Session Observer 录制屏幕：请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。', automation: 'macOS 不允许 Session Observer 读取终端：请在 系统设置 → 隐私与安全性 → 自动化 中允许。', notext: '此终端不允许 Session Observer 读取其文本：在 macOS 上，文本适用于“终端”和 iTerm2。' },
     },
     modelOpen: '模型…',
+    modelNameMark: model => (model ? `由模型 ${model} 命名` : '由模型命名'),
     firstPromptLbl: '第一条提示词：',
     modelSettings: {
       title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
