@@ -38,6 +38,11 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | 5 | Files | The files that the agent read and changed most. |
 | 6 | Details panel | The open turn: prompt, reply, and each event. |
 
+A session that made commits or worked on pull requests also has a **Git** card: each commit that its `git commit` calls made
+(short sha, subject, branch, time) and each PR that `gh pr create`, `gh pr view` or `gh pr merge` printed. Click a
+row to open the turn that made it; click a PR number to open the PR. The server finds the commits in the repository's
+reflogs (`git reflog`), so `git commit -q` works too. It only reads the repository.
+
 ## Route
 
 ![Route](route.jpg)

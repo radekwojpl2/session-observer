@@ -25,7 +25,8 @@
 9. [Cost estimates](#cost-estimates)
 10. [Privacy and stored data](#privacy-and-stored-data)
 11. [Documentation (wiki)](#documentation-wiki)
-12. [Contribute](#contribute)
+12. [Roadmap](#roadmap)
+13. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -193,6 +194,12 @@ The full documentation is in the [wiki](https://github.com/radekwojpl2/session-o
 | [Glossary](https://github.com/radekwojpl2/session-observer/wiki/Glossary) | Terms: turn, model step, compaction, scope, … |
 
 The wiki is made from [`docs/`](docs/) on each push to `main`. To change a page, edit its file in `docs/` and open a pull request. Edits made in the wiki are lost.
+
+## Roadmap
+
+The [roadmap](https://github.com/users/radekwojpl2/projects/6) shows the planned work and its order.
+
+The Start and Target dates are predictions, not promises. They change when priorities or the size of the work change.
 
 ## Contribute
 

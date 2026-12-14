@@ -19,4 +19,5 @@ module.exports = {
     edit: ['apply_patch'],
   },
   pathFields: [],
+  shellOutputFields: [], // (a shell tool's result is the text it printed)
 };

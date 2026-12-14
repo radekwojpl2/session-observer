@@ -10,7 +10,7 @@ TRANSLATIONS.zh = (() => {
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),
-      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'),
+      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'), commit: noun('个提交'), pullRequest: noun('个 PR'),
     },
     groups: { you: '你', model: '模型', files: '文件', shell: 'Shell', git: 'Git', mcp: 'MCP', network: '网络', browser: '浏览器', agents: '代理', skills: '技能', context: '上下文', other: '其他' },
     categories: {
@@ -272,6 +272,7 @@ TRANSLATIONS.zh = (() => {
     activityByGroup: '按组统计的活动', noActivity: '还没有活动。',
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
+    gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     files: '文件', noFiles: '没有读取或编辑任何文件。', filesSub: (n, top) => `涉及 ${n} 个 · 前 ${top} 个`, openLatest: '点击打开最近一次调用',
     commands: '命令', noCommands: '没有 Shell 命令。', topN: n => `前 ${n} 个`, latestX: x => `最近：${x}`,
     subagents: '子代理', startedAt: t => `开始于 ${t}`, problems: '问题', latestFirst: '最新在前',

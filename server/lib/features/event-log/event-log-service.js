@@ -11,6 +11,7 @@ const { removeObservedContext, removeObservedContextOfKey, clearObservedContext 
 const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
 const transcripts = require('../sessions/transcript-reader');
 const analyses = require('../analyses/analyses-service');
+const { resolveGitWork } = require('../git/git-service');
 const repository = require('./event-log-repository');
 
 // the log's new events, into the sessions; open pages hear of each event and of each session it changed.
@@ -31,6 +32,7 @@ function readNewLogEvents(includeOlderPins = false) {
     }
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
+  resolveGitWork(); // the commits of its `git commit` calls, found in their repositories (features/git)
   return fresh.length;
 }
 

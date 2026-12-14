@@ -51,6 +51,7 @@ module.exports = {
     edit: [], // change the file they name
   },
   pathFields: [], // where a file tool's input names its file, e.g. 'file_path'
+  shellOutputFields: [], // where a shell tool's result holds what it printed, e.g. 'stdout'; none: the result is the text
 };
 `,
   'translate.js': `// ${name}'s own events, as contract events (docs/events.md). No I/O: \`emit(eventName, sessionId, data, { native,

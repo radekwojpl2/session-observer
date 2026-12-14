@@ -17,4 +17,5 @@ module.exports = {
     edit: [...pi.roles.edit, 'ast_edit'],
   },
   pathFields: pi.pathFields,
+  shellOutputFields: pi.shellOutputFields,
 };

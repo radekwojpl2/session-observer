@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   qodana:
+    # GitHub gives no secrets to a pull request from a fork: without QODANA_TOKEN the scan fails, so skip it there.
+    # main is still scanned on push after the merge.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write        # Qodana may push quick-fixes or a baseline

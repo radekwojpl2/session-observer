@@ -19,4 +19,5 @@ module.exports = {
     edit: ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'], // changes the file it names
   },
   pathFields: ['file_path', 'notebook_path'], // where a file tool's input names its file
+  shellOutputFields: ['stdout', 'stderr'], // where a shell tool's result holds what it printed
 };
