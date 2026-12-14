@@ -43,7 +43,7 @@ TRANSLATIONS.it = (() => {
       onlyHere: 'Solo la dashboard su questo computer può cambiare queste impostazioni.',
       provider: 'Fornitore', providers: { off: 'Spento', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personalizzato' },
       url: 'URL', model: 'Modello', pickModel: 'id del modello', loadingModels: 'Caricamento dei modelli…', noModels: 'Il fornitore non elenca alcun modello.',
-      modelsFailed: error => `Impossibile elencare i modelli: ${error}`, reloadModels: 'Ricarica i modelli',
+      modelsFailed: error => `Impossibile elencare i modelli: ${error}`, reloadModels: 'Ricarica i modelli', saveToList: 'Salva l’URL per elencarne i modelli.',
       key: 'Chiave', keyPh: 'facoltativa', keyKept: 'salvata, scrivine un’altra per sostituirla', keySaved: 'Una chiave è salvata. La pagina non la mostra mai.', removeKey: 'Rimuovi la chiave',
       context: 'Contesto (token)', contextNote: 'La finestra di contesto con cui gira il modello. Il testo della sessione viene tagliato per starci.',
       remoteWarning: 'Questo URL non è su questo computer: prompt, risposte e comandi delle sessioni escono da qui. Alcuni piani gratuiti possono usarli per l’addestramento.',

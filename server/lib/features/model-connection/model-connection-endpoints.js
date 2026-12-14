@@ -1,7 +1,8 @@
 // Model connection endpoints (HTTP): Settings → Model.
 //   GET  /api/model           the settings (never the key: hasKey says whether one is saved) and how the last request went
 //   PUT  /api/model           save them: { provider, url, model, contextTokens, key?, removeKey? } → the same as GET
-//   POST /api/model/models    the models a provider serves: { url, key? } → { models } or { failed: { kind, message } }
+//   POST /api/model/models    the models a provider serves: { provider, key? } → { models } or { failed: { kind, message } }
+//                             (a custom provider's saved URL: the server calls no address a request names)
 //   POST /api/model/test      ask the saved model one short question → { ok, reply, ms } or { ok: false, kind, message }
 // The changes and the calls the server makes for them are for this machine only: a dashboard opened from another one
 // can't send session text to an address of its choice.

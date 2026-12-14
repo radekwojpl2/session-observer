@@ -41,7 +41,7 @@ TRANSLATIONS.ko = (() => {
       onlyHere: '이 설정은 이 컴퓨터의 대시보드에서만 바꿀 수 있습니다.',
       provider: '제공자', providers: { off: '꺼짐', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '사용자 지정 URL' },
       url: 'URL', model: '모델', pickModel: '모델 ID', loadingModels: '모델을 불러오는 중…', noModels: '제공자가 모델을 나열하지 않습니다.',
-      modelsFailed: error => `모델 목록을 가져오지 못했습니다: ${error}`, reloadModels: '모델 다시 불러오기',
+      modelsFailed: error => `모델 목록을 가져오지 못했습니다: ${error}`, reloadModels: '모델 다시 불러오기', saveToList: '모델 목록을 보려면 URL을 저장하세요.',
       key: '키', keyPh: '선택 사항', keyKept: '저장됨, 바꾸려면 입력', keySaved: '키가 저장되어 있습니다. 페이지에는 표시되지 않습니다.', removeKey: '키 삭제',
       context: '컨텍스트 (토큰)', contextNote: '모델이 사용하는 컨텍스트 창입니다. 세션 텍스트는 이에 맞게 잘립니다.',
       remoteWarning: '이 URL은 이 컴퓨터에 있지 않습니다. 세션의 프롬프트, 응답, 명령이 외부로 나갑니다. 일부 무료 요금제는 이를 학습에 쓸 수 있습니다.',

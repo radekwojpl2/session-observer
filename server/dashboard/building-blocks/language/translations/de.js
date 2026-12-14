@@ -43,7 +43,7 @@ TRANSLATIONS.de = (() => {
       onlyHere: 'Nur das Dashboard auf diesem Rechner kann diese Einstellungen ändern.',
       provider: 'Anbieter', providers: { off: 'Aus', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Eigene URL' },
       url: 'URL', model: 'Modell', pickModel: 'Modell-ID', loadingModels: 'Modelle werden geladen…', noModels: 'Der Anbieter nennt keine Modelle.',
-      modelsFailed: error => `Die Modelle konnten nicht abgerufen werden: ${error}`, reloadModels: 'Modelle neu laden',
+      modelsFailed: error => `Die Modelle konnten nicht abgerufen werden: ${error}`, reloadModels: 'Modelle neu laden', saveToList: 'Die URL speichern, um ihre Modelle aufzulisten.',
       key: 'Schlüssel', keyPh: 'optional', keyKept: 'gespeichert, zum Ersetzen neu eingeben', keySaved: 'Ein Schlüssel ist gespeichert. Die Seite zeigt ihn nie.', removeKey: 'Schlüssel entfernen',
       context: 'Kontext (Tokens)', contextNote: 'Das Kontextfenster, mit dem das Modell läuft. Der Sitzungstext wird passend gekürzt.',
       remoteWarning: 'Diese URL liegt nicht auf diesem Rechner: Prompts, Antworten und Befehle aus den Sitzungen verlassen ihn. Manche kostenlose Stufen dürfen sie zum Training nutzen.',

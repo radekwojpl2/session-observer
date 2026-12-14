@@ -43,7 +43,7 @@ TRANSLATIONS.fr = (() => {
       onlyHere: 'Seul le tableau de bord de cette machine peut modifier ces réglages.',
       provider: 'Fournisseur', providers: { off: 'Désactivé', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personnalisée' },
       url: 'URL', model: 'Modèle', pickModel: 'id du modèle', loadingModels: 'Chargement des modèles…', noModels: 'Le fournisseur ne liste aucun modèle.',
-      modelsFailed: error => `Impossible de lister les modèles : ${error}`, reloadModels: 'Recharger les modèles',
+      modelsFailed: error => `Impossible de lister les modèles : ${error}`, reloadModels: 'Recharger les modèles', saveToList: 'Enregistrer l’URL pour lister ses modèles.',
       key: 'Clé', keyPh: 'facultative', keyKept: 'enregistrée, saisir une autre pour la remplacer', keySaved: 'Une clé est enregistrée. La page ne l’affiche jamais.', removeKey: 'Supprimer la clé',
       context: 'Contexte (tokens)', contextNote: 'La fenêtre de contexte du modèle. Le texte de la session est coupé pour y tenir.',
       remoteWarning: 'Cette URL n’est pas sur cette machine : les prompts, réponses et commandes de vos sessions la quittent. Certaines offres gratuites peuvent s’en servir pour l’entraînement.',

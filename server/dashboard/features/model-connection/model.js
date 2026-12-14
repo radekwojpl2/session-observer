@@ -40,7 +40,10 @@ async function loadModelConnection() {
   if (modelConnectionView.draft?.provider !== 'off') void loadProviderModels();
 }
 
-// the models the draft's URL serves (with the key typed, or the saved one)
+// the models the draft's provider serves (with the key typed, or the saved one). A custom URL is listed once it is
+// saved: the server calls only its providers' own addresses and the saved one.
+const customUrlUnsaved = draft => draft.provider === 'custom' && (modelConnectionView.answer?.provider !== 'custom' || draft.url !== modelConnectionView.answer.url);
+
 async function loadProviderModels() {
   const draft = modelConnectionView.draft;
   if (!draft || draft.provider === 'off' || !draft.url) return;
@@ -48,9 +51,10 @@ async function loadProviderModels() {
   modelConnectionView.modelsFor = url;
   modelConnectionView.models = null;
   modelConnectionView.modelsError = null;
+  if (customUrlUnsaved(draft)) return renderModelDialog(); // the dialog asks for Save
   renderModelDialog();
   try {
-    const answer = await modelRequest('/api/model/models', 'POST', { url, key: draft.key || undefined });
+    const answer = await modelRequest('/api/model/models', 'POST', { provider: draft.provider, key: draft.key || undefined });
     if (modelConnectionView.modelsFor !== url) return; // the URL changed meanwhile
     if (answer.failed) modelConnectionView.modelsError = answer.failed.message;
     else modelConnectionView.models = answer.models;
@@ -89,6 +93,7 @@ async function saveModelConnection() {
     modelConnectionView.answer = await modelRequest('/api/model', 'PUT', settingsOfDraft(modelConnectionView.draft));
     modelConnectionView.draft = draftFromAnswer(modelConnectionView.answer);
     modelConnectionView.result = { ok: true, text: TEXT.modelSettings.saved };
+    if (modelConnectionView.draft.provider === 'custom') void loadProviderModels(); // a custom URL is listed once saved
     return true;
   } catch (error) {
     modelConnectionView.result = { ok: false, text: TEXT.modelSettings.saveFailed(error.message) };

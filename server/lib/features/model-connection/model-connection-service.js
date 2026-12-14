@@ -125,12 +125,16 @@ function updateSettings(body) {
   return { state: publicState() };
 }
 
-// the models a provider serves: the address the page shows (perhaps not saved yet), and the key it sends or the saved
-// one, when the address is the saved one's
+// The models a provider serves. The address is never one the request gives: Ollama's and LM Studio's own, or the
+// custom URL once it is saved (an endpoint that fetched any address it is sent would let a request make the server
+// call any host). The key is the one the page sends, or the saved one for the saved address.
 async function modelsAt(body) {
-  const url = checkedUrl(body?.url || '');
-  if (!url) return { error: 'url: an http or https address' };
-  const key = typeof body.key === 'string' && body.key ? body.key : (originOf(url) === originOf(currentSettings().url) ? currentSettings().key : '');
+  const provider = body?.provider;
+  if (!Object.hasOwn(PROVIDERS, provider) || provider === 'off') return { error: `provider: one of ${Object.keys(PROVIDERS).filter(id => id !== 'off').join(', ')}` };
+  const saved = currentSettings();
+  const url = provider === 'custom' ? (saved.provider === 'custom' ? saved.url : '') : PROVIDERS[provider].url;
+  if (!url) return { failed: { kind: 'unsaved', message: 'save the custom URL first' } };
+  const key = typeof body.key === 'string' && body.key ? body.key : (originOf(url) === originOf(saved.url) ? saved.key : '');
   try {
     return { models: await client.listModels(url, key) };
   } catch (error) {

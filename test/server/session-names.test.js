@@ -26,11 +26,13 @@ after(async () => {
 // reply; each request it got is in .requests ({ body, headers }).
 async function fakeModel(answer) {
   const requests = [];
+  const listed = { count: 0 };
   const server = http.createServer((request, response) => {
     let text = '';
     request.on('data', chunk => { text += chunk; });
     request.on('end', async () => {
       if (request.url === '/v1/models') {
+        listed.count++;
         response.writeHead(200, { 'Content-Type': 'application/json' });
         return response.end(JSON.stringify({ data: [{ id: 'small-model' }, { id: 'text-embedding-x' }] }));
       }
@@ -46,7 +48,7 @@ async function fakeModel(answer) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   models.push(server);
-  return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, close: () => server.close() };
+  return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, get listed() { return listed.count; }, close: () => server.close() };
 }
 
 async function startServer(dataDir) {
@@ -97,9 +99,13 @@ test('the settings: the models list, Test, and a key the page never gets back', 
   const model = await fakeModel(() => 'OK');
   const dir = tempDir();
   const { base } = await startServer(dir);
-  const listed = await (await send(base, 'POST', '/api/model/models', { url: model.url })).json();
-  assert.deepEqual(listed.models, ['small-model']); // an embedding model can't chat
+  // a custom URL is listed once saved: the server calls no address a request names
+  const unsaved = await (await send(base, 'POST', '/api/model/models', { provider: 'custom', url: model.url })).json();
+  assert.equal(unsaved.failed.kind, 'unsaved');
+  assert.equal(model.requests.length + model.listed, 0);
   const saved = await send(base, 'PUT', '/api/model', { provider: 'custom', url: model.url, model: 'small-model', key: 'sk-test-key-123', contextTokens: 4096 });
+  const listed = await (await send(base, 'POST', '/api/model/models', { provider: 'custom', url: 'http://127.0.0.1:1/elsewhere' })).json();
+  assert.deepEqual(listed.models, ['small-model']); // the saved URL, not the one sent; an embedding model can't chat
   assert.equal(saved.status, 200);
   const state = await saved.json();
   assert.equal(state.hasKey, true);
@@ -134,7 +140,8 @@ test('a turn that ends names its session; sessions that wait meanwhile share one
   const firstHeld = new Promise(resolve => { release = resolve; });
   const model = await fakeModel(async body => {
     const text = body.messages[1].content;
-    if (text.includes('Session 2:')) return '1. Fix the checkout total\n2. **"Add dark mode"**.';
+    // the sessions that waited come in the order the server read them: each is named by what it asked
+    if (text.includes('Session 2:')) return text.split(/^Session \d+:$/m).slice(1).map((block, index) => `${index + 1}. ${block.includes('checkout') ? 'Fix the checkout total' : '**"Add dark mode"**.'}`).join('\n');
     await firstHeld;
     return '<script>alert(1)</script> Shop search page';
   });

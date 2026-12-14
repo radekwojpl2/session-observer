@@ -25,6 +25,7 @@ function modelChoicesHtml() {
   let note = '';
   if (view.modelsError) note = text.modelsFailed(view.modelsError);
   else if (view.models && !view.models.length) note = text.noModels;
+  else if (!view.models && view.draft && customUrlUnsaved(view.draft)) note = text.saveToList;
   else if (!view.models && view.modelsFor) note = text.loadingModels;
   return `<datalist id="modelChoices">${options}</datalist>`
     + `<button type="button" data-model-reload title="${escapeHtml(text.reloadModels)}" aria-label="${escapeHtml(text.reloadModels)}">↻</button>`

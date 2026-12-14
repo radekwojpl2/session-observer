@@ -45,7 +45,7 @@ TRANSLATIONS.pl = (() => {
       onlyHere: 'Te ustawienia można zmienić tylko w panelu na tym komputerze.',
       provider: 'Dostawca', providers: { off: 'Wyłączony', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Własny URL' },
       url: 'URL', model: 'Model', pickModel: 'id modelu', loadingModels: 'Wczytywanie modeli…', noModels: 'Dostawca nie podaje żadnych modeli.',
-      modelsFailed: error => `Nie udało się pobrać listy modeli: ${error}`, reloadModels: 'Wczytaj modele ponownie',
+      modelsFailed: error => `Nie udało się pobrać listy modeli: ${error}`, reloadModels: 'Wczytaj modele ponownie', saveToList: 'Zapisz URL, aby wyświetlić jego modele.',
       key: 'Klucz', keyPh: 'opcjonalny', keyKept: 'zapisany, wpisz nowy, aby go zastąpić', keySaved: 'Klucz jest zapisany. Strona nigdy go nie pokazuje.', removeKey: 'Usuń klucz',
       context: 'Kontekst (tokeny)', contextNote: 'Okno kontekstu, z którym działa model. Tekst sesji jest przycinany, aby się zmieścił.',
       remoteWarning: 'Ten URL nie jest na tym komputerze: prompty, odpowiedzi i polecenia z sesji go opuszczają. Niektóre darmowe plany mogą ich używać do trenowania.',

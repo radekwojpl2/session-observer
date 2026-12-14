@@ -277,7 +277,7 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 A session's name is the start of its first prompt. A long or vague prompt makes a poor name. **⚙ Settings → Model…** can turn on a model that gives each session a short name when its first turn ends. It is off by default: then no request goes to a model.
 
 - **Provider**: Off, Ollama (`http://localhost:11434/v1`), LM Studio (`http://localhost:1234/v1`) or a custom URL. Each serves the OpenAI-compatible API (`/v1/models`, `/v1/chat/completions`), so a cloud provider with a free tier works too (GitHub Models, Groq, OpenRouter). A URL that is not on this machine shows a warning: session text leaves the machine, and some free tiers can use it for training.
-- **Model**: the list comes from the provider. A small local model is enough for names. A model that thinks first (Gemma 4, Qwen 3) is asked not to (`reasoning_effort: "none"`); a provider that refuses that field gets the request again without it.
+- **Model**: the list comes from the provider; a custom URL is listed once it is saved (the server calls no address a request names, only Ollama's, LM Studio's and the saved one). An id can also be typed. A small local model is enough for names. A model that thinks first (Gemma 4, Qwen 3) is asked not to (`reasoning_effort: "none"`); a provider that refuses that field gets the request again without it.
 - **Key**: optional. It stays on the server, in `model.json` in the data folder (file mode `0600`). The page never gets it back. A new URL drops the saved key.
 - **Context (tokens)**: the model's context window. The session text is cut to fit it.
 - **Test** saves the settings and asks the model one short question.

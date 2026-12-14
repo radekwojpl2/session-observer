@@ -41,7 +41,7 @@ TRANSLATIONS.ja = (() => {
       onlyHere: 'この設定を変更できるのは、このマシンのダッシュボードだけです。',
       provider: 'プロバイダー', providers: { off: 'オフ', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'カスタム URL' },
       url: 'URL', model: 'モデル', pickModel: 'モデル ID', loadingModels: 'モデルを読み込み中…', noModels: 'プロバイダーにモデルがありません。',
-      modelsFailed: error => `モデルの一覧を取得できませんでした: ${error}`, reloadModels: 'モデルを再読み込み',
+      modelsFailed: error => `モデルの一覧を取得できませんでした: ${error}`, reloadModels: 'モデルを再読み込み', saveToList: 'モデルの一覧を表示するには URL を保存してください。',
       key: 'キー', keyPh: '任意', keyKept: '保存済み。置き換えるには入力', keySaved: 'キーが保存されています。ページには表示されません。', removeKey: 'キーを削除',
       context: 'コンテキスト (トークン)', contextNote: 'モデルが使うコンテキストウィンドウ。セッションのテキストは収まるように切り詰められます。',
       remoteWarning: 'この URL はこのマシン上にありません。セッションのプロンプト、応答、コマンドが外部に送られます。無料プランによっては学習に使われることがあります。',

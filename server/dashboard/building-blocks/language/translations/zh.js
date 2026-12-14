@@ -41,7 +41,7 @@ TRANSLATIONS.zh = (() => {
       onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
       provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
       url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',
-      modelsFailed: error => `无法列出模型：${error}`, reloadModels: '重新加载模型',
+      modelsFailed: error => `无法列出模型：${error}`, reloadModels: '重新加载模型', saveToList: '保存 URL 后即可列出其模型。',
       key: '密钥', keyPh: '可选', keyKept: '已保存，输入新密钥以替换', keySaved: '已保存一个密钥。页面从不显示它。', removeKey: '删除密钥',
       context: '上下文（token）', contextNote: '模型运行时的上下文窗口。会话文本会被截断以适应它。',
       remoteWarning: '此 URL 不在这台机器上：会话中的提示词、回复和命令会离开这台机器。部分免费方案可能将其用于训练。',

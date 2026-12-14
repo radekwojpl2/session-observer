@@ -43,7 +43,7 @@ TRANSLATIONS.es = (() => {
       onlyHere: 'Solo el panel de esta máquina puede cambiar estos ajustes.',
       provider: 'Proveedor', providers: { off: 'Apagado', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL propia' },
       url: 'URL', model: 'Modelo', pickModel: 'id del modelo', loadingModels: 'Cargando los modelos…', noModels: 'El proveedor no lista ningún modelo.',
-      modelsFailed: error => `No se pudieron listar los modelos: ${error}`, reloadModels: 'Cargar los modelos de nuevo',
+      modelsFailed: error => `No se pudieron listar los modelos: ${error}`, reloadModels: 'Cargar los modelos de nuevo', saveToList: 'Guarda la URL para ver sus modelos.',
       key: 'Clave', keyPh: 'opcional', keyKept: 'guardada, escribe otra para reemplazarla', keySaved: 'Hay una clave guardada. La página nunca la muestra.', removeKey: 'Quitar la clave',
       context: 'Contexto (tokens)', contextNote: 'La ventana de contexto con la que funciona el modelo. El texto de la sesión se recorta para que quepa.',
       remoteWarning: 'Esta URL no está en esta máquina: los prompts, respuestas y comandos de tus sesiones salen de ella. Algunos niveles gratuitos pueden usarlos para entrenar.',

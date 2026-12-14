@@ -45,7 +45,7 @@ TRANSLATIONS.en = (() => {
       onlyHere: 'Only the dashboard on this machine can change these settings.',
       provider: 'Provider', providers: { off: 'Off', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom URL' },
       url: 'URL', model: 'Model', pickModel: 'model id', loadingModels: 'Loading the models…', noModels: 'The provider lists no models.',
-      modelsFailed: error => `Could not list the models: ${error}`, reloadModels: 'Load the models again',
+      modelsFailed: error => `Could not list the models: ${error}`, reloadModels: 'Load the models again', saveToList: 'Save the URL to list its models.',
       key: 'Key', keyPh: 'optional', keyKept: 'saved, type to replace it', keySaved: 'A key is saved. The page never shows it.', removeKey: 'Remove the key',
       context: 'Context (tokens)', contextNote: 'The context window the model runs with. Session text is cut to fit it.',
       remoteWarning: 'This URL is not on this machine: prompts, replies and commands from your sessions leave it. Some free tiers can use them for training.',
