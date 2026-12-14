@@ -64,7 +64,7 @@ extensions stay as they are.
 
 The package holds only this command and runs no install scripts. `npm install session-observer` installs nothing for
 your agents, and a global install (`npm install -g`) keeps an old command until you update it. `npx …@latest` always
-runs the newest command. `pnpm dlx`, `yarn dlx` and `bunx` work the same way.
+runs the newest command.
 
 ## Your data
 

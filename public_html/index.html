@@ -318,7 +318,7 @@ ssh -N -L <b>4777</b>:127.0.0.1:<b>4777</b> my-server
 (function () {
   var cmds = [
     ['npx session-observer@latest install', 'every agent set up on this machine: Claude Code, Codex, OpenCode, pi, omp · restart your agents · Codex: trust it in /hooks · dashboard on localhost:4777'],
-    ['npx session-observer@latest install codex opencode', 'only the agents you name: claude, codex, opencode, pi, omp · also pnpm dlx, yarn dlx and bunx'],
+    ['npx session-observer@latest install codex opencode', 'only the agents you name: claude, codex, opencode, pi, omp'],
     ['npx session-observer@latest update', 'every agent it is installed for · restarts the dashboard · stays on the channel you installed'],
     ['npx session-observer@latest install --dev', 'main and the pull requests labeled dev, before their release · --stable to go back'],
     ['/plugin marketplace add radekwojpl2/session-observer\n/plugin install session-observer@session-observer-marketplace', 'inside Claude Code, without npx · restart afterwards · the other agents by hand: see ', ['Install by hand', 'https://github.com/radekwojpl2/session-observer/wiki/Guide#install-by-hand']],

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The session-observer command (the "bin" in package.json). Runs from a terminal with no clone:
-//   npx session-observer@latest install [agent…]   (also pnpm dlx, yarn dlx and bunx)
+//   npx session-observer@latest install [agent…]
 //   npx session-observer@latest update
 //   npx github:radekwojpl2/session-observer update
 // and from the update skill.
