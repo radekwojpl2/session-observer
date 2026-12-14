@@ -13,6 +13,7 @@ All automation is GitHub Actions in `.github/workflows/`. Overview: [README.md](
 | `dev-build-trigger.yml` | Label `dev`, push to a labeled pull request | Starts `dev-build.yml` on `main` |
 | `deploy-site.yml` | Push to `main` that changes `public_html/` | Landing page to GitHub Pages |
 | `wiki.yml` | Push to `main` that changes `docs/` | `docs/` to the GitHub wiki |
+| `contributors.yml` | Push to `main`, by hand | A pull request that updates the Thanks section of the README when the contributors change |
 | Dependabot | Each week | One pull request that updates the GitHub Actions |
 | CodeQL (default setup, in the repository settings) | Pull request, push to `main` | Security scan of JavaScript and of the workflows |
 
@@ -29,6 +30,7 @@ flowchart LR
   main --> dev[dev-build.yml]
   main -->|public_html/ changed| site[deploy-site.yml]
   main -->|docs/ changed| wiki[wiki.yml]
+  main -->|contributors changed| thanks[contributors.yml] -->|pull request| pr
   cron([each hour]) --> dev
 ~~~
 
