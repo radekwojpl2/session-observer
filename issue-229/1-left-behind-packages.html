@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Mockup #229 + #249</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e0f12; color: #e6e7ea; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; width: 1640px; padding: 22px 26px 40px; }
+  h1 { font-size: 20px; margin: 0 0 6px; font-weight: 700; }
+  .lead { color: #c9ccd2; margin: 0 0 26px; font-size: 14.5px; }
+  .cols { display: grid; grid-template-columns: 724px 836px; gap: 22px; align-items: start; }
+  .cap { font-size: 12.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #c9ccd2; margin: 0 0 10px; }
+  .cap span { text-transform: none; letter-spacing: .04em; }
+  .ann { position: relative; border: 2px solid #ec4899; border-radius: 12px; padding: 6px; margin-bottom: 24px; }
+  .ann > .tag { position: absolute; top: -13px; right: 14px; background: #ec4899; color: #fff; font-weight: 600; font-size: 13.5px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .ann.tight { padding: 0; border: none; }
+  .card { background: #17191e; border: 1px solid #2a2d34; border-radius: 9px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: .08em; font-weight: 700; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 0; margin: 4px 0; }
+  .k { color: #9aa0a8; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13.5px; }
+  .muted { color: #9aa0a8; }
+  .list { border: 1px solid #2a2d34; border-radius: 6px; margin: 10px 0 12px; }
+  .list .r { display: grid; grid-template-columns: 1fr 170px 80px 70px; align-items: center; padding: 4px 8px; border-top: 1px solid #23262c; min-height: 27px; }
+  .list .r:first-child { border-top: none; }
+  .list .r > :nth-child(3), .list .r > :nth-child(4) { text-align: right; }
+  .chip { display: inline-block; white-space: nowrap; font-family: "Segoe UI", sans-serif; border: 1.5px solid #ec4899; border-radius: 999px; padding: 0 9px; font-size: 12px; color: #f9a8d4; }
+  .btn { display: inline-block; background: #1f2227; border: 1px solid #343840; border-radius: 6px; padding: 4px 12px; font-size: 14px; color: #e6e7ea; }
+  .btn.danger { border-color: #e5534b; color: #f47067; }
+  .btn.sm { padding: 1px 9px; font-size: 12.5px; }
+  a, .link { color: #e6e7ea; text-decoration: underline; }
+  .yellow { color: #e3b341; } .green { color: #3fb950; }
+  .high { color: #3fb950; } .conf { font-size: 12.5px; }
+  .storage { padding: 18px 20px 14px; }
+  .storage h2 { margin: 0 0 4px; font-size: 18px; }
+  .storage h4 { margin: 18px 0 8px; font-size: 14.5px; }
+  table { width: 100%; border-collapse: collapse; border: 1px solid #2a2d34; border-radius: 6px; }
+  td, th { white-space: nowrap; padding: 4px 8px; border-top: 1px solid #23262c; height: 28px; font-weight: 400; text-align: left; }
+  th { color: #9aa0a8; font-size: 13px; }
+  .num { text-align: right; }
+  .note { color: #9aa0a8; font-size: 13.5px; margin: 8px 0 0; }
+  .pkg { border-top: 1px solid #23262c; padding: 7px 8px; }
+  .pkg:first-child { border-top: none; }
+  .pkg .top { display: flex; align-items: center; gap: 10px; }
+  .pkg .top .grow { flex: 1; }
+  .pkg .cmd { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+</style></head>
+<body>
+<h1>Mockup · Left behind: the folders, worktrees and packages a session leaves, and how to clean them up</h1>
+<p class="lead">Real data from this machine, Dec 13: 24 Claude Code sessions still have a scratchpad folder, 117.6 MB in all. Packages (#249): real, Dec 15. Programs left running are #218.</p>
+
+<div class="cols">
+<div>
+  <div class="cap">Session Overview · <span>"analyze this prompt and try to make it…"</span></div>
+  <div class="ann"><span class="tag">1 What this session left on disk</span>
+    <div class="card">
+      <h3>LEFT BEHIND</h3>
+      <div class="kv"><div class="k">Scratchpad</div><div class="mono">C:\Users\radek\AppData\Local\Temp\claude\s\330140793629\scratchpad</div>
+        <div></div><div>312 files · <b>8.5 MB</b> · last change 7 days ago</div></div>
+      <div class="list mono">
+        <div class="r"><span>wt-old/</span><span><span class="chip">git worktree · clean</span></span><span class="muted">291 files</span><span>4.9 MB</span></div>
+        <div class="r"><span>data-old/</span><span></span><span class="muted">3 files</span><span>1.8 MB</span></div>
+        <div class="r"><span>data-new/</span><span></span><span class="muted">3 files</span><span>1.8 MB</span></div>
+        <div class="r"><span>report-4779.html</span><span></span><span></span><span>19 KB</span></div>
+        <div class="r"><span>report-4778.html</span><span></span><span></span><span>15 KB</span></div>
+        <div class="r"><span>prompts.js</span><span></span><span></span><span>10 KB</span></div>
+        <div class="r" style="font-family:'Segoe UI',sans-serif;font-size:15px"><span class="muted">and 10 more</span></div>
+      </div>
+      <div class="kv"><div class="k">Worktree</div><div><span class="mono">scratchpad\wt-old</span> · detached at 1d74dee · no changes</div>
+        <div class="k">Programs</div><div class="muted">None left running (#218)</div>
+        <div class="k">Packages</div><div class="muted">None left installed (#249)</div></div>
+      <div class="ann" style="margin:16px 0 2px;padding:10px 12px 10px 120px"><span class="tag">2 Delete asks first, and shows what goes</span>
+        <span class="btn">Open folder</span> <span class="btn danger">Delete scratchpad…</span> <span class="muted">removes the worktree with git first</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cap">Session Overview · <span>"merge current main to feat/pi-omp work"</span> · real, Nov 30</div>
+  <div class="ann"><span class="tag">6 Packages this session left installed (#249)</span>
+    <div class="card">
+      <h3>LEFT BEHIND</h3>
+      <div class="kv" style="grid-template-columns:120px 1fr"><div class="k">Packages</div><div>3 global packages, each installed less than 1 min after the agent's command</div></div>
+      <div class="list" style="margin-left:120px">
+        <div class="pkg">
+          <div class="top"><span class="mono grow">@earendil-works/pi-coding-agent <span class="muted">1.7.0</span></span><span class="muted">npm -g</span><span class="conf high">● High</span></div>
+          <div class="cmd"><span class="mono muted" style="flex:1">npm uninstall -g @earendil-works/pi-coding-agent</span><span class="btn sm">Copy</span><span class="btn sm">Keep</span></div>
+        </div>
+        <div class="pkg">
+          <div class="top"><span class="mono grow">Oven-sh.Bun <span class="muted">1.4.5</span></span><span class="muted">winget</span><span class="conf high">● High</span></div>
+          <div class="cmd"><span class="mono muted" style="flex:1">winget uninstall --id Oven-sh.Bun -e</span><span class="btn sm">Copy</span><span class="btn sm">Keep</span></div>
+        </div>
+        <div class="pkg">
+          <div class="top"><span class="mono grow">@oh-my-pi/pi-coding-agent <span class="muted">19.3.0</span></span><span class="muted">bun -g</span><span class="conf high">● High</span></div>
+          <div class="cmd"><span class="mono muted" style="flex:1">bun remove -g @oh-my-pi/pi-coding-agent</span><span class="btn sm">Copy</span><span class="btn sm">Keep</span></div>
+        </div>
+      </div>
+      <div class="note" style="margin-left:120px">Session Observer does not remove packages. Copy the command and run it yourself. Keep hides the row.</div>
+    </div>
+  </div>
+
+  <div class="cap">Not safe to delete · <span>an example, not from this machine</span></div>
+  <div class="ann"><span class="tag">3 Never deleted: shown only</span>
+    <div class="card">
+      <div class="kv"><div class="k">Worktree</div><div><span class="mono">..\wt-pr83</span> · branch fix/route-gap · <span class="yellow">3 changed files, 1 commit not pushed</span></div>
+        <div class="k">In the repo</div><div><span class="mono">notes.tmp, debug.log</span> · untracked, made by this session</div>
+        <div></div><div class="muted">Session Observer does not delete work that is not saved somewhere else. Open the folder and decide.</div></div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="cap">Settings → Storage…</div>
+  <div class="ann"><span class="tag">4 Left behind by agents, on the whole machine</span>
+    <div class="card storage">
+      <h2>Storage</h2>
+      <div class="muted">The data folder is as today. New: what agents left behind.</div>
+      <h4>Left behind by agents · 117.6 MB</h4>
+      <table>
+        <tr><th style="border:none">session</th><th style="border:none">ended</th><th class="num" style="border:none">files</th><th class="num" style="border:none">size</th><th style="border:none"></th></tr>
+        <tr><td>right now i have 3 pr but i have to test it more so</td><td class="muted">ended 3 days ago</td><td class="num muted">4,292</td><td class="num">89.3 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>analyze this prompt and try to make it as short as p</td><td class="muted">ended 6 days ago</td><td class="num muted">312</td><td class="num">8.5 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>when you compact you lost part of the history, can i</td><td class="muted">ended 5 days ago</td><td class="num muted">35</td><td class="num">5.9 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>on top of focuse button can we build a view like a p</td><td class="muted">ended 3 days ago</td><td class="num muted">364</td><td class="num">4.3 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>i want to write better documentation for this projec</td><td class="muted">ended 1 day ago</td><td class="num muted">136</td><td class="num">2.3 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>build me pr with gh stack with usage and log retenti</td><td class="muted">ended 4 days ago</td><td class="num muted">27</td><td class="num">1.7 MB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td>i would like to use local llm to create tags for my</td><td class="green">● running</td><td class="num muted">21</td><td class="num">1.7 MB</td><td class="num muted">—</td></tr>
+        <tr><td>[pasted] Analyse a coding-agent session to find how</td><td class="muted">ended 7 days ago</td><td class="num muted">15</td><td class="num">1016 KB</td><td class="num"><span class="link">Delete</span></td></tr>
+        <tr><td class="muted" colspan="5">and 16 more sessions</td></tr>
+      </table>
+      <div class="ann" style="margin:20px 0 14px;padding:12px 16px"><span class="tag">5 Clean up in one step</span>
+        <div style="display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px 0">
+          <div class="muted">Delete</div><div>scratchpads of sessions that ended more than <span class="btn" style="padding:2px 10px">3 days ▾</span> ago: <b>15 folders, 112.7 MB</b></div>
+          <div></div><div><span class="btn danger">Delete 15 folders…</span> <span class="muted">Pinned and running sessions are kept.</span></div>
+        </div>
+      </div>
+      <h4>Worktrees · 2</h4>
+      <table>
+        <tr><td class="mono" style="border:none">scratchpad\wt-old</td><td class="muted" style="border:none">detached · clean</td><td class="num" style="border:none">4.9 MB</td><td class="num" style="border:none"><span class="link">Remove</span></td></tr>
+        <tr><td class="mono">.claude\worktrees\test-folders</td><td class="muted">detached · clean</td><td></td><td class="num"><span class="link">Remove</span></td></tr>
+      </table>
+      <div class="ann" style="margin:22px 0 6px;padding:10px 12px 12px"><span class="tag">7 Packages left installed, on the whole machine (#249)</span>
+        <h4 style="margin-top:2px">Packages left installed · 3</h4>
+        <table>
+          <tr><th style="border:none">package</th><th style="border:none">from</th><th style="border:none">session</th><th style="border:none">confidence</th><th style="border:none"></th></tr>
+          <tr><td class="mono">@earendil-works/pi-coding-agent</td><td class="muted">npm -g</td><td>merge current main to feat/pi…</td><td class="high">● High</td><td class="num"><span class="link">Copy</span></td></tr>
+          <tr><td class="mono">Oven-sh.Bun</td><td class="muted">winget</td><td>merge current main to feat/pi…</td><td class="high">● High</td><td class="num"><span class="link">Copy</span></td></tr>
+          <tr><td class="mono">@oh-my-pi/pi-coding-agent</td><td class="muted">bun -g</td><td>merge current main to feat/pi…</td><td class="high">● High</td><td class="num"><span class="link">Copy</span></td></tr>
+        </table>
+        <div class="note">Show all (also "Probably yours") · Kept · 0. Packages are never removed here: copy the command and run it yourself.</div>
+      </div>
+      <div class="note">Only folders an agent named as its own (Claude Code's scratchpad) and worktrees with no changes can be deleted here.</div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>
