@@ -263,7 +263,7 @@ TRANSLATIONS.pt = (() => {
       inSubagent: t => `no subagente ${t}`, noSessions: 'Nenhuma sessão neste intervalo.', done: 'concluído', more: n => `+${n} outros`, open: 'Abrir esta sessão',
       timeline: { subagents: 'subagentes', running: n => `${n} rodando`, hint: 'quando cada uma rodou · um clique a abre', span: 'Intervalo', all: 'Tudo', now: 'agora', earlier: n => `${n} ${noun('sessão anterior', 'sessões anteriores')(n)}: mostrar todas`, startedBy: name => `iniciada por ${name}`, failed: n => `${n} ${noun('chamada de ferramenta com falha', 'chamadas de ferramenta com falha')(n)}` },
     },
-    allActivity: 'Toda a atividade', everySession: 'todas as sessões juntas', sessions: 'Sessões', lastLbl: 'última:',
+    allActivity: 'Toda a atividade', everySession: 'todas as sessões juntas', sessions: 'Sessões', lastLbl: 'última:', firstPromptLbl: 'primeiro prompt:',
     ctxWindow: 'janela de contexto', ctxShort: 'ctx', noSessions: 'Nenhuma sessão neste período.',
 
     tiles: {

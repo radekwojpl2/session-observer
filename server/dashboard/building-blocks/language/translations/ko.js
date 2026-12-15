@@ -261,7 +261,7 @@ TRANSLATIONS.ko = (() => {
       inSubagent: t => `서브에이전트 ${t}`, noSessions: '이 기간에는 세션이 없습니다.', done: '완료', more: n => `+${n}개 더`, open: '이 세션 열기',
       timeline: { subagents: '서브에이전트', running: n => `${n}개 실행 중`, hint: '각 세션이 실행된 시간 · 클릭하면 열림', span: '기간', all: '전체', now: '지금', earlier: n => `이전 세션 ${n}개: 모두 보기`, startedBy: name => `${name}에서 시작됨`, failed: n => `실패한 도구 호출 ${n}개` },
     },
-    allActivity: '전체 활동', everySession: '모든 세션 합계', sessions: '세션', lastLbl: '최근:',
+    allActivity: '전체 활동', everySession: '모든 세션 합계', sessions: '세션', lastLbl: '최근:', firstPromptLbl: '첫 프롬프트:',
     ctxWindow: '컨텍스트 창', ctxShort: 'ctx', noSessions: '이 기간에는 세션이 없습니다.',
 
     tiles: {

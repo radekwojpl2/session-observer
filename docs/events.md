@@ -62,6 +62,7 @@ and an event or field the contract doesn't know is never an error.
 | [`StopFailure`](#stopfailure) | error | `claude`, `opencode` | The turn ends with an error. |
 | [`Interrupt`](#interrupt) | lifecycle | `claude`, `codex`, the server | You stop the agent mid-turn. |
 | [`SessionEnd`](#sessionend) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp` | The session ends. |
+| [`SessionTitle`](#sessiontitle) | lifecycle | `opencode` | The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code's and Codex's names come from their own files.) |
 | [`PreModelRequest`](#premodelrequest) | env | `codex` | Codex sends a request to the model. |
 | [`PostModelRequest`](#postmodelrequest) | env | `codex` | Codex gets the model's answer. The server turns it into a ModelStep. |
 | [`AgentEvent`](#agentevent) | env | agents with a translation | An agent's own event with no match here, kept as it came (in `native`). |
@@ -346,6 +347,16 @@ Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
 | `reason` | string |  | Why: `exit`, `clear`, `logout`, … |
+
+### SessionTitle
+
+The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code's and Codex's names come from their own files.)
+
+Category: lifecycle. Sent by `opencode`.
+
+| Field | Type | Always | What it holds |
+| --- | --- | --- | --- |
+| `title` | string | yes | The name. |
 
 ### PreModelRequest
 

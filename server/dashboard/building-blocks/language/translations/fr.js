@@ -263,7 +263,7 @@ TRANSLATIONS.fr = (() => {
       inSubagent: t => `dans le sous-agent ${t}`, noSessions: 'Aucune session sur cette période.', done: 'terminé', more: n => `+${n} autres`, open: 'Ouvrir cette session',
       timeline: { subagents: 'sous-agents', running: n => `${n} en cours`, hint: 'quand chacune a tourné · un clic l\'ouvre', span: 'Période', all: 'Tout', now: 'maintenant', earlier: n => `${n} ${noun('session antérieure', 'sessions antérieures')(n)} : tout afficher`, startedBy: name => `lancée par ${name}`, failed: n => `${n} ${noun('appel d\'outil échoué', 'appels d\'outil échoués')(n)}` },
     },
-    allActivity: 'Toute l’activité', everySession: 'toutes les sessions réunies', sessions: 'Sessions', lastLbl: 'dernier :',
+    allActivity: 'Toute l’activité', everySession: 'toutes les sessions réunies', sessions: 'Sessions', lastLbl: 'dernier :', firstPromptLbl: 'premier prompt :',
     ctxWindow: 'fenêtre de contexte', ctxShort: 'ctx', noSessions: 'Aucune session sur cette période.',
 
     tiles: {

@@ -11,6 +11,7 @@ Checked against OpenCode 1.17.8 (`opencode run`, Windows). The types come from `
 | Contract event | From OpenCode |
 | --- | --- |
 | `SessionStart` | event `session.created`; `info.parentID` becomes `parents`, with the parent's last `task` call id |
+| `SessionTitle` | `info.title` of events `session.created` and `session.updated`, once OpenCode has named the session (not its default `New session - <time>`), and again only when the name changes |
 | `UserPromptSubmit` | hook `chat.message` (the text parts); the model variant you picked (`--variant`, the variant menu) as `effort`, the thinking level |
 | `InstructionsLoaded` | hook `experimental.chat.system.transform`, recorded at the next `chat.params` when the prompt or the tools changed. It holds the whole system prompt (in 7000-character parts, so the log keeps it whole), the tools as sent to the model (hook `tool.definition`), the skills it lists (`<available_skills>`), and the subagent types the `task` tool lists. Each instruction file in the prompt (`Instructions from: <path>` blocks: AGENTS.md, CLAUDE.md, config instructions) is recorded on its own, with its content |
 | `PreToolUse` | hook `tool.execute.before` |
@@ -38,7 +39,8 @@ Any bus event with a session that isn't mapped or dropped, for example `todo.upd
 | --- | --- |
 | `chat.params` of the `title` agent | OpenCode's own call to name the session, not part of the work |
 | `message.part.delta` | Streaming text: the finished text comes in `experimental.text.complete` |
-| `message.updated`, `message.removed`, `message.part.removed`, `session.updated`, `session.status`, `session.diff` | Repeat what the parts, steps and hooks already say |
+| `message.updated`, `message.removed`, `message.part.removed`, `session.status`, `session.diff` | Repeat what the parts, steps and hooks already say |
+| `session.updated` with no new name | Repeats the session |
 | `session.next.agent.switched`, `session.next.model.switched` | The model shows on each step |
 | `permission.updated`, `permission.asked` | The `permission.ask` hook records the ask |
 | `plugin.added`, `catalog.updated`, `integration.updated`, `reference.updated`, `server.*`, `installation.*`, `lsp.*`, `file.watcher.*`, `vcs.*`, `tui.*`, `pty.*` | Start-up and editor noise, with no session |

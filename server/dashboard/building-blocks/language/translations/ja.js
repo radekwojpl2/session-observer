@@ -261,7 +261,7 @@ TRANSLATIONS.ja = (() => {
       inSubagent: t => `サブエージェント ${t} 内`, noSessions: 'この期間のセッションはありません。', done: '完了', more: n => `ほか ${n} 件`, open: 'このセッションを開く',
       timeline: { subagents: 'サブエージェント', running: n => `${n} 件実行中`, hint: 'それぞれの実行時間 · クリックで開く', span: '期間', all: 'すべて', now: '現在', earlier: n => `以前のセッション ${n} 件: すべて表示`, startedBy: name => `${name} から開始`, failed: n => `失敗したツール呼び出し ${n} 件` },
     },
-    allActivity: 'すべてのアクティビティ', everySession: '全セッションの合計', sessions: 'セッション', lastLbl: '直近:',
+    allActivity: 'すべてのアクティビティ', everySession: '全セッションの合計', sessions: 'セッション', lastLbl: '直近:', firstPromptLbl: '最初のプロンプト:',
     ctxWindow: 'コンテキストウィンドウ', ctxShort: 'ctx', noSessions: 'この期間のセッションはありません。',
 
     tiles: {

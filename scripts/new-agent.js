@@ -73,6 +73,7 @@ module.exports = { create${pascal(id)}Translator };
   'server.js': `// What the server does differently for ${name}. Every hook is optional; see claude/, codex/ and opencode/:
 //   modelStepFrom(event) / addStepUsage(session, step): steps it reports itself (agents/kit/reported-steps.js)
 //   sessionFiles(session) / readSessionFileRow(session, row, isSubagentFile, read): a session file to read
+//   readSessionName(session): after each read, the name it gave the session, from a file of its own (setAgentTitle in agents/kit/sessions.js)
 //   sessionContext(session): its Context view
 'use strict';
 const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');

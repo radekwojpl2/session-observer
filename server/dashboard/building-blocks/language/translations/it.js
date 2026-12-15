@@ -263,7 +263,7 @@ TRANSLATIONS.it = (() => {
       inSubagent: t => `nel subagente ${t}`, noSessions: 'Nessuna sessione in questo intervallo.', done: 'finito', more: n => `+${n} altri`, open: 'Apri questa sessione',
       timeline: { subagents: 'subagenti', running: n => `${n} in esecuzione`, hint: 'quando è stata eseguita ciascuna · un clic la apre', span: 'Intervallo', all: 'Tutto', now: 'ora', earlier: n => `${n} ${noun('sessione precedente', 'sessioni precedenti')(n)}: mostra tutte`, startedBy: name => `avviata da ${name}`, failed: n => `${n} ${noun('chiamata a strumento non riuscita', 'chiamate a strumenti non riuscite')(n)}` },
     },
-    allActivity: 'Tutta l\'attività', everySession: 'tutte le sessioni insieme', sessions: 'Sessioni', lastLbl: 'ultimo:',
+    allActivity: 'Tutta l\'attività', everySession: 'tutte le sessioni insieme', sessions: 'Sessioni', lastLbl: 'ultimo:', firstPromptLbl: 'primo prompt:',
     ctxWindow: 'finestra di contesto', ctxShort: 'ctx', noSessions: 'Nessuna sessione in questo periodo.',
 
     tiles: {

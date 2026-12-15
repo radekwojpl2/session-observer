@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { CONTEXT_WINDOW } = require('../../building-blocks/config');
 const { ONE_MILLION_WINDOW, contextTokensOf, hasOneMillionWindow } = require('../../building-blocks/token-usage');
-const { endWaitsFromTranscript, dropSubagentCall, noteContextThresholds } = require('../kit/sessions');
+const { endWaitsFromTranscript, dropSubagentCall, noteContextThresholds, setAgentTitle } = require('../kit/sessions');
 
 const MODEL_TEXT_MAX = 2000; // characters kept of one text / thinking block
 const INTERRUPTED = '[Request interrupted by user'; // the line Claude Code writes when you interrupt or refuse a call
@@ -132,6 +132,11 @@ function readUserRow(session, row, message, isSubagentFile, read) {
 // non-empty text / thinking block, on whichever line it comes, also becomes a ModelText.
 // `read`: the generic reader's { seen, ingestEvent, ingestAll, rememberStep, addLateToolCalls, fresh }
 function readSessionFileRow(session, row, isSubagentFile, read) {
+  // the name Claude Code gave the session: it writes the line again on each new name, so the last one counts
+  if (row.type === 'ai-title') {
+    if (!isSubagentFile) setAgentTitle(session, row.aiTitle);
+    return;
+  }
   const message = row.message;
   // (row.type: a transcript also holds copies of the requests sent, whose messages must not count again)
   if (message && message.role === 'user' && row.type === 'user') readUserRow(session, row, message, isSubagentFile, read);

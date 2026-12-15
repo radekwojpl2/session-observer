@@ -45,7 +45,7 @@ function groupedByFolder(sessions) {
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
   const matchesSearch = session => !state.searchText
-    || ((session.agentType || '') + ' ' + (session.title || '') + ' ' + (session.cwd || '') + ' ' + session.id).toLowerCase().includes(state.searchText)
+    || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id].join(' ').toLowerCase().includes(state.searchText)
     || state.scope === session.id;
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return groupedByFolder([...state.sessions.values()]
@@ -109,6 +109,9 @@ function sessionCardHtml(session, show) {
   const lastTool = !session.ended && session.lastTool
     ? `<div class="meta">${escapeHtml(TEXT.lastLbl)} <b>${escapeHtml(toolDisplayName(session.lastTool.name))}</b> <span class="mono">${escapeHtml(shorten(session.lastTool.arg, 60))}</span></div>` : '';
   const name = escapeHtml(sessionName(session));
+  // the name is the agent's (Claude Code, Codex, OpenCode name a session): the card shows the first prompt too
+  const firstPrompt = session.agentTitle && session.firstPrompt && session.firstPrompt !== session.agentTitle
+    ? `<div class="meta">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.firstPrompt), 140))}</div>` : '';
   const agentTag = show.agent ? agentBadgeHtml(session.agent, 'agent-tag') : '';
   const meta = `${session.last ? escapeHtml(formatAgo(session.last)) : ''} · ${escapeHtml(countOf(session.turns || 0, 'turn'))} · ${escapeHtml(countOf(session.toolCalls || 0, 'tool'))}`
     + (outputTokens ? ` · ${escapeHtml(TEXT.outX(formatCompactNumber(outputTokens)))}` : '');
@@ -117,7 +120,7 @@ function sessionCardHtml(session, show) {
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}" data-id="${escapeHtml(session.id)}">
         <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span>${agentTag}<span class="sacts"><span class="sacts-pill">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
-        <div class="meta">${meta}</div>${lastTool}
+        ${firstPrompt}<div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>
       </div>`;
 }

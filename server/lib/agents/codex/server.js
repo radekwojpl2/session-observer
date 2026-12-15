@@ -7,6 +7,7 @@ const { isCodexModelRequest, noteCodexEvent, toCodexModelStep, addCodexUsage, re
 const { codexRolloutTexts, resetCodexRolloutTexts, clearCodexSession: clearCodexRolloutSession } = require('./rollout-texts');
 const { readCodexEffort, takeEarlyEffort, resetCodexEfforts, clearCodexSession: clearCodexEffortSession } = require('./rollout-effort');
 const { codexSessionContext } = require('./context');
+const { readCodexThreadName, resetCodexThreadNames } = require('./thread-names');
 
 module.exports = {
   // every Codex event, before it is taken in: its tool calls wait for the model step that asked for them
@@ -28,8 +29,11 @@ module.exports = {
     readCodexEffort(session, row, read);
     read.ingestAll(codexRolloutTexts(session, row, read.stepOf));
   },
+  // after each read of its session file: the name Codex gave the session, kept in its session index (thread-names.js)
+  readSessionName: readCodexThreadName,
   sessionContext: codexSessionContext,
   reset() {
+    resetCodexThreadNames();
     resetCodexSteps();
     resetCodexRolloutTexts();
     resetCodexEfforts();

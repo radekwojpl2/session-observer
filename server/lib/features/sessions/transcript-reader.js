@@ -135,9 +135,9 @@ function noteFileTime(session, row) {
   if (writtenAt > (fileWrittenAt.get(session.id) || 0)) fileWrittenAt.set(session.id, writtenAt);
 }
 
-// what a read can change in a session without making an event: its waits, the subagent calls waiting, and the
-// thinking level (Codex's is only in its rollout)
-const summaryShape = session => JSON.stringify([session.needsYou, session.busy, session.subagentDescriptionsWaiting.length, session.efforts.join()]);
+// what a read can change in a session without making an event: its waits, the subagent calls waiting, the
+// thinking level (Codex's is only in its rollout), and the name the agent gave it
+const summaryShape = session => JSON.stringify([session.needsYou, session.busy, session.subagentDescriptionsWaiting.length, session.efforts.join(), session.agentTitle]);
 
 function readTranscripts(session) {
   const hooks = sessionFileHooks(session);
@@ -154,6 +154,8 @@ function readTranscripts(session) {
       hooks.readSessionFileRow(session, row, isSubagent, read);
     }
   }
+  // the name the agent gave the session, when it keeps that in a file of its own (Codex's session index)
+  hooks.readSessionName?.(session);
   for (const event of fresh) broadcast('event', event);
   // (a waiting session is read every 1.5s, mostly to find nothing: the pages hear only of a change)
   if (fresh.length || summaryShape(session) !== before) broadcast('session', sessionSummary(session));

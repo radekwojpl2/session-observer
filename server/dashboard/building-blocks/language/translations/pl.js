@@ -265,7 +265,7 @@ TRANSLATIONS.pl = (() => {
       inSubagent: t => `w subagencie ${t}`, noSessions: 'Brak sesji w tym zakresie.', done: 'zakończono', more: n => `+${n} więcej`, open: 'Otwórz tę sesję',
       timeline: { subagents: 'subagenty', running: n => `${n} ${noun('działa', 'działają', 'działa')(n)}`, hint: 'kiedy działała każda · kliknięcie ją otwiera', span: 'Zakres czasu', all: 'Wszystko', now: 'teraz', earlier: n => `${n} ${noun('wcześniejsza sesja', 'wcześniejsze sesje', 'wcześniejszych sesji')(n)}: pokaż wszystkie`, startedBy: name => `uruchomiona przez ${name}`, failed: n => `${n} ${noun('nieudane wywołanie narzędzia', 'nieudane wywołania narzędzi', 'nieudanych wywołań narzędzi')(n)}` },
     },
-    allActivity: 'Cała aktywność', everySession: 'wszystkie sesje razem', sessions: 'Sesje', lastLbl: 'ostatnio:',
+    allActivity: 'Cała aktywność', everySession: 'wszystkie sesje razem', sessions: 'Sesje', lastLbl: 'ostatnio:', firstPromptLbl: 'pierwszy prompt:',
     ctxWindow: 'okno kontekstu', ctxShort: 'kont.', noSessions: 'Brak sesji w tym zakresie.',
 
     tiles: {

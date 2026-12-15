@@ -112,7 +112,7 @@ function addToTotals(totals, usage, sessionId) {
 function usageSessionShown(session) {
   if (!isAgentShown(session.agent || DEFAULT_AGENT)) return false;
   const search = state.searchText;
-  return !search || [session.agentType, session.title, session.cwd, session.id].join(' ').toLowerCase().includes(search);
+  return !search || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id].join(' ').toLowerCase().includes(search);
 }
 
 // a group's key and how it is named, for one session's model

@@ -9,7 +9,7 @@ function homeMatchingSessions() {
   const search = state.searchText;
   return [...state.sessions.values()]
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT))
-    .filter(session => !search || [session.agentType, session.title, session.cwd, session.id].join(' ').toLowerCase().includes(search));
+    .filter(session => !search || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id].join(' ').toLowerCase().includes(search));
 }
 
 // an inactive or ended session: one that is over

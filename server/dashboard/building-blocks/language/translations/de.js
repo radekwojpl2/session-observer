@@ -263,7 +263,7 @@ TRANSLATIONS.de = (() => {
       inSubagent: t => `im Subagent ${t}`, noSessions: 'Keine Sitzungen in diesem Zeitraum.', done: 'fertig', more: n => `+${n} weitere`, open: 'Diese Sitzung öffnen',
       timeline: { subagents: 'Subagents', running: n => `${n} ${noun('läuft', 'laufen')(n)}`, hint: 'wann jede lief · ein Klick öffnet sie', span: 'Zeitraum', all: 'Alles', now: 'jetzt', earlier: n => `${n} ${noun('frühere Sitzung', 'frühere Sitzungen')(n)}: alle zeigen`, startedBy: name => `gestartet von ${name}`, failed: n => `${n} ${noun('fehlgeschlagener Tool-Aufruf', 'fehlgeschlagene Tool-Aufrufe')(n)}` },
     },
-    allActivity: 'Alle Aktivitäten', everySession: 'alle Sitzungen zusammen', sessions: 'Sitzungen', lastLbl: 'zuletzt:',
+    allActivity: 'Alle Aktivitäten', everySession: 'alle Sitzungen zusammen', sessions: 'Sitzungen', lastLbl: 'zuletzt:', firstPromptLbl: 'erster Prompt:',
     ctxWindow: 'Kontextfenster', ctxShort: 'Ktx', noSessions: 'Keine Sitzungen in diesem Zeitraum.',
 
     tiles: {

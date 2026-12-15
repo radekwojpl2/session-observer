@@ -269,7 +269,7 @@ TRANSLATIONS.en = (() => {
       inSubagent: t => `in subagent ${t}`, noSessions: 'No sessions in this range.', done: 'done', more: n => `+${n} more`, open: 'Open this session',
       timeline: { subagents: 'subagents', running: n => `${n} running`, hint: 'when each ran · click one to open it', span: 'Time span', all: 'All', now: 'now', earlier: n => `${n} earlier ${noun('session', 'sessions')(n)}: show all`, startedBy: name => `started by ${name}`, failed: n => `${n} failed tool ${noun('call', 'calls')(n)}` },
     },
-    allActivity: 'All activity', everySession: 'every session combined', sessions: 'Sessions', lastLbl: 'last:',
+    allActivity: 'All activity', everySession: 'every session combined', sessions: 'Sessions', lastLbl: 'last:', firstPromptLbl: 'first prompt:',
     ctxWindow: 'context window', ctxShort: 'ctx', noSessions: 'No sessions in this range.',
 
     // overview

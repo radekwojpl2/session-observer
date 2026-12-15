@@ -261,7 +261,7 @@ TRANSLATIONS.zh = (() => {
       inSubagent: t => `在子代理 ${t} 中`, noSessions: '此时间范围内没有会话。', done: '已完成', more: n => `另有 ${n} 个`, open: '打开此会话',
       timeline: { subagents: '子代理', running: n => `${n} 个运行中`, hint: '每个会话的运行时间 · 点击打开', span: '时间范围', all: '全部', now: '现在', earlier: n => `更早的 ${n} 个会话：全部显示`, startedBy: name => `由 ${name} 启动`, failed: n => `${n} 次工具调用失败` },
     },
-    allActivity: '全部活动', everySession: '所有会话合计', sessions: '会话', lastLbl: '最近：',
+    allActivity: '全部活动', everySession: '所有会话合计', sessions: '会话', lastLbl: '最近：', firstPromptLbl: '第一个提示：',
     ctxWindow: '上下文窗口', ctxShort: '上下文', noSessions: '此时间范围内没有会话。',
 
     tiles: {
