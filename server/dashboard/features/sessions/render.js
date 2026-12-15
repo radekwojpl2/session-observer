@@ -44,9 +44,7 @@ function groupedByFolder(sessions) {
 // together (groupedByFolder), so the list shows each folder once, and J / K step through it in the order it shows.
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
-  const matchesSearch = session => !state.searchText
-    || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id].join(' ').toLowerCase().includes(state.searchText)
-    || state.scope === session.id;
+  const matchesSearch = session => sessionMatchesSearch(session) || state.scope === session.id; // (the open session stays)
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return groupedByFolder([...state.sessions.values()]
     .filter(session => session.pinned || !cutoff || (session.last || '') >= cutoff)
@@ -111,7 +109,7 @@ function sessionCardHtml(session, show) {
   const name = escapeHtml(sessionName(session));
   // the name is the agent's (Claude Code, Codex, OpenCode name a session): the card shows the first prompt too
   const firstPrompt = session.agentTitle && session.firstPrompt && session.firstPrompt !== session.agentTitle
-    ? `<div class="meta">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.firstPrompt), 140))}</div>` : '';
+    ? `<div class="meta">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.firstPrompt), TITLE_PREVIEW_MAX))}</div>` : '';
   const agentTag = show.agent ? agentBadgeHtml(session.agent, 'agent-tag') : '';
   const meta = `${session.last ? escapeHtml(formatAgo(session.last)) : ''} · ${escapeHtml(countOf(session.turns || 0, 'turn'))} · ${escapeHtml(countOf(session.toolCalls || 0, 'tool'))}`
     + (outputTokens ? ` · ${escapeHtml(TEXT.outX(formatCompactNumber(outputTokens)))}` : '');

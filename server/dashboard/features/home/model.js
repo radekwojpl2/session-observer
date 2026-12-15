@@ -6,10 +6,9 @@ const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this
 
 // Search and agent filters apply to both the project tree and pinned sessions.
 function homeMatchingSessions() {
-  const search = state.searchText;
   return [...state.sessions.values()]
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT))
-    .filter(session => !search || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id].join(' ').toLowerCase().includes(search));
+    .filter(session => sessionMatchesSearch(session));
 }
 
 // an inactive or ended session: one that is over
