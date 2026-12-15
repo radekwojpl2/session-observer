@@ -220,6 +220,7 @@ Thank you to everyone who has made Session Observer better:
 <table>
   <tr>
     <td align="center"><a href="https://github.com/adrianstanek"><img src="https://avatars.githubusercontent.com/u/10141063?v=4&amp;s=160" width="80" alt=""><br><sub><b>Adrian Stanek</b></sub></a></td>
+    <td align="center"><a href="https://github.com/trihatmojo"><img src="https://avatars.githubusercontent.com/u/249911612?v=4&amp;s=160" width="80" alt=""><br><sub><b>trihatmojo</b></sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS:END -->
