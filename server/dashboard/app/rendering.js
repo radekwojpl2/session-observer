@@ -52,4 +52,20 @@ function animationLoop(now) {
     viewNeedsDrawing = true;
   }
   drawView(now);
+  followViewHeader();
+}
+
+// the tinted band at the top of the page ends under the view's header (.vhead), and follows it as the view scrolls
+let bandBottom = -1;
+function followViewHeader() {
+  let bottom = 0;
+  for (const head of document.querySelectorAll('#center .vhead')) {
+    if (!head.offsetParent) continue; // in a view that is not shown
+    bottom = Math.max(0, Math.round(head.getBoundingClientRect().bottom));
+    break;
+  }
+  if (bottom === bandBottom) return;
+  bandBottom = bottom;
+  document.body.style.setProperty('--band-h', bottom + 'px');
+  document.body.classList.toggle('no-band', !bottom);
 }

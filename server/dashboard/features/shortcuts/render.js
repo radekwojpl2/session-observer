@@ -1,26 +1,52 @@
 'use strict';
-// Session Observer dashboard — keyboard shortcuts: the dialog, a tab per section of SHORTCUT_SECTIONS.
+// Session Observer dashboard — keyboard shortcuts: the dialog, a tab per section of SHORTCUT_SECTIONS. A section's
+// groups are tiles in two columns, each a list of rows (what a key does, then its keys); its note is under them.
 let shortcutSection = SHORTCUT_SECTIONS[0].id;
+const SHORTCUT_ROWS_PER_TILE = 9; // a section without groups is split into tiles of about this many rows
 
 // "Ctrl+R" → keys pressed together; "Esc Esc" → keys pressed one after the other
 const keyHtml = keys => keys.map(key => '<span class="kalt">' + key.split(' ').map(step => step.split('+').map(part => `<kbd>${escapeHtml(part)}</kbd>`).join('+')).join(' ') + '</span>')
-  .join(` <span class="muted">${escapeHtml(TEXT.shortcuts.or)}</span> `);
+  .join(` <span class="kor">${escapeHtml(TEXT.shortcuts.or)}</span> `);
 
 // what a row does; the view keys name the views as the tabs do
 const shortcutText = row => (row.what === 'views' ? `${TEXT.shortcuts.views}: ${visibleViews().map(view => view.label).join(', ')}` : TEXT.shortcuts[row.what]);
 
+// the section's rows as groups ({ title, rows }), a { group } entry starting each; rows of a hidden view left out
+function shortcutGroups(section) {
+  const groups = [];
+  for (const row of section.rows) {
+    if (row.group) groups.push({ title: TEXT.shortcuts[row.group], rows: [] });
+    else if (!row.view || isViewShown(row.view)) {
+      if (!groups.length) groups.push({ title: '', rows: [] });
+      groups[groups.length - 1].rows.push(row);
+    }
+  }
+  // one long untitled list: split, so it fills both columns too
+  if (groups.length === 1 && !groups[0].title && groups[0].rows.length > SHORTCUT_ROWS_PER_TILE) {
+    const half = Math.ceil(groups[0].rows.length / 2);
+    return [{ title: '', rows: groups[0].rows.slice(0, half) }, { title: '', rows: groups[0].rows.slice(half) }];
+  }
+  return groups;
+}
+
+const shortcutGroupHtml = group => `<section class="kgroup">${group.title ? `<h3>${escapeHtml(group.title)}</h3>` : ''}`
+  + group.rows.map(row => `<div class="krow"><span class="kwhat">${escapeHtml(shortcutText(row))}</span><span class="kkeys">${keyHtml(row.keys)}</span></div>`).join('')
+  + '</section>';
+
 function shortcutSectionHtml(section) {
+  const groups = shortcutGroups(section), half = Math.ceil(groups.length / 2);
+  const columns = [groups.slice(0, half), groups.slice(half)].filter(column => column.length);
   const note = TEXT.shortcuts[section.id + 'Note'];
-  const rows = section.rows.filter(row => !row.view || isViewShown(row.view)).map(row => row.group ? `<tr class="kgrp"><th colspan="2">${escapeHtml(TEXT.shortcuts[row.group])}</th></tr>` : `<tr><td class="kkeys">${keyHtml(row.keys)}</td><td>${escapeHtml(shortcutText(row))}</td></tr>`).join('');
-  const docs = section.docs ? ` <a href="${escapeHtml(section.docs)}" target="_blank" rel="noopener noreferrer">${escapeHtml(TEXT.shortcuts.fullList)}</a>` : '';
-  return (note || docs ? `<p class="muted knote">${escapeHtml(note || '')}${docs}</p>` : '') + `<table class="ktable"><tbody>${rows}</tbody></table>`;
+  const docs = section.docs ? ` <a href="${escapeHtml(section.docs)}" target="_blank" rel="noopener noreferrer">${escapeHtml(TEXT.shortcuts.fullList)} ↗</a>` : '';
+  return `<div class="kcols">${columns.map(column => `<div class="kcol">${column.map(shortcutGroupHtml).join('')}</div>`).join('')}</div>`
+    + (note || docs ? `<p class="knote">${escapeHtml(note || '')}${docs}</p>` : '');
 }
 
 function renderShortcutsDialog() {
   const section = SHORTCUT_SECTIONS.find(each => each.id === shortcutSection) || SHORTCUT_SECTIONS[0];
-  const tabs = SHORTCUT_SECTIONS.length < 2 ? '' : `<div class="ktabs" role="tablist">${SHORTCUT_SECTIONS.map(each =>
+  const tabs = SHORTCUT_SECTIONS.length < 2 ? '' : `<div class="vseg ktabs" role="tablist">${SHORTCUT_SECTIONS.map(each =>
     `<button type="button" role="tab" data-shortcut-section="${each.id}" aria-selected="${each === section}" class="${each === section ? 'cur' : ''}">${escapeHtml(TEXT.shortcuts[each.id])}</button>`).join('')}</div>`;
-  elementById('shortcuts').innerHTML = `<div class="kbody"><div class="khead"><h2>${escapeHtml(TEXT.shortcuts.title)}</h2>`
-    + `<button type="button" data-close-shortcuts aria-label="${escapeHtml(TEXT.shortcuts.close)}" title="${escapeHtml(TEXT.shortcuts.close)}">×</button></div>`
-    + tabs + shortcutSectionHtml(section) + '</div>';
+  elementById('shortcuts').innerHTML = `<div class="kbody"><div class="khead"><h2>${escapeHtml(TEXT.shortcuts.title)}</h2>${tabs}`
+    + `<button type="button" class="kclose" data-close-shortcuts aria-label="${escapeHtml(TEXT.shortcuts.close)}" title="${escapeHtml(TEXT.shortcuts.close)} (Esc)">${iconSvg('close')}</button></div>`
+    + shortcutSectionHtml(section) + '</div>';
 }

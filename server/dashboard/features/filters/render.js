@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Filters, the event-type chips under the stage: a chip per category, a click filters.
+// Session Observer dashboard — Filters, and the event-type chips at the foot of Details: a chip per category, a click filters.
 const categoryColor = category => (CATEGORY_COLOR[category] === 'err' ? 'var(--err)' : `var(--s-${CATEGORY_COLOR[category]})`);
 
 // whether any filter is set (Range is a window, not a filter)
@@ -18,7 +18,8 @@ function renderCategoryChips() {
   });
   elementById('cats').innerHTML = `<span class="ttl">${iconSvg('core')} ${escapeHtml(TEXT.eventTypes)}</span>` + chips.join('');
   elementById('clearFilters').disabled = !filtersActive(); // Reset filters has nothing to do
-  // the Filters button counts the filters inside it, so one set there shows while the menu is shut
-  const inMenu = [state.group, state.agent, state.onlyProblems].filter(Boolean).length;
+  // the Filters button counts the filters inside it, and the event type picked in Details, so one set shows while the
+  // menu is shut or Details is hidden
+  const inMenu = [state.group, state.agent, state.onlyProblems, state.category].filter(Boolean).length;
   Object.assign(elementById('filterCount'), { hidden: !inMenu, textContent: inMenu || '' });
 }

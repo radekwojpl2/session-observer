@@ -70,7 +70,7 @@ function renderStorageDialog() {
   const dialog = elementById('storage');
   if (!dialog.open) return;
   const text = TEXT.storage, answer = storageView.answer;
-  const head = `<div class="khead"><h2>${escapeHtml(text.title)}</h2><button type="button" data-close-storage aria-label="${escapeHtml(text.close)}" title="${escapeHtml(text.close)}">×</button></div>`;
+  const head = `<div class="khead"><h2>${escapeHtml(text.title)}</h2><button type="button" class="kclose" data-close-storage aria-label="${escapeHtml(text.close)}" title="${escapeHtml(text.close)} (Esc)">${iconSvg('close')}</button></div>`;
   let body;
   if (!answer) body = `<p class="muted">${escapeHtml(storageView.error ? text.cantLoad(storageView.error) : text.loading)}</p>`;
   else {

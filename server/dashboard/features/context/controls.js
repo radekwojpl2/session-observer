@@ -3,7 +3,7 @@
 // which cards are open (the cards themselves open and close as plain <details>).
 function scrollToUsageCard(target) {
   const box = viewBox();
-  const card = target === '@msgs' ? box.querySelector('.cxs > .cxturn') : box.querySelector(`.cxs > details.cx[data-cx="${target}"]`);
+  const card = target === '@msgs' ? box.querySelector('.cxs > .cxturn') : box.querySelector(`.cxs details.cx[data-cx="${target}"]`);
   if (!card) return;
   if (card.tagName === 'DETAILS') card.open = true;
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -66,7 +66,12 @@ function initContextControls() {
       return;
     }
     const usageRow = event.target.closest('[data-cxgo]');
-    if (usageRow) return scrollToUsageCard(usageRow.dataset.cxgo);
+    if (usageRow) {
+      contextUsagePick = usageRow.dataset.cxcat;
+      for (const row of viewBox().querySelectorAll('.cu-row.on')) row.classList.remove('on');
+      usageRow.classList.add('on');
+      return scrollToUsageCard(usageRow.dataset.cxgo);
+    }
     const actionButton = event.target.closest('[data-cxx]');
     if (actionButton) handleContextToolbarAction(actionButton);
   });

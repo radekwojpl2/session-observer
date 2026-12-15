@@ -2,7 +2,6 @@
 // Session Observer dashboard — Home, its data: every session in the range as a tree (project folder → session →
 // its subagents), and the sessions waiting on you. Home shows every session, whatever session is selected; the tree
 // follows the range, agent filter and search, and the sessions waiting on you don't.
-const FINISHED_SUBAGENTS_SHOWN = 3; // a session's finished subagents beyond these fold into "+N more"
 const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this deep; deeper ones stay at the top
 
 // Search and agent filters apply to both the project tree and pinned sessions.
@@ -13,7 +12,7 @@ function homeMatchingSessions() {
     .filter(session => !search || [session.agentType, session.title, session.cwd, session.id].join(' ').toLowerCase().includes(search));
 }
 
-// an inactive or ended session: Home folds these into a project's "+N more"
+// an inactive or ended session: one that is over
 const isPastSession = session => ['inactive', 'ended'].includes(sessionActivity(session));
 
 // which shown sessions nest under the shown session that started them (links.js): { top, startedUnder } — the sessions
@@ -57,12 +56,4 @@ function projectTree(sessions) {
     byProject.get(key).push(session);
   }
   return [...byProject].map(([path, list]) => ({ path, sessions: list }));
-}
-
-// a session's subagents to show: the running ones, then the latest finished ones; and how many finished ones fold
-function shownSubagents(session) {
-  const list = session.subagentList || [];
-  const running = list.filter(subagent => !subagent.ended);
-  const finished = list.filter(subagent => subagent.ended).reverse();
-  return { subagents: [...running, ...finished.slice(0, FINISHED_SUBAGENTS_SHOWN)], folded: Math.max(0, finished.length - FINISHED_SUBAGENTS_SHOWN) };
 }

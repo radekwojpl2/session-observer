@@ -43,6 +43,7 @@ function handleShortcutKey(event) {
   else if (event.key === 'p') toggleFrozen();
     else if (viewIndex >= 0) { const shown = visibleViews(); if (shown[viewIndex] && isViewAvailable(shown[viewIndex].id)) setView(shown[viewIndex].id); }
   else if (event.key === '/') {
+    if (elementById('panels').dataset.sessions === 'hidden') setSessionsHidden(false); // the search is at the top of the list
     elementById('q').focus();
     elementById('q').select();
   } else return;
