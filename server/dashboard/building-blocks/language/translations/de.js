@@ -172,7 +172,7 @@ TRANSLATIONS.de = (() => {
     freeze: 'Einfrieren', unfreeze: n => `Fortsetzen${n ? ` (${n} neu)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Design', glassLabel: 'Glas', settingsViewsSub: 'in Seitenleiste und Werkzeugleiste · ihre Tasten', alwaysShown: 'immer sichtbar', storageSub: 'was auf der Platte liegt, alte Tage, Log leeren',
-    sessionsIn: f => `in ${f}`, needYouCount: n => `${n} wart${n === 1 ? 'et' : 'en'} auf dich`,
+    needYouCount: n => `${n} wart${n === 1 ? 'et' : 'en'} auf dich`,
     glassTitle: 'Durchscheinende Werkzeuge in der Kopfzeile, Menüs und Dialoge. Aus: sie sind deckend. Schaltet sich von selbst ab, wenn das System weniger Transparenz verlangt.',
     clearLog: 'Log leeren', clearLogTitle: 'Das lokale Ereignislog löschen', clearConfirm: 'Alle aufgezeichneten Ereignisse löschen?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -222,7 +222,7 @@ TRANSLATIONS.de = (() => {
     loadOlderSessions: day => `Sitzungen vor dem ${day} laden`,
     loadOlderTitle: 'Ältere Tage sind gespeichert, aber noch nicht geladen',
     sessionOrder: 'Reihenfolge', sessionOrderTitle: 'Wie die Sitzungsliste sortiert ist. Nur „letzte Aktivität“ ordnet sie um, während Sitzungen arbeiten.',
-    orderStarted: 'zuletzt gestartet', orderActivity: 'letzte Aktivität', orderName: 'Name', orderProject: 'Projekt', noProject: '(kein Ordner)',
+    orderStarted: 'zuletzt gestartet', orderActivity: 'letzte Aktivität', orderName: 'Name', noProject: '(kein Ordner)',
     range: 'Zeitraum', range1h: 'letzte 1 h', range6h: 'letzte 6 h', range24h: 'letzte 24 h', range7d: 'letzte 7 Tage', rangeAll: 'alles',
     search: 'Suche', searchPh: 'Prompts, Antworten, Befehle, Pfade, Fehler…',
     group: 'Tool-Gruppe', groupTitle: 'Welcher Teil der Karte: Dateien, Shell, Git, MCP…', allGroups: 'alle Gruppen', agent: 'Agent', allAgents: 'alle Agenten', agentTitle: 'Sitzungen eines Agenten oder aller Agenten anzeigen',

@@ -172,7 +172,7 @@ TRANSLATIONS.pt = (() => {
     freeze: 'Congelar', unfreeze: n => `Retomar${n ? ` (${n} novos)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Vidro', settingsViewsSub: 'na barra lateral e na de ferramentas · suas teclas', alwaysShown: 'sempre visível', storageSub: 'o que está no disco, dias antigos, Limpar log',
-    sessionsIn: f => `em ${f}`, needYouCount: n => `${n} espera${n === 1 ? '' : 'm'} por você`,
+    needYouCount: n => `${n} espera${n === 1 ? '' : 'm'} por você`,
     glassTitle: 'Ferramentas do cabeçalho, menus e diálogos translúcidos. Desligado: ficam opacos. Desliga-se sozinho quando o sistema pede menos transparência.',
     clearLog: 'Limpar log', clearLogTitle: 'Apagar o log local de eventos', clearConfirm: 'Apagar todos os eventos registrados?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -222,7 +222,7 @@ TRANSLATIONS.pt = (() => {
     loadOlderSessions: day => `Carregar sessões anteriores a ${day}`,
     loadOlderTitle: 'Dias anteriores estão salvos, mas ainda não foram carregados',
     sessionOrder: 'Ordem', sessionOrderTitle: 'Como a lista de sessões é ordenada. Só «última atividade» a reordena enquanto as sessões trabalham.',
-    orderStarted: 'iniciadas mais recentes', orderActivity: 'última atividade', orderName: 'nome', orderProject: 'projeto', noProject: '(sem pasta)',
+    orderStarted: 'iniciadas mais recentes', orderActivity: 'última atividade', orderName: 'nome', noProject: '(sem pasta)',
     range: 'Período', range1h: 'última 1 h', range6h: 'últimas 6 h', range24h: 'últimas 24 h', range7d: 'últimos 7 dias', rangeAll: 'tudo',
     search: 'Buscar', searchPh: 'prompts, respostas, comandos, caminhos, erros…',
     group: 'Grupo de ferramentas', groupTitle: 'Qual parte do mapa: Arquivos, Shell, Git, MCP…', allGroups: 'todos os grupos', agent: 'Agente', allAgents: 'todos os agentes', agentTitle: 'Mostrar sessões de um agente ou de todos',

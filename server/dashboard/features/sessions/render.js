@@ -15,8 +15,8 @@ const sessionTitle = session => stripTags(session.title) || baseName(session.cwd
 // task's boilerplate
 const sessionName = session => (session.agentType && session.parent ? `${session.agentType} · ${sessionTitle(session)}` : sessionTitle(session));
 
-// The orders of the sessions list. Only "activity" moves a session while it works; the others change only when a
-// session starts or is renamed. "project" groups by folder (A–Z), newest started first inside each.
+// The orders of the sessions inside each folder. Only "activity" moves a session while it works; the others change
+// only when a session starts or is renamed.
 const byStarted = (a, b) => (b.started || b.last || '').localeCompare(a.started || a.last || '');
 const byPinned = (a, b) => Number(!!b.pinned) - Number(!!a.pinned);
 const projectOf = session => session.cwd || '';
@@ -24,33 +24,24 @@ const SESSION_ORDERS = {
   started: byStarted,
   activity: (a, b) => (b.last || '').localeCompare(a.last || ''),
   name: (a, b) => sessionName(a).localeCompare(sessionName(b), undefined, { sensitivity: 'base' }) || byStarted(a, b),
-  project: (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(baseName(projectOf(b)) || '\uffff', undefined, { sensitivity: 'base' })
-    || projectOf(a).localeCompare(projectOf(b)) || byPinned(a, b) || byStarted(a, b),
 };
 
-// sessions in the same folder kept together: the folders in the order their first session comes, each keeping its
-// sessions' order (a stable grouping: within a folder the chosen order holds)
-function groupedByFolder(sessions) {
-  const groups = new Map();
-  for (const session of sessions) {
-    const key = projectOf(session);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(session);
-  }
-  return [...groups.values()].flat();
-}
+// the folders A–Z by name (no folder last), then by full path. Not by their sessions: a session that starts, works or
+// goes in one folder never moves another folder's sessions.
+const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(baseName(projectOf(b)) || '\uffff', undefined, { sensitivity: 'base' })
+  || projectOf(a).localeCompare(projectOf(b));
 
-// Pins bypass the date range and sort first within the chosen order or project group. The sessions of one folder sit
-// together (groupedByFolder), so the list shows each folder once, and J / K step through it in the order it shows.
+// Each folder's sessions together under its heading, the folders A–Z, and in each folder the pins first, then the
+// chosen order. Pins bypass the date range. J / K step through the list in the order it shows.
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
   const matchesSearch = session => sessionMatchesSearch(session) || state.scope === session.id; // (the open session stays)
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
-  return groupedByFolder([...state.sessions.values()]
+  return [...state.sessions.values()]
     .filter(session => session.pinned || !cutoff || (session.last || '') >= cutoff)
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) || state.scope === session.id)
     .filter(matchesSearch)
-    .sort(state.sessionOrder === 'project' ? order : (a, b) => byPinned(a, b) || order(a, b)));
+    .sort((a, b) => byFolder(a, b) || byPinned(a, b) || order(a, b));
 }
 
 function selectedRangeLabel() {
@@ -98,7 +89,7 @@ function sessionCompareHtml(session) {
 
 // The list shows one line: the state dot, the title and the agent; the rest (when, turns, tools, folder…) is in a card
 // that floats beside it on hover. The agent badge shows only when the list has sessions of more than one agent; the
-// folder is never on the row: the list's heading names it, or a heading over each folder's sessions. A pin or a Compare letter sits before the title
+// folder is never on the row: the heading over its folder's sessions names it. A pin or a Compare letter sits before the title
 // only while the session has one, and Focus while its agent's window can be brought to the front; the buttons only hover
 // shows (pin, add to Compare, delete) float over the row's end.
 function sessionCardHtml(session, show) {
@@ -130,9 +121,9 @@ function olderSessionsHtml() {
   return `<button class="load-older" type="button" data-load-older title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(loadedFrom))}</button>`;
 }
 
-// the cards, under a heading per folder when they are in more than one (visibleSessions keeps each folder together)
+// the cards under a heading per folder, also when there is only one: a folder that comes or goes adds or removes its
+// own heading and nothing else (visibleSessions keeps each folder together)
 function sessionListHtml(sessions, show) {
-  if (!show.folder) return sessions.map(session => sessionCardHtml(session, show)).join('');
   const groups = new Map();
   for (const session of sessions) {
     const key = projectOf(session);
@@ -147,9 +138,7 @@ function renderSessions() {
   // the agent filter shows once there is more than one agent to choose from (or one is chosen)
   elementById('agentFilter').style.display = seesSeveralAgents() || state.agent ? '' : 'none';
   const sessions = visibleSessions();
-  const folders = new Set(sessions.map(projectOf));
-  const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1, folder: folders.size > 1 };
-  const onlyFolder = folders.size === 1 ? baseName([...folders][0]) : '';
+  const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;
   const focusedPin = panel.contains(document.activeElement) && document.activeElement.dataset.pinSession;
   panel.innerHTML = `
@@ -157,7 +146,7 @@ function renderSessions() {
       <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
-    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)}${onlyFolder ? ` <span class="sect-where">${escapeHtml(TEXT.sessionsIn(onlyFolder))}</span>` : ''}</span> <span class="sect-end"><span>${sessions.length}</span></span></div>
+    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)}</span> <span class="sect-end"><span>${sessions.length}</span></span></div>
     <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedPin) panel.querySelector(`[data-pin-session="${CSS.escape(focusedPin)}"]`)?.focus({ preventScroll: true });

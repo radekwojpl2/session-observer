@@ -172,7 +172,7 @@ TRANSLATIONS.it = (() => {
     freeze: 'Blocca', unfreeze: n => `Riprendi${n ? ` (${n} nuovi)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Vetro', settingsViewsSub: 'nella barra laterale e degli strumenti · i loro tasti', alwaysShown: 'sempre visibile', storageSub: 'cosa c’è sul disco, giorni vecchi, Svuota log',
-    sessionsIn: f => `in ${f}`, needYouCount: n => `${n} ti aspett${n === 1 ? 'a' : 'ano'}`,
+    needYouCount: n => `${n} ti aspett${n === 1 ? 'a' : 'ano'}`,
     glassTitle: 'Strumenti dell’intestazione, menu e finestre traslucidi. Spento: sono opachi. Si spegne da solo quando il sistema chiede meno trasparenza.',
     clearLog: 'Svuota log', clearLogTitle: 'Elimina il log locale degli eventi', clearConfirm: 'Eliminare tutti gli eventi registrati?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -222,7 +222,7 @@ TRANSLATIONS.it = (() => {
     loadOlderSessions: day => `Carica le sessioni prima del ${day}`,
     loadOlderTitle: 'I giorni precedenti sono salvati ma non ancora caricati',
     sessionOrder: 'Ordine', sessionOrderTitle: 'Come è ordinata la lista delle sessioni. Solo «ultima attività» la riordina mentre le sessioni lavorano.',
-    orderStarted: 'avviate di recente', orderActivity: 'ultima attività', orderName: 'nome', orderProject: 'progetto', noProject: '(nessuna cartella)',
+    orderStarted: 'avviate di recente', orderActivity: 'ultima attività', orderName: 'nome', noProject: '(nessuna cartella)',
     range: 'Periodo', range1h: 'ultima 1 h', range6h: 'ultime 6 h', range24h: 'ultime 24 h', range7d: 'ultimi 7 giorni', rangeAll: 'tutto',
     search: 'Cerca', searchPh: 'prompt, risposte, comandi, percorsi, errori…',
     group: 'Gruppo di strumenti', groupTitle: 'Quale parte della mappa: File, Shell, Git, MCP…', allGroups: 'tutti i gruppi', agent: 'Agente', allAgents: 'tutti gli agenti', agentTitle: 'Mostra le sessioni di un agente o di tutti',

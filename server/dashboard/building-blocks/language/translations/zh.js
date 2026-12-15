@@ -170,7 +170,7 @@ TRANSLATIONS.zh = (() => {
     freeze: '冻结', unfreeze: n => `恢复${n ? `（${n} 条新事件）` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '主题', glassLabel: '玻璃', settingsViewsSub: '侧边栏和工具栏 · 快捷键', alwaysShown: '始终显示', storageSub: '磁盘上的内容、旧的日期、清空日志',
-    sessionsIn: f => `在 ${f}`, needYouCount: n => `${n} 个等你处理`,
+    needYouCount: n => `${n} 个等你处理`,
     glassTitle: '页眉工具、菜单和对话框半透明显示。关闭后为不透明。系统要求降低透明度时会自动关闭。',
     clearLog: '清空日志', clearLogTitle: '删除本地事件日志', clearConfirm: '删除所有已记录的事件？',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -220,7 +220,7 @@ TRANSLATIONS.zh = (() => {
     loadOlderSessions: day => `加载 ${day} 之前的会话`,
     loadOlderTitle: '更早的日期已保存，但尚未加载',
     sessionOrder: '排序', sessionOrderTitle: '会话列表的排序方式。只有“最近活动”会在会话工作时改变顺序。',
-    orderStarted: '最近开始', orderActivity: '最近活动', orderName: '名称', orderProject: '项目', noProject: '（无文件夹）',
+    orderStarted: '最近开始', orderActivity: '最近活动', orderName: '名称', noProject: '（无文件夹）',
     range: '时间范围', range1h: '最近 1 小时', range6h: '最近 6 小时', range24h: '最近 24 小时', range7d: '最近 7 天', rangeAll: '全部',
     search: '搜索', searchPh: '提示词、回复、命令、路径、错误…',
     group: '工具组', groupTitle: '地图的哪一部分：文件、Shell、Git、MCP…', allGroups: '所有组', agent: '代理', allAgents: '所有代理', agentTitle: '显示一个智能体或所有智能体的会话',

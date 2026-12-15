@@ -172,7 +172,7 @@ TRANSLATIONS.es = (() => {
     freeze: 'Congelar', unfreeze: n => `Reanudar${n ? ` (${n} nuevos)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Cristal', settingsViewsSub: 'en la barra lateral y la de herramientas · sus teclas', alwaysShown: 'siempre visible', storageSub: 'qué hay en disco, días antiguos, Borrar registro',
-    sessionsIn: f => `en ${f}`, needYouCount: n => `${n} te espera${n === 1 ? '' : 'n'}`,
+    needYouCount: n => `${n} te espera${n === 1 ? '' : 'n'}`,
     glassTitle: 'Herramientas de la cabecera, menús y diálogos translúcidos. Desactivado: son opacos. Se desactiva solo cuando el sistema pide menos transparencia.',
     clearLog: 'Borrar registro', clearLogTitle: 'Eliminar el registro local de eventos', clearConfirm: '¿Eliminar todos los eventos registrados?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -222,7 +222,7 @@ TRANSLATIONS.es = (() => {
     loadOlderSessions: day => `Cargar sesiones anteriores al ${day}`,
     loadOlderTitle: 'Hay días anteriores guardados que aún no se han cargado',
     sessionOrder: 'Orden', sessionOrderTitle: 'Cómo se ordena la lista de sesiones. Solo «última actividad» la reordena mientras las sesiones trabajan.',
-    orderStarted: 'iniciadas más recientes', orderActivity: 'última actividad', orderName: 'nombre', orderProject: 'proyecto', noProject: '(sin carpeta)',
+    orderStarted: 'iniciadas más recientes', orderActivity: 'última actividad', orderName: 'nombre', noProject: '(sin carpeta)',
     range: 'Periodo', range1h: 'última 1 h', range6h: 'últimas 6 h', range24h: 'últimas 24 h', range7d: 'últimos 7 días', rangeAll: 'todo',
     search: 'Buscar', searchPh: 'prompts, respuestas, comandos, rutas, errores…',
     group: 'Grupo de herramientas', groupTitle: 'Qué parte del mapa: Archivos, Shell, Git, MCP…', allGroups: 'todos los grupos', agent: 'Agente', allAgents: 'todos los agentes', agentTitle: 'Mostrar sesiones de un agente o de todos',
