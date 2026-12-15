@@ -1,5 +1,6 @@
 // The name an agent gives a session: Claude Code writes it to its transcript (`ai-title` lines), Codex to its session
-// index, OpenCode sends it as a SessionTitle event. The session's title is that name, or else the start of its first
+// index, OpenCode sends it as a SessionTitle event, pi (`session_info`) and omp (`title_change`) write it to their
+// session file. The session's title is that name, or else the start of its first
 // prompt, which the summary keeps as firstPrompt.
 // Run with `node --test test/server/session-names.test.js`.
 'use strict';
@@ -106,6 +107,41 @@ test('Codex: a rollout outside a sessions folder reads the index in CODEX_HOME',
     if (before === undefined) delete process.env.CODEX_HOME;
     else process.env.CODEX_HOME = before;
   }
+});
+
+test("pi: the name you give the session (/name) names it, and an empty one keeps the last", () => {
+  const file = path.join(DIR, 'pi-session.jsonl');
+  appendLines(file, [
+    { type: 'session', version: 3, id: 'N-pi', timestamp: '2026-12-15T10:00:00.000Z', cwd: '/work' },
+    { type: 'message', id: 'a1', parentId: null, timestamp: '2026-12-15T10:00:01.000Z', message: { role: 'user', content: 'count the lines' } },
+    { type: 'session_info', id: 'a2', parentId: 'a1', timestamp: '2026-12-15T10:00:05.000Z', name: 'Line count' },
+  ]);
+  send('N-pi', 'pi', 'SessionStart', { cwd: '/work', transcript_path: file });
+  send('N-pi', 'pi', 'UserPromptSubmit', { prompt: 'count the lines' });
+  readTranscripts(sessions.get('N-pi'));
+  assert.equal(summaryOf('N-pi').title, 'Line count');
+  appendLines(file, [{ type: 'session_info', id: 'a3', parentId: 'a2', timestamp: '2026-12-15T10:01:00.000Z', name: '' }]);
+  readTranscripts(sessions.get('N-pi'));
+  assert.equal(summaryOf('N-pi').title, 'Line count');
+});
+
+test("omp: each title_change row names the session, without omp's icon", () => {
+  const file = path.join(DIR, 'omp-session.jsonl');
+  // (the first line is omp's fixed-width slot, which it rewrites in place: the rows after it say the same)
+  appendLines(file, [
+    { type: 'title', v: 1, title: '', updatedAt: '2026-12-15T10:00:00.000Z', pad: ' '.repeat(40) },
+    { type: 'session', version: 3, id: 'N-omp', timestamp: '2026-12-15T10:00:00.000Z', cwd: '/work' },
+  ]);
+  send('N-omp', 'omp', 'SessionStart', { cwd: '/work', transcript_path: file });
+  send('N-omp', 'omp', 'UserPromptSubmit', { prompt: 'read this issue https://github.com/radekwojpl2/session-observer/issues/214' });
+  readTranscripts(sessions.get('N-omp'));
+  assert.equal(summaryOf('N-omp').title, 'read this issue https://github.com/radekwojpl2/session-observer/issues/214');
+  appendLines(file, [{ type: 'title_change', id: 'b1', parentId: null, timestamp: '2026-12-15T10:00:18.000Z', title: '\u{F0DC8} ISSUE: Read session-observer issue 214', source: 'auto' }]);
+  readTranscripts(sessions.get('N-omp'));
+  assert.equal(summaryOf('N-omp').title, 'ISSUE: Read session-observer issue 214');
+  appendLines(file, [{ type: 'title_change', id: 'b2', parentId: 'b1', timestamp: '2026-12-15T10:05:00.000Z', title: 'Issue 214 review', source: 'user' }]);
+  readTranscripts(sessions.get('N-omp'));
+  assert.equal(summaryOf('N-omp').title, 'Issue 214 review');
 });
 
 test('OpenCode: a SessionTitle event names the session, and a later one renames it', () => {

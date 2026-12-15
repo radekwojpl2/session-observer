@@ -154,7 +154,7 @@ function readTranscripts(session) {
       hooks.readSessionFileRow(session, row, isSubagent, read);
     }
   }
-  // the name the agent gave the session, when it keeps that in a file of its own (Codex's session index)
+  // the name the agent gave the session, when it keeps that in a file apart from its session files
   hooks.readSessionName?.(session);
   for (const event of fresh) broadcast('event', event);
   // (a waiting session is read every 1.5s, mostly to find nothing: the pages hear only of a change)

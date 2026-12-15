@@ -107,7 +107,7 @@ function sessionCardHtml(session, show) {
   const lastTool = !session.ended && session.lastTool
     ? `<div class="meta">${escapeHtml(TEXT.lastLbl)} <b>${escapeHtml(toolDisplayName(session.lastTool.name))}</b> <span class="mono">${escapeHtml(shorten(session.lastTool.arg, 60))}</span></div>` : '';
   const name = escapeHtml(sessionName(session));
-  // the name is the agent's (Claude Code, Codex, OpenCode name a session): the card shows the first prompt too
+  // the name is the one the agent gave the session: the card shows the first prompt too
   const firstPrompt = session.agentTitle && session.firstPrompt && session.firstPrompt !== session.agentTitle
     ? `<div class="meta">${escapeHtml(TEXT.firstPromptLbl)} ${escapeHtml(shorten(stripTags(session.firstPrompt), TITLE_PREVIEW_MAX))}</div>` : '';
   const agentTag = show.agent ? agentBadgeHtml(session.agent, 'agent-tag') : '';

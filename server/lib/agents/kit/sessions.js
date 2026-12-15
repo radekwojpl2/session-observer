@@ -8,7 +8,7 @@ const sessionsModule = () => require('../../features/sessions/sessions');
 module.exports = {
   // another session the server holds (a subagent's), or undefined
   sessionById: id => sessionsModule().sessions.get(id),
-  // the name the agent gave a session, from its own files (Claude Code's transcript, Codex's session index); the
+  // the name the agent gave a session, from its own files (a transcript, a session index, a session file); the
   // dashboard shows it before the first prompt. Returns whether the name changed.
   setAgentTitle: (session, title) => sessionsModule().setAgentTitle(session, title),
   // the thinking level a turn and its steps ran at, and the session's default (Codex's rollout)

@@ -134,7 +134,7 @@ const EVENTS = {
   Interrupt: { category: 'lifecycle', agents: [...BOTH, 'server'], about: 'You stop the agent mid-turn.', fields: {} },
   SessionEnd: { category: 'lifecycle', agents: [...ALL, ...PI], about: 'The session ends.', fields: { reason: field('string', 'Why: `exit`, `clear`, `logout`, …') } },
   SessionTitle: {
-    category: 'lifecycle', agents: ['opencode'], about: "The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code's and Codex's names come from their own files.)",
+    category: 'lifecycle', agents: ['opencode'], about: "The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.)",
     fields: { title: field('string', 'The name.', true) },
   },
   PreModelRequest: {
