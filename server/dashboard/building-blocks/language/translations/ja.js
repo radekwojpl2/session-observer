@@ -170,7 +170,7 @@ TRANSLATIONS.ja = (() => {
     freeze: '固定', unfreeze: n => `再開${n ? `（新着 ${n}）` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'テーマ', glassLabel: 'ガラス', settingsViewsSub: 'サイドバーとツールバー · キー', alwaysShown: '常に表示', storageSub: 'ディスク上のデータ、古い日、ログを消去',
-    sessionsIn: f => `${f} 内`, needYouCount: n => `対応待ち ${n}`,
+    needYouCount: n => `対応待ち ${n}`,
     glassTitle: 'ヘッダーのツール、メニュー、ダイアログを半透明にします。オフでは不透明です。システムが透明度を下げるよう求めると自動でオフになります。',
     clearLog: 'ログを消去', clearLogTitle: 'ローカルのイベントログを削除', clearConfirm: '記録されたイベントをすべて削除しますか？',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -220,7 +220,7 @@ TRANSLATIONS.ja = (() => {
     loadOlderSessions: day => `${day} より前のセッションを読み込む`,
     loadOlderTitle: '以前の日のデータは保存されていますが、まだ読み込まれていません',
     sessionOrder: '並び順', sessionOrderTitle: 'セッション一覧の並べ方。セッションの作業中に並びが変わるのは「最終アクティビティ」だけです。',
-    orderStarted: '開始が新しい順', orderActivity: '最終アクティビティ', orderName: '名前', orderProject: 'プロジェクト', noProject: '（フォルダーなし）',
+    orderStarted: '開始が新しい順', orderActivity: '最終アクティビティ', orderName: '名前', noProject: '（フォルダーなし）',
     range: '期間', range1h: '直近 1 時間', range6h: '直近 6 時間', range24h: '直近 24 時間', range7d: '直近 7 日', rangeAll: 'すべて',
     search: '検索', searchPh: 'プロンプト、返答、コマンド、パス、エラー…',
     group: 'ツールグループ', groupTitle: 'マップのどの部分か: ファイル、シェル、Git、MCP…', allGroups: 'すべてのグループ', agent: 'エージェント', allAgents: 'すべてのエージェント', agentTitle: '1 つのエージェント、またはすべてのエージェントのセッションを表示',
@@ -261,7 +261,7 @@ TRANSLATIONS.ja = (() => {
       inSubagent: t => `サブエージェント ${t} 内`, noSessions: 'この期間のセッションはありません。', done: '完了', more: n => `ほか ${n} 件`, open: 'このセッションを開く',
       timeline: { subagents: 'サブエージェント', running: n => `${n} 件実行中`, hint: 'それぞれの実行時間 · クリックで開く', span: '期間', all: 'すべて', now: '現在', earlier: n => `以前のセッション ${n} 件: すべて表示`, startedBy: name => `${name} から開始`, failed: n => `失敗したツール呼び出し ${n} 件` },
     },
-    allActivity: 'すべてのアクティビティ', everySession: '全セッションの合計', sessions: 'セッション', lastLbl: '直近:',
+    allActivity: 'すべてのアクティビティ', everySession: '全セッションの合計', sessions: 'セッション', lastLbl: '直近:', firstPromptLbl: '最初のプロンプト:',
     ctxWindow: 'コンテキストウィンドウ', ctxShort: 'ctx', noSessions: 'この期間のセッションはありません。',
 
     tiles: {

@@ -170,7 +170,7 @@ TRANSLATIONS.ko = (() => {
     freeze: '고정', unfreeze: n => `재개${n ? ` (새 이벤트 ${n})` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '테마', glassLabel: '유리', settingsViewsSub: '사이드바와 도구 막대 · 단축키', alwaysShown: '항상 표시', storageSub: '디스크에 있는 것, 지난 날짜, 로그 지우기',
-    sessionsIn: f => `${f} 안`, needYouCount: n => `응답 필요 ${n}`,
+    needYouCount: n => `응답 필요 ${n}`,
     glassTitle: '헤더 도구, 메뉴, 대화 상자를 반투명하게 표시합니다. 끄면 불투명합니다. 시스템이 투명도 줄이기를 요청하면 자동으로 꺼집니다.',
     clearLog: '로그 지우기', clearLogTitle: '로컬 이벤트 로그 삭제', clearConfirm: '기록된 이벤트를 모두 삭제할까요?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -220,7 +220,7 @@ TRANSLATIONS.ko = (() => {
     loadOlderSessions: day => `${day} 이전 세션 불러오기`,
     loadOlderTitle: '이전 날짜의 데이터가 저장되어 있지만 아직 불러오지 않았습니다',
     sessionOrder: '정렬', sessionOrderTitle: '세션 목록의 정렬 방식. 세션이 작업하는 동안 순서가 바뀌는 것은 "최근 활동"뿐입니다.',
-    orderStarted: '최근 시작순', orderActivity: '최근 활동', orderName: '이름', orderProject: '프로젝트', noProject: '(폴더 없음)',
+    orderStarted: '최근 시작순', orderActivity: '최근 활동', orderName: '이름', noProject: '(폴더 없음)',
     range: '기간', range1h: '최근 1시간', range6h: '최근 6시간', range24h: '최근 24시간', range7d: '최근 7일', rangeAll: '전체',
     search: '검색', searchPh: '프롬프트, 응답, 명령, 경로, 오류…',
     group: '도구 그룹', groupTitle: '지도의 어느 부분인지: 파일, 셸, Git, MCP…', allGroups: '모든 그룹', agent: '에이전트', allAgents: '모든 에이전트', agentTitle: '한 에이전트 또는 모든 에이전트의 세션 표시',
@@ -261,7 +261,7 @@ TRANSLATIONS.ko = (() => {
       inSubagent: t => `서브에이전트 ${t}`, noSessions: '이 기간에는 세션이 없습니다.', done: '완료', more: n => `+${n}개 더`, open: '이 세션 열기',
       timeline: { subagents: '서브에이전트', running: n => `${n}개 실행 중`, hint: '각 세션이 실행된 시간 · 클릭하면 열림', span: '기간', all: '전체', now: '지금', earlier: n => `이전 세션 ${n}개: 모두 보기`, startedBy: name => `${name}에서 시작됨`, failed: n => `실패한 도구 호출 ${n}개` },
     },
-    allActivity: '전체 활동', everySession: '모든 세션 합계', sessions: '세션', lastLbl: '최근:',
+    allActivity: '전체 활동', everySession: '모든 세션 합계', sessions: '세션', lastLbl: '최근:', firstPromptLbl: '첫 프롬프트:',
     ctxWindow: '컨텍스트 창', ctxShort: 'ctx', noSessions: '이 기간에는 세션이 없습니다.',
 
     tiles: {

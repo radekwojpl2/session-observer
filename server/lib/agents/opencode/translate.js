@@ -13,7 +13,7 @@ const DROPPED = new Set([
   'tui.prompt.append', 'tui.command.execute', 'tui.toast.show', 'pty.created', 'pty.updated', 'pty.exited', 'pty.deleted',
   'message.part.delta', // streaming text: the finished text comes in experimental.text.complete
   'message.updated', 'message.removed', 'message.part.removed', // the parts and steps carry what the dashboard shows
-  'session.updated', 'session.status', 'session.diff', // repeats of the session and its file changes
+  'session.status', 'session.diff', // repeats of the session and its file changes
   'session.next.agent.switched', 'session.next.model.switched',
   'permission.updated', 'permission.asked', // the permission.ask hook records the ask
 ]);
@@ -73,6 +73,11 @@ const variantOf = holder => {
   return typeof variant === 'string' && variant ? variant : null;
 };
 
+// the name OpenCode gives a session until its title agent names it: "New session - <ISO time>" ("Child session - …" for
+// a subagent's), as OpenCode's Session.isDefaultTitle tells it
+const DEFAULT_TITLE = /^(?:New session - |Child session - )\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const ownTitleOf = info => (typeof info?.title === 'string' && info.title.trim() && !DEFAULT_TITLE.test(info.title) ? info.title : null);
+
 // `databasePath`: where this OpenCode keeps its sessions (opencode.db), recorded so the Context view can read them
 function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePath = null }) {
   const windows = new Map();       // session id → { window, model, effort }, from chat.params
@@ -85,6 +90,7 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
   const taskCalls = new Map();     // session id → its latest task call id, which the next child session comes from
   const lastReplies = new Map();   // session id → the text the model wrote last
   const sessionsSeen = new Set();
+  const titles = new Map();         // session id → the name last recorded (SessionTitle)
   const toolDefinitions = new Map(); // tool id → { name, description, schema }, as sent to the model (tool.definition)
 
   const send = (eventName, sessionId, data, options = {}) => {
@@ -99,6 +105,16 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     const parents = info.parentID ? [{ agent: AGENT, session_id: info.parentID, tool_call_id: taskCalls.get(info.parentID) || undefined }] : [];
     for (const parent of parents) if (!parent.tool_call_id) delete parent.tool_call_id;
     send('SessionStart', info.id, { source: 'startup', cwd: info.directory || null, title: info.title || null, opencode_version: info.version || null, opencode_db: databasePath }, { native, parents });
+    sessionTitle(info, native);
+  }
+
+  // the name OpenCode gave the session: once it has one of its own, and again each time it changes (session.updated
+  // comes on every change of the session, mostly with the same name)
+  function sessionTitle(info, native) {
+    const title = ownTitleOf(info);
+    if (!title || titles.get(info.id) === title) return;
+    titles.set(info.id, title);
+    send('SessionTitle', info.id, { title }, { native });
   }
 
   // a tool part as it changes: remember which step asked for the call, and record a failure no hook reports
@@ -172,6 +188,7 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     const sessionId = properties.sessionID || properties.info?.id || properties.part?.sessionID;
     switch (type) {
       case 'session.created': return sessionCreated(properties.info, native);
+      case 'session.updated': return sessionTitle(properties.info, native);
       case 'message.part.updated': return partUpdated(properties, native);
       case 'session.idle': return send('Stop', sessionId, { last_assistant_message: lastReplies.get(sessionId) || null }, { native });
       case 'session.error': {

@@ -1127,7 +1127,6 @@ body:has(.panels[data-sessions="hidden"]) .topbar .vplaces, body[data-compare-wi
 .swrap .filters > label { display: block; min-width: 0; }
 .swrap .filters > label > span[data-t]:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .swrap .filters > label > select, .swrap .filters > label > input { width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--panel-2); }
-.sect .sect-name .sect-where { color: var(--muted); text-transform: none; letter-spacing: 0; }
 
 /* rows: a tint for the one picked, not a border; the buttons hover shows sit on a small lifted pill, Delete apart */
 #sessions .card { border-color: transparent; border-radius: 12px; }
@@ -1175,7 +1174,6 @@ h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill:
 /* the list: a quiet heading, one line per session with its agent at the end */
 .sect { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 11.5px; padding: 12px 8px 4px; }
 .sect .sect-name { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
-.sect .sect-name .sect-where { font-weight: 400; }
 .sess-list .card { margin-bottom: 1px; }
 .sess-list .card .name { -webkit-line-clamp: 1; }
 .sess-list .card .row1 > .agent-tag { align-self: center; }
@@ -1980,7 +1978,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"]) #sessions .card.sel { background: var(--panel-2); --row-bg: var(--panel-2); }
 #sessions .sect { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 #sessions .sect .sect-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-#sessions .sect .sect-name .sect-where, #sessions .sect .sect-end span { font-weight: 400; color: var(--muted); }
+#sessions .sect .sect-end span { font-weight: 400; color: var(--muted); }
 .sess-list .sgrp { padding: 12px 12px 3px; font-size: 12px; }
 
 .sess-list .card { display: flex; align-items: center; height: 31px; margin: 0; padding: 0 12px 0 10px; border: 0; border-radius: 12px; --row-bg: var(--side); }

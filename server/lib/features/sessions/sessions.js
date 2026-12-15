@@ -16,7 +16,7 @@ const { addStepToSlot, addPromptToSlot } = require('./tracking/usage-slots');
 const { trackGitWork } = require('../git/git-calls');
 const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
-const TITLE_MAX = 140; // characters of the first prompt kept as the session's title
+const TITLE_MAX = 140; // characters kept of the session's names: the first prompt's start, and the agent's name
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
 // the tools that start a subagent; omp's task runs each one in a session of its own, linked to the call
@@ -32,7 +32,9 @@ function newSession(id) {
     pid: null, pidStarted: null, pidAt: null, processGone: false, processTakenOver: false, endedAt: null,
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
-    title: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
+    // its names: the start of its first prompt, and the name its agent gave it (setAgentTitle). The API's `title` is
+    // the agent's name, or else the first prompt (sessionSummary).
+    firstPrompt: null, agentTitle: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
     agentType: null, // the name its agent gave it (an omp subagent's, from the task call that started it)
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
     toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
@@ -100,6 +102,17 @@ function updateSessionFields(session, event, data) {
   }
 }
 
+const oneLine = text => String(text).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
+
+// the name the agent gave the session (a SessionTitle event, or the agent's own file: agents/kit/sessions.js). The
+// newest one counts; an empty one changes nothing. Returns whether the name changed.
+function setAgentTitle(session, title) {
+  const name = typeof title === 'string' ? oneLine(title) : '';
+  if (!name || name === session.agentTitle) return false;
+  session.agentTitle = name;
+  return true;
+}
+
 function updateLifecycle(session, event, data) {
   switch (event.event) {
     case 'SessionStart':
@@ -120,8 +133,9 @@ function updateLifecycle(session, event, data) {
       session.turns++;
       session.busy = true;
       if (!session.promptAt || event.ts > session.promptAt) session.promptAt = event.ts;
-      if (!session.title && data.prompt) session.title = String(data.prompt).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
+      if (!session.firstPrompt && data.prompt) session.firstPrompt = oneLine(data.prompt);
       break;
+    case 'SessionTitle': setAgentTitle(session, data.title); break;
     case 'Stop':
     case 'StopFailure':
       session.busy = false;
@@ -212,11 +226,11 @@ function subagentSessionCount(session) {
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   return {
-    ...fields, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
+    ...fields, title: session.agentTitle || session.firstPrompt, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)
   };
 }
 
-module.exports = { sessions, ingest, sessionSummary };
+module.exports = { sessions, ingest, sessionSummary, setAgentTitle };

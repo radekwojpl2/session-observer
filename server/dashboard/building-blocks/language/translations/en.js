@@ -175,7 +175,7 @@ TRANSLATIONS.en = (() => {
     freeze: 'Freeze', unfreeze: n => `Unfreeze${n ? ` (${n} new)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Theme', glassLabel: 'Glass', settingsViewsSub: 'in the sidebar and toolbar · their keys', alwaysShown: 'always shown', storageSub: 'what is on disk, old days, Clear log',
-    sessionsIn: f => `in ${f}`, needYouCount: n => `${n} need${n === 1 ? 's' : ''} you`,
+    needYouCount: n => `${n} need${n === 1 ? 's' : ''} you`,
     glassTitle: 'See-through header tools, menus and dialogs. Off: they are solid. It turns off by itself when the system asks for less transparency.',
     clearLog: 'Clear log', clearLogTitle: 'Delete the local event log', clearConfirm: 'Delete all recorded events?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -225,7 +225,7 @@ TRANSLATIONS.en = (() => {
     loadOlderSessions: day => `Load sessions before ${day}`,
     loadOlderTitle: 'Older days are saved but not loaded yet',
     sessionOrder: 'Order', sessionOrderTitle: 'How the sessions list is ordered. Only "last activity" reshuffles it while sessions work.',
-    orderStarted: 'newest started', orderActivity: 'last activity', orderName: 'name', orderProject: 'project', noProject: '(no folder)',
+    orderStarted: 'newest started', orderActivity: 'last activity', orderName: 'name', noProject: '(no folder)',
     range: 'Range', range1h: 'last 1 h', range6h: 'last 6 h', range24h: 'last 24 h', range7d: 'last 7 d', rangeAll: 'everything',
     search: 'Search', searchPh: 'prompts, replies, commands, paths, errors…',
     group: 'Tool group', groupTitle: 'Which part of the map: Files, Shell, Git, MCP…', allGroups: 'all groups', agent: 'Agent', allAgents: 'all agents', agentTitle: 'Show sessions from one agent, or from all of them',
@@ -269,7 +269,7 @@ TRANSLATIONS.en = (() => {
       inSubagent: t => `in subagent ${t}`, noSessions: 'No sessions in this range.', done: 'done', more: n => `+${n} more`, open: 'Open this session',
       timeline: { subagents: 'subagents', running: n => `${n} running`, hint: 'when each ran · click one to open it', span: 'Time span', all: 'All', now: 'now', earlier: n => `${n} earlier ${noun('session', 'sessions')(n)}: show all`, startedBy: name => `started by ${name}`, failed: n => `${n} failed tool ${noun('call', 'calls')(n)}` },
     },
-    allActivity: 'All activity', everySession: 'every session combined', sessions: 'Sessions', lastLbl: 'last:',
+    allActivity: 'All activity', everySession: 'every session combined', sessions: 'Sessions', lastLbl: 'last:', firstPromptLbl: 'first prompt:',
     ctxWindow: 'context window', ctxShort: 'ctx', noSessions: 'No sessions in this range.',
 
     // overview

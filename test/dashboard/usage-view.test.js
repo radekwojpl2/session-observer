@@ -8,6 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const MODEL = path.join(__dirname, '../../server/dashboard/features/usage/model.js');
+const SEARCH = path.join(__dirname, '../../server/dashboard/features/filters/model.js');
 
 function usageSandbox() {
   const requests = [];
@@ -37,6 +38,7 @@ function usageSandbox() {
       return new Promise(resolve => pending.push(() => resolve(respond({ from: query.from, to: query.to, days: [] }))));
     },
   });
+  vm.runInContext(fs.readFileSync(SEARCH, 'utf8'), context, { filename: 'filters/model.js' });
   vm.runInContext(fs.readFileSync(MODEL, 'utf8'), context, { filename: 'usage/model.js' });
   return { context, requests, pending, setAnswer: fn => { answerFor = fn; } };
 }

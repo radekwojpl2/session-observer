@@ -133,6 +133,10 @@ const EVENTS = {
   StopFailure: { category: 'error', agents: ['claude', 'opencode'], about: 'The turn ends with an error.', fields: { error: field('any', 'Why.') } },
   Interrupt: { category: 'lifecycle', agents: [...BOTH, 'server'], about: 'You stop the agent mid-turn.', fields: {} },
   SessionEnd: { category: 'lifecycle', agents: [...ALL, ...PI], about: 'The session ends.', fields: { reason: field('string', 'Why: `exit`, `clear`, `logout`, …') } },
+  SessionTitle: {
+    category: 'lifecycle', agents: ['opencode'], about: "The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.)",
+    fields: { title: field('string', 'The name.', true) },
+  },
   PreModelRequest: {
     category: 'env', agents: ['codex'], about: 'Codex sends a request to the model.',
     fields: { request_id: field('string', 'The request.'), turn_id: field('string', 'The turn.') },

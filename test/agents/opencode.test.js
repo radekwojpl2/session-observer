@@ -30,7 +30,7 @@ function translator() {
   return { translate, events, started: () => started };
 }
 
-const session = (id, extra = {}) => ({ type: 'session.created', properties: { info: { id, directory: '/work', title: 'New session', version: '1.17.8', ...extra } } });
+const session = (id, extra = {}) => ({ type: 'session.created', properties: { info: { id, directory: '/work', title: 'New session - 2026-11-27T10:00:00.000Z', version: '1.17.8', ...extra } } });
 const part = props => ({ type: 'message.part.updated', properties: { part: { sessionID: 's1', messageID: 'm1', ...props } } });
 
 test('a session, its prompt, a tool call and its result become contract events', () => {
@@ -49,6 +49,23 @@ test('a session, its prompt, a tool call and its result become contract events',
     assert.deepEqual(eventProblems(event), [], event.event);
     assert.ok(event.native?.event, `${event.event} keeps OpenCode's own event`);
   }
+});
+
+test('the name OpenCode gives a session becomes a SessionTitle, once per name; its default name does not', () => {
+  const { translate, events } = translator();
+  translate.event(session('s1', { title: 'New session - 2026-12-15T10:00:00.000Z' }));
+  const updated = title => translate.event({ type: 'session.updated', properties: { info: { id: 's1', directory: '/work', title } } });
+  updated('New session - 2026-12-15T10:00:00.000Z');
+  updated('Fix login redirect');
+  updated('Fix login redirect');
+  updated('Fix login redirect loop');
+  const titles = events.filter(event => event.event === 'SessionTitle');
+  assert.deepEqual(titles.map(event => event.data.title), ['Fix login redirect', 'Fix login redirect loop']);
+  for (const event of titles) assert.deepEqual(eventProblems(event), []);
+  assert.equal(titles[0].native.event, 'session.updated');
+  // a session OpenCode created with a name of its own (a subagent's, from its task) has it from the start
+  translate.event(session('s2', { title: 'Child run (@general subagent)' }));
+  assert.deepEqual(events.slice(-2).map(event => [event.event, event.data.title]), [['SessionStart', 'Child run (@general subagent)'], ['SessionTitle', 'Child run (@general subagent)']]);
 });
 
 test('a model step carries its tokens, the window from chat.params and the calls it asked for, placed at its start', () => {

@@ -81,6 +81,8 @@ server/lib/agents/myagent/
 | `modelStepFrom`, `addStepUsage` | The agent reports its model steps and tokens. |
 | `sessionContext` | Its Context view. |
 | `ownSessionFile` | Where the agent keeps the session (transcript, database). |
+| `sessionFiles`, `readSessionFileRow` | Files the server reads beside the events (a transcript), and what each line adds: model steps, texts, the name the agent gave the session (`setAgentTitle` in `agents/kit/sessions.js`). |
+| `readSessionName` | After each read: the session's name, when the agent keeps it in a file apart from its session files (Codex's session index). |
 
 After this step, `node --test test/agents/agents.test.js` fails for the new agent. It has no recorded session. This failure is the to-do list.
 

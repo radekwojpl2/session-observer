@@ -172,7 +172,7 @@ TRANSLATIONS.fr = (() => {
     freeze: 'Figer', unfreeze: n => `Reprendre${n ? ` (${n} nouveaux)` : ''}`,
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Thème', glassLabel: 'Verre', settingsViewsSub: 'dans la barre latérale et la barre d’outils · leurs touches', alwaysShown: 'toujours visible', storageSub: 'ce qui est sur le disque, anciens jours, Vider le journal',
-    sessionsIn: f => `dans ${f}`, needYouCount: n => `${n} vous attend${n === 1 ? '' : 'ent'}`,
+    needYouCount: n => `${n} vous attend${n === 1 ? '' : 'ent'}`,
     glassTitle: 'Outils de l’en-tête, menus et dialogues translucides. Désactivé : ils sont opaques. Se désactive tout seul quand le système demande moins de transparence.',
     clearLog: 'Vider le journal', clearLogTitle: 'Supprimer le journal d’événements local', clearConfirm: 'Supprimer tous les événements enregistrés ?',
     // the Notify menu in the header, and the desktop notifications it turns on
@@ -222,7 +222,7 @@ TRANSLATIONS.fr = (() => {
     loadOlderSessions: day => `Charger les sessions avant le ${day}`,
     loadOlderTitle: 'Des jours plus anciens sont enregistrés mais pas encore chargés',
     sessionOrder: 'Ordre', sessionOrderTitle: 'Comment la liste des sessions est triée. Seul « dernière activité » la réordonne pendant que les sessions travaillent.',
-    orderStarted: 'démarrées récemment', orderActivity: 'dernière activité', orderName: 'nom', orderProject: 'projet', noProject: '(sans dossier)',
+    orderStarted: 'démarrées récemment', orderActivity: 'dernière activité', orderName: 'nom', noProject: '(sans dossier)',
     range: 'Période', range1h: 'dernière heure', range6h: '6 dernières h', range24h: '24 dernières h', range7d: '7 derniers jours', rangeAll: 'tout',
     search: 'Rechercher', searchPh: 'prompts, réponses, commandes, chemins, erreurs…',
     group: 'Groupe d’outils', groupTitle: 'Quelle partie de la carte : Fichiers, Shell, Git, MCP…', allGroups: 'tous les groupes', agent: 'Agent', allAgents: 'tous les agents', agentTitle: 'Afficher les sessions d’un agent ou de tous',
@@ -263,7 +263,7 @@ TRANSLATIONS.fr = (() => {
       inSubagent: t => `dans le sous-agent ${t}`, noSessions: 'Aucune session sur cette période.', done: 'terminé', more: n => `+${n} autres`, open: 'Ouvrir cette session',
       timeline: { subagents: 'sous-agents', running: n => `${n} en cours`, hint: 'quand chacune a tourné · un clic l\'ouvre', span: 'Période', all: 'Tout', now: 'maintenant', earlier: n => `${n} ${noun('session antérieure', 'sessions antérieures')(n)} : tout afficher`, startedBy: name => `lancée par ${name}`, failed: n => `${n} ${noun('appel d\'outil échoué', 'appels d\'outil échoués')(n)}` },
     },
-    allActivity: 'Toute l’activité', everySession: 'toutes les sessions réunies', sessions: 'Sessions', lastLbl: 'dernier :',
+    allActivity: 'Toute l’activité', everySession: 'toutes les sessions réunies', sessions: 'Sessions', lastLbl: 'dernier :', firstPromptLbl: 'premier prompt :',
     ctxWindow: 'fenêtre de contexte', ctxShort: 'ctx', noSessions: 'Aucune session sur cette période.',
 
     tiles: {
