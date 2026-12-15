@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Mockup #229 + #249, liquid glass</title>
+<style>
+  :root {
+    --bg: #eef1f6; --band: #dfe6f6; --panel: #ffffff; --panel-2: #eceff4; --line: #d8dde6;
+    --text: #12151c; --muted: #525a68; --faint: #687080; --accent: #2f62f0; --accent-bg: #e6edff;
+    --lift: 0 1px 2px rgba(20, 30, 60, .05), 0 8px 24px rgba(20, 30, 60, .08); --tile-rim: rgba(20, 30, 60, .06);
+    --pop: rgba(246, 248, 252, .97); --pop-well: rgba(255, 255, 255, .55); --dlg-tile: rgba(255, 255, 255, .6); --dlg-row: rgba(20, 30, 60, .035);
+    --dlg-sh: inset 0 1px 0 rgba(255, 255, 255, .95), 0 24px 64px rgba(20, 30, 60, .28); --glass-rim: rgba(255, 255, 255, .6);
+    --green: #1f9d55; --amber: #9a5200; --amber-bg: #fff3e0; --red: #cc2f2f; --row-alt: #f5f7fa; --well: #e9ecf2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --ann: #e6338a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1640px; padding: 26px 30px 44px; color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    background: linear-gradient(var(--band) 0, var(--band) 120px, var(--bg) 220px); }
+  h1 { font-size: 22px; margin: 0 0 6px; font-weight: 700; letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin: 0 0 30px; font-size: 14px; }
+  .cols { display: grid; grid-template-columns: 720px 1fr; gap: 28px; align-items: start; }
+  .cap { font-size: 12px; color: var(--muted); margin: 0 0 10px 4px; }
+  .cap b { color: var(--text); font-weight: 600; }
+  .ann { position: relative; border: 2px solid var(--ann); border-radius: 30px; padding: 6px; margin-bottom: 28px; }
+  .ann.in { border-radius: 22px; }
+  .ann > .tag { position: absolute; top: -13px; right: 22px; background: var(--ann); color: #fff; font-weight: 600; font-size: 13px; padding: 2px 11px; border-radius: 999px; white-space: nowrap; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); }
+
+  /* Overview tiles */
+  .vtile { background: var(--panel); border-radius: 24px; padding: 16px 18px; box-shadow: var(--lift), 0 0 0 1px var(--tile-rim); }
+  .vtile h3 { margin: 0 0 12px; font-size: 14px; font-weight: 700; }
+  .vtile h3 .faint { font-weight: 400; font-size: 12.5px; margin-left: 6px; }
+  .kv { display: grid; grid-template-columns: 104px 1fr; gap: 7px 0; align-items: baseline; }
+  .k { color: var(--muted); font-size: 13px; }
+  .list { background: var(--row-alt); border-radius: 16px; padding: 4px; margin: 10px 0 12px; }
+  .list .r { display: grid; grid-template-columns: 1fr 170px 80px 70px; align-items: center; padding: 4px 10px; border-radius: 11px; min-height: 28px; }
+  .list .r:nth-child(even) { background: var(--panel); }
+  .list .r > :nth-child(3), .list .r > :nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 12px; background: var(--accent-bg); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .chip.ok { background: rgba(31, 157, 85, .12); color: var(--green); }
+  .chip.warn { background: var(--amber-bg); color: var(--amber); }
+  .btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; background: var(--well); color: var(--text); font-size: 13px; font-weight: 500; }
+  .btn.danger { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+  .btn.sm { height: 24px; padding: 0 11px; font-size: 12px; }
+  .btn.acc { color: var(--accent); background: var(--accent-bg); }
+  .link { color: var(--accent); font-weight: 500; }
+  .link.red { color: var(--red); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 0 3px rgba(31, 157, 85, .18); vertical-align: 1px; }
+  .high { color: var(--green); font-weight: 600; font-size: 12.5px; }
+  .pkg { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 12px; border-radius: 12px; }
+  .pkg:nth-child(even) { background: var(--panel); }
+  .pkg .meta { display: flex; gap: 10px; align-items: center; justify-content: flex-end; font-size: 12.5px; }
+  .pkg .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+
+  /* the Storage dialog: a rounded glass panel, its sections as tiles */
+  .dlg { background: var(--pop); border: 1px solid var(--glass-rim); border-radius: 30px; box-shadow: var(--dlg-sh); padding: 18px 22px 22px; }
+  .dlg .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .dlg .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
+  .kclose { width: 30px; height: 30px; border-radius: 50%; background: var(--pop-well); display: grid; place-items: center; font-size: 13px; font-weight: 700; box-shadow: 0 0 0 1px var(--tile-rim); }
+  .sec { margin-top: 12px; padding: 12px 14px; border-radius: 20px; background: var(--dlg-tile); box-shadow: 0 0 0 1px var(--tile-rim); }
+  .sec h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; }
+  .sec h4 .faint { font-weight: 400; }
+  .rows .row { display: grid; align-items: center; min-height: 32px; padding: 3px 10px; border-radius: 12px; }
+  .rows .row:nth-child(even) { background: var(--dlg-row); }
+  .rows .row.head { min-height: 24px; color: var(--faint); font-size: 12px; background: none; }
+  .r-sess { grid-template-columns: 1fr 150px 70px 80px 64px; }
+  .r-wt { grid-template-columns: 1fr 150px 80px 64px; }
+  .r-pkg { grid-template-columns: 250px 74px 1fr 82px 54px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .clean { display: grid; grid-template-columns: 80px 1fr; gap: 10px 0; align-items: center; }
+  .select { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--pop-well); box-shadow: 0 0 0 1px var(--tile-rim); font-size: 13px; }
+</style></head>
+<body>
+<h1>Mockup · Left behind: the folders, worktrees and packages a session leaves, and how to clean them up</h1>
+<p class="lead">Real data from this machine, Dec 13: 24 Claude Code sessions still have a scratchpad folder, 117.6 MB in all. Packages (#249): real, Dec 15. Programs left running are #218.</p>
+
+<div class="cols">
+<div>
+  <div class="cap"><b>Overview</b> · "analyze this prompt and try to make it…"</div>
+  <div class="ann"><span class="tag">1 What this session left on disk</span>
+    <div class="vtile">
+      <h3>Left behind <span class="faint">8.5 MB</span></h3>
+      <div class="kv"><div class="k">Scratchpad</div><div class="mono">C:\Users\radek\AppData\Local\Temp\claude\s\330140793629\scratchpad</div>
+        <div></div><div>312 files · <b>8.5 MB</b> · last change 7 days ago</div></div>
+      <div class="list mono">
+        <div class="r"><span>wt-old/</span><span><span class="chip" style="font-family:-apple-system,'Segoe UI',sans-serif">git worktree · clean</span></span><span class="muted">291 files</span><span>4.9 MB</span></div>
+        <div class="r"><span>data-old/</span><span></span><span class="muted">3 files</span><span>1.8 MB</span></div>
+        <div class="r"><span>data-new/</span><span></span><span class="muted">3 files</span><span>1.8 MB</span></div>
+        <div class="r"><span>report-4779.html</span><span></span><span></span><span>19 KB</span></div>
+        <div class="r"><span>report-4778.html</span><span></span><span></span><span>15 KB</span></div>
+        <div class="r"><span>prompts.js</span><span></span><span></span><span>10 KB</span></div>
+        <div class="r" style="font:13px 'Segoe UI',sans-serif"><span class="muted">and 10 more</span></div>
+      </div>
+      <div class="kv"><div class="k">Worktree</div><div><span class="mono">scratchpad\wt-old</span> · detached at 1d74dee · no changes</div>
+        <div class="k">Programs</div><div class="muted">None left running (#218)</div>
+        <div class="k">Packages</div><div class="muted">None left installed (#249)</div></div>
+      <div class="ann in" style="margin:18px 0 0;padding:10px 12px 10px 108px"><span class="tag">2 Delete asks first, and shows what goes</span>
+        <span class="btn">Open folder</span> <span class="btn danger">Delete scratchpad…</span> <span class="muted" style="font-size:13px">&nbsp;removes the worktree with git first</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cap"><b>Overview</b> · "merge current main to feat/pi-omp work" · real, Nov 30</div>
+  <div class="ann"><span class="tag">6 Packages this session left installed (#249)</span>
+    <div class="vtile">
+      <h3>Left behind <span class="faint">3 packages</span></h3>
+      <div class="kv"><div class="k">Packages</div><div>3 global packages, each installed less than 1 min after the agent's command</div></div>
+      <div class="list" style="margin-left:104px">
+        <div class="pkg">
+          <span class="mono"><b>@earendil-works/pi-coding-agent</b> <span class="faint">1.7.0</span></span><span class="meta"><span class="muted">npm -g</span><span class="high">● High</span></span>
+          <span class="mono muted">npm uninstall -g @earendil-works/pi-coding-agent</span><span class="acts"><span class="btn sm acc">Copy</span><span class="btn sm">Keep</span></span>
+        </div>
+        <div class="pkg">
+          <span class="mono"><b>Oven-sh.Bun</b> <span class="faint">1.4.5</span></span><span class="meta"><span class="muted">winget</span><span class="high">● High</span></span>
+          <span class="mono muted">winget uninstall --id Oven-sh.Bun -e</span><span class="acts"><span class="btn sm acc">Copy</span><span class="btn sm">Keep</span></span>
+        </div>
+        <div class="pkg">
+          <span class="mono"><b>@oh-my-pi/pi-coding-agent</b> <span class="faint">19.3.0</span></span><span class="meta"><span class="muted">bun -g</span><span class="high">● High</span></span>
+          <span class="mono muted">bun remove -g @oh-my-pi/pi-coding-agent</span><span class="acts"><span class="btn sm acc">Copy</span><span class="btn sm">Keep</span></span>
+        </div>
+      </div>
+      <div class="note" style="margin-left:104px">Session Observer does not remove packages. Copy the command and run it yourself. Keep hides the row.</div>
+    </div>
+  </div>
+
+  <div class="cap"><b>Not safe to delete</b> · an example, not from this machine</div>
+  <div class="ann"><span class="tag">3 Never deleted: shown only</span>
+    <div class="vtile">
+      <div class="kv"><div class="k">Worktree</div><div><span class="mono">..\wt-pr83</span> · branch fix/route-gap · <span class="chip warn">3 changed files, 1 commit not pushed</span></div>
+        <div class="k">In the repo</div><div><span class="mono">notes.tmp, debug.log</span> · untracked, made by this session</div>
+        <div></div><div class="muted">Session Observer does not delete work that is not saved somewhere else. Open the folder and decide.</div></div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="cap"><b>Settings → Storage…</b></div>
+  <div class="ann"><span class="tag">4 Left behind by agents, on the whole machine</span>
+    <div class="dlg">
+      <div class="khead"><h2>Storage</h2><span class="kclose">✕</span></div>
+      <div class="muted">The data folder is as today. New: what agents left behind.</div>
+
+      <div class="sec">
+        <h4>Left behind by agents <span class="faint">· 117.6 MB</span></h4>
+        <div class="rows">
+          <div class="row head r-sess"><span>session</span><span>ended</span><span class="num">files</span><span class="num">size</span><span></span></div>
+          <div class="row r-sess"><span>right now i have 3 pr but i have to test it more so</span><span class="muted">ended 3 days ago</span><span class="num muted">4,292</span><span class="num">89.3 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>analyze this prompt and try to make it as short as p</span><span class="muted">ended 6 days ago</span><span class="num muted">312</span><span class="num">8.5 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>when you compact you lost part of the history, can i</span><span class="muted">ended 5 days ago</span><span class="num muted">35</span><span class="num">5.9 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>on top of focuse button can we build a view like a p</span><span class="muted">ended 3 days ago</span><span class="num muted">364</span><span class="num">4.3 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>i want to write better documentation for this projec</span><span class="muted">ended 1 day ago</span><span class="num muted">136</span><span class="num">2.3 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>build me pr with gh stack with usage and log retenti</span><span class="muted">ended 4 days ago</span><span class="num muted">27</span><span class="num">1.7 MB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span>i would like to use local llm to create tags for my</span><span style="color:var(--green)"><span class="dot"></span>running</span><span class="num muted">21</span><span class="num">1.7 MB</span><span class="num faint">—</span></div>
+          <div class="row r-sess"><span>[pasted] Analyse a coding-agent session to find how</span><span class="muted">ended 7 days ago</span><span class="num muted">15</span><span class="num">1016 KB</span><span class="num link red">Delete</span></div>
+          <div class="row r-sess"><span class="muted">and 16 more sessions</span></div>
+        </div>
+        <div class="ann in" style="margin:16px 0 4px;padding:12px 14px"><span class="tag">5 Clean up in one step</span>
+          <div class="clean">
+            <div class="muted">Delete</div><div>scratchpads of sessions that ended more than <span class="select">3 days ▾</span> ago: <b>15 folders, 112.7 MB</b></div>
+            <div></div><div><span class="btn danger">Delete 15 folders…</span> <span class="muted" style="font-size:13px">&nbsp;Pinned and running sessions are kept.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h4>Worktrees <span class="faint">· 2</span></h4>
+        <div class="rows">
+          <div class="row r-wt"><span class="mono">scratchpad\wt-old</span><span><span class="chip ok">detached · clean</span></span><span class="num">4.9 MB</span><span class="num link red">Remove</span></div>
+          <div class="row r-wt"><span class="mono">.claude\worktrees\test-folders</span><span><span class="chip ok">detached · clean</span></span><span></span><span class="num link red">Remove</span></div>
+        </div>
+      </div>
+
+      <div class="ann in" style="margin:18px 0 0;padding:4px"><span class="tag">7 Packages left installed, on the whole machine (#249)</span>
+        <div class="sec" style="margin:0">
+          <h4>Packages left installed <span class="faint">· 3</span></h4>
+          <div class="rows">
+            <div class="row head r-pkg"><span>package</span><span>from</span><span>session</span><span>confidence</span><span></span></div>
+            <div class="row r-pkg"><span class="mono">@earendil-works/pi-coding-agent</span><span class="muted">npm -g</span><span>merge current main to feat/pi-omp…</span><span class="high">● High</span><span class="num link">Copy</span></div>
+            <div class="row r-pkg"><span class="mono">Oven-sh.Bun</span><span class="muted">winget</span><span>merge current main to feat/pi-omp…</span><span class="high">● High</span><span class="num link">Copy</span></div>
+            <div class="row r-pkg"><span class="mono">@oh-my-pi/pi-coding-agent</span><span class="muted">bun -g</span><span>merge current main to feat/pi-omp…</span><span class="high">● High</span><span class="num link">Copy</span></div>
+          </div>
+          <div class="note">Show all (also "Probably yours") · Kept · 0. Packages are never removed here: copy the command and run it yourself.</div>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:14px">Only folders an agent named as its own (Claude Code's scratchpad) and worktrees with no changes can be deleted here.</div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>
