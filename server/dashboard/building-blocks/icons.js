@@ -17,8 +17,15 @@ const ICONS = {
   core: '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>',
   turn: '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/>',
   compare: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10 11v5.5M14 11v5.5"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
+  home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
+  usage: '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
   focus: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M10 16l4.5-4.5M11 11.5h3.5V15"/>',
+  close: '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>',
+  // filled shapes (iconSvg(id, 'ic solid')): Freeze, and Unfreeze
+  pause: '<path d="M6 3.75h3.9v16.5H6zM14.1 3.75H18v16.5h-3.9z"/>',
+  play: '<path d="M6 3.75v16.5l14.25-8.25z"/>',
 };
 
 const iconSvg = (id, className = 'ic') => `<svg class="${className}" viewBox="0 0 24 24">${ICONS[id] || ICONS.other}</svg>`;

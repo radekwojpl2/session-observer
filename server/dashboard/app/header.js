@@ -1,34 +1,44 @@
 'use strict';
 // Session Observer dashboard — the header: the version (linked to its release notes), connection, working sessions,
-// Freeze, the Settings menu (theme, language, Report an issue, Storage…) and the GitHub button.
+// Freeze, the Settings menu (theme, glass, language, Report an issue, Storage…) and the GitHub button.
 // (The Notify menu is features/alerts.)
-const NEXT_THEME = { auto: 'dark', dark: 'light', light: 'auto' };
 const PAGE_TITLE = document.title;
 const REPO_URL = 'https://github.com/radekwojpl2/session-observer';
 
 // the server's version, linked to its release notes (release-please tags each release v<version>)
 function renderVersion(version) {
   const label = elementById('ver');
-  label.textContent = version ? 'v' + version : '';
+  label.textContent = version || '';
   if (version) label.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(version)}`;
   else label.removeAttribute('href');
   label.title = TEXT.verTitle + (version ? ' ' + TEXT.releaseNotes : '');
 }
 
+let lastPauseHtml = '';
 function renderHeader() {
   const connection = elementById('conn');
   connection.className = 'dot ' + (state.connected ? 'on' : 'bad');
   elementById('connTxt').textContent = state.connected ? TEXT.live : TEXT.disconnected;
+  // live is the normal state, so it shows nothing: the pill appears only while the connection is lost or not yet made
+  connection.parentElement.hidden = state.connected;
   // a session waiting on you is counted there, not as working
   const workingSessions = [...state.sessions.values()].filter(session => sessionActivity(session) === 'working').length;
   const waitingOnYou = sessionsNeedingYou([...state.sessions.values()]).length;
-  elementById('hdrBusy').innerHTML = `<span class="dot ${workingSessions ? 'busy' : ''}"></span>${escapeHtml(TEXT.working(workingSessions))}`
+  // the working count is a number beside a dot; its tooltip says it in words
+  const busy = elementById('hdrBusy');
+  busy.title = TEXT.working(workingSessions);
+  busy.setAttribute('aria-label', TEXT.working(workingSessions));
+  busy.innerHTML = `<span class="dot on${workingSessions ? ' busy' : ''}"></span><span class="busy-n">${workingSessions}</span>`
     + (waitingOnYou ? `<button class="hdr-need" data-go-home><span class="dot need"></span>${escapeHtml(TEXT.needYouN(waitingOnYou))}</button>` : '');
   // the browser tab says so too, so a wait shows from another tab
   document.title = (waitingOnYou ? `(${waitingOnYou}) ` : '') + PAGE_TITLE;
   connection.parentElement.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
-  elementById('pause').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
-  elementById('pause').classList.toggle('on', state.frozen);
+  // Freeze with a pause mark; frozen, the button fills and says how many events wait
+  const pause = elementById('pause');
+  const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze);
+  if (pauseHtml !== lastPauseHtml) pause.innerHTML = lastPauseHtml = pauseHtml;
+  pause.classList.toggle('on', state.frozen);
+  pause.setAttribute('aria-pressed', String(state.frozen));
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
 }
 
@@ -36,7 +46,20 @@ function applyTheme() {
   const root = document.documentElement;
   if (state.theme === 'auto') delete root.dataset.theme;
   else root.dataset.theme = state.theme;
-  elementById('theme').textContent = TEXT.theme(TEXT.themes[state.theme] || state.theme);
+  // Theme: Auto, Light or Dark, the picked one raised
+  for (const button of elementById('theme').querySelectorAll('[data-theme-pick]')) {
+    button.textContent = TEXT.themes[button.dataset.themePick] || button.dataset.themePick;
+    button.setAttribute('aria-checked', String(button.dataset.themePick === state.theme));
+  }
+}
+
+// Glass: the header's tools, the menus and the dialogs are see-through, with a blur. Off, they are solid. The page also
+// turns it off by itself where the system asks for less transparency or the browser cannot blur (dashboard.css).
+function applyGlass() {
+  const on = storage.get(SETTING_KEYS.glass, 'on') !== 'off';
+  if (on) delete document.documentElement.dataset.glass;
+  else document.documentElement.dataset.glass = 'off';
+  elementById('glass').checked = on; // a switch in Settings
 }
 
 function initLanguageMenu() {
@@ -79,10 +102,16 @@ function keepMenuInWindow(menu) {
 function initHeaderButtons() {
   elementById('repoLink').href = REPO_URL;
   elementById('reportIssue').href = REPO_URL + '/issues/new';
-  elementById('theme').onclick = () => {
-    state.theme = NEXT_THEME[state.theme] || 'auto';
+  elementById('theme').onclick = event => {
+    const pick = event.target.closest('[data-theme-pick]');
+    if (!pick) return;
+    state.theme = pick.dataset.themePick;
     storage.set(SETTING_KEYS.theme, state.theme);
     applyTheme();
+  };
+  elementById('glass').onchange = event => {
+    storage.set(SETTING_KEYS.glass, event.target.checked ? 'on' : 'off');
+    applyGlass();
   };
   elementById('pause').onclick = toggleFrozen;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then

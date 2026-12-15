@@ -25,10 +25,15 @@ function setDetailWidth(width, remember = true) {
 const relayoutView = () => dispatchEvent(new Event('resize'));
 
 // the buttons in the Details header: hide it, and widen it over the view (or put it back at the side)
+const DETAIL_ICON = {
+  wide: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5v11M14 8H5M8.5 4.5 5 8l3.5 3.5"/></svg>',
+  narrow: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2.5v11M2 8h9M7.5 4.5 11 8l-3.5 3.5"/></svg>',
+  hide: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M10 2.5v11M11.6 5.5h1M11.6 7.5h1"/></svg>',
+};
 function detailSizeButtonsHtml() {
   const wide = detailSize === 'wide';
-  return `<span class="dsize"><button id="detailWide" title="${escapeHtml(wide ? TEXT.detailNarrowTitle : TEXT.detailWideTitle)}" aria-pressed="${wide}">${wide ? '⇥' : '⇤'}</button>`
-    + ` <button id="detailHide" title="${escapeHtml(TEXT.detailHideTitle)}">»</button></span>`;
+  return `<span class="dsize"><button id="detailWide" title="${escapeHtml(wide ? TEXT.detailNarrowTitle : TEXT.detailWideTitle)}" aria-pressed="${wide}">${wide ? DETAIL_ICON.narrow : DETAIL_ICON.wide}</button>`
+    + ` <button id="detailHide" title="${escapeHtml(TEXT.detailHideTitle)}" aria-label="${escapeHtml(TEXT.detailHideTitle)}">${DETAIL_ICON.hide}</button></span>`;
 }
 
 // a click that opens a turn from a view that does not show it (the Overview's rows): a hidden Details comes back

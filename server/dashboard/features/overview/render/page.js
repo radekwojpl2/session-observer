@@ -6,7 +6,7 @@ let measuredChartWidths = {};
 
 const statTileHtml = (label, value, note, isBad) =>
   `<div class="tile ${isBad ? 'bad' : ''}"><div class="l">${label}</div><div class="v">${escapeHtml(value)}</div>${note ? `<div class="s">${escapeHtml(note)}</div>` : ''}</div>`;
-// a card of the Overview: a title, a note beside it, and its body
+// a card of the Overview, a white tile: a title, a note beside it, and its body
 const overviewCardHtml = (title, note, body, isWide) =>
   `<div class="vcard ${isWide ? 'wide' : ''}"><div class="vh">${title}<span>${note || ''}</span></div>${body}</div>`;
 // text for the floating tooltip (overview/controls.js shows it)
@@ -38,20 +38,27 @@ function allActivityHtml(filterNote) {
   const sessions = [...state.sessions.values()].filter(session => !cutoff || (session.last || '') >= cutoff);
   const outputTokens = sessions.reduce((total, session) => total + (session.usage?.output || 0), 0);
   const labels = TEXT.tiles, failures = sumOf(sessions, 'failures');
-  return `<h2>${escapeHtml(TEXT.allActivity)}</h2><p class="lead">${escapeHtml(TEXT.allLead(selectedRangeLabel()))}</p>
-      <div class="tiles">${statTileHtml(labels.sessions, sessions.length)}${statTileHtml(labels.turns, sumOf(sessions, 'turns'))}${statTileHtml(labels.toolCalls, sumOf(sessions, 'toolCalls'))}${statTileHtml(labels.modelSteps, sumOf(sessions, 'modelSteps'))}${statTileHtml(labels.problems, failures, labels.failedOrDenied, failures > 0)}${statTileHtml(labels.outputTokens, formatCompactNumber(outputTokens))}${costTileHtml(sessions)}</div>
+  return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(TEXT.allLead(selectedRangeLabel()))}</div>
+      <h2 class="vhead-title">${escapeHtml(TEXT.allActivity)}</h2>
+      <div class="tiles">${statTileHtml(labels.sessions, sessions.length)}${statTileHtml(labels.turns, sumOf(sessions, 'turns'))}${statTileHtml(labels.toolCalls, sumOf(sessions, 'toolCalls'))}${statTileHtml(labels.modelSteps, sumOf(sessions, 'modelSteps'))}${statTileHtml(labels.problems, failures, labels.failedOrDenied, failures > 0)}${statTileHtml(labels.outputTokens, formatCompactNumber(outputTokens))}${costTileHtml(sessions)}</div></div></header>
       ${overviewChartsHtml(null, filterNote)}`;
 }
 
-function sessionLeadHtml(session) {
+// the header's grey line: the agent, the model and its thinking levels, the permission mode, the session's id
+function sessionMetaHtml(session) {
+  const parts = [agentBadgeHtml(session.agent, 'vhead-agent')];
+  if (session.model || sessionEfforts(session).length) parts.push(`<span class="effs">${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</span>`);
+  if (session.permission_mode) parts.push(escapeHtml(session.permission_mode));
+  parts.push(`<span class="mono">${escapeHtml(session.id.slice(0, 8))}</span>`);
+  return parts.join(' · ');
+}
+
+// the chips under the title: its state, its folder, and why it ended
+function sessionChipsRowHtml(session) {
   const [status, dotClass] = sessionStatus(session);
-  // the agent first: in a list of one agent's sessions it shows nowhere else
-  return `${agentBadgeHtml(session.agent, 'agent-tag')} <span class="state"><span class="${dotClass}"></span>${status}</span> · <span class="mono">${escapeHtml(session.cwd || '')}</span>`
-    // the model and its thinking levels, as badges
-    + (session.model || sessionEfforts(session).length ? ` · <span class="effs">${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</span>` : '')
-    + (session.permission_mode ? ' · ' + escapeHtml(session.permission_mode) : '')
-    + ` · <span class="mono">${escapeHtml(session.id.slice(0, 8))}</span>`
-    + (session.ended && session.endReason ? ' · ' + escapeHtml(TEXT.endedX(session.endReason)) : '');
+  return `<span class="vchip"><span class="${dotClass}"></span>${status}</span>`
+    + (session.cwd ? `<span class="vchip mono" title="${escapeHtml(session.cwd)}">${escapeHtml(session.cwd)}</span>` : '')
+    + (session.ended && session.endReason ? `<span class="vchip">${escapeHtml(TEXT.endedX(session.endReason))}</span>` : '');
 }
 
 // the agent session that started this one, and the ones it started (links.js), or ''
@@ -73,9 +80,10 @@ function sessionTilesHtml(session) {
 }
 
 function sessionOverviewHtml(session, filterNote) {
-  return `<h2>${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
-      <p class="lead">${sessionLeadHtml(session)}</p>${sessionLinksHtml(session)}
-      <div class="tiles">${sessionTilesHtml(session)}</div>
+  return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
+      <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
+      <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionLinksHtml(session)}
+      <div class="tiles">${sessionTilesHtml(session)}</div></div></header>
       ${overviewChartsHtml(session, filterNote)}`;
 }
 

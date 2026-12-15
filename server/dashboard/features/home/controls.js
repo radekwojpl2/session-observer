@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
-// agent's window to the front; a report opens in the Analyze view; a section's chevron collapses or expands it.
+// agent's window to the front; a report opens in the Analyze view; a section's chevron collapses or expands it; the
+// timeline's span switch zooms it (home/timeline.js).
 function toggleHomeSection(section) {
   if (!homeCollapsed.delete(section)) homeCollapsed.add(section);
   storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
@@ -21,13 +22,8 @@ function initHomeControls() {
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
     }
-    // only a click on its summary is your choice: a past-sessions list opened by a search or a selection is not
-    const summary = event.target.closest('.harchive details[data-home-project] > summary');
-    if (summary) {
-      const disclosure = summary.parentElement;
-      homePastShown.set(disclosure.dataset.homeProject, !disclosure.open); // (the click toggles it after this)
-      return;
-    }
+    const spanButton = event.target.closest('[data-home-span]');
+    if (spanButton) return setHomeSpan(spanButton.dataset.homeSpan);
     if (event.target.closest('details[data-home-reports] > summary')) {
       homeAllReportsShown = !event.target.closest('details').open; // (the click toggles it after this)
       return;

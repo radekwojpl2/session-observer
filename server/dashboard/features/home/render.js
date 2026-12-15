@@ -1,28 +1,33 @@
 'use strict';
-// Session Observer dashboard — Home: what waits on you, on top, then the live windows of
-// the running agents (features/mission-control), then every agent as a tree: project folder → session
-// → its subagents, and the agent sessions it started (Claude Code running Codex, or Codex Claude Code). A row opens its
-// session.
+// Session Observer dashboard — Home: its header (how many agents run, wait on you, and sessions the range holds), what
+// waits on you, then the live windows of the running agents (features/mission-control), the reports agents sent back,
+// your pinned sessions, and when each session ran, as a timeline (home/timeline.js). A row opens its session.
 const WAIT_TEXT_MAX = 160;
-const SUBAGENT_DESCRIPTION_MAX = 90;
 const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', inactive: 'dot', ended: 'dot' };
-const homePastShown = new Map(); // project → whether you opened (true) or closed (false) its past sessions
-// the Home sections you collapsed ('running', 'reports', 'pinned', 'sessions'), kept across visits; home/controls.js
-// toggles them
+const HOME_RANGE_TEXT = { 3600000: 'range1h', 21600000: 'range6h', 86400000: 'range24h', 604800000: 'range7d' };
+const HOME_CHEVRON = { open: 'M3 6l5 5 5-5', shut: 'M6 3l5 5-5 5' };
+const HOME_ALERT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5v4.5M8 11.5v.2"/><circle cx="8" cy="8" r="6.5"/></svg>';
+// the Home sections you collapsed ('needs', 'running', 'reports', 'pinned', 'sessions'), kept across visits;
+// home/controls.js toggles them
 const homeCollapsed = new Set(String(storage.get(SETTING_KEYS.homeCollapsed, '')).split(',').filter(Boolean));
 
-// every Home section opens the same way: a collapse chevron, its title, how many it holds, then what else it shows
-// (extra, such as a "new" mark or the Picture | Text switch), which a collapsed section leaves out
-function homeSectionHtml(section, className, { title, count, extra = '' }, body) {
+// every Home section opens the same way: a round chevron, its title in bold, how many it holds in grey, then what else
+// it shows (extra, such as a "new" mark or the Picture | Text switch). Collapsed, it is one line on a tile, with a
+// summary at the right. tile: the open section is a tile with its heading inside (else the heading sits above its tiles).
+function homeSectionHtml(section, className, { title, count, extra = '', summary = '', tile = true, hint = '' }, body) {
   const shut = homeCollapsed.has(section);
   const label = escapeHtml(shut ? TEXT.expand : TEXT.collapse);
-  return `<section class="hsec ${className}${shut ? ' shut' : ''}"><div class="home-heading">`
-    + `<button class="hsec-tog" type="button" data-home-collapse="${section}" aria-expanded="${!shut}" title="${label}" aria-label="${label}"></button>`
-    + `<h2>${escapeHtml(title)}</h2><span class="hcount">${count}</span>${shut ? '' : extra}</div>${shut ? '' : body()}</section>`;
+  const chevron = `<button class="hsec-tog" type="button" data-home-collapse="${section}" aria-expanded="${!shut}" title="${label}" aria-label="${label}">`
+    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${HOME_CHEVRON[shut ? 'shut' : 'open']}"/></svg></button>`;
+  const heading = `<div class="home-heading"${hint ? ` title="${escapeHtml(hint)}"` : ''}>${chevron}<h2>${escapeHtml(title)}</h2><span class="hcount">${escapeHtml(String(count))}</span>`
+    + (shut ? `<span class="hsummary">${escapeHtml(summary)}</span>` : extra) + '</div>';
+  const kind = shut ? ' shut' : tile ? ' htile' : '';
+  return `<section class="hsec ${className}${kind}">${heading}${shut ? '' : body()}</section>`;
 }
 
 const homeSessionName = session => sessionName(session);
-const homeAgentTag = session => `<span class="agent-tag agent-${agentKey(session.agent)}">${escapeHtml(agentName(session.agent))}</span>`;
+// the agent as a quiet grey pill, as the mockups' tiles and rows show it
+const homeAgentChip = session => `<span class="hchip">${escapeHtml(agentName(session?.agent))}</span>`;
 const openAttributes = session => `data-home-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.open)}"`;
 
 function waitTitle(wait) {
@@ -31,76 +36,47 @@ function waitTitle(wait) {
   return TEXT.home.question;
 }
 
+// one wait, on the grey line under the session's name: what it asks, its command or question, in which subagent, since when
 function waitHtml(wait) {
-  const where = wait.agentType || wait.agentId != null ? ` <span class="muted">· ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}</span>` : '';
-  return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${iconSvg('you')}<b>${escapeHtml(waitTitle(wait))}</b>${where}`
-    + `<span class="grow"></span><span class="muted">${wait.since ? escapeHtml(formatAgo(wait.since)) : ''}</span>`
-    + (wait.text ? `<div class="hwait-text mono">${escapeHtml(shorten(wait.text, WAIT_TEXT_MAX))}</div>` : '') + '</div>';
+  const where = wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '';
+  const text = wait.text ? `: <span class="mono">${escapeHtml(shorten(wait.text, WAIT_TEXT_MAX))}</span>` : '';
+  return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${escapeHtml(waitTitle(wait))}${text}${where}`
+    + `${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</div>`;
 }
 
-// one card per session waiting on you, with everything it waits for: every loaded session, whatever the range, agent
+// one tile per session waiting on you, with everything it waits for: every loaded session, whatever the range, agent
 // filter or search (as the header counts them), so a wait is never hidden
 function needsYouHtml(sessions) {
   const waiting = sessionsNeedingYou(sessions);
   if (!waiting.length) {
-    return `<section class="hsec hneeds hneeds-empty"><span class="hclear-icon" aria-hidden="true">✓</span><span class="muted">${escapeHtml(TEXT.home.allClear)}</span></section>`;
+    return `<section class="hsec hneeds hneeds-empty"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(TEXT.home.allClear)}</span></section>`;
   }
-  const cards = waiting.map(session => `<div class="hneed">
+  const tiles = waiting.map(session => `<div class="hneed">
+      <span class="hneed-icon">${HOME_ALERT_SVG}</span>
       <button class="hneed-open" type="button" ${openAttributes(session)}>
-        <div class="hrow"><span class="dot need"></span><b class="hname">${escapeHtml(homeSessionName(session))}</b>${homeAgentTag(session)}<span class="muted hpath">${escapeHtml(baseName(session.cwd) || '')}</span></div>
+        <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>
         ${session.needsYou.map(waitHtml).join('')}
       </button>
-      ${sessionFocusHtml(session, 'hneed-focus', true)}
+      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : ''}
     </div>`).join('');
-  return `<section class="hsec hneeds on"><h3>${iconSvg('you')} ${escapeHtml(TEXT.home.needsYou)} <span class="hcount warn">${waiting.length}</span></h3>${cards}</section>`;
+  return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · ') },
+    () => `<div class="hneeds-list">${tiles}</div>`);
 }
 
-function subagentRowHtml(subagent) {
-  const running = !subagent.ended;
-  const duration = subagent.started ? formatDuration(Date.parse(subagent.ended || new Date().toISOString()) - Date.parse(subagent.started)) : '';
-  return `<li class="hsub"><span class="dot ${running ? 'busy' : ''}"></span>${iconSvg('agents')}<b>${escapeHtml(subagent.type || TEXT.subagentLc)}</b>`
-    + `<span class="muted">${escapeHtml(shorten(subagent.description || '', SUBAGENT_DESCRIPTION_MAX))}</span><span class="grow"></span>`
-    + `<span class="muted">${escapeHtml(running ? TEXT.sessionState.working : TEXT.home.done)}${duration ? ' · ' + escapeHtml(duration) : ''}</span></li>`;
-}
-
-// a session's row, with the agent sessions it started that nest under it (homeStartedTree) and its subagents
-function sessionRowHtml(session, startedUnder) {
-  const compact = !startedUnder;
+// a pinned session's row: its state, name and agent, then its turns, when it was last active and its project
+function sessionRowHtml(session) {
   const activity = sessionActivity(session);
   const lastTool = activity === 'working' && session.lastTool
     ? `<span class="muted mono hlast">${escapeHtml(toolDisplayName(session.lastTool.name))} ${escapeHtml(shorten(session.lastTool.arg, 60))}</span>` : '';
-  let children = '';
-  if (startedUnder) {
-    const { subagents, folded } = shownSubagents(session);
-    children = (startedUnder.get(session.id) || []).map(child => sessionRowHtml(child, startedUnder)).join('')
-      + subagents.map(subagentRowHtml).join('')
-      + (folded ? `<li class="hsub muted">${escapeHtml(TEXT.home.more(folded))}</li>` : '');
-  }
   const name = homeSessionName(session);
-  const project = compact && session.cwd ? `<span class="hpath" title="${escapeHtml(session.cwd)}">· ${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '';
+  const project = session.cwd ? `<span class="hpath" title="${escapeHtml(session.cwd)}">· ${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '';
   return `<li class="hsess act-${activity} ${session.id === state.scope ? 'sel' : ''} ${canFocusHere(session) ? 'can-focus' : ''}">
       <button class="hsess-main" type="button" ${openAttributes(session)}><span class="${HOME_DOT[activity]}"></span>
-        <span class="hsess-content"><span class="hsess-title"><span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}<span class="hstate">${escapeHtml(TEXT.sessionState[activity])}</span></span>
-        <span class="hsess-meta">${escapeHtml(countOf(session.turns || 0, 'turn'))}${session.last ? ` · ${escapeHtml(formatAgo(session.last))}` : ''}${project}${lastTool}</span></span></button>
+        <span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+        <span class="hsess-meta">${escapeHtml(countOf(session.turns || 0, 'turn'))}${session.last ? ` · ${escapeHtml(formatAgo(session.last))}` : ''}${project}${lastTool}</span>
+        ${homeAgentChip(session)}<span class="hstate">${escapeHtml(TEXT.sessionState[activity])}</span></button>
       ${sessionPinHtml(session, 'home-session-pin')}
-      ${sessionFocusHtml(session, 'home-session-focus')}
-      ${compact ? '' : `<button class="home-session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">×</button>`}
-      ${children ? `<ul>${children}</ul>` : ''}</li>`;
-}
-
-function projectHtml(project, startedUnder) {
-  const name = baseName(project.path) || project.path || '?';
-  const current = project.sessions.filter(session => !isPastSession(session));
-  const past = project.sessions.filter(isPastSession);
-  const projectId = projectKey(project.path);
-  // open when you opened it, or, unless you closed it, while a search runs or it holds the selected session
-  const shown = homePastShown.get(projectId) ?? (!!state.searchText || past.some(session => session.id === state.scope));
-  const openPast = shown ? ' open' : '';
-  const archived = past.length
-    ? `<li class="harchive hmore"><details data-home-project="${escapeHtml(projectId)}"${openPast}><summary>${escapeHtml(TEXT.home.more(past.length))}</summary><ul>${past.map(session => sessionRowHtml(session, startedUnder)).join('')}</ul></details></li>`
-    : '';
-  return `<li class="hproj"><div class="hrow">${iconSvg('files')}<b>${escapeHtml(name)}</b><span class="muted mono hpath" title="${escapeHtml(project.path)}">${escapeHtml(project.path)}</span></div>
-    <ul>${current.map(session => sessionRowHtml(session, startedUnder)).join('')}${archived}</ul></li>`;
+      ${sessionFocusHtml(session, 'home-session-focus')}</li>`;
 }
 
 // The reports agents sent back (features/analyze), newest first: each opens in the Analyze view. Only sessions the
@@ -108,14 +84,14 @@ function projectHtml(project, startedUnder) {
 const HOME_REPORTS_SHOWN = 5;
 let homeAllReportsShown = false;
 
-// one report: what it covers, then its session, a mark while it is unopened, and when it came
+// one report: what it covers, its session, its agent, a mark while it is unopened, and when it came
 function homeReportRowHtml(report) {
   const session = state.sessions.get(report.sessionId);
   const name = homeSessionName(session);
   return `<li class="hrep-item"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
-      <b class="hrep-kind">${escapeHtml(reportKindText(report.kind))}</b><span class="hrep-session" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentTag(session)}
-      ${isReportNew(report.sessionId, report) ? newPillHtml() : ''}<span class="grow"></span>
-      <span class="muted hrep-when" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span><span class="anopen">→</span></button>
+      <b class="hrep-kind">${escapeHtml(reportKindText(report.kind))}</b><span class="hrep-session" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentChip(session)}
+      <span class="hrep-new">${isReportNew(report.sessionId, report) ? escapeHtml(TEXT.analyze.reportNew) : ''}</span>
+      <span class="hrep-when" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span></button>
       <button class="rep-remove" type="button" data-remove-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`;
 }
 
@@ -128,9 +104,24 @@ function homeReportsHtml() {
   const more = rest.length
     ? `<li class="hmore"><details data-home-reports${homeAllReportsShown ? ' open' : ''}><summary>${escapeHtml(TEXT.home.more(rest.length))}</summary><ul class="hreps">${rest.map(homeReportRowHtml).join('')}</ul></details></li>` : '';
   const unopened = reports.filter(report => isReportNew(report.sessionId, report)).length;
-  const extra = unopened ? `<span class="newpill">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : '';
-  return homeSectionHtml('reports', 'hreports', { title: TEXT.analyze.reportsTitle, count: reports.length, extra },
+  const extra = unopened ? `<span class="hnew">${escapeHtml(TEXT.analyze.newCount(unopened))}</span>` : '';
+  const newest = reports[0];
+  const summary = TEXT.home.newest(homeSessionName(state.sessions.get(newest.sessionId)), formatAgo(newest.savedAt));
+  return homeSectionHtml('reports', 'hreports', { title: TEXT.analyze.reportsTitle, count: reports.length, extra, summary },
     () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
+}
+
+// the view's header on the band: "Home", then how many agents run and wait on you (every loaded session, as the
+// Needs you section counts them), and how many sessions the range holds
+function homeHeaderHtml(shownCount) {
+  const all = [...state.sessions.values()];
+  const running = all.filter(session => !isPastSession(session)).length;
+  const waiting = sessionsNeedingYou(all).length;
+  const rangeKey = HOME_RANGE_TEXT[state.rangeMs];
+  const agents = [running ? TEXT.home.running(running) : TEXT.home.noneRunning, waiting ? TEXT.home.waiting(waiting) : ''].filter(Boolean).join(', ');
+  const sessions = rangeKey ? TEXT.home.sessionsIn(shownCount, TEXT[rangeKey]) : TEXT.home.sessionsAll(shownCount);
+  return `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2>`
+    + `<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}</div></div></header>`;
 }
 
 // running: Home's Running section (runningTilesHtml), which app/views.js passes in
@@ -140,14 +131,11 @@ function homeViewHtml(running = '') {
   const shown = matching.filter(session => !cutoff || (session.last || '') >= cutoff);
   const pinned = matching.filter(session => session.pinned).sort(byActivityThenRecent);
   const pins = pinned.length
-    ? homeSectionHtml('pinned', 'hpins', { title: TEXT.home.pinned, count: pinned.length },
+    ? homeSectionHtml('pinned', 'hpins', { title: TEXT.home.pinned, count: pinned.length, summary: pinned.map(homeSessionName).join(' · ') },
       () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
-  // a session started by another one Home shows sits under it, not at the top of its project
-  const tree = () => {
-    const { top, startedUnder } = homeStartedTree(shown);
-    return top.length ? `<ul class="htree">${projectTree(top).map(project => projectHtml(project, startedUnder)).join('')}</ul>`
-      : `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
-  };
-  const sessions = homeSectionHtml('sessions', 'hsessions', { title: TEXT.sessions, count: shown.length }, tree);
-  return `<div class="home">${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div>`;
+  const sessions = homeSectionHtml('sessions', 'hsessions', {
+    title: TEXT.sessions, count: shown.length, summary: TEXT.home.timeline.hint,
+    extra: (shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>` : '') + homeTimelineToolsHtml(),
+  }, () => homeTimelineHtml(shown));
+  return `<div class="home">${homeHeaderHtml(shown.length)}<div class="home-body">${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

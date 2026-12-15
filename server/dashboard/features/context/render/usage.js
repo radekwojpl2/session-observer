@@ -37,6 +37,7 @@ function usageCategories(data, usedTokens) {
 }
 
 const usageCell = kind => `<i class="c ${kind}"></i>`;
+let contextUsagePick = null; // the category whose row was clicked last: its row stays tinted (context/controls.js)
 
 // each category gets its share of the cells, at least one; a category's last cell is half-filled when the share isn't
 // whole; then free space, then the autocompact buffer
@@ -53,18 +54,18 @@ function usageGridCells(categories, window, bufferTokens) {
   return cells;
 }
 
+// a row per category: its colour, name, tokens and share of the window; a category with a card opens it below
 function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
-  const tokensWord = escapeHtml(TEXT.tokens);
-  const share = count => `<span class="muted">(${formatPercentOfWindow(count, window)})</span>`;
+  const inner = (kind, label, tokens) => `${usageCell(`full ${kind}`)}<span class="cu-name">${escapeHtml(label)}</span><b>${formatTokenCount(tokens)}</b><span class="cu-pct">${formatPercentOfWindow(tokens, window)}</span>`;
   return categories.map(([category, label, tokens]) =>
-    `<div class="cu-go" data-cxgo="${USAGE_CATEGORY_CARD[category]}" title="${escapeHtml(TEXT.showBelow)}">${usageCell(`full cu-${category}`)} ${escapeHtml(label)}: <b>${formatTokenCount(tokens)}</b> ${tokensWord} ${share(tokens)}</div>`).join('')
-    + `<div>${usageCell('free cu-free')} ${escapeHtml(TEXT.freeSpace)}: <b>${formatTokenCount(freeTokens)}</b> ${share(freeTokens)}</div>`
-    + (bufferTokens ? `<div>${usageCell('buf cu-buf')} ${escapeHtml(TEXT.autocompact)}: <b>${formatTokenCount(bufferTokens)}</b> ${tokensWord} ${share(bufferTokens)}</div>` : '');
+    `<button type="button" class="cu-go cu-row${category === contextUsagePick ? ' on' : ''}" data-cxgo="${USAGE_CATEGORY_CARD[category]}" data-cxcat="${category}" title="${escapeHtml(TEXT.showBelow)}">${inner(`cu-${category}`, label, tokens)}</button>`).join('')
+    + `<div class="cu-row">${inner('cu-free', TEXT.freeSpace, freeTokens)}</div>`
+    + (bufferTokens ? `<div class="cu-row">${inner('cu-buf', TEXT.autocompact, bufferTokens)}</div>` : '');
 }
 
-// `efforts`: the session's thinking levels, shown as badges beside the model ([] when unknown)
+// The window, cell by cell (each 0.5% of it), and the categories beside it, as a tile. (The model, its thinking level
+// and the total are in the view's header.)
 function contextUsageHtml(data, idPrefix, efforts = []) {
-  const effortHtml = efforts.length ? ' ' + effortBadgesHtml(efforts) : '';
   const lastStep = data.items.filter(item => item.kind === 'step').at(-1);
   if (!lastStep) return '';
   const window = contextSizeInfo(lastStep.ctx, null).window, usedTokens = lastStep.ctx;
@@ -73,13 +74,11 @@ function contextUsageHtml(data, idPrefix, efforts = []) {
   const buffer = agentKeepsAutocompactBuffer(data.agent) ? AUTOCOMPACT_BUFFER_TOKENS : 0;
   const bufferTokens = Math.min(buffer, Math.max(0, window - usedTokens));
   const freeTokens = Math.max(0, window - usedTokens - bufferTokens);
-  const tokensWord = escapeHtml(TEXT.tokens), usedPercent = Math.round(usedTokens / window * 100);
-
-  const summary = `<div class="cu-top"><div class="cu-grid" title="${escapeHtml(TEXT.cellsTitle)}">${usageGridCells(categories, window, bufferTokens).join('')}</div><div class="cu-side">
-    <div>${data.model ? modelBadgeHtml(data.model) : `<b>${escapeHtml(TEXT.modelUnknown)}</b>`}${effortHtml}</div>
-    <div><b>${formatTokenCount(usedTokens)}</b>/${formatTokenCount(window)} ${tokensWord} <span class="muted">(${usedPercent}%)</span>${lastStep.ts ? ` <span class="muted">· ${formatTime(lastStep.ts)}</span>` : ''}</div>
-    <div class="cu-h">${escapeHtml(TEXT.usageByCat)}</div>${usageLegendHtml(categories, window, freeTokens, bufferTokens)}</div></div>`;
+  const usedPercent = Math.round(usedTokens / window * 100);
+  const cellNote = TEXT.ctxCellNote(formatTokenCount(window / USAGE_CELLS), lastStep.ts ? formatTime(lastStep.ts) : '');
+  const label = `${TEXT.ctxUsage}: ${formatTokenCount(usedTokens)}/${formatTokenCount(window)} ${TEXT.tokens} (${usedPercent}%)`;
   const note = contextNoteHtml(TEXT.cuNote(data.measured?.cpt ? localizeDecimal(data.measured.cpt.toFixed(1)) : null, data.system != null));
-  const header = `${iconSvg('context')} <b>${escapeHtml(TEXT.ctxUsage)}</b> ${modelBadgeHtml(data.model)}${effortHtml}<span class="grow"></span><span class="sz">${formatTokenCount(usedTokens)}/${formatTokenCount(window)} ${tokensWord} (${usedPercent}%)</span>`;
-  return contextCardHtml(idPrefix + 'usage', 'sys usage', header, summary + note, true);
+  return `<section class="vtile cxtile cu-tile"><div class="cxtile-h"><b>${escapeHtml(TEXT.ctxCellsTitle)}</b><span class="muted">${escapeHtml(cellNote)}</span></div>
+    <div class="cu-top"><div class="cu-grid" role="img" aria-label="${escapeHtml(label)}" title="${escapeHtml(TEXT.cellsTitle)}">${usageGridCells(categories, window, bufferTokens).join('')}</div>
+    <div class="cu-legend">${usageLegendHtml(categories, window, freeTokens, bufferTokens)}</div></div>${note}</section>`;
 }
