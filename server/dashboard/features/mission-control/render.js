@@ -15,9 +15,8 @@ function missionControlSessions() {
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   return `<li class="mc-tile act-${activity}">
-      <div class="mc-head"><span class="${HOME_DOT[activity]}"></span>
-        <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentTag(session)}
-        <span class="muted mc-path" title="${escapeHtml(session.cwd || '')}">${escapeHtml(baseName(session.cwd) || '')}</span>
+      <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
+        <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
         <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
       <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
         <img data-screen-picture="${id}" alt=""><pre class="mc-text" data-screen-text="${id}" hidden></pre>
@@ -25,9 +24,10 @@ function screenTileHtml(session) {
         <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
 }
 
-// Picture | Text: how every tile shows its window
+// Picture | Text: how every tile shows its window, at the right of the section's heading
 function screenModeSwitchHtml() {
-  return `<span class="useg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${SCREEN_MODES.map(mode =>
+  return `<span class="grow"></span><span class="mc-mode-label">${escapeHtml(TEXT.missionControl.modeLabel)}</span>`
+    + `<span class="vseg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${SCREEN_MODES.map(mode =>
     `<button type="button" data-screen-mode="${mode}" class="${screenMode === mode ? 'cur' : ''}" aria-pressed="${screenMode === mode}">${escapeHtml(TEXT.missionControl.mode[mode])}</button>`).join('')}</span>`;
 }
 
@@ -57,6 +57,8 @@ function screenTextHtml(screen) {
 function runningTilesHtml() {
   const shown = missionControlSessions();
   if (!shown.length) return '';
-  return homeSectionHtml('running', 'mc-running', { title: TEXT.missionControl.running, count: shown.length, extra: screenModeSwitchHtml() },
-    () => `<p class="muted mc-intro">${escapeHtml(TEXT.missionControl.intro)}</p><ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>`);
+  return homeSectionHtml('running', 'mc-running', {
+    title: TEXT.missionControl.running, count: shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
+    summary: shown.map(homeSessionName).join(' · '),
+  }, () => `<ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>`);
 }

@@ -1,7 +1,8 @@
 'use strict';
 // Session Observer dashboard — the sessions list, its size: drag its right edge to resize it, or hide it to a slim
-// rail. Both are remembered.
-const SESSIONS_WIDTH_DEFAULT = 330, SESSIONS_WIDTH_MIN = 220, SESSIONS_WIDTH_MAX = 640, SESSIONS_VIEW_MIN = 320, SESSIONS_WIDTH_STEP = 24;
+// rail (the button at the column's top, in dashboard.html). Both are remembered. The width is set on the page, so the
+// header beside the column follows it too.
+const SESSIONS_WIDTH_DEFAULT = 290, SESSIONS_WIDTH_MIN = 220, SESSIONS_WIDTH_MAX = 640, SESSIONS_VIEW_MIN = 320, SESSIONS_WIDTH_STEP = 24;
 
 // the widest the list can be: the view beside it keeps at least SESSIONS_VIEW_MIN, and so does Details when it is
 // beside the view too
@@ -17,17 +18,13 @@ const savedSessionsWidth = () => Number(storage.get(SETTING_KEYS.sessionsWidth, 
 
 function setSessionsWidth(width, remember = true) {
   const clamped = clampSessionsWidth(width);
-  elementById('panels').style.setProperty('--sessions-w', clamped + 'px');
+  document.documentElement.style.setProperty('--sessions-w', clamped + 'px');
   elementById('sessionsSplit').setAttribute('aria-valuenow', clamped);
   if (remember) storage.set(SETTING_KEYS.sessionsWidth, String(clamped));
 }
 
 // the views are sized from their box: the page's resize handler redraws them
 const relayoutAfterSessions = () => dispatchEvent(new Event('resize'));
-
-// the button in the list's heading that hides it
-const sessionsHideButtonHtml = () =>
-  `<button class="shide" id="sessionsHide" type="button" title="${escapeHtml(TEXT.sessionsHideTitle)}" aria-label="${escapeHtml(TEXT.sessionsHideTitle)}">«</button>`;
 
 function setSessionsHidden(hidden) {
   storage.set(SETTING_KEYS.sessionsHidden, hidden ? '1' : '');
@@ -82,7 +79,7 @@ function initSessionsSizeControls() {
   });
   // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
   addEventListener('resize', () => {
-    const current = parseFloat(elementById('panels').style.getPropertyValue('--sessions-w'));
+    const current = parseFloat(document.documentElement.style.getPropertyValue('--sessions-w'));
     if (clampSessionsWidth(savedSessionsWidth()) !== current) setSessionsWidth(savedSessionsWidth(), false);
   });
 }

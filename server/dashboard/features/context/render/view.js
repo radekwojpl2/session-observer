@@ -3,35 +3,63 @@
 // reply, thinking block, tool call with its full input and result, subagent and compaction.
 const CONTEXT_REFETCH_MS = 1500;
 
-const segmentButton = (attribute, value, isCurrent, label, extra = '') => `<button ${attribute}="${value}" class="${isCurrent ? 'cur' : ''}" ${extra}>${escapeHtml(label)}</button>`;
+const segmentButton = (attribute, value, isCurrent, label, extra = '') => `<button type="button" ${attribute}="${value}" class="${isCurrent ? 'cur' : ''}" ${extra}>${escapeHtml(label)}</button>`;
 
-function contextToolbarHtml(data, items, compacted) {
-  const toolCalls = items.filter(item => item.kind === 'call').length;
-  const bookkeeping = items.filter(item => item.kind === 'attachment' && item.role === 'meta').length;
-  const prompts = items.filter(item => item.kind === 'user').length;
-  // context now: the session's latest model step, and its change from the one before (the subagents' don't count)
+// context now: the session's latest model step, and its change from the one before (the subagents' don't count); after
+// a compaction it is what the compaction left, until the next step (when the agent says: Claude Code does)
+function contextNowOf(data) {
   const steps = data.items.filter(item => item.kind === 'step'), lastStep = steps.at(-1);
-  // after a compaction it is what the compaction left, until the next step (when the agent says: Claude Code does)
   const lastCompaction = data.items.findLast(item => item.kind === 'compact');
   const compactedSince = lastCompaction?.postTokens && data.items.lastIndexOf(lastCompaction) > data.items.lastIndexOf(lastStep);
-  const contextNow = compactedSince ? contextSizeInfo(lastCompaction.postTokens, lastStep ? lastCompaction.postTokens - lastStep.ctx : null)
+  return compactedSince ? contextSizeInfo(lastCompaction.postTokens, lastStep ? lastCompaction.postTokens - lastStep.ctx : null)
     : lastStep ? contextSizeInfo(lastStep.ctx, steps.length > 1 ? lastStep.ctx - steps.at(-2).ctx : null) : null;
-  return `<div class="cxbar">
-    <div class="seg"><button data-cxm="${CONTEXT_RANGE.wholeSession}" class="${contextRange === CONTEXT_RANGE.wholeSession ? 'cur' : ''}">${escapeHtml(TEXT.wholeSession)}</button><button data-cxm="${CONTEXT_RANGE.sinceCompaction}" class="${contextRange === CONTEXT_RANGE.sinceCompaction ? 'cur' : ''}" ${compacted ? '' : `disabled title="${escapeHtml(TEXT.notCompacted)}"`}>${escapeHtml(TEXT.sinceCompaction)}</button></div>
-    <div class="seg" title="${escapeHtml(TEXT.msgOrder)}"><button data-cxo="new" class="${contextOrder !== 'old' ? 'cur' : ''}">${escapeHtml(TEXT.newestFirstBtn)}</button><button data-cxo="old" class="${contextOrder === 'old' ? 'cur' : ''}">${escapeHtml(TEXT.oldestFirstBtn)}</button></div>
-    <label class="check" title="${escapeHtml(TEXT.bookkeepingTitle)}"><input type="checkbox" data-cxa ${showBookkeeping ? 'checked' : ''}> ${escapeHtml(TEXT.bookkeeping)} (${bookkeeping})</label>
-    <span class="grow"></span>
-    <span class="muted">${escapeHtml(countOf(prompts, 'prompt'))} · ${escapeHtml(countOf(toolCalls, 'toolCall'))}</span>${contextNow ? `<span class="muted">${escapeHtml(TEXT.ctxNow)}</span>${contextBadgeHtml(contextNow)}` : ''}
-    <div class="seg" title="${escapeHtml(TEXT.turns)}"><button data-cxx="topen">${escapeHtml(TEXT.expandTurns)}</button><button data-cxx="tclose">${escapeHtml(TEXT.collapseTurns)}</button></div>
-    <button data-cxx="open">${escapeHtml(TEXT.expandAll)}</button><button data-cxx="close">${escapeHtml(TEXT.collapseAll)}</button><button data-cxx="copy" title="${escapeHtml(TEXT.copyTitle)}">${escapeHtml(TEXT.copy)}</button></div>`;
+}
+
+// The view's header, on the band: the agent, model, thinking level and counts; the session's name; and the context
+// now, large, of the window, with its change since the last step and a bar (the red mark: where autocompact starts).
+function contextHeaderHtml(data, items, session, efforts) {
+  const toolCalls = items.filter(item => item.kind === 'call').length;
+  const prompts = items.filter(item => item.kind === 'user').length;
+  const agent = data.agent || session?.agent;
+  const meta = [agentShortName(agent), data.model, ...efforts, countOf(prompts, 'prompt'), countOf(toolCalls, 'toolCall')].filter(Boolean).join(' · ');
+  const now = contextNowOf(data);
+  let nowHtml = '';
+  if (now) {
+    const percent = Math.round(now.fraction * 100);
+    const buffer = agentKeepsAutocompactBuffer(agent) ? Math.min(AUTOCOMPACT_BUFFER_TOKENS, now.window) : 0;
+    const mark = buffer ? `<b class="cxnow-mark" style="left:${(100 * (now.window - buffer) / now.window).toFixed(1)}%" title="${escapeHtml(TEXT.autocompact)}"></b>` : '';
+    nowHtml = `<div class="cxnow" title="${escapeHtml(TEXT.ctxNow)}"><span class="cxnow-n">${escapeHtml(formatCompactNumber(now.tokens))}</span>`
+      + `<span class="muted">${escapeHtml(TEXT.ctxNowOf(formatCompactNumber(now.window), percent))}</span>`
+      + (now.changeText ? `<span class="cxnow-d ${now.tone || ''}">${escapeHtml(TEXT.sinceLastStep(now.changeText))}</span>` : '')
+      + `<span class="cxnow-bar"><i style="width:${Math.min(100, now.fraction * 100).toFixed(1)}%"></i>${mark}</span></div>`;
+  }
+  return `<header class="vhead cxhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(meta)}</div>`
+    + `<h2 class="vhead-title">${escapeHtml(session ? sessionName(session) : TEXT.views.context)}</h2>${nowHtml}</div></header>`;
+}
+
+// the options, as glass segmented controls at the view's foot
+function contextOptionsHtml(items, compacted) {
+  const bookkeeping = items.filter(item => item.kind === 'attachment' && item.role === 'meta').length;
+  return `<div class="cxopts">
+    <div class="vseg" role="group">${segmentButton('data-cxm', CONTEXT_RANGE.wholeSession, contextRange === CONTEXT_RANGE.wholeSession, TEXT.wholeSession)}${segmentButton('data-cxm', CONTEXT_RANGE.sinceCompaction, contextRange === CONTEXT_RANGE.sinceCompaction, TEXT.sinceCompaction, compacted ? '' : `disabled title="${escapeHtml(TEXT.notCompacted)}"`)}</div>
+    <div class="vseg" role="group" title="${escapeHtml(TEXT.msgOrder)}" aria-label="${escapeHtml(TEXT.msgOrder)}">${segmentButton('data-cxo', 'new', contextOrder !== 'old', TEXT.newestFirstBtn)}${segmentButton('data-cxo', 'old', contextOrder === 'old', TEXT.oldestFirstBtn)}</div>
+    <div class="vseg" role="group" title="${escapeHtml(TEXT.turns)}" aria-label="${escapeHtml(TEXT.turns)}">${segmentButton('data-cxx', 'topen', false, TEXT.expandTurns)}${segmentButton('data-cxx', 'tclose', false, TEXT.collapseTurns)}</div>
+    <div class="vseg" role="group"><label class="check" title="${escapeHtml(TEXT.bookkeepingTitle)}"><input type="checkbox" data-cxa ${showBookkeeping ? 'checked' : ''}> ${escapeHtml(TEXT.bookkeeping)} (${bookkeeping})</label>${segmentButton('data-cxx', 'open', false, TEXT.expandAll)}${segmentButton('data-cxx', 'close', false, TEXT.collapseAll)}${segmentButton('data-cxx', 'copy', false, TEXT.copy, `title="${escapeHtml(TEXT.copyTitle)}"`)}</div>
+  </div>`;
+}
+
+// what fills the context before the first prompt, as one tile (only when there is something in it)
+function contextPreludeTileHtml(data) {
+  const prelude = contextPreludeHtml(data, '', true);
+  return prelude ? `<section class="vtile cxtile cxpre"><div class="cxtile-h"><b>${escapeHtml(TEXT.beforeFirstPrompt)}</b></div>${prelude}</section>` : '';
 }
 
 // `efforts`: the session's thinking levels, shown beside its model
-function contextBodyHtml(data, searchText, efforts = []) {
+function contextBodyHtml(data, searchText, efforts = [], session = null) {
   const { items, compacted } = itemsInRange(data);
   const conversation = contextMessagesHtml(items, 'i', searchText);
   const searchNote = searchText ? contextNoteHtml(TEXT.showingMatches(searchText)) : '';
-  return `<div class="ctxv">${contextToolbarHtml(data, items, compacted)}<div class="cxs">${contextUsageHtml(data, '', efforts)}${contextPreludeHtml(data, '', true)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div></div>`;
+  return `<div class="ctxv"><div class="cxs">${contextHeaderHtml(data, items, session, efforts)}${contextUsageHtml(data, '', efforts)}${contextPreludeTileHtml(data)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div>${contextOptionsHtml(items, compacted)}</div>`;
 }
 
 const contextMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
@@ -46,11 +74,11 @@ function contextViewHtml() {
   if (contextView.sessionId !== sessionId) return contextMessage(TEXT.readingTranscript);
   if (!contextView.data) return contextMessage(contextView.missing ? TEXT.noTranscriptHere(agentName(session?.agent)) : TEXT.cantRead(contextView.error));
   const effort = sessionEffortText(session);
-  const renderKey = [contextView.fetchedAt, effort, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
+  const renderKey = [contextView.fetchedAt, effort, session?.title, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
     [...openContextCards].join(','), [...collapsedContextTurns].join(',')].join('|');
   if (renderKey !== contextView.renderKey) {
     contextView.renderKey = renderKey;
-    contextView.html = contextBodyHtml(contextView.data, state.searchText, sessionEfforts(session));
+    contextView.html = contextBodyHtml(contextView.data, state.searchText, sessionEfforts(session), session);
   }
   return contextView.html;
 }

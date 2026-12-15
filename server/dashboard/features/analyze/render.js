@@ -24,11 +24,11 @@ function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picke
   const shown = analyzePromptShown === card;
   const copied = Date.now() - copiedAt(sessionId, reportKind) < ANALYZE_COPIED_MS;
   const body = prompt === null ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : `${picker ? `<div class="anpick">${picker}</div>` : ''}${note ? `<p class="cxnote muted">${escapeHtml(note)}</p>` : ''}
-    <div class="anact"><button class="anprimary" type="button" data-anc="${card}" data-report-kind="${escapeHtml(reportKind)}">${escapeHtml(copied ? TEXT.copied : TEXT.analyze.copyPrompt)}</button>
+    <div class="anact"><button class="anprimary vbtn-primary" type="button" data-anc="${card}" data-report-kind="${escapeHtml(reportKind)}">${escapeHtml(copied ? TEXT.copied : TEXT.analyze.copyPrompt)}</button>
       <button class="anshow" type="button" data-anshow="${card}" aria-expanded="${shown}">${escapeHtml(shown ? TEXT.analyze.hidePrompt : TEXT.analyze.showPrompt)}</button></div>
     ${analyzeStatusHtml(sessionId, reportKind)}
     <pre class="anpre" data-anpre="${card}" hidden>${escapeHtml(prompt)}</pre>`;
-  return `<section class="anc${shown ? ' shown' : ''}${prompt === null ? ' off' : ''}" data-anp="${card}">
+  return `<section class="vtile anc${shown ? ' shown' : ''}${prompt === null ? ' off' : ''}" data-anp="${card}">
     <h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(about)}</p>${body}</section>`;
 }
 
@@ -72,15 +72,16 @@ function analyzeTurnHtml(sessionId, turns, picked, prompt) {
 function analyzeShownPromptHtml(cards) {
   const card = cards.find(shown => shown.card === analyzePromptShown);
   if (!card?.prompt) return '';
-  return `<section class="anshown"><div class="anh"><h3>${escapeHtml(card.title)}</h3><span class="grow"></span>
+  return `<section class="vtile anshown"><div class="anh"><h3>${escapeHtml(card.title)}</h3><span class="grow"></span>
       <button type="button" class="anshow" data-anshow="${card.card}">${escapeHtml(TEXT.analyze.hidePrompt)}</button></div>
     <pre class="anpre" data-anpre="${card.card}">${escapeHtml(card.prompt)}</pre></section>`;
 }
 
-// how the view works, as three numbered steps
+// how the view works, as three numbered steps, in a tile with the notes under them
 function analyzeStepsHtml() {
   const steps = [TEXT.analyze.stepPick, TEXT.analyze.stepCopy, TEXT.analyze.stepReport];
-  return `<ol class="ansteps">${steps.map((step, index) => `<li><span class="ansn">${index + 1}</span><span>${escapeHtml(step)}</span></li>`).join('')}</ol>`;
+  return `<section class="vtile ansteps-tile"><ol class="ansteps">${steps.map((step, index) => `<li><span class="ansn">${index + 1}</span><span>${escapeHtml(step)}</span></li>`).join('')}</ol>`
+    + `<p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}</section>`;
 }
 
 // each card's prompt, with the selected preference profile (preferences/model.js); null for a card that has none yet
@@ -107,15 +108,16 @@ function analyzeBodyHtml(sessionId, data) {
       prompt: prompts.compaction, html: analyzeCompactionHtml(sessionId, compactions, compaction, data.turns || 0, prompts.compaction) },
     { card: 'turn', title: TEXT.analyze.turnTitle, prompt: prompts.turn, html: analyzeTurnHtml(sessionId, data.turns || 0, turn, prompts.turn) },
   ];
-  const link = (query, label) => `<a href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
+  const link = (query, label) => `<a class="vchip" href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
+  // the header on the band: what the session holds, its name, its export; the preference profile on the right
   return `<div class="ctxv anv">
-    <div class="cxbar"><strong class="antitle">${escapeHtml(shorten(data.title || sessionId, TITLE_PREVIEW_MAX))}</strong><span class="muted">${escapeHtml(stats.join(' · '))}</span>
-      <span class="grow"></span>${link('', TEXT.analyze.openExport)}${link('&turns=0', TEXT.analyze.totalsOnly)}</div>
     <div class="cxs">
+      <header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(TEXT.views.analyze)} · ${escapeHtml(stats.join(' · '))}</div>
+        <h2 class="vhead-title">${escapeHtml(shorten(data.title || sessionId, TITLE_PREVIEW_MAX))}</h2>
+        <div class="vhead-chips">${link('', TEXT.analyze.openExport)}${link('&turns=0', TEXT.analyze.totalsOnly)}</div></div>
+        <div class="vhead-tools">${analyzeProfileBarHtml(selectedProfile())}</div></header>
       ${analyzeStepsHtml()}
-      <p class="cxnote muted">${escapeHtml(TEXT.analyze.intro)}</p>${isRemoteDashboard() ? `<p class="cxnote">${escapeHtml(TEXT.analyze.remote)}</p>` : ''}
       ${analyzeReportsHtml(sessionId)}
-      ${analyzeProfileBarHtml(selectedProfile())}
       <div class="ancards">${cards.map(card => card.html).join('')}</div>
       ${analyzeShownPromptHtml(cards)}
     </div></div>`;
@@ -129,7 +131,7 @@ function analyzeReportsHtml(sessionId) {
       <button class="anrep-open" type="button" data-anr-open="${escapeHtml(report.kind)}"><b>${escapeHtml(reportKindText(report.kind))}</b>${isReportNew(sessionId, report) ? newPillHtml() : ''}
         <span class="grow"></span>${reportTimeHtml(report)}<span class="anopen">${escapeHtml(TEXT.analyze.reportOpen)} →</span></button>
       <button class="rep-remove" type="button" data-anr-remove="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportRemove)}" aria-label="${escapeHtml(TEXT.analyze.reportRemove)}">×</button></li>`).join('');
-  return `<section class="anreps"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span></h3><ul>${rows}</ul></section>`;
+  return `<section class="vtile anreps"><h3>${iconSvg('context')} ${escapeHtml(TEXT.analyze.reportsTitle)} <span class="hcount info">${reports.length}</span></h3><ul>${rows}</ul></section>`;
 }
 
 // One report, in place of the prompts, with a tab for each of the session's reports. Its frame is sandboxed twice
@@ -140,16 +142,18 @@ function analyzeReportPageHtml(sessionId, report) {
   const src = `${reportsPath(sessionId, report.kind)}?v=${encodeURIComponent(report.savedAt)}`;
   const title = reportKindText(report.kind);
   const tabs = analyzeReports.list.length > 1
-    ? `<div class="seg" role="tablist">${analyzeReports.list.map(listed => `<button type="button" role="tab" data-anr-open="${escapeHtml(listed.kind)}"`
+    ? `<div class="vseg" role="tablist">${analyzeReports.list.map(listed => `<button type="button" role="tab" data-anr-open="${escapeHtml(listed.kind)}"`
       + ` aria-selected="${listed.kind === report.kind}" class="${listed.kind === report.kind ? 'cur' : ''}">${escapeHtml(reportKindText(listed.kind))}</button>`).join('')}</div>`
-    : `<strong class="antitle">${escapeHtml(title)}</strong>`;
+    : '';
+  const session = state.sessions.get(sessionId);
   return `<div class="ctxv anv anreport">
-    <div class="cxbar"><button type="button" data-anr-close>${escapeHtml(TEXT.analyze.reportBack)}</button>${tabs}
-      <span class="muted">${escapeHtml(TEXT.analyze.reportSent(formatTime(report.savedAt)))}</span><span class="grow"></span>
-      <a href="${escapeHtml(src)}" target="_blank" rel="noopener">${escapeHtml(TEXT.analyze.reportNewTab)} ↗</a>
-      <button type="button" data-anr-remove="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportRemove)}</button></div>
-    <iframe class="anframe" src="${escapeHtml(src)}" title="${escapeHtml(title)}"
-      sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe></div>`;
+    <header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(session ? sessionName(session) : sessionId)} · ${escapeHtml(TEXT.analyze.reportSent(formatTime(report.savedAt)))}</div>
+      <h2 class="vhead-title">${escapeHtml(title)}</h2></div>
+      <div class="vhead-tools"><button type="button" class="vpillbtn" data-anr-close>${escapeHtml(TEXT.analyze.reportBack)}</button>${tabs}
+      <a class="vpillbtn" href="${escapeHtml(src)}" target="_blank" rel="noopener">${escapeHtml(TEXT.analyze.reportNewTab)} ↗</a>
+      <button type="button" class="vpillbtn" data-anr-remove="${escapeHtml(report.kind)}">${escapeHtml(TEXT.analyze.reportRemove)}</button></div></header>
+    <div class="vtile anframe-tile"><iframe class="anframe" src="${escapeHtml(src)}" title="${escapeHtml(title)}"
+      sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe></div></div>`;
 }
 
 // the view is redrawn as the session goes on: keep its scroll, for the same session

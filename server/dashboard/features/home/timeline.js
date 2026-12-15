@@ -1,0 +1,172 @@
+'use strict';
+// Session Observer dashboard — Home, the Sessions section: when each session ran, as a timeline. A row per project
+// folder, then its sessions, each with a bar from its first event to its last (to now while it runs), coloured by its
+// state; the sessions it started nest under it (homeStartedTree) with a line up to it, and its subagents run as thin
+// lines on one row under it. Hovering a session shows a card: when it ran, how long, its turns, and what it waits for.
+// The span switch zooms to the last hours; sessions that ended before them fold into one line that shows them all again.
+const HOME_SPANS = ['all', '6', '1']; // the whole range, or the last 6 or 1 hours
+const SUBAGENT_LANES_MAX = 6; // a session's subagents share at most this many lines; more overlap on the last
+const HOUR_MS = 3600e3;
+// the step between the axis marks, by how long the axis is
+const AXIS_STEPS = [[1.5 * HOUR_MS, HOUR_MS / 4], [8 * HOUR_MS, HOUR_MS], [36 * HOUR_MS, 3 * HOUR_MS], [4 * 24 * HOUR_MS, 12 * HOUR_MS], [Infinity, 24 * HOUR_MS]];
+
+let homeSpan = HOME_SPANS.includes(storage.get(SETTING_KEYS.homeSpan, 'all')) ? storage.get(SETTING_KEYS.homeSpan, 'all') : 'all';
+
+function setHomeSpan(span) {
+  if (!HOME_SPANS.includes(span)) return;
+  homeSpan = span;
+  storage.set(SETTING_KEYS.homeSpan, span);
+  markViewDirty();
+}
+
+// the spans the switch offers: the whole range, and the hours shorter than it
+const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.rangeMs || Number(span) * HOUR_MS < state.rangeMs);
+const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all');
+
+const timeMs = iso => (iso ? Date.parse(iso) : NaN);
+// a session's span: its first event, and its last one, or now while it is not over
+function sessionSpanMs(session, now) {
+  const start = timeMs(session.started) || timeMs(session.last) || now;
+  return { start, end: isPastSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
+}
+
+// the axis: { from, to, marks: [{ at, label }] }
+function homeAxis(sessions, now) {
+  const span = currentHomeSpan();
+  const earliest = Math.min(now - HOUR_MS, ...sessions.map(session => sessionSpanMs(session, now).start));
+  // the whole range: from its start, or a little before the first session when it has none
+  const from = span !== 'all' ? now - Number(span) * HOUR_MS
+    : state.rangeMs ? now - state.rangeMs : earliest - (now - earliest) * 0.02;
+  const step = AXIS_STEPS.find(([longest]) => now - from <= longest)[1];
+  // marks on whole steps of local time
+  const offset = new Date(from).getTimezoneOffset() * 60e3;
+  const marks = [];
+  for (let at = Math.ceil((from - offset) / step) * step + offset; at < now - step / 4; at += step) {
+    const date = new Date(at);
+    const label = step >= 24 * HOUR_MS || (date.getHours() === 0 && date.getMinutes() === 0 && step >= 12 * HOUR_MS)
+      ? date.toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric' })
+      : date.toLocaleTimeString(TIME_LOCALE, { hour: '2-digit', minute: '2-digit' });
+    marks.push({ at, label });
+  }
+  // no mark so close to either edge that it runs into the labels or 'now'
+  return { from, to: now, marks: marks.filter(mark => (now - mark.at) / (now - from) > 0.06 && (mark.at - from) / (now - from) > 0.02) };
+}
+
+const axisPct = (axis, ms) => (Math.min(Math.max(ms, axis.from), axis.to) - axis.from) / (axis.to - axis.from) * 100;
+const pctText = value => `${value.toFixed(2)}%`;
+const barStyle = (axis, start, end) => `left:${pctText(axisPct(axis, start))};width:calc(${pctText(axisPct(axis, end) - axisPct(axis, start))} + 2px)`;
+
+// a time on the card: hours and minutes, with the day when it is not today
+function cardTime(ms) {
+  const date = new Date(ms), clock = date.toLocaleTimeString(TIME_LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return date.toDateString() === new Date().toDateString() ? clock : `${date.toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric' })} ${clock}`;
+}
+
+// the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
+function timelineCardHtml(session, span, parent, id, place) {
+  const until = isPastSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
+  const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
+  const waits = sessionActivity(session) === 'needsYou' ? (session.needsYou || []) : [];
+  const failed = session.failures ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failures))}</span>` : '';
+  return `<span class="htl-card" role="tooltip" id="${id}" style="${place}"><b>${escapeHtml(homeSessionName(session))}</b>`
+    + `<span class="htl-card-meta">${escapeHtml(facts.join(' · '))}</span>`
+    + (parent ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.timeline.startedBy(homeSessionName(parent)))}</span>` : '')
+    + failed
+    + waits.map(wait => `<span class="htl-card-need">${escapeHtml(`${TEXT.home.needsYou}: ${waitTitle(wait)}`)}</span>`).join('')
+    + `<span class="htl-card-meta">${escapeHtml(TEXT.sessionState[sessionActivity(session)])}</span></span>`;
+}
+
+// a session's subagents, on one row under it: each a thin line from its start to its end, in as few lines as they fit
+// without overlapping; the label says how many, and how many run
+function subagentRowHtml(session, axis, now) {
+  const list = (session.subagentList || []).filter(subagent => subagent.started)
+    .map(subagent => ({ subagent, start: timeMs(subagent.started), end: subagent.ended ? timeMs(subagent.ended) : now }))
+    .sort((a, b) => a.start - b.start);
+  if (!list.length) return '';
+  const laneEnds = [];
+  for (const item of list) {
+    let lane = laneEnds.findIndex(end => end <= item.start);
+    if (lane < 0 && laneEnds.length < SUBAGENT_LANES_MAX) lane = laneEnds.push(0) - 1;
+    if (lane < 0) lane = laneEnds.indexOf(Math.min(...laneEnds));
+    laneEnds[lane] = Math.max(laneEnds[lane], item.end);
+    item.lane = lane;
+  }
+  const height = Math.max(20, laneEnds.length * 4 + 8);
+  const top = (height - (laneEnds.length * 4 - 1)) / 2;
+  const running = list.filter(item => !item.subagent.ended).length;
+  const label = countOf(list.length, 'subagent') + (running ? `, ${TEXT.home.timeline.running(running)}` : '');
+  const tip = list.map(({ subagent, start, end }) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', 90),
+    subagent.ended ? formatDuration(end - start) : TEXT.sessionState.working].filter(Boolean).join(' · ')).join('\n');
+  const lines = list.map(item => `<i class="htl-sub${item.subagent.ended ? '' : ' run'}" style="${barStyle(axis, item.start, item.end)};top:${top + item.lane * 4}px"></i>`).join('');
+  return `<li class="htl-row htl-subs${running ? ' run' : ''}" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
+    + `<span class="htl-name">${escapeHtml(label)}</span></span><span class="htl-track">${lines}</span></li>`;
+}
+
+let timelineCardIds = 0;
+function timelineRowHtml(session, axis, now, startedUnder, parent) {
+  const activity = sessionActivity(session);
+  const span = sessionSpanMs(session, now);
+  const live = !isPastSession(session);
+  const cardId = `htl-card-${++timelineCardIds}`;
+  const startAt = axisPct(axis, span.start), endAt = axisPct(axis, span.end);
+  // the failures after the bar, or before it when the bar ends at the right edge
+  const errAt = endAt > 94 ? `right:${pctText(100 - startAt)};padding:0 6px 0 0` : `left:${pctText(endAt)}`;
+  const failed = session.failures ? `<span class="htl-err" style="${errAt}" title="${escapeHtml(TEXT.home.timeline.failed(session.failures))}">✕ ${session.failures}</span>` : '';
+  const end = live && activity !== 'yourTurn' ? `<i class="htl-end" style="left:${pctText(endAt)}"></i>` : '';
+  const link = parent ? `<i class="htl-link" style="left:${pctText(startAt)}"></i>` : '';
+  // the card sits under the row, by the bar's end; at the right half, it ends there
+  const cardAt = endAt > 50 ? `right:calc((100% - var(--htl-label)) * ${((100 - endAt) / 100).toFixed(4)} + 8px)` : `left:calc(var(--htl-label) + (100% - var(--htl-label)) * ${(endAt / 100).toFixed(4)} + 8px)`;
+  const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}">`
+    + `<button class="htl-open" type="button" data-home-session="${escapeHtml(session.id)}" aria-describedby="${cardId}">`
+    + `<span class="htl-label">${parent ? '<span class="htl-from" aria-hidden="true">↳</span>' : ''}<span class="htl-dot"></span>`
+    + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span><span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
+    + `<span class="htl-track"><i class="htl-bar" style="${barStyle(axis, span.start, span.end)}"></i>${link}${end}${failed}</span>`
+    + `</button>${timelineCardHtml(session, span, parent, cardId, cardAt)}</li>`;
+  const children = (startedUnder.get(session.id) || []).map(child => timelineRowHtml(child, axis, now, startedUnder, session)).join('');
+  return row + subagentRowHtml(session, axis, now) + children;
+}
+
+// the switch's labels: the whole range as long as it is (24 h, 7 d), or All; then the hours
+function spanLabel(span) {
+  if (span !== 'all') return `${span} ${TEXT.units.h}`;
+  const hours = state.rangeMs / HOUR_MS;
+  if (!hours) return TEXT.home.timeline.all;
+  return hours > 24 && hours % 24 === 0 ? `${hours / 24} ${TEXT.units.d}` : `${hours} ${TEXT.units.h}`;
+}
+
+// the Sessions section's tools, at the right of its heading: the span switch, then what each colour means
+function homeTimelineToolsHtml() {
+  const current = currentHomeSpan();
+  const spans = `<span class="vseg htl-spans" role="group" aria-label="${escapeHtml(TEXT.home.timeline.span)}">${homeSpans().map(span =>
+    `<button type="button" data-home-span="${span}" aria-pressed="${span === current}">${escapeHtml(spanLabel(span))}</button>`).join('')}</span>`;
+  const legend = [['working', TEXT.sessionState.working], ['yourTurn', TEXT.sessionState.yourTurn], ['needsYou', TEXT.sessionState.needsYou],
+    ['ended', TEXT.sessionState.ended], ['sub', TEXT.home.timeline.subagents]]
+    .map(([key, text]) => `<span class="htl-key"><i class="htl-key-${key}"></i>${escapeHtml(text)}</span>`).join('');
+  return `<span class="grow"></span>${spans}<span class="htl-legend">${legend}</span>`;
+}
+
+// the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
+function homeTimelineHtml(shown) {
+  if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
+  const now = Date.now();
+  const axis = homeAxis(shown, now);
+  const inView = shown.filter(session => sessionSpanMs(session, now).end >= axis.from);
+  const earlier = shown.length - inView.length;
+  const { top, startedUnder } = homeStartedTree(inView);
+  const projects = projectTree(top);
+  const byStart = (a, b) => sessionSpanMs(a, now).start - sessionSpanMs(b, now).start;
+  // how many sessions each project holds, with those nested under others
+  const nestedCount = session => (startedUnder.get(session.id) || []).reduce((sum, child) => sum + 1 + nestedCount(child), 0);
+  timelineCardIds = 0;
+  const rows = projects.map(project => {
+    const count = project.sessions.reduce((sum, session) => sum + 1 + nestedCount(session), 0);
+    const heading = `<li class="htl-row htl-proj"><span class="htl-label" title="${escapeHtml(project.path)}"><b class="htl-name">${escapeHtml(baseName(project.path) || project.path || '?')}</b><span class="htl-count">${count}</span></span></li>`;
+    return heading + [...project.sessions].sort(byStart).map(session => timelineRowHtml(session, axis, now, startedUnder, null)).join('');
+  }).join('');
+  const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');
+  const lines = axis.marks.map(mark => `<i style="left:${pctText(axisPct(axis, mark.at))}"></i>`).join('');
+  const more = earlier ? `<button class="htl-earlier" type="button" data-home-span="all">${escapeHtml(TEXT.home.timeline.earlier(earlier))}</button>` : '';
+  return `<div class="htl"><div class="htl-axis"><span class="htl-label"></span>`
+    + `<span class="htl-track">${marks}<b class="htl-now">${escapeHtml(TEXT.home.timeline.now)}</b></span></div>`
+    + `<div class="htl-body"><div class="htl-grid" aria-hidden="true">${lines}<b class="htl-nowline"></b></div><ul class="htl-rows">${rows}</ul></div>${more}</div>`;
+}

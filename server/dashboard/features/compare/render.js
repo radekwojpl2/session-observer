@@ -12,6 +12,10 @@ const compareLabelHtml = (text, title) => `<div class="cmp-l"${title ? ` title="
 const compareValueHtml = (html, className = '') => `<div class="cmp-v ${className}">${html}</div>`;
 const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}"><span class="cap">${COMPARE_LETTERS[index]}</span></span>`;
 const compareMissingHtml = () => '<span class="muted">–</span>';
+// a white tile: its title, a note beside it (and buttons at its right), and its body
+const compareCardHtml = (title, note, body) => `<section class="vtile cmp-tile"><div class="vh"><b class="vt">${title}</b><span>${note || ''}</span></div>${body}</section>`;
+const FULL_WIDTH_ICON = '<svg class="cmp-wide-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
+const EXIT_FULL_WIDTH_ICON = '<svg class="cmp-wide-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
 
 // the first compared session that another compared one started: { parent, child } as column indexes, or null
 function startedPairOf(sessions) {
@@ -22,7 +26,7 @@ function startedPairOf(sessions) {
   return null;
 }
 
-function compareHeadingHtml(sessions, measures) {
+function compareHeadingHtml(sessions, measures, below = '') {
   const words = TEXT.compare;
   let kind = '';
   if (sessions.length > 1) {
@@ -36,12 +40,17 @@ function compareHeadingHtml(sessions, measures) {
     kind = `<div class="cmp-kind"><b>${escapeHtml(label)}</b>${prompts}</div>`;
   }
   if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
-  const wide = `<button type="button" class="cmp-wide" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
-    + `${compareWide ? '⤡' : '⤢'} ${escapeHtml(compareWide ? words.exitFullWidth : words.fullWidth)}</button>`;
+  const wide = `<button type="button" class="cmp-wide vglass" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
+    + `${compareWide ? EXIT_FULL_WIDTH_ICON : FULL_WIDTH_ICON}${escapeHtml(compareWide ? words.exitFullWidth : words.fullWidth)}</button>`;
   // every chosen session out in one go (one still loading counts too)
   const clear = compareIds.length
-    ? `<button type="button" class="cmp-clear" data-compare-clear title="${escapeHtml(words.clearAllTitle)}">× ${escapeHtml(words.clearAll)}</button>` : '';
-  return `<div class="home-heading"><h2>${escapeHtml(TEXT.views.compare)}</h2><span class="grow"></span>${clear}${wide}</div><p class="lead">${escapeHtml(words.lead)}</p>${kind}`;
+    ? `<button type="button" class="cmp-clear vglass" data-compare-clear title="${escapeHtml(words.clearAllTitle)}">${escapeHtml(words.clearAll)}</button>` : '';
+  // only the rows that differ (in Numbers): a switch
+  const differencesOnly = sessions.length > 1 && compareTab === 'summary'
+    ? `<button type="button" class="cmp-switch vglass" role="switch" data-compare-diff-only aria-checked="${compareDifferencesOnly}"><span class="cmp-switch-track"><i></i></span>${escapeHtml(words.differencesOnly)}</button>` : '';
+  const tabs = sessions.length ? compareTabsHtml() : '';
+  return `<header class="vhead cmp-head"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.compare)}</h2></div>`
+    + `<div class="vhead-tools">${tabs}${differencesOnly}${wide}${clear}</div><div class="vhead-sub">${escapeHtml(words.lead)}</div>${kind}${below}</header>`;
 }
 
 // a session's column head: its letter, baseline or the button that makes it one, what it is, and ×
@@ -54,7 +63,7 @@ function compareColumnHtml(session, index) {
   return `<div class="cmp-col cmp-${index}">
       <div class="cmp-top">${compareLetterHtml(index)}${role}<span class="grow"></span><button type="button" class="cmp-x" data-compare-remove="${id}" title="${escapeHtml(words.remove)}" aria-label="${escapeHtml(words.remove)}">×</button></div>
       <button type="button" class="cmp-name" data-compare-open="${id}" title="${escapeHtml(TEXT.home.open)}">${escapeHtml(shorten(sessionName(session), COMPARE_NAME_MAX))}</button>
-      <div class="cmp-meta">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
+      <div class="cmp-meta cmp-pills">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
       ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
     </div>`;
@@ -94,7 +103,7 @@ function compareSetupHtml(sessions, measures) {
   const words = TEXT.compare;
   const rows = COMPARE_SETUP_ROWS.map(row => (row.id === 'prompt' ? comparePromptLabelHtml(measures) : compareLabelHtml(words.setupRows[row.id]))
     + compareSetupCells(row, sessions, measures).map((cell, index) => compareValueHtml(compareSetupValueHtml(row, cell, measures[index]), cell.differs ? 'differs' : '')).join('')).join('');
-  return overviewCardHtml(escapeHtml(words.setup), escapeHtml(sessions.length > 1 ? words.setupHint : ''), compareGridHtml(sessions.length, rows), true);
+  return compareCardHtml(escapeHtml(words.setup), escapeHtml(sessions.length > 1 ? words.setupHint : ''), compareGridHtml(sessions.length, rows));
 }
 
 // How a value differs from the baseline's: −18%, ×12 from ten times as much, +3 when the baseline had none, = when the
@@ -122,7 +131,8 @@ function compareMetricValueHtml(metric, cell, session) {
   if (metric.text) return `<b class="cmp-outcome o-${escapeHtml(cell.value)}">${escapeHtml(metric.format(cell.value))}</b>`;
   // a value that leaves something out (a cost with unpriced steps) is marked *
   const partial = metric.partial?.(session) ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '';
-  return `<b>${escapeHtml(metric.format(cell.value))}</b>${partial}${compareChangeHtml(cell, metric)}`;
+  const best = cell.best ? `<span class="cmp-best">${escapeHtml(TEXT.compare.best)}</span>` : '';
+  return `<b>${escapeHtml(metric.format(cell.value))}</b>${partial}${compareChangeHtml(cell, metric)}${best}`;
 }
 
 function compareNumbersHtml(sessions, measures) {
@@ -134,9 +144,9 @@ function compareNumbersHtml(sessions, measures) {
       cell.best ? 'best' : metric.text && cell.differs ? 'differs' : '')).join('')).join('');
   const hidden = rows.length - shown.length;
   const toggle = sessions.length > 1
-    ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}<button type="button" class="cmp-mini" data-compare-diff-only aria-pressed="${compareDifferencesOnly}">${escapeHtml(compareDifferencesOnly ? words.showAllRows : words.differencesOnly)}</button>`
+    ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}`
     : '';
-  return overviewCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length > 1 ? words.numbersHint : '') + toggle, compareGridHtml(sessions.length, body), true);
+  return compareCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length > 1 ? words.numbersHint : '') + toggle, compareGridHtml(sessions.length, body));
 }
 
 // each tool's calls per session, and how many of them failed (n/a for an agent that does not report failed calls)
@@ -155,7 +165,7 @@ function compareToolsHtml(sessions, measures) {
   };
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
   const body = rows.slice(0, COMPARE_TOOLS_MAX).map(row => compareLabelHtml(row.tool) + row.by.map(cellHtml).join('')).join('');
-  return overviewCardHtml(escapeHtml(words.toolsTitle), escapeHtml(words.toolsHint), compareGridHtml(sessions.length, head + body), true);
+  return compareCardHtml(escapeHtml(words.toolsTitle), escapeHtml(words.toolsHint), compareGridHtml(sessions.length, head + body));
 }
 
 // ---- Answers: what the model replied to each turn, side by side and lined up by turn, as formatted text. A reply the
@@ -174,20 +184,20 @@ function compareAnswerHtml(turn, session) {
 
 function compareAnswersHtml(sessions, measures) {
   const words = TEXT.compare;
-  if (measures.some(measure => !measure)) return overviewCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.loading), true);
+  if (measures.some(measure => !measure)) return compareCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.loading));
   const count = Math.max(0, ...measures.map(measure => measure.turns.length));
-  if (!count) return overviewCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.noReply), true);
+  if (!count) return compareCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.noReply));
   const shown = compareAllTurnsShown ? count : Math.min(count, COMPARE_TURNS_MAX);
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(`${compareLetterHtml(index)} ${agentBadgeHtml(session.agent, 'agent-tag')}`, 'cmp-answer-head')).join('');
   const rows = Array.from({ length: shown }, (unused, turnIndex) => compareLabelHtml(words.turnN(turnIndex + 1))
     + measures.map((measure, index) => compareAnswerHtml(measure.turns[turnIndex], sessions[index])).join('')).join('');
   const more = count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-turns>${escapeHtml(words.showAllTurns(count))}</button>` : '';
-  return overviewCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows), true);
+  return compareCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows));
 }
 
 // Summary, Answers or Steps: what Compare shows under the sessions
 function compareTabsHtml() {
-  return `<div class="layouts cmp-tabs" role="tablist">${COMPARE_TABS.map(tab => `<button role="tab" aria-selected="${tab === compareTab}" class="${tab === compareTab ? 'cur' : ''}" data-compare-tab="${tab}">${escapeHtml(TEXT.compare.tabs[tab])}</button>`).join('')}</div>`;
+  return `<div class="vseg cmp-tabs" role="tablist" aria-label="${escapeHtml(TEXT.views.compare)}">${COMPARE_TABS.map(tab => `<button role="tab" aria-selected="${tab === compareTab}" class="${tab === compareTab ? 'cur' : ''}" data-compare-tab="${tab}">${escapeHtml(TEXT.compare.tabs[tab])}</button>`).join('')}</div>`;
 }
 
 // each session's tool calls as one bar, split by tool group; the bar's length is its number of calls
@@ -195,7 +205,7 @@ function compareToolMixHtml(sessions, measures) {
   const words = TEXT.compare;
   const totals = measures.map(measure => (measure ? Object.values(measure.groups).reduce((total, count) => total + count, 0) : 0));
   const used = TOOL_GROUPS.filter(group => measures.some(measure => measure?.groups[group.id]));
-  if (!used.length) return overviewCardHtml(escapeHtml(words.toolMix), '', noneHtml(words.noTools), true);
+  if (!used.length) return compareCardHtml(escapeHtml(words.toolMix), '', noneHtml(words.noTools));
   const most = Math.max(1, ...totals);
   const bars = sessions.map((session, index) => {
     const groups = measures[index]?.groups || {};
@@ -204,7 +214,7 @@ function compareToolMixHtml(sessions, measures) {
     return `<div class="cmp-bar-row">${compareLetterHtml(index)}<div class="cmp-bar-track"><div class="cmp-bar" style="width:${(100 * totals[index] / most).toFixed(1)}%">${segments}</div></div><span class="cmp-n">${totals[index]}</span></div>`;
   }).join('');
   const legend = used.map(group => `<span class="cmp-key"><i style="background:var(--s-${group.id})"></i>${escapeHtml(group.label)}</span>`).join('');
-  return overviewCardHtml(escapeHtml(words.toolMix), escapeHtml(words.toolMixHint), bars + `<div class="cmp-legend">${legend}</div>`, true);
+  return compareCardHtml(escapeHtml(words.toolMix), escapeHtml(words.toolMixHint), bars + `<div class="cmp-legend">${legend}</div>`);
 }
 
 // The files any of them read or edited, by path inside its session's folder (so runs in different worktrees line up),
@@ -238,7 +248,7 @@ function compareFileRowHtml(row, measures) {
 
 function compareFilesHtml(sessions, measures) {
   const words = TEXT.compare, rows = comparedFiles(measures);
-  if (!rows.length) return overviewCardHtml(escapeHtml(words.files), '', noneHtml(words.noFiles), true);
+  if (!rows.length) return compareCardHtml(escapeHtml(words.files), '', noneHtml(words.noFiles));
   const edited = rows.filter(row => row.by.includes('edited')).length, inEvery = rows.filter(row => row.by.every(Boolean)).length;
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
   const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
@@ -247,7 +257,7 @@ function compareFilesHtml(sessions, measures) {
   const body = groups.map(group => (groupTitle(group) ? `<div class="cmp-group">${group.id === 'only' ? compareLetterHtml(group.only) + ' ' : ''}${escapeHtml(groupTitle(group))} · ${group.rows.length}</div>` : '')
     + group.rows.map(row => compareFileRowHtml(row, measures)).join('')).join('');
   const more = rows.length > shown.length ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files>${escapeHtml(words.showAllFiles(rows.length))}</button>` : '';
-  return overviewCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body), true);
+  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body));
 }
 
 // a turn's route in short: a mark per model step (◇), tool call (●) and subagent start (■) in order, coloured by its
@@ -339,7 +349,7 @@ function compareTurnsHtml(sessions, measures) {
   const allOpen = shown > 0 && Array.from({ length: shown }, (unused, turnIndex) => turnIndex).every(turnIndex => compareOpenTurns.has(turnIndex));
   const buttons = `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-open-all="${allOpen ? 0 : shown}">${escapeHtml(allOpen ? words.collapseAll : words.expandAll)}</button>`
     + (count > COMPARE_TURNS_MAX && !compareAllTurnsShown ? `<button type="button" class="cmp-mini" data-compare-all-turns>${escapeHtml(words.showAllTurns(count))}</button>` : '');
-  return overviewCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows), true);
+  return compareCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows));
 }
 
 // A menu of the sessions in the list that are not compared yet, narrowed by folder, agent and model (the sessions
@@ -375,14 +385,14 @@ function compareViewHtml() {
   const sessions = comparedSessions();
   const measures = sessions.map(session => compareMeasureOf(session.id));
   const picker = sessions.length < COMPARE_MAX ? comparePickerHtml() : '';
-  const heading = compareHeadingHtml(sessions, measures);
-  if (!sessions.length) return `<div class="cmp">${heading}<div class="cmp-empty">${escapeHtml(TEXT.compare.empty)}</div>${picker}</div>`;
+  if (!sessions.length) return `<div class="cmp">${compareHeadingHtml(sessions, measures, picker)}<div class="cmp-empty">${escapeHtml(TEXT.compare.empty)}</div></div>`;
   const columns = compareGridHtml(sessions.length, '<div class="cmp-l"></div>' + sessions.map(compareColumnHtml).join(''));
-  const addAnother = sessions.length === 1 ? `<p class="muted">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
+  const addAnother = sessions.length === 1 ? `<p class="muted cmp-another">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
       : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
-  // the sessions' columns and the tabs stay at the top while the rest scrolls under them, so every value can be told
-  // whose it is, and the other tabs are a click away
-  return `<div class="cmp">${heading}${picker}<div class="cmp-pinned">${columns}${addAnother}${compareTabsHtml()}</div><div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
+  // the sessions' cards sit at the foot of the header, and stay at the top while the rest scrolls under them, so every
+  // value can be told whose it is (compare/controls.js keeps the header's top above them)
+  const heading = compareHeadingHtml(sessions, measures, `${picker}<div class="cmp-pinned">${columns}${addAnother}</div>`);
+  return `<div class="cmp">${heading}<div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
 }

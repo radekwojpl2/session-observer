@@ -54,12 +54,30 @@ function turnStateWord(turn) {
   return turn.done ? TEXT.event.done : TEXT.unfinished;
 }
 
+// the turn's state as the colour of the dot before its title
+function turnStateClass(turn) {
+  if (isTurnRunning(turn)) return 'run';
+  if (turn.failed || turn.problemCount) return 'fail';
+  return turn.done ? 'done' : 'open';
+}
+
+const CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+
+// the panel's heading row: a small grey "Details" and round icon buttons (close the turn, widen, hide)
+const detailsHeadingHtml = turn => `<div class="dh"><h2>${escapeHtml(TEXT.details)}</h2><span class="dbtns">`
+  + (turn ? `<button id="closeTurn" class="dico" title="${escapeHtml(TEXT.closeTitle)}" aria-label="${escapeHtml(TEXT.closeTitle)}">${CLOSE_ICON}</button>` : '')
+  + `${detailSizeButtonsHtml()}</span></div>`;
+
+// the turn's title with a dot for its state, what it did under it, then Previous / Next turn as two pills
 function detailsHeaderHtml(turn) {
   const session = state.sessions.get(turn.sessionId);
   const duration = Date.parse(turn.end) - Date.parse(turn.start);
+  const number = allTurns.filter(other => other.sessionId === turn.sessionId).indexOf(turn) + 1;
   const problems = turn.problemCount ? ` · <span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '';
-  return `<div class="dh"><h2>${escapeHtml(TEXT.turn)} · ${formatTime(turn.start)}</h2><span class="dbtns"><button id="prevTurn" title="${escapeHtml(TEXT.prevTitle)}">${escapeHtml(TEXT.prev)}</button> <button id="nextTurn" title="${escapeHtml(TEXT.nextTitle)}">${escapeHtml(TEXT.next)}</button> <button id="closeTurn" title="${escapeHtml(TEXT.closeTitle)}">${escapeHtml(TEXT.close)}</button> ${detailSizeButtonsHtml()}</span></div>
-    <p class="lead">${escapeHtml(baseName(session?.cwd))} · ${escapeHtml(turnStateWord(turn))} · ${formatDuration(duration)} · ${escapeHtml(countOf(turn.stepCount, 'modelStep'))} · ${escapeHtml(countOf(turn.toolCount, 'toolCall'))} (${formatDuration(turn.toolMs)}) · ${escapeHtml(TEXT.outTokens(formatCompactNumber(turn.outputTokens)))}${problems}</p>`;
+  return `${detailsHeadingHtml(turn)}
+    <div class="dtitle"><span class="ddot ${turnStateClass(turn)}"></span><div class="dtitle-text"><div class="dtitle-name">${escapeHtml(number > 0 ? TEXT.turnN(number) : TEXT.turn)} · ${formatTime(turn.start)}</div>
+    <p class="lead">${escapeHtml(baseName(session?.cwd))} · ${escapeHtml(turnStateWord(turn))} · ${formatDuration(duration)} · ${escapeHtml(countOf(turn.stepCount, 'modelStep'))} · ${escapeHtml(countOf(turn.toolCount, 'toolCall'))} (${formatDuration(turn.toolMs)}) · ${escapeHtml(TEXT.outTokens(formatCompactNumber(turn.outputTokens)))}${problems}</p></div></div>
+    <div class="dnav"><button id="prevTurn" title="${escapeHtml(TEXT.prevTitle)}">${escapeHtml(TEXT.prevTurn)}</button><button id="nextTurn" title="${escapeHtml(TEXT.nextTitle)}">${escapeHtml(TEXT.nextTurn)}</button></div>`;
 }
 
 // the boxes opened inside event cards (raw payload, hook events), as "<row id>:<index>": live updates redraw the panel,
@@ -79,7 +97,7 @@ function renderDetails() {
   const panel = elementById('detail'), scrollTop = panel.scrollTop, openBoxes = openCardBoxes(panel);
   const turn = selectedTurn();
   if (!turn) {
-    panel.innerHTML = `<div class="dh"><h2>${escapeHtml(TEXT.details)}</h2>${detailSizeButtonsHtml()}</div><p class="muted">${TEXT.pickTurn}</p>${colourKeyHtml(turn)}`;
+    panel.innerHTML = `${detailsHeadingHtml(null)}<p class="muted dpick">${TEXT.pickTurn}</p>${colourKeyHtml(turn)}`;
     return;
   }
   const rows = eventRowsOfTurn(turn);
@@ -87,11 +105,11 @@ function renderDetails() {
   const besideContext = state.view === 'context', newestFirst = besideContext && contextOrder !== 'old';
   if (newestFirst) rows.reverse();
   const prompt = turn.prompt !== null ? escapeHtml(turn.prompt) : `<span class="muted">${escapeHtml(isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.noPrompt)}</span>`;
-  const eventsTitle = `${escapeHtml(TEXT.events)} <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· ${newestFirst ? escapeHtml(TEXT.newestFirst) + ' · ' : ''}${escapeHtml(besideContext ? TEXT.eventsCtxHint : TEXT.eventsHint)}</span>`;
+  const eventsTitle = `<span class="dev-t">${escapeHtml(TEXT.events)}${newestFirst ? ' · ' + escapeHtml(TEXT.newestFirst) : ''}</span><span class="dev-h">${escapeHtml(besideContext ? TEXT.eventsCtxHint : TEXT.eventsHint)}</span>`;
   panel.innerHTML = `${detailsHeaderHtml(turn)}
     ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `<div class="q">${prompt}</div>`)}
     ${turn.answer ? detailSectionHtml('reply', escapeHtml(TEXT.reply), `<div class="q ans">${escapeHtml(turn.answer)}</div>`) : ''}
-    ${detailSectionHtml('events', eventsTitle, `<div>${rows.join('')}</div>`)}${colourKeyHtml(turn)}`;
+    ${detailSectionHtml('events', eventsTitle, `<div class="elist">${rows.join('')}</div>`)}${colourKeyHtml(turn)}`;
   reopenCardBoxes(panel, openBoxes);
   panel.scrollTop = scrollTop;
   applyHoverHighlights(); // keep the row lit for the chat item / route stop under the mouse

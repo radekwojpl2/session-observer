@@ -42,39 +42,49 @@ function routeNowHtml(model) {
   return `<div class="la"><b>${escapeHtml(TEXT.nowLbl)}</b> <span class="act">${escapeHtml(describeRouteActivity(model, now))}</span>${written}</div>`;
 }
 
+// The view's header, on the band: a meta line (agent, project, model, thinking level, state), the session's title, and
+// the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now.
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
-  const prompt = turn.prompt !== null ? escapeHtml(shorten(stripTags(turn.prompt), 240)) : `<span class="muted">${escapeHtml(preludeTitle(turn))}</span>`;
-  const subagents = model.branches.length;
-  const counts = `${escapeHtml(countOf(model.stepCount, 'step'))} · ${escapeHtml(countOf(model.toolCount, 'tool'))}${subagents ? ` · ${escapeHtml(countOf(subagents, 'subagent'))}` : ''}`;
-  const problems = model.problemCount ? `·<span class="err">${escapeHtml(countOf(model.problemCount, 'problem'))}</span>` : '';
-  // the turn's model and thinking level, as badges
-  const runAs = modelBadgeHtml(turnModel(turn) || state.sessions.get(turn.sessionId)?.model) + effortBadgeHtml(turnEffort(turn));
-  const effort = runAs ? `·<span class="effs">${runAs}</span>` : '';
-  return `<div class="lhead${isLive ? ' live' : ''}"><div class="lp">${prompt}</div>
-    <div class="lm"><span class="state">${routeStateHtml(isLive, model.endEvent, turn)}</span>·<span>${escapeHtml(baseName(state.sessions.get(turn.sessionId)?.cwd))}</span>·<span>${formatTime(turn.start)}</span>${effort}·<span>${counts}</span>${contextBadgeHtml(turnContextInfo(sessionTurns, turn))}${problems}
-</div>${isLive ? routeNowHtml(model) : ''}</div>`;
+  const session = state.sessions.get(turn.sessionId);
+  const modelName = String(turnModel(turn) || session?.model || '').replace(/^claude-/, '');
+  const effort = turnEffort(turn);
+  const meta = [agentName(agentOfSession(turn.sessionId)), baseName(session?.cwd), modelName, effort ? effortLevelName(effort) : '']
+    .filter(Boolean).map(escapeHtml).join(' · ');
+  const title = session ? stripTags(sessionName(session)) : '';
+  const chip = (text, extra = '') => `<span class="vchip${extra}">${text}</span>`;
+  const context = contextBadgeHtml(turnContextInfo(sessionTurns, turn));
+  const chips = [
+    chip(escapeHtml(countOf(model.stepCount, 'step'))),
+    chip(escapeHtml(countOf(model.toolCount, 'tool'))),
+    model.branches.length ? chip(escapeHtml(countOf(model.branches.length, 'subagent'))) : '',
+    context ? chip(context, ' vchip-ctx') : '',
+    model.problemCount ? chip(escapeHtml(countOf(model.problemCount, 'problem')), ' err') : '',
+  ].join('');
+  return `<header class="vhead rhead${isLive ? ' live' : ''}"><div class="vhead-main">`
+    + `<div class="vhead-meta">${meta}${meta ? ' · ' : ''}<span class="state">${routeStateHtml(isLive, model.endEvent, turn)}</span></div>`
+    + `<h2 class="vhead-title">${escapeHtml(title || shorten(stripTags(turn.prompt ?? preludeTitle(turn)), 120))}</h2>`
+    + (isLive ? `<div class="vhead-sub">${routeNowHtml(model)}</div>` : '')
+    + `<div class="vhead-chips">${chips}</div></div></header>`;
 }
 
-// previous / next turn, position, and a way back to the live (latest) turn
+// previous / next turn, position, and a way back to the live (latest) turn: a glass pill at the view's foot
 function turnNavigatorHtml(turn, pinned, sessionTurns) {
   const index = sessionTurns.indexOf(turn);
-  const navButton = (target, label) => (target
-    ? `<button class="seg" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? preludeTitle(target), 120))}">${label}</button>`
+  const navButton = (target, label, primary) => (target
+    ? `<button class="seg${primary ? ' primary' : ''}" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? preludeTitle(target), 120))}">${label}</button>`
     : `<button class="seg" disabled>${label}</button>`);
-  const position = TEXT.turnOf('<b style="color:var(--text)">' + (index + 1) + '</b>', sessionTurns.length);
+  const position = TEXT.turnOf(index + 1, sessionTurns.length);
   const follow = pinned
     ? `<button class="seg" data-follow>${escapeHtml(TEXT.backToLatest)}</button>`
-    : `<span class="muted"><span class="dot busy"></span> ${escapeHtml(TEXT.showingLatest)}</span>`;
-  return `<div class="lhist">${navButton(sessionTurns[index - 1], escapeHtml(TEXT.prevTurn))}<span class="muted">${position}</span>${navButton(sessionTurns[index + 1], escapeHtml(TEXT.nextTurn))}
-    <span class="grow"></span>${follow}</div>`;
+    : `<span class="rlive"><span class="dot busy"></span> ${escapeHtml(TEXT.showingLatest)}</span>`;
+  return `<nav class="vpill lhist">${navButton(sessionTurns[index - 1], escapeHtml(TEXT.prevTurn))}<span class="rpos">${escapeHtml(position)}</span>${navButton(sessionTurns[index + 1], escapeHtml(TEXT.nextTurn), true)}${follow}</nav>`;
 }
 
-// header + scroll box + turn navigator around a drawn route
-function routeFrameHtml({ focused, pinned, sessionTurns, models, boxHeight, svg, focusedY }) {
+// header + scroll box (the turns as tiles) + turn navigator around a drawn route
+function routeFrameHtml({ focused, pinned, sessionTurns, models, svg, focusedY }) {
   const model = models.get(focused.key) || buildRouteModel(focused);
   const isLive = !model.endEvent && isTurnRunning(focused);
-  const scrollHeight = boxHeight - (isLive ? 70 : 50) - 48;
-  return routeHeaderHtml(focused, model, isLive, sessionTurns)
-    + `<div class="mscroll" data-focus="${escapeHtml(focused.key)}" data-fy="${isFinite(focusedY) ? focusedY : 0}" style="height:${scrollHeight}px">${svg}</div>`
-    + turnNavigatorHtml(focused, pinned, sessionTurns);
+  return `<div class="route">${routeHeaderHtml(focused, model, isLive, sessionTurns)}`
+    + `<div class="mscroll" data-focus="${escapeHtml(focused.key)}" data-fy="${isFinite(focusedY) ? focusedY : 0}">${svg}</div>`
+    + turnNavigatorHtml(focused, pinned, sessionTurns) + '</div>';
 }

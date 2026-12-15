@@ -32,7 +32,8 @@ function initViewClicks() {
       if (box) setViewVisible(box.dataset.toggleView, box.checked);
       });
   }
-  elementById('layouts').onclick = event => {
+  // the tabs in the header, and the places at the top of the sessions list (views.js)
+  elementById('places').onclick = elementById('layouts').onclick = event => {
     const tab = event.target.closest('[data-layout]');
     if (!tab || tab.getAttribute('aria-disabled') === 'true') return; // Context or Analyze, with no session to show
     // the views are in the header, so they show while a widened Details covers the view: choosing one brings it back
