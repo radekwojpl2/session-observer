@@ -67,4 +67,5 @@ function followViewHeader() {
   if (bottom === bandBottom) return;
   bandBottom = bottom;
   document.body.style.setProperty('--band-h', bottom + 'px');
+  document.body.classList.toggle('no-band', !bottom);
 }

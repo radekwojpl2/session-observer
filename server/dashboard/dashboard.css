@@ -1123,35 +1123,35 @@ button.usess:hover { background: var(--panel-2); }
   --r-panel: 28px; --r-tile: 24px;
   --glass-blur: blur(12px) saturate(1.8);
   --bg: #eef1f6; --panel: #ffffff; --panel-2: #eceff4; --line: #d8dde6; --line-2: #e4e8ee;
-  --text: #12151c; --muted: #525a68; --faint: #7a828f; --accent: #2f62f0; --accent-bg: #e6edff;
+  --text: #12151c; --muted: #525a68; --faint: #687080; --accent: #2f62f0; --accent-bg: #e6edff;
   --accent-fill: #2f62f0; --side: #f6f7fa; --band: #dfe6f6; --row-alt: #f5f7fa; --well: #e9ecf2; --key: #ffffff;
   --glass-bg: rgba(255, 255, 255, .3); --glass-rim: rgba(255, 255, 255, .6); --glass-hi: rgba(255, 255, 255, .95);
   --glass-sh: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .3), 0 12px 32px rgba(20, 30, 60, .14);
   --menu-bg: rgba(246, 247, 250, .82);
   --lift: 0 1px 2px rgba(20, 30, 60, .05), 0 8px 24px rgba(20, 30, 60, .08); --side-rim: rgba(20, 30, 60, .07);
-  --lens: rgba(255, 255, 255, .78); --lens-sh: inset 0 1px 0 #ffffff, 0 2px 8px rgba(20, 30, 60, .16);
+  --tile-rim: rgba(20, 30, 60, .06); --lens: rgba(255, 255, 255, .78); --lens-sh: inset 0 1px 0 #ffffff, 0 2px 8px rgba(20, 30, 60, .16);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0d0f14; --panel: #181b22; --panel-2: #262b36; --line: #2f3542; --line-2: #242934;
-    --text: #eef1f6; --muted: #a3aab8; --faint: #808898; --accent: #9db4ff; --accent-bg: rgba(157, 180, 255, .16);
+    --text: #eef1f6; --muted: #b4bac6; --faint: #939aa8; --accent: #9db4ff; --accent-bg: rgba(157, 180, 255, .16);
     --accent-fill: #4f7bff; --side: #15181f; --band: #141a2a; --row-alt: #1d212a; --well: rgba(255, 255, 255, .07); --key: rgba(255, 255, 255, .08);
     --glass-bg: rgba(28, 31, 40, .42); --glass-rim: rgba(255, 255, 255, .14); --glass-hi: rgba(255, 255, 255, .22);
     --glass-sh: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 1px rgba(255, 255, 255, .06), 0 12px 36px rgba(0, 0, 0, .5);
     --menu-bg: rgba(27, 31, 39, .86);
     --lift: 0 8px 28px rgba(0, 0, 0, .35); --side-rim: rgba(255, 255, 255, .07);
-    --lens: rgba(255, 255, 255, .16); --lens-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 8px rgba(0, 0, 0, .35);
+    --tile-rim: rgba(255, 255, 255, .1); --lens: rgba(255, 255, 255, .16); --lens-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 8px rgba(0, 0, 0, .35);
   }
 }
 :root[data-theme="dark"] {
     --bg: #0d0f14; --panel: #181b22; --panel-2: #262b36; --line: #2f3542; --line-2: #242934;
-    --text: #eef1f6; --muted: #a3aab8; --faint: #808898; --accent: #9db4ff; --accent-bg: rgba(157, 180, 255, .16);
+    --text: #eef1f6; --muted: #b4bac6; --faint: #939aa8; --accent: #9db4ff; --accent-bg: rgba(157, 180, 255, .16);
     --accent-fill: #4f7bff; --side: #15181f; --band: #141a2a; --row-alt: #1d212a; --well: rgba(255, 255, 255, .07); --key: rgba(255, 255, 255, .08);
     --glass-bg: rgba(28, 31, 40, .42); --glass-rim: rgba(255, 255, 255, .14); --glass-hi: rgba(255, 255, 255, .22);
     --glass-sh: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 1px rgba(255, 255, 255, .06), 0 12px 36px rgba(0, 0, 0, .5);
     --menu-bg: rgba(27, 31, 39, .86);
     --lift: 0 8px 28px rgba(0, 0, 0, .35); --side-rim: rgba(255, 255, 255, .07);
-    --lens: rgba(255, 255, 255, .16); --lens-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 8px rgba(0, 0, 0, .35);
+    --tile-rim: rgba(255, 255, 255, .1); --lens: rgba(255, 255, 255, .16); --lens-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 8px rgba(0, 0, 0, .35);
 }
 :root[data-glass="off"] { --glass-bg: var(--panel); --menu-bg: var(--panel); --glass-blur: none; }
 @media (prefers-reduced-transparency: reduce) { :root { --glass-bg: var(--panel); --menu-bg: var(--panel); --glass-blur: none; } }
@@ -1307,9 +1307,14 @@ h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill:
    The sessions list and Details float as soft rounded panels. The view has no panel of its own: its header (.vhead: a
    meta line, the title, chips, and controls on the right) sits on a tinted band that runs the width of the page under
    the glass toolbar, and its content sits below it as white tiles on the page. The band ends under the header:
-   app/rendering.js keeps --band-h at the header's bottom edge. Controls that float over the view (the event types, the
+   app/rendering.js keeps --band-h at the header's bottom edge, and the band fades into the page over --band-fade so
+   the tiles below do not meet a hard line. Controls that float over the view (the event types, the
    turn stepper) are glass pills at its foot. */
-body { background: linear-gradient(var(--band), var(--band)) top left / 100% var(--band-h, 0px) no-repeat, var(--bg); }
+body { --band-fade: 48px; background: linear-gradient(var(--band) var(--band-h, 0px), transparent calc(var(--band-h, 0px) + var(--band-fade)))
+  top left / 100% calc(var(--band-h, 0px) + var(--band-fade)) no-repeat, var(--bg); }
+body.no-band { --band-fade: 0px; }
+/* tiles on the band (Overview's and Usage's numbers) get a rim: in dark the band and a tile are near the same shade */
+.vhead .tile { box-shadow: inset 0 0 0 1px var(--tile-rim); }
 .topbar .layouts, .topbar .tools, .drail, .srail, .vpill { box-shadow: var(--glass-sh); }
 
 /* the floating panels */
@@ -1629,7 +1634,9 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
    agent's replies white at the left; tool calls as white pill chips with a bold tag; thinking as an outlined pill */
 .chatv { display: flex; flex-direction: column; height: 100%; padding: 0 4px; }
 .chatv > .vhead { flex: none; }
-.chatv > .chat { flex: 1; min-height: 0; height: auto; gap: 12px; padding: 0 12px 120px; background: transparent; border: 0; border-radius: 0; }
+.chatv > .chat { flex: 1; min-height: 0; height: auto; gap: 12px; padding: 16px 12px 120px; background: transparent; border: 0; border-radius: 0; }
+/* messages fade out under the header as they scroll up, instead of a hard cut at its edge */
+.chatv > .chat { -webkit-mask-image: linear-gradient(transparent, #000 24px); mask-image: linear-gradient(transparent, #000 24px); }
 .chat .cturn { gap: 12px; padding: 8px 10px 12px; border: 0; border-radius: var(--r-tile); }
 .chat .cturn:hover { background: transparent; }
 .chat .cturn.sel { background: transparent; border: 0; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -2026,7 +2033,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .place:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .place .ic { width: 16px; height: 16px; stroke-width: 2.1; }
 .place > span { flex: 1; }
-.place > .place-need { flex: none; min-width: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1; }
+.place > .place-need { flex: none; min-width: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 400; line-height: 1; }
 .place kbd, .place.cur kbd { font: 600 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 5px; color: var(--muted); background: var(--key); }
 .place.cur { background: var(--lg-sel); color: var(--accent); font-weight: 600; }
 
@@ -2069,13 +2076,13 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .swrap > #sessions { padding: 0; }
 #sessions > .card[data-id="all"] { margin: 0; padding: 7px 12px; border: 0; border-radius: 14px; box-shadow: none; }
 #sessions > .card[data-id="all"] .name { font-weight: 600; }
-#sessions > .card[data-id="all"] .meta { margin-top: 0; font-size: 11.5px; }
+#sessions > .card[data-id="all"] .meta { margin-top: 0; font-size: 12px; }
 #sessions .card.sel, #sessions .sess-list .card.sel { background: var(--lg-sel); --row-bg: var(--lg-sel); }
 .panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"]) #sessions .card.sel { background: var(--panel-2); --row-bg: var(--panel-2); }
-#sessions .sect { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; padding: 12px 12px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
-#sessions .sect .sect-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+#sessions .sect { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+#sessions .sect .sect-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 #sessions .sect .sect-name .sect-where, #sessions .sect .sect-end span { font-weight: 400; color: var(--muted); }
-.sess-list .sgrp { padding: 12px 12px 3px; font-size: 11px; }
+.sess-list .sgrp { padding: 12px 12px 3px; font-size: 12px; }
 
 .sess-list .card { display: flex; align-items: center; height: 31px; margin: 0; padding: 0 12px 0 10px; border: 0; border-radius: 12px; --row-bg: var(--side); }
 .sess-list .card:hover, .sess-list .card:focus-within { background: color-mix(in srgb, var(--text) 4%, transparent); }
