@@ -77,7 +77,8 @@ test("a turn divider's prompt stops short of the thinking level badge when the t
   assert.equal(vm.runInContext('turnContextInfo([turn], turn)', context), null, 'the turn has no context badge');
   assert.equal(vm.runInContext('turnContextInfo([turn], turn)', context), null, 'the turn has no context badge');
   // the label: "Turn n" and the time and prompt after it (two tspans, a space apart)
-  const labelOf = svg => svg.match(/<text x="[^"]*" y="[^"]*">(.*?)<\/text>/)[1].replace(/<\/tspan><tspan[^>]*>/g, ' ').replace(/<[^>]+>/g, '');
+  const labelOf = svg => [...svg.match(/<text x="[^"]*" y="[^"]*">(.*?)<\/text>/)[1].matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)]
+    .map(match => match[1]).join(' ');
   for (const boxWidth of [500, 700, 900]) {
     const { svg, labelX, charWidth } = divider(boxWidth);
     const label = labelOf(svg);
