@@ -212,4 +212,16 @@ node test/check.js
 node --test test/*/*.test.js
 ~~~
 
+### Thanks
+
+Thank you to everyone who has made Session Observer better:
+
+<!-- CONTRIBUTORS:START - made by scripts/contributors.js, do not edit -->
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/adrianstanek"><img src="https://avatars.githubusercontent.com/u/10141063?v=4&amp;s=160" width="80" alt=""><br><sub><b>Adrian Stanek</b></sub></a></td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS:END -->
+
 [MIT](LICENSE)

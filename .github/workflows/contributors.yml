@@ -1,0 +1,60 @@
+name: Contributors
+
+# Keeps the Thanks section of README.md up to date: scripts/contributors.js writes the avatar and name of each person
+# with a commit on main (no bots, not the owner). main takes changes only through a pull request that passes CI, so
+# when the list changed this workflow pushes the branch chore/contributors and opens a pull request from it, to merge
+# like any other. The push and the pull request use RELEASE_TOKEN (as in release.yml): a pull request opened with the
+# built-in token starts no workflows, so CI would never run on it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contributors
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update the contributors in README.md
+    if: github.repository == 'radekwojpl2/session-observer'   # not in forks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # the token below is given only to the step that pushes
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Write the Thanks section
+        env:
+          GH_TOKEN: ${{ github.token }}   # read only: GitHub's list of contributors and their names
+        run: node scripts/contributors.js
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          BRANCH: chore/contributors
+          TITLE: 'docs: update the contributors in the README'
+        run: |
+          if git diff --quiet README.md; then
+            echo "The contributors in README.md are up to date."
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The list changed, but the secret RELEASE_TOKEN is missing: no pull request can be opened."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -qC "$BRANCH"
+          git commit -qm "$TITLE" README.md
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "The open pull request from $BRANCH now has the new list."
+            exit 0
+          fi
+          gh pr create --head "$BRANCH" --base main --title "$TITLE" \
+            --body "The list of contributors on GitHub changed, so the Thanks section of README.md changes with it. Made by .github/workflows/contributors.yml (scripts/contributors.js): merge it when CI passes."
