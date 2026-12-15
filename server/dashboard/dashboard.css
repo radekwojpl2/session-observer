@@ -110,7 +110,6 @@ h1.brand { margin-right: 4px; }
 
 /* one screen, three columns: sessions | the selected view (overview / route / board / chat) | details */
 .stage { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 10px; min-height: 0; }
-.stage[data-layout="home"] .cats, .stage[data-layout="compare"] .cats { display: none; }
 .map-wrap { position: relative; flex: 1; min-height: 0; }
 #mid { position: absolute; inset: 0; overflow-y: auto; padding: 4px 4px 4px 2px; }
 .stage[data-layout="overview"] #alt, .stage:not([data-layout="overview"]) #mid { display: none; }
@@ -308,7 +307,7 @@ svg.metro { display: block; }
 
 
 /* top three panels: sessions · turns · details */
-.panels { --sessions-col: var(--sessions-w, 260px); display: grid; grid-template-columns: var(--sessions-col) minmax(0, 1fr) var(--detail-w, 380px); gap: 10px; height: calc(100vh - var(--ptop, 130px) - 10px); min-height: 560px; }
+.panels { --sessions-col: var(--sessions-w, 290px); display: grid; grid-template-columns: var(--sessions-col) minmax(0, 1fr) var(--detail-w, 380px); gap: 10px; height: calc(100vh - var(--ptop, 130px) - 12px); min-height: 560px; } /* 12px: the body's bottom padding, so the page itself never scrolls */
 .panels[data-no-details] { grid-template-columns: var(--sessions-col) minmax(0, 1fr); }
 .panels[data-no-details] .dwrap { display: none; }
 /* Details: drag its left edge to resize it; hide it to a rail, or widen it over the view (features/details/size.js) */
@@ -1084,7 +1083,6 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 }
 :root[data-theme="dark"] { --u-1: #338ced; --u-2: #e76624; --u-3: #00a888; --u-4: #d28e05; --u-5: #e24d8b; --u-6: #0aac23; --u-7: #9887ef; }
 .filters[data-layout="usage"] #groupFilter, .filters[data-layout="usage"] #problemsFilter { display: none; }
-.stage[data-layout="usage"] .cats { display: none; }
 .usage { height: 100%; overflow: auto; padding: 12px 20px 24px; }
 .ulists { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: start; }
 .unotice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 6px; background: var(--panel-2); }
@@ -1254,7 +1252,7 @@ body:has(.panels[data-sessions="hidden"]) .topbar .vplaces, body[data-compare-wi
    In a wide window the sessions column runs the whole height, with the app's name on top; the header sits beside it
    (its width follows the column: --sessions-w, features/sessions/size.js). */
 @media (min-width: 761px) {
-  .topbar { margin-left: calc(var(--sessions-w, 260px) + 10px); min-height: 58px; }
+  .topbar { margin-left: calc(var(--sessions-w, 290px) + 10px); min-height: 58px; }
   body:has(.panels[data-sessions="hidden"]) .topbar { margin-left: 40px; }
   body[data-compare-wide] .topbar { margin-left: 0; }
   .swrap { margin-top: calc(12px - var(--ptop, 70px)); }
@@ -1299,10 +1297,6 @@ h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill:
 .ctool.run { border-color: var(--c); }
 .ctool.fail { border-color: var(--err); }
 
-/* the event types under a view float as a glass pill */
-.cats { align-self: center; justify-content: center; margin-top: 2px; padding: 5px 12px; border: 1px solid var(--glass-rim); border-radius: 18px;
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 var(--glass-hi), var(--lift); }
-.cats .chip { border-radius: 999px; }
 
 /* a folder's heading in the sessions list, when the sessions are in more than one (features/sessions/render.js) */
 .sess-list .sgrp { padding: 12px 10px 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
@@ -1316,11 +1310,11 @@ h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill:
    app/rendering.js keeps --band-h at the header's bottom edge. Controls that float over the view (the event types, the
    turn stepper) are glass pills at its foot. */
 body { background: linear-gradient(var(--band), var(--band)) top left / 100% var(--band-h, 0px) no-repeat, var(--bg); }
-.topbar .layouts, .topbar .tools, .drail, .srail, .cats, .vpill { box-shadow: var(--glass-sh); }
+.topbar .layouts, .topbar .tools, .drail, .srail, .vpill { box-shadow: var(--glass-sh); }
 
 /* the floating panels */
 .swrap { padding: 12px 10px; background: var(--side); border: 1px solid var(--side-rim); border-radius: var(--r-panel); box-shadow: var(--lift); }
-#detail { background: var(--side); border: 1px solid var(--side-rim); border-radius: var(--r-panel); box-shadow: var(--lift); padding: 16px; }
+#detail { padding: 16px; }
 
 /* the view: no panel, its content straight on the page */
 #center.stage { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; position: relative; gap: 0; }
@@ -1348,12 +1342,10 @@ body { background: linear-gradient(var(--band), var(--band)) top left / 100% var
 .vseg > button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .vseg > button[aria-pressed="true"], .vseg > button[aria-checked="true"], .vseg > button.cur { background: var(--lens); box-shadow: var(--lens-sh); color: var(--accent); font-weight: 600; }
 
-/* glass pills that float at the foot of the view: the event types, the turn stepper */
-.cats, .vpill { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 5; max-width: calc(100% - 24px); width: max-content;
+/* glass pills that float at the foot of the view: the turn stepper, Context's options */
+.vpill { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 5; max-width: calc(100% - 24px); width: max-content;
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin: 0; padding: 4px 10px; border: 1px solid var(--glass-rim); border-radius: 22px;
   background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-.cats .chip { border: 0; background: transparent; border-radius: 999px; }
-.cats .chip:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .vpill > button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); }
 .vpill > button.cur, .vpill > button.primary { background: var(--lens); box-shadow: var(--lens-sh); color: var(--accent); font-weight: 600; }
 
@@ -1361,6 +1353,14 @@ body { background: linear-gradient(var(--band), var(--band)) top left / 100% var
 .tools #pause.on { background: var(--accent-fill); color: #ffffff; }
 .vbtn-primary { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--accent-fill); color: #ffffff; font-weight: 600; }
 .vbtn-primary:hover { filter: brightness(1.08); }
+
+/* scrollbars: one thin rounded thumb on a clear track, no arrow buttons, as the mockups' floating panels want */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--text) 22%, transparent) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text) 38%, transparent); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent; } }
 
 /* the rails of a hidden panel: a short glass tab, not a full-height strip */
 .drail, .srail { flex: none; align-self: flex-start; width: 44px; height: 132px; padding: 12px 0; border-radius: 22px; font-weight: 600; }
@@ -1592,7 +1592,6 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .cxopts .vseg > button { height: 32px; padding: 0 14px; font-size: 13px; }
 .cxopts .vseg > button:disabled { opacity: .45; cursor: default; background: transparent; }
 .cxopts .vseg > .check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; font-size: 13px; color: var(--text); }
-.stage[data-layout="context"] .cats { bottom: 58px; }
 
 /* ── Route, Chat, Details (liquid-glass mockups) ── */
 /* Route (board Q3): the header on the band; each turn a white tile in the drawing (features/route/render/draw.js), the
@@ -1606,7 +1605,6 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .vchip-ctx { display: inline-flex; align-items: center; }
 .vchip-ctx .ctxb { border: 0; background: transparent; padding: 0; margin: 0; font-size: 12px; }
 .route .mscroll { flex: 1; min-height: 0; padding-bottom: 130px; }
-.stage[data-layout="route"] .cats { bottom: 58px; }
 .metro .ttile { fill: var(--panel); }
 .metro .ttile.dim { opacity: .6; }
 .metro .thit { fill: transparent; }
@@ -2319,3 +2317,26 @@ a.vchip:hover { text-decoration: underline; }
 .anreport .vseg { max-width: 100%; overflow-x: auto; }
 .anframe-tile { flex: 1; min-height: 0; padding: 0; overflow: hidden; margin: 0 4px 4px; }
 .anframe-tile .anframe { display: block; height: 100%; }
+
+/* ── The event types in Details, and the sidebar's filter row (review fixes) ── */
+/* the event types sit at the foot of Details, under its events: the Details column is the floating panel, with the
+   panel (#detail) scrolling above them; a chip filters every view's events to one type (features/filters) */
+.dwrap { flex-direction: column; background: var(--side); border: 1px solid var(--side-rim); border-radius: var(--r-panel); box-shadow: var(--lift); }
+.dwrap > #detail { min-height: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.panels[data-detail="hidden"] .dwrap { background: transparent; border: 0; box-shadow: none; }
+.panels[data-detail="hidden"] #cats { display: none; }
+.dwrap > #cats { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 40%; overflow-y: auto; margin: 0 14px; padding: 10px 0 14px; border-top: 1px solid var(--line-2); }
+#cats .ttl { flex-basis: 100%; display: flex; align-items: center; gap: 5px; margin: 0 0 4px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+#cats .chip { border: 0; border-radius: 999px; padding: 2px 9px; background: var(--panel); font-size: 12px; }
+#cats .chip:hover { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+#cats .chip.sel { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
+/* the sidebar's filters: the search and Filters on one row, Range and Order sharing the next, so both read in full */
+/* (a flex wrap, not a grid: a grid's columns are shared by both rows, so a wider Filters button, with its count,
+   would narrow Range) */
+.swrap .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.swrap .filters > .search { order: 1; flex: 1 1 55%; min-width: 0; }
+.swrap .filters > #filterMenu { order: 2; flex: none; align-self: center; }
+.swrap .filters > label:has(#range) { order: 3; flex: 1 1 40%; min-width: 0; }
+.swrap .filters > label:has(#sessionOrder) { order: 4; flex: 1 1 40%; min-width: 0; }
+.swrap .filters #q { text-overflow: ellipsis; }

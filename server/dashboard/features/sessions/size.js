@@ -2,7 +2,7 @@
 // Session Observer dashboard — the sessions list, its size: drag its right edge to resize it, or hide it to a slim
 // rail (the button at the column's top, in dashboard.html). Both are remembered. The width is set on the page, so the
 // header beside the column follows it too.
-const SESSIONS_WIDTH_DEFAULT = 260, SESSIONS_WIDTH_MIN = 220, SESSIONS_WIDTH_MAX = 640, SESSIONS_VIEW_MIN = 320, SESSIONS_WIDTH_STEP = 24;
+const SESSIONS_WIDTH_DEFAULT = 290, SESSIONS_WIDTH_MIN = 220, SESSIONS_WIDTH_MAX = 640, SESSIONS_VIEW_MIN = 320, SESSIONS_WIDTH_STEP = 24;
 
 // the widest the list can be: the view beside it keeps at least SESSIONS_VIEW_MIN, and so does Details when it is
 // beside the view too
