@@ -26,7 +26,6 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
 }
 
 const homeSessionName = session => sessionName(session);
-const homeAgentTag = session => `<span class="agent-tag agent-${agentKey(session.agent)}">${escapeHtml(agentName(session.agent))}</span>`;
 // the agent as a quiet grey pill, as the mockups' tiles and rows show it
 const homeAgentChip = session => `<span class="hchip">${escapeHtml(agentName(session?.agent))}</span>`;
 const openAttributes = session => `data-home-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.open)}"`;

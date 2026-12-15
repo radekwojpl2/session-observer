@@ -150,7 +150,7 @@ TRANSLATIONS.ja = (() => {
       anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',
       showFullPrompts: 'プロンプト全体を表示', showLessPrompts: '折りたたむ',
       outcomes: { running: '実行中', completed: '完了', failed: '失敗', interrupted: '中断', abandoned: '放棄' },
-      differencesOnly: '差分のみ', showAllRows: 'すべての行を表示', sameHidden: n => `同じ ${n} 行を非表示`,
+      differencesOnly: '差分のみ', sameHidden: n => `同じ ${n} 行を非表示`,
       toolsTitle: 'ツール', toolsHint: 'ツールごとの呼び出し · ✕ 失敗した呼び出しとその割合', failedTitle: '失敗した呼び出しと全体に占める割合',
       tokensIn: n => `入力 ${n}`, tokensOut: n => `出力 ${n}`, madeBy: 'この呼び出しをしたモデル応答:', madeByTitle: 'この呼び出しをしたモデル応答: トークン (入力はキャッシュを含む)、コスト、モデル',
       failedStep: '失敗', closeStep: 'ステップを閉じる (Esc)', noResultYet: 'まだ結果はありません。', stepInput: '入力', stepOutput: '出力', stepError: 'エラー',
@@ -168,8 +168,6 @@ TRANSLATIONS.ja = (() => {
     busyTitle: '現在ターンの途中にあるセッション', working: n => `作業中 ${n}`,
     freezeTitle: '画面を固定します。新しいイベントは保留され、再開時に反映されます',
     freeze: '固定', unfreeze: n => `再開${n ? `（新着 ${n}）` : ''}`,
-    theme: v => `テーマ: ${v}`,
-    glassOn: 'ガラス: オン', glassOff: 'ガラス: オフ',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'テーマ', glassLabel: 'ガラス', settingsViewsSub: 'サイドバーとツールバー · キー', alwaysShown: '常に表示', storageSub: 'ディスク上のデータ、古い日、ログを消去',
     sessionsIn: f => `${f} 内`, needYouCount: n => `対応待ち ${n}`,
@@ -185,7 +183,6 @@ TRANSLATIONS.ja = (() => {
       nextSession: '次のセッション', prevSession: '前のセッション', allSessions: 'すべてのアクティビティ', needsYouSession: '対応を待っている次のセッション',
       nextTurn: '次のターン', prevTurn: '前のターン', closeTurn: 'ターンを閉じる / 検索から抜ける', search: '検索', views: 'ビューを切り替え', help: 'この一覧の表示 / 非表示',
       claudeCode: 'Claude Code',
-      dashboardNote: '入力欄への入力や、Ctrl・Alt・Cmd との組み合わせは対象外です。比較のキーは比較ビューでのみ使えます。',
       claudeCodeNote: 'Claude Code のドキュメントにある主なキーです。バージョンによって変わることがあります。macOS では Alt は Option です（ターミナルで Option をメタキーに設定する必要があるものもあります）。',
       fullList: '一覧をすべて見る',
       ccInterrupt: '中断、またはプロンプトを消去。2 回押すと終了',
@@ -305,7 +302,7 @@ TRANSLATIONS.ja = (() => {
 
     detailResize: '詳細のサイズ変更', detailResizeTitle: 'ドラッグで詳細の幅を変更。ダブルクリック: 既定の幅。キー: ← / →', detailShowTitle: '詳細を表示', detailHideTitle: '詳細を隠す', detailWideTitle: '詳細をビュー全体に広げる', detailNarrowTitle: '詳細を横に戻す',
     pickTurn: 'ターンを選んでください: 概要のターングラフの棒、ルートの停留所、またはチャットのメッセージ。キー: <b>[</b> / <b>]</b> 前 / 次のターン、<b>Esc</b> 閉じる。',
-    prevTitle: '前のターン ([)', prev: '‹ 前へ', nextTitle: '次のターン (])', next: '次へ ›', closeTitle: '閉じる (Esc)', close: '閉じる',
+    prevTitle: '前のターン ([)', nextTitle: '次のターン (])', closeTitle: '閉じる (Esc)',
     reply: '返答', events: 'イベント', newestFirst: '新しい順', noPrompt: 'セッション開始（プロンプトなし）',
     eventsCtxHint: '▸ で行を展開、行をクリックするとコンテキストに表示', eventsHint: '行をクリックすると詳細を表示',
     langsInTurn: 'このターンの言語とツール', colourKey: '色の凡例', failedDenied: '失敗 / 拒否', modelReply: 'モデルの返答',
@@ -366,7 +363,7 @@ TRANSLATIONS.ja = (() => {
       agents: 'サブエージェントの種類', defer: '遅延ツールの名前', msgs: 'メッセージ', msgsAll: 'メッセージ、システムプロンプト、ツール',
     },
     showBelow: '下に表示', freeSpace: '空き容量', autocompact: '自動圧縮用の予備', cellsTitle: '200 マス、1 マスはウィンドウの 0.5%',
-    modelUnknown: 'モデル不明', usageByCat: 'カテゴリ別の推定使用量', ctxUsage: 'コンテキスト使用量',
+    ctxUsage: 'コンテキスト使用量',
     cuNote: (cpt, known) => `Claude Code の /context と同様です。合計は最新のモデルステップで実測し、各部分はテキストから推定しています${cpt
       ? `（このセッションの ${cpt} 文字/トークン）` : '（約 4 文字/トークン）'}。メッセージは残りの部分です。カテゴリをクリックすると下に表示します。${known ? '' : 'このトランスクリプトにはシステムプロンプトとツール定義がないため、それらはメッセージに含めています。'}`,
     wholeSession: 'セッション全体', sinceCompaction: '最後の圧縮以降',

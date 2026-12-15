@@ -150,7 +150,7 @@ TRANSLATIONS.zh = (() => {
       anyValue: '全部', filterFolder: '文件夹', filterAgent: '代理', filterModel: '模型', sameFolder: '与 A 相同的文件夹', otherFolders: '其他文件夹', noneMatch: '没有符合这些筛选条件的会话。',
       showFullPrompts: '显示完整提示', showLessPrompts: '收起',
       outcomes: { running: '仍在运行', completed: '已完成', failed: '失败', interrupted: '已中断', abandoned: '已放弃' },
-      differencesOnly: '只看差异', showAllRows: '显示所有行', sameHidden: n => `已隐藏 ${n} 行相同项`,
+      differencesOnly: '只看差异', sameHidden: n => `已隐藏 ${n} 行相同项`,
       toolsTitle: '工具', toolsHint: '每个工具的调用 · ✕ 失败的调用及其占比', failedTitle: '失败的调用及其占全部调用的比例',
       tokensIn: n => `输入 ${n}`, tokensOut: n => `输出 ${n}`, madeBy: '发起此调用的模型响应：', madeByTitle: '发起此调用的模型响应：其令牌（输入含缓存）、成本和模型',
       failedStep: '失败', closeStep: '关闭此步骤 (Esc)', noResultYet: '尚无结果。', stepInput: '输入', stepOutput: '输出', stepError: '错误',
@@ -168,8 +168,6 @@ TRANSLATIONS.zh = (() => {
     busyTitle: '当前正处于某一轮中的会话', working: n => `${n} 个进行中`,
     freezeTitle: '冻结画面；新事件会先缓存，恢复时再应用',
     freeze: '冻结', unfreeze: n => `恢复${n ? `（${n} 条新事件）` : ''}`,
-    theme: v => `主题：${v}`,
-    glassOn: '玻璃：开', glassOff: '玻璃：关',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '主题', glassLabel: '玻璃', settingsViewsSub: '侧边栏和工具栏 · 快捷键', alwaysShown: '始终显示', storageSub: '磁盘上的内容、旧的日期、清空日志',
     sessionsIn: f => `在 ${f}`, needYouCount: n => `${n} 个等你处理`,
@@ -185,7 +183,6 @@ TRANSLATIONS.zh = (() => {
       nextSession: '下一个会话', prevSession: '上一个会话', allSessions: '全部活动', needsYouSession: '下一个需要你处理的会话',
       nextTurn: '下一轮', prevTurn: '上一轮', closeTurn: '关闭这一轮，或退出搜索', search: '搜索', views: '切换视图', help: '显示或隐藏此列表',
       claudeCode: 'Claude Code',
-      dashboardNote: '在输入框中键入的键，或与 Ctrl、Alt、Cmd 同按的键，不会触发。对比的按键只在对比中有效。',
       claudeCodeNote: 'Claude Code 文档中的常用按键；不同版本可能会变。在 macOS 上 Alt 即 Option（部分按键需要在终端中把 Option 设为 Meta）。',
       fullList: '完整列表',
       ccInterrupt: '中断，或清空提示；按两次退出',
@@ -305,7 +302,7 @@ TRANSLATIONS.zh = (() => {
 
     detailResize: '调整详情大小', detailResizeTitle: '拖动以调整详情宽度。双击：默认宽度。按键：← / →', detailShowTitle: '显示详情', detailHideTitle: '隐藏详情', detailWideTitle: '将详情扩展到整个视图', detailNarrowTitle: '将详情放回侧边',
     pickTurn: '选择一轮：概览中轮次图表的一根柱子、路线上的一个站点，或对话中的一条消息。按键：<b>[</b> / <b>]</b> 上一轮 / 下一轮，<b>Esc</b> 关闭。',
-    prevTitle: '上一轮（[）', prev: '‹ 上一轮', nextTitle: '下一轮（]）', next: '下一轮 ›', closeTitle: '关闭（Esc）', close: '关闭',
+    prevTitle: '上一轮（[）', nextTitle: '下一轮（]）', closeTitle: '关闭（Esc）',
     reply: '回复', events: '事件', newestFirst: '最新在前', noPrompt: '会话开始（无提示词）',
     eventsCtxHint: '▸ 展开一行，点击该行会在上下文中显示', eventsHint: '点击一行查看详情',
     langsInTurn: '本轮涉及的语言和工具', colourKey: '颜色说明', failedDenied: '失败 / 被拒绝', modelReply: '模型回复',
@@ -366,7 +363,7 @@ TRANSLATIONS.zh = (() => {
       agents: '子代理类型', defer: '延迟工具名称', msgs: '消息', msgsAll: '消息、系统提示词和工具',
     },
     showBelow: '在下方显示', freeSpace: '剩余空间', autocompact: '自动压缩预留', cellsTitle: '200 个格子，每格为窗口的 0.5%',
-    modelUnknown: '未知模型', usageByCat: '按类别估算的用量', ctxUsage: '上下文用量',
+    ctxUsage: '上下文用量',
     cuNote: (cpt, known) => `与 Claude Code 的 /context 类似。总量按最近一个模型步骤实测；各部分根据其文本估算${cpt
       ? `（按本会话每 token ${cpt} 个字符）` : '（按每 token 约 4 个字符）'}，消息为其余部分。点击类别可在下方查看。${known ? '' : '本记录没有系统提示词和工具定义，因此它们计入消息。'}`,
     wholeSession: '整个会话', sinceCompaction: '自上次压缩以来',

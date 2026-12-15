@@ -23,8 +23,6 @@ const ICONS = {
   usage: '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
   focus: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M10 16l4.5-4.5M11 11.5h3.5V15"/>',
   close: '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>',
-  external: '<path d="M9 4.5h10.5V15M19.5 4.5 6 18"/>',
-  storage: '<ellipse cx="12" cy="5.25" rx="8.25" ry="3"/><path d="M3.75 5.25v13.5c0 1.65 3.75 3 8.25 3s8.25-1.35 8.25-3V5.25M3.75 12c0 1.65 3.75 3 8.25 3s8.25-1.35 8.25-3"/>',
   // filled shapes (iconSvg(id, 'ic solid')): Freeze, and Unfreeze
   pause: '<path d="M6 3.75h3.9v16.5H6zM14.1 3.75H18v16.5h-3.9z"/>',
   play: '<path d="M6 3.75v16.5l14.25-8.25z"/>',

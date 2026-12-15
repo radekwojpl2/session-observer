@@ -150,7 +150,7 @@ TRANSLATIONS.ko = (() => {
       anyValue: '전체', filterFolder: '폴더', filterAgent: '에이전트', filterModel: '모델', sameFolder: 'A와 같은 폴더', otherFolders: '다른 폴더', noneMatch: '이 필터에 맞는 세션이 없습니다.',
       showFullPrompts: '프롬프트 전체 보기', showLessPrompts: '접기',
       outcomes: { running: '실행 중', completed: '완료', failed: '실패', interrupted: '중단됨', abandoned: '방치됨' },
-      differencesOnly: '차이만', showAllRows: '모든 행 표시', sameHidden: n => `같은 행 ${n}개 숨김`,
+      differencesOnly: '차이만', sameHidden: n => `같은 행 ${n}개 숨김`,
       toolsTitle: '도구', toolsHint: '도구별 호출 · ✕ 실패한 호출과 그 비율', failedTitle: '실패한 호출과 전체 대비 비율',
       tokensIn: n => `입력 ${n}`, tokensOut: n => `출력 ${n}`, madeBy: '이 호출을 한 모델 응답:', madeByTitle: '이 호출을 한 모델 응답: 토큰 (입력은 캐시 포함), 비용, 모델',
       failedStep: '실패', closeStep: '단계 닫기 (Esc)', noResultYet: '아직 결과가 없습니다.', stepInput: '입력', stepOutput: '출력', stepError: '오류',
@@ -168,8 +168,6 @@ TRANSLATIONS.ko = (() => {
     busyTitle: '지금 턴을 진행 중인 세션', working: n => `작업 중 ${n}`,
     freezeTitle: '화면을 고정합니다. 새 이벤트는 보관했다가 재개할 때 반영합니다',
     freeze: '고정', unfreeze: n => `재개${n ? ` (새 이벤트 ${n})` : ''}`,
-    theme: v => `테마: ${v}`,
-    glassOn: '유리: 켬', glassOff: '유리: 끔',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '테마', glassLabel: '유리', settingsViewsSub: '사이드바와 도구 막대 · 단축키', alwaysShown: '항상 표시', storageSub: '디스크에 있는 것, 지난 날짜, 로그 지우기',
     sessionsIn: f => `${f} 안`, needYouCount: n => `응답 필요 ${n}`,
@@ -185,7 +183,6 @@ TRANSLATIONS.ko = (() => {
       nextSession: '다음 세션', prevSession: '이전 세션', allSessions: '모든 활동', needsYouSession: '응답을 기다리는 다음 세션',
       nextTurn: '다음 턴', prevTurn: '이전 턴', closeTurn: '턴 닫기 또는 검색 나가기', search: '검색', views: '보기 전환', help: '이 목록 표시 / 숨기기',
       claudeCode: 'Claude Code',
-      dashboardNote: '입력란에 입력한 키나 Ctrl, Alt, Cmd와 함께 누른 키는 무시됩니다. 비교의 키는 비교에서만 작동합니다.',
       claudeCodeNote: 'Claude Code 문서의 주요 키입니다. 버전에 따라 바뀔 수 있습니다. macOS에서 Alt는 Option입니다(일부는 터미널에서 Option을 Meta로 설정해야 합니다).',
       fullList: '전체 목록',
       ccInterrupt: '중단하거나 프롬프트 지우기. 두 번 누르면 종료',
@@ -305,7 +302,7 @@ TRANSLATIONS.ko = (() => {
 
     detailResize: '세부 정보 크기 조절', detailResizeTitle: '드래그해 세부 정보 너비 조절. 더블클릭: 기본 너비. 키: ← / →', detailShowTitle: '세부 정보 표시', detailHideTitle: '세부 정보 숨기기', detailWideTitle: '세부 정보를 보기 전체로 넓히기', detailNarrowTitle: '세부 정보를 옆으로 되돌리기',
     pickTurn: '턴을 고르세요: 개요의 턴 차트 막대, 경로의 정류장, 또는 채팅의 메시지. 키: <b>[</b> / <b>]</b> 이전 / 다음 턴, <b>Esc</b> 닫기.',
-    prevTitle: '이전 턴 ([)', prev: '‹ 이전', nextTitle: '다음 턴 (])', next: '다음 ›', closeTitle: '닫기 (Esc)', close: '닫기',
+    prevTitle: '이전 턴 ([)', nextTitle: '다음 턴 (])', closeTitle: '닫기 (Esc)',
     reply: '응답', events: '이벤트', newestFirst: '최신순', noPrompt: '세션 시작 (프롬프트 없음)',
     eventsCtxHint: '▸ 행 펼치기, 행을 클릭하면 컨텍스트에 표시', eventsHint: '행을 클릭해 세부 정보 보기',
     langsInTurn: '이 턴의 언어와 도구', colourKey: '색상 범례', failedDenied: '실패 / 거부', modelReply: '모델 응답',
@@ -366,7 +363,7 @@ TRANSLATIONS.ko = (() => {
       agents: '서브에이전트 종류', defer: '지연 로드 도구 이름', msgs: '메시지', msgsAll: '메시지, 시스템 프롬프트, 도구',
     },
     showBelow: '아래에 표시', freeSpace: '여유 공간', autocompact: '자동 압축 예비 공간', cellsTitle: '200칸, 한 칸은 창의 0.5%',
-    modelUnknown: '모델 알 수 없음', usageByCat: '카테고리별 예상 사용량', ctxUsage: '컨텍스트 사용량',
+    ctxUsage: '컨텍스트 사용량',
     cuNote: (cpt, known) => `Claude Code의 /context와 같습니다. 합계는 최신 모델 단계에서 측정하고, 각 부분은 텍스트로 추정합니다${cpt
       ? `(이 세션의 토큰당 ${cpt}자)` : '(토큰당 약 4자)'}. 메시지는 나머지입니다. 카테고리를 클릭하면 아래에 표시합니다.${known ? '' : ' 이 트랜스크립트에는 시스템 프롬프트와 도구 정의가 없어 메시지에 포함했습니다.'}`,
     wholeSession: '세션 전체', sinceCompaction: '마지막 압축 이후',

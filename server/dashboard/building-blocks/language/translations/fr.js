@@ -152,7 +152,7 @@ TRANSLATIONS.fr = (() => {
       anyValue: 'tous', filterFolder: 'Dossier', filterAgent: 'Agent', filterModel: 'Modèle', sameFolder: 'Même dossier que A', otherFolders: 'Autres dossiers', noneMatch: 'Aucune session ne correspond à ces filtres.',
       showFullPrompts: 'Voir les prompts en entier', showLessPrompts: 'Voir moins',
       outcomes: { running: 'toujours en cours', completed: 'terminée', failed: 'échouée', interrupted: 'interrompue', abandoned: 'abandonnée' },
-      differencesOnly: 'Seulement les différences', showAllRows: 'Toutes les lignes', sameHidden: n => `${n} identiques, masquées`,
+      differencesOnly: 'Seulement les différences', sameHidden: n => `${n} identiques, masquées`,
       toolsTitle: 'Outils', toolsHint: 'appels par outil · ✕ échoués et leur part', failedTitle: 'Appels échoués et leur part du total',
       tokensIn: n => `${n} en entrée`, tokensOut: n => `${n} en sortie`, madeBy: 'Appel fait par une réponse du modèle :', madeByTitle: 'La réponse du modèle qui a fait cet appel : ses jetons (l’entrée inclut le cache), son coût et le modèle',
       failedStep: 'échoué', closeStep: 'Fermer l’étape (Échap)', noResultYet: 'Pas encore de résultat.', stepInput: 'Entrée', stepOutput: 'Sortie', stepError: 'Erreur',
@@ -170,8 +170,6 @@ TRANSLATIONS.fr = (() => {
     busyTitle: 'Sessions actuellement au milieu d’un tour', working: n => `${n} au travail`,
     freezeTitle: 'Figer l’écran ; les nouveaux événements sont mis de côté et appliqués à la reprise',
     freeze: 'Figer', unfreeze: n => `Reprendre${n ? ` (${n} nouveaux)` : ''}`,
-    theme: v => `Thème : ${v}`,
-    glassOn: 'Verre : activé', glassOff: 'Verre : désactivé',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Thème', glassLabel: 'Verre', settingsViewsSub: 'dans la barre latérale et la barre d’outils · leurs touches', alwaysShown: 'toujours visible', storageSub: 'ce qui est sur le disque, anciens jours, Vider le journal',
     sessionsIn: f => `dans ${f}`, needYouCount: n => `${n} vous attend${n === 1 ? '' : 'ent'}`,
@@ -187,7 +185,6 @@ TRANSLATIONS.fr = (() => {
       nextSession: 'Session suivante', prevSession: 'Session précédente', allSessions: 'Toute l’activité', needsYouSession: 'Session suivante qui a besoin de vous',
       nextTurn: 'Tour suivant', prevTurn: 'Tour précédent', closeTurn: 'Fermer le tour, ou quitter la recherche', search: 'Rechercher', views: 'Changer de vue', help: 'Afficher ou masquer cette liste',
       claudeCode: 'Claude Code',
-      dashboardNote: 'Les touches tapées dans un champ, ou avec Ctrl, Alt ou Cmd, sont ignorées. Les touches de Comparer ne marchent que dans Comparer.',
       claudeCodeNote: 'Touches courantes de la documentation de Claude Code ; elles peuvent changer d’une version à l’autre. Sur macOS, Alt correspond à Option (certaines demandent Option comme Meta dans le terminal).',
       fullList: 'Liste complète',
       ccInterrupt: 'Interrompre, ou vider le prompt ; deux fois pour quitter',
@@ -307,7 +304,7 @@ TRANSLATIONS.fr = (() => {
 
     detailResize: 'Redimensionner les Détails', detailResizeTitle: 'Faites glisser pour changer la largeur des Détails. Double-clic : largeur par défaut. Touches : ← / →', detailShowTitle: 'Afficher les Détails', detailHideTitle: 'Masquer les Détails', detailWideTitle: 'Élargir les Détails sur la vue', detailNarrowTitle: 'Remettre les Détails sur le côté',
     pickTurn: 'Choisissez un tour : une barre du graphique des Tours dans la Vue d’ensemble, un arrêt sur le Parcours ou un message dans le Chat. Touches : <b>[</b> / <b>]</b> tour précédent / suivant, <b>Échap</b> fermer.',
-    prevTitle: 'Tour précédent ([)', prev: '‹ Préc.', nextTitle: 'Tour suivant (])', next: 'Suiv. ›', closeTitle: 'Fermer (Échap)', close: 'Fermer',
+    prevTitle: 'Tour précédent ([)', nextTitle: 'Tour suivant (])', closeTitle: 'Fermer (Échap)',
     reply: 'Réponse', events: 'Événements', newestFirst: 'les plus récents d’abord', noPrompt: 'Début de session (sans prompt)',
     eventsCtxHint: '▸ déplie une ligne, un clic sur la ligne l’affiche dans Contexte', eventsHint: 'cliquez sur une ligne pour ses détails',
     langsInTurn: 'Langages et outils de ce tour', colourKey: 'Légende des couleurs', failedDenied: 'échec / refusé', modelReply: 'réponse du modèle',
@@ -368,7 +365,7 @@ TRANSLATIONS.fr = (() => {
       agents: 'Types de sous-agents', defer: 'Noms des outils différés', msgs: 'Messages', msgsAll: 'Messages, prompt système et outils',
     },
     showBelow: 'Afficher plus bas', freeSpace: 'Espace libre', autocompact: 'Réserve d’auto-compactage', cellsTitle: '200 cases, chacune 0,5 % de la fenêtre',
-    modelUnknown: 'modèle inconnu', usageByCat: 'Utilisation estimée par catégorie', ctxUsage: 'Utilisation du contexte',
+    ctxUsage: 'Utilisation du contexte',
     cuNote: (cpt, known) => `Comme /context dans Claude Code. Le total est mesuré à la dernière étape du modèle ; les parties sont estimées d’après leur texte${cpt
       ? ` avec les ${cpt} caractères par jeton de cette session` : ' à environ 4 caractères par jeton'}, et Messages est le reste. Cliquez sur une catégorie pour la voir plus bas.${known ? '' : ' Cette transcription n’a ni prompt système ni définitions d’outils : ils sont comptés dans Messages.'}`,
     wholeSession: 'Toute la session', sinceCompaction: 'Depuis le dernier compactage',

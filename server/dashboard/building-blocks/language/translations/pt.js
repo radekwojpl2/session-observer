@@ -152,7 +152,7 @@ TRANSLATIONS.pt = (() => {
       anyValue: 'qualquer', filterFolder: 'Pasta', filterAgent: 'Agente', filterModel: 'Modelo', sameFolder: 'Mesma pasta que A', otherFolders: 'Outras pastas', noneMatch: 'Nenhuma sessão corresponde a estes filtros.',
       showFullPrompts: 'Ver os prompts completos', showLessPrompts: 'Ver menos',
       outcomes: { running: 'ainda a correr', completed: 'concluída', failed: 'falhou', interrupted: 'interrompida', abandoned: 'abandonada' },
-      differencesOnly: 'Só diferenças', showAllRows: 'Mostrar todas as linhas', sameHidden: n => `${n} iguais, ocultas`,
+      differencesOnly: 'Só diferenças', sameHidden: n => `${n} iguais, ocultas`,
       toolsTitle: 'Ferramentas', toolsHint: 'chamadas por ferramenta · ✕ falhadas e a sua proporção', failedTitle: 'Chamadas falhadas e a sua proporção do total',
       tokensIn: n => `${n} entrada`, tokensOut: n => `${n} saída`, madeBy: 'Chamada feita por uma resposta do modelo:', madeByTitle: 'A resposta do modelo que fez esta chamada: os seus tokens (a entrada inclui cache), custo e modelo',
       failedStep: 'falhou', closeStep: 'Fechar o passo (Esc)', noResultYet: 'Ainda sem resultado.', stepInput: 'Entrada', stepOutput: 'Saída', stepError: 'Erro',
@@ -170,8 +170,6 @@ TRANSLATIONS.pt = (() => {
     busyTitle: 'Sessões que estão agora no meio de um turno', working: n => `${n} trabalhando`,
     freezeTitle: 'Congela a tela; novos eventos ficam guardados e são aplicados ao retomar',
     freeze: 'Congelar', unfreeze: n => `Retomar${n ? ` (${n} novos)` : ''}`,
-    theme: v => `Tema: ${v}`,
-    glassOn: 'Vidro: ligado', glassOff: 'Vidro: desligado',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Vidro', settingsViewsSub: 'na barra lateral e na de ferramentas · suas teclas', alwaysShown: 'sempre visível', storageSub: 'o que está no disco, dias antigos, Limpar log',
     sessionsIn: f => `em ${f}`, needYouCount: n => `${n} espera${n === 1 ? '' : 'm'} por você`,
@@ -187,7 +185,6 @@ TRANSLATIONS.pt = (() => {
       nextSession: 'Próxima sessão', prevSession: 'Sessão anterior', allSessions: 'Toda a atividade', needsYouSession: 'Próxima sessão que precisa de você',
       nextTurn: 'Próximo turno', prevTurn: 'Turno anterior', closeTurn: 'Fechar o turno ou sair da busca', search: 'Buscar', views: 'Trocar de visão', help: 'Mostrar ou ocultar esta lista',
       claudeCode: 'Claude Code',
-      dashboardNote: 'Teclas digitadas num campo, ou com Ctrl, Alt ou Cmd, são ignoradas. As teclas de Comparar só funcionam em Comparar.',
       claudeCodeNote: 'Teclas comuns da documentação do Claude Code; podem mudar entre versões. No macOS, Alt é Option (algumas exigem Option como Meta no terminal).',
       fullList: 'Lista completa',
       ccInterrupt: 'Interromper ou limpar o prompt; pressione duas vezes para sair',
@@ -307,7 +304,7 @@ TRANSLATIONS.pt = (() => {
 
     detailResize: 'Redimensionar Detalhes', detailResizeTitle: 'Arraste para mudar a largura dos Detalhes. Clique duplo: largura padrão. Teclas: ← / →', detailShowTitle: 'Mostrar Detalhes', detailHideTitle: 'Ocultar Detalhes', detailWideTitle: 'Alargar Detalhes sobre a visualização', detailNarrowTitle: 'Voltar Detalhes para a lateral',
     pickTurn: 'Escolha um turno: uma barra no gráfico de Turnos da Visão geral, uma parada na Rota ou uma mensagem no Chat. Teclas: <b>[</b> / <b>]</b> turno anterior / próximo, <b>Esc</b> fechar.',
-    prevTitle: 'Turno anterior ([)', prev: '‹ Anterior', nextTitle: 'Próximo turno (])', next: 'Próximo ›', closeTitle: 'Fechar (Esc)', close: 'Fechar',
+    prevTitle: 'Turno anterior ([)', nextTitle: 'Próximo turno (])', closeTitle: 'Fechar (Esc)',
     reply: 'Resposta', events: 'Eventos', newestFirst: 'mais recentes primeiro', noPrompt: 'Início da sessão (sem prompt)',
     eventsCtxHint: '▸ abre uma linha, um clique na linha a mostra no Contexto', eventsHint: 'clique numa linha para ver os detalhes',
     langsInTurn: 'Linguagens e ferramentas neste turno', colourKey: 'Legenda de cores', failedDenied: 'falhou / negado', modelReply: 'resposta do modelo',
@@ -368,7 +365,7 @@ TRANSLATIONS.pt = (() => {
       agents: 'Tipos de subagente', defer: 'Nomes de ferramentas adiadas', msgs: 'Mensagens', msgsAll: 'Mensagens, prompt do sistema e ferramentas',
     },
     showBelow: 'Mostrar abaixo', freeSpace: 'Espaço livre', autocompact: 'Reserva para autocompactação', cellsTitle: '200 células, cada uma 0,5% da janela',
-    modelUnknown: 'modelo desconhecido', usageByCat: 'Uso estimado por categoria', ctxUsage: 'Uso do contexto',
+    ctxUsage: 'Uso do contexto',
     cuNote: (cpt, known) => `Como o /context do Claude Code. O total é medido no último passo do modelo; as partes são estimadas a partir do texto delas${cpt
       ? ` com os ${cpt} caracteres por token desta sessão` : ' com cerca de 4 caracteres por token'}, e Mensagens é o resto. Clique numa categoria para vê-la abaixo.${known ? '' : ' Esta transcrição não tem prompt do sistema nem definições de ferramentas, então eles entram em Mensagens.'}`,
     wholeSession: 'Sessão inteira', sinceCompaction: 'Desde a última compactação',

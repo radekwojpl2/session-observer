@@ -152,7 +152,7 @@ TRANSLATIONS.de = (() => {
       anyValue: 'alle', filterFolder: 'Ordner', filterAgent: 'Agent', filterModel: 'Modell', sameFolder: 'Gleicher Ordner wie A', otherFolders: 'Andere Ordner', noneMatch: 'Keine Sitzung passt zu diesen Filtern.',
       showFullPrompts: 'Ganze Prompts zeigen', showLessPrompts: 'Weniger zeigen',
       outcomes: { running: 'läuft noch', completed: 'abgeschlossen', failed: 'fehlgeschlagen', interrupted: 'unterbrochen', abandoned: 'abgebrochen' },
-      differencesOnly: 'Nur Unterschiede', showAllRows: 'Alle Zeilen zeigen', sameHidden: n => `${n} gleich, ausgeblendet`,
+      differencesOnly: 'Nur Unterschiede', sameHidden: n => `${n} gleich, ausgeblendet`,
       toolsTitle: 'Werkzeuge', toolsHint: 'Aufrufe je Werkzeug · ✕ fehlgeschlagene und ihr Anteil', failedTitle: 'Fehlgeschlagene Aufrufe und ihr Anteil an allen',
       tokensIn: n => `${n} rein`, tokensOut: n => `${n} raus`, madeBy: 'Aufgerufen von einer Modellantwort:', madeByTitle: 'Die Modellantwort, die diesen Aufruf machte: ihre Tokens (rein mit Cache), Kosten und Modell',
       failedStep: 'fehlgeschlagen', closeStep: 'Schritt schließen (Esc)', noResultYet: 'Noch kein Ergebnis.', stepInput: 'Eingabe', stepOutput: 'Ausgabe', stepError: 'Fehler',
@@ -170,8 +170,6 @@ TRANSLATIONS.de = (() => {
     busyTitle: 'Sitzungen, die gerade mitten in einer Runde sind', working: n => `${n} aktiv`,
     freezeTitle: 'Bildschirm einfrieren; neue Ereignisse werden gepuffert und beim Fortsetzen übernommen',
     freeze: 'Einfrieren', unfreeze: n => `Fortsetzen${n ? ` (${n} neu)` : ''}`,
-    theme: v => `Farbschema: ${v}`,
-    glassOn: 'Glas: an', glassOff: 'Glas: aus',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Design', glassLabel: 'Glas', settingsViewsSub: 'in Seitenleiste und Werkzeugleiste · ihre Tasten', alwaysShown: 'immer sichtbar', storageSub: 'was auf der Platte liegt, alte Tage, Log leeren',
     sessionsIn: f => `in ${f}`, needYouCount: n => `${n} wart${n === 1 ? 'et' : 'en'} auf dich`,
@@ -187,7 +185,6 @@ TRANSLATIONS.de = (() => {
       nextSession: 'Nächste Sitzung', prevSession: 'Vorherige Sitzung', allSessions: 'Alle Aktivitäten', needsYouSession: 'Nächste Sitzung, die dich braucht',
       nextTurn: 'Nächste Runde', prevTurn: 'Vorherige Runde', closeTurn: 'Runde schließen oder die Suche verlassen', search: 'Suche', views: 'Ansicht wechseln', help: 'Diese Liste ein- oder ausblenden',
       claudeCode: 'Claude Code',
-      dashboardNote: 'Tasten in einem Eingabefeld oder mit Strg, Alt oder Cmd bleiben unbeachtet. Die Tasten von Vergleich wirken nur in Vergleich.',
       claudeCodeNote: 'Häufige Tasten aus der Claude-Code-Dokumentation; sie können sich je nach Version ändern. Unter macOS ist Alt die Wahltaste (manche brauchen Option als Meta im Terminal).',
       fullList: 'Vollständige Liste',
       ccInterrupt: 'Unterbrechen oder Eingabe leeren; zweimal drücken zum Beenden',
@@ -307,7 +304,7 @@ TRANSLATIONS.de = (() => {
 
     detailResize: 'Größe der Details ändern', detailResizeTitle: 'Ziehen, um die Breite der Details zu ändern. Doppelklick: Standardbreite. Tasten: ← / →', detailShowTitle: 'Details anzeigen', detailHideTitle: 'Details ausblenden', detailWideTitle: 'Details über die Ansicht verbreitern', detailNarrowTitle: 'Details wieder an die Seite',
     pickTurn: 'Wähle eine Runde: einen Balken im Runden-Diagramm der Übersicht, einen Halt auf der Route oder eine Nachricht im Chat. Tasten: <b>[</b> / <b>]</b> vorherige / nächste Runde, <b>Esc</b> schließen.',
-    prevTitle: 'Vorherige Runde ([)', prev: '‹ Zurück', nextTitle: 'Nächste Runde (])', next: 'Weiter ›', closeTitle: 'Schließen (Esc)', close: 'Schließen',
+    prevTitle: 'Vorherige Runde ([)', nextTitle: 'Nächste Runde (])', closeTitle: 'Schließen (Esc)',
     reply: 'Antwort', events: 'Ereignisse', newestFirst: 'neueste zuerst', noPrompt: 'Sitzungsbeginn (kein Prompt)',
     eventsCtxHint: '▸ klappt eine Zeile auf, ein Klick auf die Zeile zeigt sie im Kontext', eventsHint: 'Zeile anklicken für Details',
     langsInTurn: 'Sprachen und Tools in dieser Runde', colourKey: 'Farblegende', failedDenied: 'fehlgeschlagen / abgelehnt', modelReply: 'Modellantwort',
@@ -368,7 +365,7 @@ TRANSLATIONS.de = (() => {
       agents: 'Subagent-Typen', defer: 'Namen verzögerter Tools', msgs: 'Nachrichten', msgsAll: 'Nachrichten, System-Prompt und Tools',
     },
     showBelow: 'Unten zeigen', freeSpace: 'Freier Platz', autocompact: 'Puffer für Auto-Komprimierung', cellsTitle: '200 Zellen, jede 0,5 % des Fensters',
-    modelUnknown: 'Modell unbekannt', usageByCat: 'Geschätzte Nutzung nach Kategorie', ctxUsage: 'Kontextnutzung',
+    ctxUsage: 'Kontextnutzung',
     cuNote: (cpt, known) => `Wie /context in Claude Code. Die Summe ist beim letzten Modellschritt gemessen; die Teile sind aus ihrem Text geschätzt${cpt
       ? ` mit den ${cpt} Zeichen pro Token dieser Sitzung` : ' mit etwa 4 Zeichen pro Token'}, und Nachrichten ist der Rest. Klicke auf eine Kategorie, um sie unten zu sehen.${known ? '' : ' Dieses Transkript hat keinen System-Prompt und keine Tool-Definitionen, daher zählen sie zu den Nachrichten.'}`,
     wholeSession: 'Ganze Sitzung', sinceCompaction: 'Seit der letzten Komprimierung',
