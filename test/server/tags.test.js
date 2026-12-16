@@ -34,12 +34,14 @@ async function startServer(dataDir) {
 
 const send = (base, method, url, body) => fetch(base + url, { method, headers: { Origin: base, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
 
-// events of a session, appended to its log file as the hook would
+// events of a session, appended to its log file as the hook would (its SessionStart the first time)
+const started = new Set();
 function appendEvents(dataDir, id, events) {
   const folder = path.join(dataDir, 'sessions', today());
   fs.mkdirSync(folder, { recursive: true });
   const file = path.join(folder, sessionLogKey(id) + '.jsonl');
-  const start = fs.existsSync(file) ? [] : [['SessionStart', { session_id: id, cwd: '/work/shop' }]];
+  const start = started.has(dataDir + id) ? [] : [['SessionStart', { session_id: id, cwd: '/work/shop' }]];
+  started.add(dataDir + id);
   const lines = [...start, ...events].map(([event, data]) => JSON.stringify({ ts: new Date().toISOString(), event, session_id: id, v: 1, data }));
   fs.appendFileSync(file, lines.join('\n') + '\n');
 }
