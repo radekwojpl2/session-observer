@@ -1,7 +1,9 @@
 // Summaries repository: the summary the model made of each session, kept in DATA_DIR/summaries.json and in memory.
 // Each is kept under its session's log key (the name of its log file), so removing a day's log files can remove their
-// summaries without knowing the session ids: { "<log key>": { id, turn, now, goal, done, open, model, language, at } }.
-// turn is the turn the summary was made for: a session whose turns did not change gets no new one.
+// summaries without knowing the session ids:
+// { "<log key>": { id, turn, upTo, midTurn, now, goal, done, open, model, language, at } }. turn is the turn it was made
+// for, upTo the time of the last event it read, midTurn whether that turn still ran: a session that did nothing since
+// gets no new one.
 'use strict';
 const fs = require('fs');
 const path = require('path');

@@ -38,7 +38,7 @@ TRANSLATIONS.it = (() => {
     modelSub: 'riassunti di ciò che fa ogni sessione',
     modelSettings: {
       title: 'Modello', close: 'Chiudi', loading: 'Caricamento…', cantLoad: error => `Impossibile caricare le impostazioni: ${error}`,
-      intro: 'Un modello opzionale riassume ciò che fa ogni sessione quando finisce uno dei suoi turni: una riga in Home → In esecuzione e un breve riassunto nella Panoramica della sessione, nella lingua della dashboard. È disattivato per impostazione predefinita: così nessuna richiesta va a un modello.',
+      intro: 'Un modello opzionale riassume ciò che fa ogni sessione quando finisce uno dei suoi turni: una riga in Home → In esecuzione e un breve riassunto nella Panoramica della sessione, nella lingua della dashboard. È disattivato per impostazione predefinita: così nessuna richiesta va a un modello. Mentre un turno è in corso, viene rifatto man mano che l’agente lavora, al massimo ogni 15 secondi.',
       onlyHere: 'Solo la dashboard su questo computer può cambiare queste impostazioni.',
       provider: 'Fornitore', providers: { off: 'Spento', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personalizzato' },
       url: 'URL', model: 'Modello', pickModel: 'id del modello', loadingModels: 'Caricamento dei modelli…', noModels: 'Il fornitore non elenca alcun modello.',

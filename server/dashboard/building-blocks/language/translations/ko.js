@@ -36,7 +36,7 @@ TRANSLATIONS.ko = (() => {
     modelSub: '각 세션이 하는 일의 요약',
     modelSettings: {
       title: '모델', close: '닫기', loading: '불러오는 중…', cantLoad: error => `설정을 불러오지 못했습니다: ${error}`,
-      intro: '선택 사항인 모델이 각 세션의 턴이 끝날 때마다 하는 일을 요약합니다. 홈 → 실행 중에 한 줄, 세션 개요에 짧은 요약을 대시보드 언어로 보여 줍니다. 기본값은 꺼짐이며, 그동안에는 모델로 요청을 보내지 않습니다.',
+      intro: '선택 사항인 모델이 각 세션의 턴이 끝날 때마다 하는 일을 요약합니다. 홈 → 실행 중에 한 줄, 세션 개요에 짧은 요약을 대시보드 언어로 보여 줍니다. 기본값은 꺼짐이며, 그동안에는 모델로 요청을 보내지 않습니다. 턴이 진행되는 동안에도 에이전트가 일하는 대로 다시 만듭니다(최대 15초마다).',
       onlyHere: '이 설정은 이 컴퓨터의 대시보드에서만 바꿀 수 있습니다.',
       provider: '제공자', providers: { off: '꺼짐', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '사용자 지정 URL' },
       url: 'URL', model: '모델', pickModel: '모델 ID', loadingModels: '모델을 불러오는 중…', noModels: '제공자가 모델을 나열하지 않습니다.',

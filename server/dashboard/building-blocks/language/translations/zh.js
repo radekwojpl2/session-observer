@@ -36,7 +36,7 @@ TRANSLATIONS.zh = (() => {
     modelSub: '每个会话在做什么的摘要',
     modelSettings: {
       title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
-      intro: '可选的模型会在每个会话的一轮结束时总结它在做什么：在“主页 → 运行中”显示一行，在会话的概览中显示简短摘要，使用仪表板的语言。默认关闭：此时不会向模型发送任何请求。',
+      intro: '可选的模型会在每个会话的一轮结束时总结它在做什么：在“主页 → 运行中”显示一行，在会话的概览中显示简短摘要，使用仪表板的语言。默认关闭：此时不会向模型发送任何请求。 在一轮进行期间，会随着代理的工作重新生成，最多每 15 秒一次。',
       onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
       provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
       url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',

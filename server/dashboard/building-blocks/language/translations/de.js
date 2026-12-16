@@ -38,7 +38,7 @@ TRANSLATIONS.de = (() => {
     modelSub: 'Zusammenfassungen, was jede Sitzung tut',
     modelSettings: {
       title: 'Modell', close: 'Schließen', loading: 'Wird geladen…', cantLoad: error => `Die Einstellungen konnten nicht geladen werden: ${error}`,
-      intro: 'Ein optionales Modell fasst zusammen, was jede Sitzung tut, wenn einer ihrer Turns endet: eine Zeile unter Start → Laufend und eine kurze Zusammenfassung in der Übersicht der Sitzung, in der Sprache des Dashboards. Standardmäßig ist es aus: dann geht keine Anfrage an ein Modell.',
+      intro: 'Ein optionales Modell fasst zusammen, was jede Sitzung tut, wenn einer ihrer Turns endet: eine Zeile unter Start → Laufend und eine kurze Zusammenfassung in der Übersicht der Sitzung, in der Sprache des Dashboards. Standardmäßig ist es aus: dann geht keine Anfrage an ein Modell. Solange ein Turn läuft, wird sie neu erstellt, während der Agent arbeitet, höchstens alle 15 Sekunden.',
       onlyHere: 'Nur das Dashboard auf diesem Rechner kann diese Einstellungen ändern.',
       provider: 'Anbieter', providers: { off: 'Aus', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Eigene URL' },
       url: 'URL', model: 'Modell', pickModel: 'Modell-ID', loadingModels: 'Modelle werden geladen…', noModels: 'Der Anbieter nennt keine Modelle.',

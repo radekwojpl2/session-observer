@@ -38,7 +38,7 @@ TRANSLATIONS.pt = (() => {
     modelSub: 'resumos do que cada sessão faz',
     modelSettings: {
       title: 'Modelo', close: 'Fechar', loading: 'Carregando…', cantLoad: error => `Não foi possível carregar as configurações: ${error}`,
-      intro: 'Um modelo opcional resume o que cada sessão faz quando termina um dos seus turnos: uma linha em Início → Em execução e um breve resumo na Visão geral da sessão, no idioma do painel. Fica desligado por padrão: assim nenhuma solicitação vai a um modelo.',
+      intro: 'Um modelo opcional resume o que cada sessão faz quando termina um dos seus turnos: uma linha em Início → Em execução e um breve resumo na Visão geral da sessão, no idioma do painel. Fica desligado por padrão: assim nenhuma solicitação vai a um modelo. Enquanto um turno decorre, é refeito à medida que o agente trabalha, no máximo a cada 15 segundos.',
       onlyHere: 'Só o painel nesta máquina pode mudar estas configurações.',
       provider: 'Provedor', providers: { off: 'Desligado', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL própria' },
       url: 'URL', model: 'Modelo', pickModel: 'id do modelo', loadingModels: 'Carregando os modelos…', noModels: 'O provedor não lista nenhum modelo.',

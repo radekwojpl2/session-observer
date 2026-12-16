@@ -51,9 +51,9 @@ async function fakeModel(answer) {
   return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, get listed() { return listed.count; }, close: () => server.close() };
 }
 
-async function startServer(dataDir) {
+async function startServer(dataDir, extraEnv = {}) {
   const port = await freePort();
-  const env = { ...process.env, OBSERVER_DATA_DIR: dataDir, OBSERVER_PORT: String(port), OBSERVER_AUTOSTART: '0' };
+  const env = { ...process.env, OBSERVER_DATA_DIR: dataDir, OBSERVER_PORT: String(port), OBSERVER_AUTOSTART: '0', ...extraEnv };
   const server = spawn(process.execPath, [SERVER], { env, stdio: 'ignore' });
   servers.push(server);
   const base = `http://127.0.0.1:${port}`;
@@ -75,6 +75,14 @@ function writeTurn(dataDir, id, prompt, reply) {
     { ts: ts(), event: 'Stop', session_id: id, v: 1, data: reply ? { last_assistant_message: reply } : {} },
   ];
   fs.appendFileSync(file, lines.map(line => JSON.stringify(line)).join('\n') + '\n');
+}
+
+// events of a session, appended to its log file as the hook would
+function appendEvents(dataDir, id, events) {
+  const folder = path.join(dataDir, 'sessions', today());
+  fs.mkdirSync(folder, { recursive: true });
+  const lines = events.map(([event, data]) => JSON.stringify({ ts: new Date().toISOString(), event, session_id: id, v: 1, data }));
+  fs.appendFileSync(path.join(folder, sessionLogKey(id) + '.jsonl'), lines.join('\n') + '\n');
 }
 
 const sessionsOf = async base => new Map((await (await fetch(base + '/api/sessions')).json()).map(session => [session.id, session]));
@@ -197,6 +205,35 @@ test('a turn that ends makes a summary; one request at a time; a new one only fo
   // a deleted session takes its summary with it
   await send(again.base, 'DELETE', '/api/sessions/sum-3');
   assert.ok(!fs.readFileSync(path.join(dir, 'summaries.json'), 'utf8').includes('sum-3'));
+});
+
+test('a long turn: the summary is made again while it runs, if the agent did something, and once more when it ends', async () => {
+  let count = 0;
+  const model = await fakeModel(() => `NOW: Step ${++count}\nGOAL: A cart\nDONE: Some.\nOPEN: -`);
+  const dir = tempDir();
+  const { base } = await startServer(dir, { OBSERVER_SUMMARY_REFRESH_MS: '1000' });
+  await send(base, 'PUT', '/api/model', { provider: 'custom', url: model.url, model: 'small-model' });
+  appendEvents(dir, 'long-1', [['SessionStart', { session_id: 'long-1', cwd: '/work/shop' }], ['UserPromptSubmit', { prompt: 'build a cart' }],
+    ['PreToolUse', { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'npm test' } }]]);
+  // the turn runs: a summary after the refresh time, made while it runs
+  await waitFor(async () => (await sessionsOf(base)).get('long-1')?.modelSummary?.now === 'Step 1', 8000);
+  const first = (await sessionsOf(base)).get('long-1').modelSummary;
+  assert.equal(first.midTurn, true);
+  assert.equal(first.turn, 1);
+  assert.match(model.requests[0].body.messages[1].content, /still working on this turn/);
+  // nothing new: no new request
+  await pause(2500);
+  assert.equal(model.requests.length, 1);
+  // the agent does more: a new summary
+  appendEvents(dir, 'long-1', [['PostToolUse', { tool_name: 'Bash', tool_use_id: 't1', tool_response: 'ok' }]]);
+  await waitFor(async () => (await sessionsOf(base)).get('long-1').modelSummary.now === 'Step 2', 8000);
+  // the turn ends: one more, made after it
+  appendEvents(dir, 'long-1', [['Stop', { last_assistant_message: 'The cart is done.' }]]);
+  await waitFor(async () => (await sessionsOf(base)).get('long-1').modelSummary.now === 'Step 3', 8000);
+  assert.equal((await sessionsOf(base)).get('long-1').modelSummary.midTurn, false);
+  assert.doesNotMatch(model.requests[2].body.messages[1].content, /still working/);
+  await pause(2500);
+  assert.equal(model.requests.length, 3, 'an ended turn that did nothing new gets no request');
 });
 
 test('a model that stops answering: summaries keep their last value, and the status says why', async () => {

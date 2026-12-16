@@ -40,7 +40,7 @@ TRANSLATIONS.pl = (() => {
     modelSub: 'podsumowania tego, co robi każda sesja',
     modelSettings: {
       title: 'Model', close: 'Zamknij', loading: 'Wczytywanie…', cantLoad: error => `Nie udało się wczytać ustawień: ${error}`,
-      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, gdy kończy się jedna z jej tur: jedną linię w Start → Działające i krótkie podsumowanie w Przeglądzie sesji, w języku panelu. Domyślnie jest wyłączony: wtedy żadne zapytanie nie trafia do modelu.',
+      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, gdy kończy się jedna z jej tur: jedną linię w Start → Działające i krótkie podsumowanie w Przeglądzie sesji, w języku panelu. Domyślnie jest wyłączony: wtedy żadne zapytanie nie trafia do modelu. Gdy tura trwa, jest tworzone na nowo w miarę pracy agenta, najczęściej co 15 sekund.',
       onlyHere: 'Te ustawienia można zmienić tylko w panelu na tym komputerze.',
       provider: 'Dostawca', providers: { off: 'Wyłączony', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Własny URL' },
       url: 'URL', model: 'Model', pickModel: 'id modelu', loadingModels: 'Wczytywanie modeli…', noModels: 'Dostawca nie podaje żadnych modeli.',

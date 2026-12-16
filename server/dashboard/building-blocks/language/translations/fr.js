@@ -38,7 +38,7 @@ TRANSLATIONS.fr = (() => {
     modelSub: 'des résumés de ce que fait chaque session',
     modelSettings: {
       title: 'Modèle', close: 'Fermer', loading: 'Chargement…', cantLoad: error => `Impossible de charger les réglages : ${error}`,
-      intro: 'Un modèle facultatif résume ce que fait chaque session à la fin de chacun de ses tours : une ligne dans Accueil → En cours et un court résumé dans la Vue d’ensemble de la session, dans la langue du tableau de bord. Il est désactivé par défaut : aucune requête ne part alors vers un modèle.',
+      intro: 'Un modèle facultatif résume ce que fait chaque session à la fin de chacun de ses tours : une ligne dans Accueil → En cours et un court résumé dans la Vue d’ensemble de la session, dans la langue du tableau de bord. Il est désactivé par défaut : aucune requête ne part alors vers un modèle. Pendant un tour, il est refait à mesure que l’agent travaille, au plus toutes les 15 secondes.',
       onlyHere: 'Seul le tableau de bord de cette machine peut modifier ces réglages.',
       provider: 'Fournisseur', providers: { off: 'Désactivé', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personnalisée' },
       url: 'URL', model: 'Modèle', pickModel: 'id du modèle', loadingModels: 'Chargement des modèles…', noModels: 'Le fournisseur ne liste aucun modèle.',

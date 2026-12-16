@@ -40,7 +40,7 @@ TRANSLATIONS.en = (() => {
     // Settings → Model (features/model)
     modelSettings: {
       title: 'Model', close: 'Close', loading: 'Loading…', cantLoad: error => `Could not load the settings: ${error}`,
-      intro: 'An optional model sums up what each session does when one of its turns ends: one line on Home → Running, and a short summary on the session\'s Overview, in the dashboard\'s language. It is off by default: then no request goes to a model.',
+      intro: 'An optional model sums up what each session does when one of its turns ends: one line on Home → Running, and a short summary on the session\'s Overview, in the dashboard\'s language. It is off by default: then no request goes to a model. While a turn runs, it is made again as the agent works, at most every 15 seconds.',
       onlyHere: 'Only the dashboard on this machine can change these settings.',
       provider: 'Provider', providers: { off: 'Off', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom URL' },
       url: 'URL', model: 'Model', pickModel: 'model id', loadingModels: 'Loading the models…', noModels: 'The provider lists no models.',

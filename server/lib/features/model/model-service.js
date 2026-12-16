@@ -177,6 +177,8 @@ function enqueue(key, run) {
 }
 
 const isWaiting = key => running === key || queue.some(job => job.key === key);
+// whether a request waits in the queue (not the one that runs): one queued now reads what happened since that one started
+const isQueued = key => queue.some(job => job.key === key);
 
 // One answer from the model, for a request that runs in the queue: { text, tokens }. Keeps how it went; throws a
 // ModelError when the model is off or the request fails.
@@ -215,6 +217,6 @@ const onSettingsChange = listener => { listeners.push(listener); };
 
 module.exports = {
   PROVIDERS, CONTEXT_TOKENS,
-  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, ask, onSettingsChange,
+  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, isQueued, ask, onSettingsChange,
   contextTokens: () => currentSettings().contextTokens, modelId: () => currentSettings().model, language: () => currentSettings().language,
 };

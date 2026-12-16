@@ -223,11 +223,12 @@ function subagentSessionCount(session) {
   return count;
 }
 
-// the summary the model made of the session, as the page shows it: { turn, now, goal, done, open, model, at }, or null
+// the summary the model made of the session, as the page shows it: { turn, midTurn, now, goal, done, open, model, at },
+// or null
 function modelSummaryOf(sessionId) {
   const summary = summaryOf(sessionId);
   if (!summary) return null;
-  const { id: _id, language: _language, ...shown } = summary;
+  const { id: _id, language: _language, upTo: _upTo, ...shown } = summary;
   return shown;
 }
 

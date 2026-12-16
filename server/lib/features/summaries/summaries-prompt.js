@@ -88,7 +88,7 @@ function summaryMessages(session, { contextTokens, language }) {
   if (!lines) return null;
   return [
     { role: 'system', content: instructions(language) },
-    { role: 'user', content: lines.join('\n') + '\n\nSum up this session in the four lines.' },
+    { role: 'user', content: lines.join('\n') + (session.busy ? '\n\nThe agent is still working on this turn.' : '') + '\n\nSum up this session in the four lines.' },
   ];
 }
 
