@@ -138,6 +138,7 @@ function tagAgain(body) {
 function setTags(sessionId, body) {
   const session = sessions.get(sessionId);
   if (!session) return { status: 404, error: 'unknown session' };
+  if (!isOn()) return { status: 409, error: 'tags are off: turn the model and Tag sessions on in Settings → Model' };
   const list = body?.tags;
   if (!Array.isArray(list) || list.length > prompt.MAX_TAGS || list.some(id => !prompt.TAG_IDS.includes(id))) {
     return { status: 400, error: `tags: at most ${prompt.MAX_TAGS} of ${prompt.TAG_IDS.join(', ')}` };

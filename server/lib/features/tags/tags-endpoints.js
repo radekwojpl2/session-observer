@@ -4,7 +4,7 @@
 //   PUT  /api/tags                  Settings → Model: { on?, hidden? } → the same as GET (this machine only)
 //   POST /api/tags/again            tag the sessions of the last days again: { days? } → { queued } (this machine only)
 //   PUT  /api/sessions/<id>/tags    set a session's tags yourself: { tags: [<id>] } → { tags }. The model never changes
-//                                   them. Each session's tags are in GET /api/sessions (tags, tagInfo).
+//                                   them. 409 while tags are off (the model off, or Tag sessions off). Each session's tags are in GET /api/sessions (tags, tagInfo).
 'use strict';
 const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');

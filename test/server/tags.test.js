@@ -103,6 +103,8 @@ test('off: with the model off, sessions get no tags and no request goes out', as
   await pause(500);
   assert.equal(model.requests.length, 0);
   assert.deepEqual((await sessionsOf(base)).get('off-1').tags, []);
+  assert.equal((await send(base, 'PUT', '/api/sessions/off-1/tags', { tags: ['docs'] })).status, 409, 'no tags of your own while tags are off');
+  assert.deepEqual((await sessionsOf(base)).get('off-1').tags, []);
 });
 
 test('a session is tagged after its first prompt ends and again when it ends; several in one request; your tags win', async () => {
@@ -201,5 +203,6 @@ test('a hidden tag is not offered to the model; Tag again tags the recent sessio
   await waitFor(async () => (await sessionsOf(base)).has('hide-2'));
   await pause(600);
   assert.equal(tagRequests().length, before);
+  assert.equal((await send(base, 'PUT', '/api/sessions/hide-2/tags', { tags: ['docs'] })).status, 409);
   assert.equal((await send(base, 'POST', '/api/tags/again', {})).status, 400);
 });

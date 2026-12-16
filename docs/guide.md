@@ -312,7 +312,7 @@ With the model on (see [Summaries from a model](#summaries-from-a-model)), the m
 - **Usage → Topic**: the cost or tokens per day by tag; **What you work on**, a radar with one spoke per built-in tag (the share of prompts in this period, solid, against the period before, dashed); and **By topic**, each tag's prompts, share and change. A session with 2 tags gives half of its prompts, cost and tokens to each. A click on a row shows only that tag's sessions in the session list; the × beside the tag in the list's heading shows them all again.
 - **⚙ Settings → Model… → Tags**: **Tag sessions** turns tagging on or off; clear a tag to hide it (the model is not offered it, and the radar has no spoke for it); **Tag again** tags the sessions of the last 7 days again, all but those whose tags you set.
 
-With the model off, or Tag sessions off, no tag shows and Usage has no Topic group; tags already made stay. Tags are kept in `tags.json` in the data folder. API: `GET /api/tags`; `PUT /api/tags` and `POST /api/tags/again` (this machine only); `PUT /api/sessions/<id>/tags` sets a session's tags; `/api/sessions`, `/api/usage` and `/api/export` give each session's tags.
+With the model off, or Tag sessions off, no tag shows, you cannot set one, and Usage has no Topic group; tags already made stay. Tags are kept in `tags.json` in the data folder. API: `GET /api/tags`; `PUT /api/tags` and `POST /api/tags/again` (this machine only); `PUT /api/sessions/<id>/tags` sets a session's tags; `/api/sessions`, `/api/usage` and `/api/export` give each session's tags.
 
 ### Desktop notifications
 
