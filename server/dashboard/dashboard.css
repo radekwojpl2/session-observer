@@ -2283,3 +2283,46 @@ a.vchip:hover { text-decoration: underline; }
 .swrap .filters > label:has(#range) { order: 3; flex: 1 1 40%; min-width: 0; }
 .swrap .filters > label:has(#sessionOrder) { order: 4; flex: 1 1 40%; min-width: 0; }
 .swrap .filters #q { text-overflow: ellipsis; }
+
+/* Tags (features/tags): what kind of work a session is. Each built-in tag has a colour of its own, on the Overview,
+   in Settings → Model and in Usage → Topic; "other" and no tag yet are grey. */
+:root {
+  --tag-1: #3b82f6; --tag-2: #ef4444; --tag-3: #a855f7; --tag-4: #65a30d; --tag-5: #d97706;
+  --tag-6: #db2777; --tag-7: #059669; --tag-8: #ea580c; --tag-9: #64748b; --tag-10: #0891b2;
+}
+.tagchip { --tag: var(--s-other); display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--tag) 50%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--tag) 12%, var(--panel)); color: var(--text); font: inherit; font-size: 11.5px; line-height: 18px; white-space: nowrap; }
+button.tagchip { cursor: pointer; }
+button.tagchip:hover { border-color: var(--tag); }
+.stagfilter { margin-right: 6px; }
+.vtags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
+.vtags .tagchip { font-size: 12.5px; line-height: 22px; }
+.vtags .tagadd { padding: 1px 6px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: 12.5px; }
+.vtags-note { font-size: 12px; }
+.tagset-on { display: flex; align-items: center; gap: 8px; }
+.tagset-list { display: grid; gap: 2px; margin-top: 10px; }
+.tagset-head, .tagset-row { display: grid; grid-template-columns: 22px minmax(110px, auto) minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 0; font-size: 12.5px; }
+.tagset-row .tagchip { justify-self: start; }
+.tagset-def { color: var(--muted); }
+/* Usage → Topic: the radar and By topic */
+.utopics { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.uradar-box { display: flex; justify-content: center; }
+.uradar { width: 100%; max-width: 520px; height: auto; }
+.uradar .rring, .uradar .rspoke { fill: none; stroke: color-mix(in srgb, var(--text) 12%, transparent); }
+.uradar .rnow { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.uradar .rbefore { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.uradar .rdot { fill: var(--accent); }
+.uradar .rlabel { font-size: 12.5px; fill: var(--text); }
+.uradar .rkey { fill: var(--tag); }
+.uradar .rpct, .uradar .rscale { fill: var(--muted); }
+.uradar .rscale { font-size: 10.5px; }
+.rlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.rlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.rkey-now { width: 14px; height: 9px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.rkey-before { width: 16px; border-top: 2px dashed var(--warn); }
+button.utopic { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(40px, 1fr) 3em 3.2em 3.6em; gap: 10px; padding: 3px 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.utopic:hover, button.utopic.cur { background: var(--panel-2); }
+.utopic .ushare i { background: var(--u); }
+.tchange { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.tchange.up { color: var(--ok); }
+.tchange.down { color: var(--err); }
+.utopic-note { margin: 8px 0 0; font-size: 12px; }

@@ -52,6 +52,17 @@ TRANSLATIONS.pt = (() => {
       queued: n => `${n} na fila`,
     },
     summaries: { title: 'Resumo', finished: 'Concluído', stopped: 'Interrompido', asked: 'Pedido', before: 'Antes deste turno', forTurn: n => `turno ${n}`, newerTurn: n => `o turno ${n} aguarda o seu resumo`, madeBy: note => `Resumo de um modelo: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Etiquetas', add: '+ etiqueta', remove: tag => `Remover ${tag}`, filterBy: tag => `Mostrar só as sessões com a etiqueta ${tag}`, clearFilter: 'Mostrar todas as sessões',
+      waiting: 'As etiquetas chegam quando o primeiro prompt termina, e de novo quando a sessão termina.', byModel: turn => `do modelo no prompt ${turn}`, byYou: 'definidas à mão: o modelo não as muda', untagged: 'ainda sem etiqueta',
+      names: { feature: 'funcionalidade', 'bug fix': 'correção', refactor: 'refatoração', tests: 'testes', review: 'revisão', planning: 'planeamento', docs: 'documentação', 'ci & deploy': 'ci e implantação', maintenance: 'manutenção', research: 'pesquisa', other: 'outro' },
+      settings: {
+        title: 'Etiquetas', on: 'Etiquetar sessões', tag: 'Etiqueta', reads: 'O que o modelo lê',
+        intro: 'O modelo dá a cada sessão 1 ou 2 destas etiquetas: que tipo de trabalho é. Etiqueta uma sessão quando o primeiro prompt termina, e de novo quando a sessão termina. Uso → Tema mostra-as num gráfico radar.',
+        note: 'As mesmas 10 etiquetas para todos e cada projeto, para os radares se poderem comparar. Desmarque uma etiqueta para a ocultar. O modelo não muda as etiquetas definidas à mão.',
+        again: (days, n) => `Etiquetar de novo: últimos ${days} dias (${n} ${noun('sessão', 'sessões')(n)})`, againDone: n => `${n} ${noun('sessão aguarda', 'sessões aguardam')(n)} as etiquetas.`, againFailed: error => `Não foi possível etiquetar de novo: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Armazenamento…',
     // the Storage dialog (features/storage)
     storage: {
@@ -87,13 +98,15 @@ TRANSLATIONS.pt = (() => {
       lead: zone => `Custo estimado a preços da API e tokens, por dia no seu fuso horário (${zone}). Uma assinatura paga de outra forma.`,
       loading: 'Carregando…', cantLoad: error => `Não foi possível carregar o uso: ${error}`,
       periodLabel: 'Período', groupingLabel: 'Agrupar por', measureLabel: 'Medida', lastDays: n => `${n} dias`,
-      groupings: { agent: 'Agente', model: 'Modelo', project: 'Projeto' },
+      groupings: { agent: 'Agente', model: 'Modelo', project: 'Projeto', topic: 'Tema' },
+      radarTitle: 'Em que trabalha', radarNote: 'parte dos prompts por tema', topicNote: 'prompts · parte · variação face ao período anterior',
+      noTopics: 'Sem prompts etiquetados neste período.', untaggedPrompts: n => `${n} ${noun('prompt', 'prompts')(n)} em sessões ainda sem etiqueta.`,
       measures: { cost: 'Custo', tokens: 'Tokens' },
       tiles: { cost: 'Custo (est.)', perDay: 'Por dia ativo', tokens: 'Tokens', modelSteps: 'Passos do modelo', prompts: 'Prompts', sessions: 'Sessões', busiest: 'Dia de maior uso' },
       unpricedSteps: n => `* não inclui ${n} ${noun('passo', 'passos')(n)} sem preço`,
       activeDays: (n, of) => `ativo em ${n} de ${of} dias`, tokensNote: out => `${out} de saída · cache incluído`,
       chartTitles: { cost: 'Custo por dia', tokens: 'Tokens por dia' }, chartNote: 'passe o ponteiro sobre um dia para ver os números',
-      by: { agent: 'Por agente', model: 'Por modelo', project: 'Por projeto' },
+      by: { agent: 'Por agente', model: 'Por modelo', project: 'Por projeto', topic: 'Por tema' },
       topSessions: { cost: 'As sessões que mais custaram', tokens: 'As sessões com mais tokens' },
       topSessionsNote: 'clique em uma para abri-la', openSession: 'Clique para abrir a Visão geral',
       partial: day => `As sessões ativas pela última vez antes de ${day} não estão carregadas: podem faltar algumas nos dias anteriores.`,

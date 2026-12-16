@@ -126,9 +126,10 @@ async function testModelConnection() {
 // The summaries are in the language the dashboard on this machine shows: a page opened in another language (Settings →
 // Language reloads it) tells the server, when the model is on
 async function syncModelLanguage() {
-  if (isRemoteDashboard()) return;
   try {
     const answer = await modelRequest('/api/model');
+    if (!modelConnectionView.answer) takeModelState(answer); // whether the model is on: tags show only then (features/tags)
+    if (isRemoteDashboard()) return;
     if (answer.on && answer.language !== LANGUAGE) await modelRequest('/api/model', 'PUT', { language: LANGUAGE });
   } catch { /* an older server, or none: the summaries keep their language */ }
 }
@@ -137,6 +138,7 @@ async function syncModelLanguage() {
 function takeModelState(answer) {
   const saved = modelConnectionView.answer;
   modelConnectionView.answer = answer;
+  if (!!saved?.on !== !!answer.on) tagsShownChanged(); // tags show only while the model is on (features/tags)
   if (!modelConnectionView.draft || !saved) return;
   const changedElsewhere = ['provider', 'url', 'model', 'contextTokens'].some(field => saved[field] !== answer[field]);
   if (changedElsewhere && !modelConnectionView.busy) modelConnectionView.draft = draftFromAnswer(answer);

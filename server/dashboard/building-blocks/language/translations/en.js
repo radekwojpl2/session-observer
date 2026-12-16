@@ -54,6 +54,17 @@ TRANSLATIONS.en = (() => {
       queued: n => `${n} waiting`,
     },
     summaries: { title: 'Summary', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Tags', add: '+ tag', remove: tag => `Remove ${tag}`, filterBy: tag => `Show only the sessions tagged ${tag}`, clearFilter: 'Show every session',
+      waiting: 'Tags come after the first prompt ends, and again when the session ends.', byModel: turn => `by the model at prompt ${turn}`, byYou: 'set by you: the model does not change them', untagged: 'no tag yet',
+      names: { feature: 'feature', 'bug fix': 'bug fix', refactor: 'refactor', tests: 'tests', review: 'review', planning: 'planning', docs: 'docs', 'ci & deploy': 'ci & deploy', maintenance: 'maintenance', research: 'research', other: 'other' },
+      settings: {
+        title: 'Tags', on: 'Tag sessions', tag: 'Tag', reads: 'What the model reads',
+        intro: 'The model gives each session 1 or 2 of these tags: what kind of work it is. It tags a session after its first prompt ends, and again when the session ends. Usage → Topic shows them as a radar.',
+        note: 'The same 10 tags for everyone and every project, so radars can be compared. Clear a tag to hide it. The model does not change tags you set on a session.',
+        again: (days, n) => `Tag again: last ${days} days (${n} ${noun('session', 'sessions')(n)})`, againDone: n => `${n} ${noun('session', 'sessions')(n)} wait for their tags.`, againFailed: error => `Could not tag again: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -89,13 +100,15 @@ TRANSLATIONS.en = (() => {
       lead: zone => `Estimated cost at API prices, and tokens, per day in your time zone (${zone}). A subscription pays differently.`,
       loading: 'Loading…', cantLoad: error => `Could not load the usage: ${error}`,
       periodLabel: 'Period', groupingLabel: 'Group by', measureLabel: 'Measure', lastDays: n => `${n} days`,
-      groupings: { agent: 'Agent', model: 'Model', project: 'Project' },
+      groupings: { agent: 'Agent', model: 'Model', project: 'Project', topic: 'Topic' },
+      radarTitle: 'What you work on', radarNote: 'share of prompts per topic', topicNote: 'prompts · share · change against the period before',
+      noTopics: 'No tagged prompts in this period.', untaggedPrompts: n => `${n} ${noun('prompt', 'prompts')(n)} are in sessions with no tag yet.`,
       measures: { cost: 'Cost', tokens: 'Tokens' },
       tiles: { cost: 'Cost (est.)', perDay: 'Per active day', tokens: 'Tokens', modelSteps: 'Model steps', prompts: 'Prompts', sessions: 'Sessions', busiest: 'Busiest day' },
       unpricedSteps: n => `* leaves out ${n} ${noun('step', 'steps')(n)} without a price`,
       activeDays: (n, of) => `active on ${n} of ${of} days`, tokensNote: out => `${out} output · cache included`,
       chartTitles: { cost: 'Cost per day', tokens: 'Tokens per day' }, chartNote: 'hover a day to see its numbers',
-      by: { agent: 'By agent', model: 'By model', project: 'By project' },
+      by: { agent: 'By agent', model: 'By model', project: 'By project', topic: 'By topic' },
       topSessions: { cost: 'Sessions that cost the most', tokens: 'Sessions that used the most tokens' },
       topSessionsNote: 'click one to open it', openSession: 'Click to open its Overview',
       partial: day => `Sessions last active before ${day} are not loaded: the days before it can miss some.`,

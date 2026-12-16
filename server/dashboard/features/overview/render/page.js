@@ -83,7 +83,7 @@ function sessionTilesHtml(session) {
 function sessionOverviewHtml(session, filterNote) {
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
       <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
-      <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionLinksHtml(session)}
+      <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionOverviewTagsHtml(session)}${sessionLinksHtml(session)}
       <div class="tiles">${sessionTilesHtml(session)}</div></div></header>
       ${overviewChartsHtml(session, filterNote)}`;
 }

@@ -289,6 +289,31 @@ With many agents at work, it takes time to read Route or Chat to see what each o
 
 What the model reads: the session as `/api/export?output=none` gives it (prompts, replies and the main argument of each tool call, no tool output), with secrets hidden as •••. While a turn runs: that turn (at most about 3,000 tokens). When a turn ends: the folder and first prompt, then the newest turns, as many as fit (at most about 6,000 tokens), and how the turn ended (a reply, an error, an interrupt), so the line can say the run stopped; and, for the turn's name, that turn alone. It writes in the dashboard's language: saving the settings, or opening the dashboard on this machine in another language, sets it. Its answer is used as plain text, cut short; the model gets no tools. Requests go one at a time, in a queue, and the dashboard never waits for them. A turn that ends makes two requests (what the session got done, and the turn's name). While a turn runs, what the agent does is made again as soon as it did something and at least 15 seconds after the last time (`OBSERVER_SUMMARY_REFRESH_MS`; 0 makes none while a turn runs); a shorter turn makes none. It is not instant: a small local model takes a few seconds to answer, and busy sessions take turns in the queue. A session that did nothing since its summary gets no new request, so opening its Overview or restarting the server sends none. Turning the model on sums up the sessions that still run. Turns that ended before the model was on keep their prompt as their name. Summaries are kept in `summaries.json` in the data folder. When the model is off, not reachable or at its limit, the dashboard works as before and the summaries keep their last value; one made for an older turn is dimmed. Only the dashboard on this machine can change these settings (`GET` and `PUT /api/model`, `POST /api/model/models`, `POST /api/model/test`).
 
+### Topics from a model
+
+With the model on (see [Summaries from a model](#summaries-from-a-model)), the model also tags each session with the kind of work it is. A tag is a kind of work, not a part of a product, so the same 10 built-in tags fit every person and project, and two radars can be compared:
+
+| Tag | What the model reads |
+|---|---|
+| feature | Build something new or extend what exists |
+| bug fix | Find and fix something that does not work |
+| refactor | Change the structure, not the behaviour: rename, move, clean up |
+| tests | Write, run or fix tests; try the product by hand |
+| review | Read and judge code, a PR or a session |
+| planning | Issues, specs, designs, estimates, decide what to do |
+| docs | README, guides, comments, posts and other text |
+| ci & deploy | Pipelines, releases, branches, environments |
+| maintenance | Dependencies, config, set-up, clean-up of the repo or machine |
+| research | Questions, explain code, learn a tool, compare options |
+
+- **When**: after the first prompt of a session ends, and again when the session ends. Not on each event. A session with no prompt, or a subagent's session, gets no tags and no request.
+- **What the model reads**: the session's name, its first prompt and its newest work, as for the summaries (`/api/export?output=none`, secrets hidden), about 1,000 tokens per session. Several sessions go in one request, in the same queue as the summaries. It answers with JSON: 1 or 2 tag ids per session. An id that is not in the list becomes `other`.
+- **Overview**: the session's tags, who set them (the model, at which prompt, or you), a × to remove one and a list to add one. The model never changes tags you set.
+- **Usage → Topic**: the cost or tokens per day by tag; **What you work on**, a radar with one spoke per built-in tag (the share of prompts in this period, solid, against the period before, dashed); and **By topic**, each tag's prompts, share and change. A session with 2 tags gives half of its prompts, cost and tokens to each. A click on a row shows only that tag's sessions in the session list; the × beside the tag in the list's heading shows them all again.
+- **⚙ Settings → Model… → Tags**: **Tag sessions** turns tagging on or off; clear a tag to hide it (the model is not offered it, and the radar has no spoke for it); **Tag again** tags the sessions of the last 7 days again, all but those whose tags you set.
+
+With the model off, or Tag sessions off, no tag shows and Usage has no Topic group; tags already made stay. Tags are kept in `tags.json` in the data folder. API: `GET /api/tags`; `PUT /api/tags` and `POST /api/tags/again` (this machine only); `PUT /api/sessions/<id>/tags` sets a session's tags; `/api/sessions`, `/api/usage` and `/api/export` give each session's tags.
+
 ### Desktop notifications
 
 Choose **Notify** under **⚙ Settings** in the header to get a desktop notification when a session needs you (a permission, a question, an MCP server asking), and optionally when a turn finishes. The browser asks for permission the first time. Notifications appear only while the dashboard window is not focused. Click one to open that session.

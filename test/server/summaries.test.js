@@ -6,11 +6,10 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { freePort, waitFor, stopProcess } = require('../helpers');
+const { freePort, waitFor, stopProcess, fakeModel: sharedFakeModel } = require('../helpers');
 const { sessionLogKey, today } = require('../../server/lib/building-blocks/session-logs');
 const { progressFromAnswer, resultFromAnswer, nameFromAnswer, cleanText } = require('../../server/lib/features/summaries/summaries-prompt');
 
@@ -22,36 +21,16 @@ after(async () => {
   for (const model of models) model.close();
 });
 
-// A model that serves GET /v1/models and POST /v1/chat/completions. answer(request) → { status, body } or the text of a
-// reply; each request it got is in .requests ({ body, headers }).
+// the fake model (test/helpers.js), closed when the tests end
 async function fakeModel(answer) {
-  const requests = [];
-  const listed = { count: 0 };
-  const server = http.createServer((request, response) => {
-    let text = '';
-    request.on('data', chunk => { text += chunk; });
-    request.on('end', async () => {
-      if (request.url === '/v1/models') {
-        listed.count++;
-        response.writeHead(200, { 'Content-Type': 'application/json' });
-        return response.end(JSON.stringify({ data: [{ id: 'small-model' }, { id: 'text-embedding-x' }] }));
-      }
-      const body = JSON.parse(text || '{}');
-      requests.push({ body, headers: request.headers });
-      const reply = await answer(body);
-      const { status = 200, payload } = typeof reply === 'string'
-        ? { payload: { choices: [{ message: { role: 'assistant', content: reply } }], usage: { prompt_tokens: 10, completion_tokens: 5 } } }
-        : { status: reply.status, payload: reply.body };
-      response.writeHead(status, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify(payload));
-    });
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  models.push(server);
-  return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, get listed() { return listed.count; }, close: () => server.close() };
+  const model = await sharedFakeModel(answer);
+  models.push(model);
+  return model;
 }
 
 async function startServer(dataDir, extraEnv = {}) {
+  // Tag sessions off (features/tags, test/server/tags.test.js): these tests count the summaries' requests only
+  if (!fs.existsSync(path.join(dataDir, 'tags.json'))) fs.writeFileSync(path.join(dataDir, 'tags.json'), JSON.stringify({ on: false }));
   const port = await freePort();
   const env = { ...process.env, OBSERVER_DATA_DIR: dataDir, OBSERVER_PORT: String(port), OBSERVER_AUTOSTART: '0', ...extraEnv };
   const server = spawn(process.execPath, [SERVER], { env, stdio: 'ignore' });

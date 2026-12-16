@@ -34,6 +34,8 @@ function initUsageControls() {
     if (grouping) return setUsageChoice('grouping', grouping.dataset.usageGrouping, SETTING_KEYS.usageGrouping);
     const measure = event.target.closest('[data-usage-measure]');
     if (measure) return setUsageChoice('measure', measure.dataset.usageMeasure, SETTING_KEYS.usageMeasure);
+    const topic = event.target.closest('[data-usage-topic]'); // By topic: the session list shows that tag's sessions
+    if (topic) { setTagFilter(topic.dataset.usageTopic); return markViewDirty(); }
     const older = event.target.closest('[data-usage-load-older]');
     if (older) return void loadOlderSessions(older);
     const row = event.target.closest('[data-usage-session]');

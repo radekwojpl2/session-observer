@@ -148,6 +148,7 @@ function connectLiveUpdates() {
   });
   stream.addEventListener('analyses', message => takeAnalyzeReports(JSON.parse(message.data))); // features/analyze
   stream.addEventListener('model', message => takeModelState(JSON.parse(message.data))); // features/model
+  stream.addEventListener('tags', message => takeTagSettings(JSON.parse(message.data))); // features/tags
   stream.addEventListener('reset', () => resetView());
 }
 

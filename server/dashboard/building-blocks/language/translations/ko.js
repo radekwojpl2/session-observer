@@ -50,6 +50,17 @@ TRANSLATIONS.ko = (() => {
       queued: n => `대기 ${n}개`,
     },
     summaries: { title: '요약', finished: '완료', stopped: '중단됨', asked: '요청', before: '이 턴 이전', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: '태그', add: '+ 태그', remove: tag => `${tag} 제거`, filterBy: tag => `${tag} 태그가 있는 세션만 보기`, clearFilter: '모든 세션 보기',
+      waiting: '태그는 첫 프롬프트가 끝난 뒤, 그리고 세션이 끝날 때 붙습니다.', byModel: turn => `프롬프트 ${turn}에서 모델이 붙임`, byYou: '직접 설정함: 모델이 바꾸지 않습니다', untagged: '아직 태그 없음',
+      names: { feature: '기능', 'bug fix': '버그 수정', refactor: '리팩터링', tests: '테스트', review: '리뷰', planning: '계획', docs: '문서', 'ci & deploy': 'CI·배포', maintenance: '유지보수', research: '조사', other: '기타' },
+      settings: {
+        title: '태그', on: '세션에 태그 붙이기', tag: '태그', reads: '모델이 읽는 설명',
+        intro: '모델이 각 세션에 이 태그 중 1~2개를 붙입니다: 어떤 종류의 작업인지. 첫 프롬프트가 끝난 뒤, 그리고 세션이 끝날 때 붙입니다. 사용량 → 주제에서 레이더 차트로 보여 줍니다.',
+        note: '누구에게나, 어느 프로젝트에나 같은 10개 태그라서 레이더를 비교할 수 있습니다. 태그 선택을 해제하면 숨겨집니다. 직접 설정한 태그는 모델이 바꾸지 않습니다.',
+        again: (days, n) => `다시 태그 붙이기: 최근 ${days}일 (세션 ${n}개)`, againDone: n => `세션 ${n}개가 태그를 기다립니다.`, againFailed: error => `다시 태그를 붙이지 못했습니다: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)
     storage: {
@@ -85,13 +96,15 @@ TRANSLATIONS.ko = (() => {
       lead: zone => `API 가격으로 추정한 비용과 토큰을 사용자의 시간대(${zone}) 기준 일별로 보여 줍니다. 구독은 다르게 청구됩니다.`,
       loading: '불러오는 중…', cantLoad: error => `사용량을 불러오지 못했습니다: ${error}`,
       periodLabel: '기간', groupingLabel: '그룹 기준', measureLabel: '측정값', lastDays: n => `${n}일`,
-      groupings: { agent: '에이전트', model: '모델', project: '프로젝트' },
+      groupings: { agent: '에이전트', model: '모델', project: '프로젝트', topic: '주제' },
+      radarTitle: '작업하는 분야', radarNote: '주제별 프롬프트 비율', topicNote: '프롬프트 · 비율 · 이전 기간 대비 변화',
+      noTopics: '이 기간에 태그가 붙은 프롬프트가 없습니다.', untaggedPrompts: n => `프롬프트 ${n}개는 아직 태그가 없는 세션에 있습니다.`,
       measures: { cost: '비용', tokens: '토큰' },
       tiles: { cost: '비용 (추정)', perDay: '활동일당', tokens: '토큰', modelSteps: '모델 단계', prompts: '프롬프트', sessions: '세션', busiest: '가장 많은 날' },
       unpricedSteps: n => `* 가격 없는 ${n}개 단계 제외`,
       activeDays: (n, of) => `${of}일 중 ${n}일 활동`, tokensNote: out => `출력 ${out} · 캐시 포함`,
       chartTitles: { cost: '일별 비용', tokens: '일별 토큰' }, chartNote: '날짜에 포인터를 올리면 수치가 보입니다',
-      by: { agent: '에이전트별', model: '모델별', project: '프로젝트별' },
+      by: { agent: '에이전트별', model: '모델별', project: '프로젝트별', topic: '주제별' },
       topSessions: { cost: '비용이 가장 많은 세션', tokens: '토큰을 가장 많이 쓴 세션' },
       topSessionsNote: '클릭하면 열립니다', openSession: '클릭하면 개요가 열립니다',
       partial: day => `${day} 이전에 마지막으로 활동한 세션은 불러오지 않았습니다. 그 이전 날짜에는 일부가 빠질 수 있습니다.`,

@@ -7,6 +7,7 @@ const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
 const { summaryOf } = require('../summaries/summaries-repository');
+const { tagsOf } = require('../tags/tags-repository');
 const { categoryOf, SUBAGENT_TOOLS } = require('./tracking/event-categories');
 const { trackNeedsYou } = require('./tracking/needs-you');
 const { trackSubagents } = require('./tracking/subagent-list');
@@ -232,6 +233,13 @@ function modelSummaryOf(sessionId) {
   return { model: summary.model, result: part(summary.result), progress: part(summary.progress), turns: (summary.turns || []).map(({ promptAt, name }) => ({ promptAt, name })) };
 }
 
+// the kind of work it is (features/tags): { tags: [<tag id>], tagInfo: { by, turn, at, model } | null }
+function tagFieldsOf(sessionId) {
+  const entry = tagsOf(sessionId);
+  if (!entry) return { tags: [], tagInfo: null };
+  return { tags: entry.tags, tagInfo: { by: entry.by, turn: entry.turn, at: entry.at, model: entry.model } };
+}
+
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
@@ -239,6 +247,7 @@ function sessionSummary(session) {
     ...fields, title: session.agentTitle || session.firstPrompt, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     modelSummary: modelSummaryOf(session.id), // what it does, from the optional model (features/summaries), or null
+    ...tagFieldsOf(session.id), // what kind of work it is (features/tags)
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)
   };

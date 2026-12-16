@@ -1,10 +1,13 @@
 'use strict';
 // Session Observer dashboard — Usage, its data: what the sessions cost and used, day by day in this browser's time
-// zone, from GET /api/usage. Each day comes per session and model; this groups them by agent, model or project, and
-// follows the agent filter and the search as Home does. Only the loaded sessions count: a day before the oldest
+// zone, from GET /api/usage. Each day comes per session and model; this groups them by agent, model, project or topic
+// (the session's tags, features/tags: a session with 2 tags gives half to each), and follows the agent filter and the
+// search as Home does. The period before is loaded too: Topic compares the two. Only the loaded sessions count: a day before the oldest
 // loaded day folder (state.history.loadedFrom) can miss sessions.
 const USAGE_PERIODS = [7, 14, 30, 90]; // days, today included
-const USAGE_GROUPINGS = ['agent', 'model', 'project'];
+const USAGE_GROUPINGS = ['agent', 'model', 'project', 'topic'];
+const USAGE_LISTS = ['agent', 'model', 'project']; // the lists under the chart (Topic has its own card)
+const UNTAGGED = ''; // Topic: a session with no tags yet
 const USAGE_MEASURES = ['cost', 'tokens'];
 const USAGE_SERIES_MAX = 7; // groups with a colour of their own in the chart; the rest fold into "Other"
 const USAGE_REFRESH_MS = 5000; // at most one reload this often while sessions work
@@ -23,6 +26,10 @@ const usageView = {
   timer: 0,
   midnightTimer: 0, // reloads when the local day changes, so the period moves on with it
 };
+
+// the grouping shown: Topic only while tags show (the model is on), else by agent
+const usageGrouping = () => (usageView.grouping === 'topic' && !tagsShown() ? 'agent' : usageView.grouping);
+const usageGroupings = () => USAGE_GROUPINGS.filter(grouping => grouping !== 'topic' || tagsShown());
 
 // ---- local days: "YYYY-MM-DD" in this browser's time zone
 const browserTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
@@ -44,7 +51,7 @@ function formatUsageDay(day, withWeekday = false) {
 // ---- loading
 // the last answer covers the period's days as of now (false after a local midnight, or a new period)
 function usageAnswerIsCurrent() {
-  const days = periodDays(usageView.period), answer = usageView.answer;
+  const days = periodDays(usageView.period * 2), answer = usageView.answer;
   return !!answer && answer.from === days[0] && answer.to === days[days.length - 1];
 }
 
@@ -60,7 +67,7 @@ async function loadUsage() {
   clearTimeout(usageView.timer);
   usageView.timer = 0;
   if (usageView.loading) { usageView.stale = true; return; }
-  const days = periodDays(usageView.period);
+  const days = periodDays(usageView.period * 2); // and the period before, for Topic's change
   const query = new URLSearchParams({ from: days[0], to: days[days.length - 1], tz: browserTimeZone() });
   usageView.loading = true;
   usageView.stale = false;
@@ -103,8 +110,9 @@ const totalTokens = usage => usage.input + usage.output + usage.cache_read + usa
 const usageValue = usage => (usageView.measure === 'cost' ? usage.usd : totalTokens(usage));
 const formatUsageValue = value => (usageView.measure === 'cost' ? formatUsd(value) : formatCompactNumber(value));
 
-function addToTotals(totals, usage, sessionId) {
-  for (const field of USAGE_FIELDS) totals[field] += usage[field] || 0;
+// weight: the share of a session's usage that goes to a group (Topic: 1 / its tags)
+function addToTotals(totals, usage, sessionId, weight = 1) {
+  for (const field of USAGE_FIELDS) totals[field] += (usage[field] || 0) * weight;
   totals.sessions.add(sessionId);
 }
 
@@ -114,17 +122,25 @@ function usageSessionShown(session) {
   return sessionMatchesSearch(session);
 }
 
-// a group's key and how it is named, for one session's model
-function usageGroupOf(grouping, session, model) {
-  if (grouping === 'agent') return agentKey(session.agent);
-  if (grouping === 'model') return model;
-  return projectKey(session.cwd);
+// a session's topics: its tags, each with its share, or no tag yet
+function topicsOf(session) {
+  const tags = sessionTags(session);
+  return tags.length ? tags.map(id => [id, 1 / tags.length]) : [[UNTAGGED, 1]];
+}
+
+// the groups one session's model goes to, each with its share: [[key, weight]] (one, but for Topic)
+function usageGroupsOf(grouping, session, model) {
+  if (grouping === 'agent') return [[agentKey(session.agent), 1]];
+  if (grouping === 'model') return [[model, 1]];
+  if (grouping === 'topic') return topicsOf(session);
+  return [[projectKey(session.cwd), 1]];
 }
 
 function usageGroupLabel(grouping, key) {
   if (key === OTHER_GROUP) return TEXT.usage.other;
   if (grouping === 'agent') return agentName(key);
   if (grouping === 'project') return key ? baseName(key) : TEXT.noProject;
+  if (grouping === 'topic') return key === UNTAGGED ? TEXT.tags.untagged : tagLabel(key);
   return key === '?' ? TEXT.usage.unknownModel : key;
 }
 
@@ -153,9 +169,10 @@ function usageColorSlots(keys) {
 function groupTotals(rows, grouping) {
   const groups = new Map();
   for (const row of rows) {
-    const key = usageGroupOf(grouping, row.sessionInfo, row.model);
-    if (!groups.has(key)) groups.set(key, { key, label: usageGroupLabel(grouping, key), totals: newUsageTotals() });
-    addToTotals(groups.get(key).totals, row.usage, row.session);
+    for (const [key, weight] of usageGroupsOf(grouping, row.sessionInfo, row.model)) {
+      if (!groups.has(key)) groups.set(key, { key, label: usageGroupLabel(grouping, key), totals: newUsageTotals() });
+      addToTotals(groups.get(key).totals, row.usage, row.session, weight);
+    }
   }
   return [...groups.values()].filter(group => group.totals.usd > 0 || totalTokens(group.totals) > 0 || group.totals.unpriced > 0).sort((a, b) => usageValue(b.totals) - usageValue(a.totals) || a.label.localeCompare(b.label));
 }
@@ -165,12 +182,12 @@ function usageSummary() {
   const answer = usageView.answer;
   if (!answer) return null;
   const days = periodDays(usageView.period).filter(day => day >= answer.from && day <= answer.to);
-  // one row per day, session and model, for the sessions shown
+  // one row per day, session and model, for the sessions shown (the period before only counts for Topic)
   const rows = [];
   const promptsByDay = new Map(), sessionsByDay = new Map();
   for (const day of answer.days) {
     const session = state.sessions.get(day.session);
-    if (!session || !usageSessionShown(session)) continue;
+    if (!session || !usageSessionShown(session) || day.day < days[0]) continue;
     promptsByDay.set(day.day, (promptsByDay.get(day.day) || 0) + day.prompts);
     if (!sessionsByDay.has(day.day)) sessionsByDay.set(day.day, new Set());
     sessionsByDay.get(day.day).add(day.session);
@@ -182,21 +199,23 @@ function usageSummary() {
   totals.prompts = [...promptsByDay.values()].reduce((sum, prompts) => sum + prompts, 0);
 
   // the chart: the largest groups with a colour each, the rest as "Other"
-  const grouping = usageView.grouping;
+  const grouping = usageGrouping();
   const groups = groupTotals(rows, grouping).filter(group => usageValue(group.totals) > 0);
-  const series = groups.length > USAGE_SERIES_MAX ? groups.slice(0, USAGE_SERIES_MAX) : groups; // one colour each: --u-1 … --u-7
+  // one colour each: --u-1 … --u-7 (Topic: each tag its own, features/tags)
+  const series = groups.length > USAGE_SERIES_MAX && grouping !== 'topic' ? groups.slice(0, USAGE_SERIES_MAX) : groups;
   const seriesKeys = new Set(series.map(group => group.key));
-  const slots = grouping === 'agent' ? new Map() : usageColorSlots(series.map(group => group.key));
+  const slots = grouping === 'agent' || grouping === 'topic' ? new Map() : usageColorSlots(series.map(group => group.key));
   if (series.length < groups.length) series.push({ key: OTHER_GROUP, label: TEXT.usage.other, totals: null });
   const perDay = new Map(days.map(day => [day, { day, total: newUsageTotals(), bySeries: new Map() }]));
   for (const row of rows) {
     const entry = perDay.get(row.day);
     if (!entry) continue;
     addToTotals(entry.total, row.usage, row.session);
-    const group = usageGroupOf(grouping, row.sessionInfo, row.model);
-    const key = seriesKeys.has(group) ? group : OTHER_GROUP;
-    if (!entry.bySeries.has(key)) entry.bySeries.set(key, newUsageTotals());
-    addToTotals(entry.bySeries.get(key), row.usage, row.session);
+    for (const [group, weight] of usageGroupsOf(grouping, row.sessionInfo, row.model)) {
+      const key = seriesKeys.has(group) ? group : OTHER_GROUP;
+      if (!entry.bySeries.has(key)) entry.bySeries.set(key, newUsageTotals());
+      addToTotals(entry.bySeries.get(key), row.usage, row.session, weight);
+    }
   }
   for (const entry of perDay.values()) entry.total.prompts = promptsByDay.get(entry.day) || 0;
 
@@ -214,8 +233,42 @@ function usageSummary() {
   return {
     days, perDay: days.map(day => perDay.get(day)), series, slots, totals, activeDays: activeDays.length, busiest,
     sessionCount: totals.sessions.size, topSessions,
-    lists: Object.fromEntries(USAGE_GROUPINGS.map(by => [by, groupTotals(rows, by)])),
+    lists: Object.fromEntries(USAGE_LISTS.map(by => [by, groupTotals(rows, by)])),
+    topics: grouping === 'topic' ? topicSummary(answer, days) : null,
     // days before the oldest loaded day folder can miss sessions (the folders are UTC days)
     partialBefore: loadedFrom && state.history.olderDays && days[0] < loadedFrom ? loadedFrom : null,
   };
+}
+// ---- Topic (features/tags): the share of prompts per tag in the period, against the period before
+// prompts per topic on the days given, for the sessions shown: Map(tag id or UNTAGGED → prompts), each session's
+// prompts split between its tags
+function promptsByTopic(answer, fromDay, toDay) {
+  const prompts = new Map();
+  for (const day of answer.days) {
+    if (day.day < fromDay || day.day > toDay || !day.prompts) continue;
+    const session = state.sessions.get(day.session);
+    if (!session || !usageSessionShown(session)) continue;
+    for (const [key, weight] of topicsOf(session)) prompts.set(key, (prompts.get(key) || 0) + day.prompts * weight);
+  }
+  return prompts;
+}
+
+// { spokes: [{ id, share, before }], rows: [{ id, prompts, share, change }], untagged, period: [first, last],
+//   before: [first, last] }: shares of the tagged prompts (other included, so they add up to 100 %); the radar's
+// spokes are the built-in tags not hidden, always the same; By topic lists every tag, other last
+function topicSummary(answer, days) {
+  const first = days[0], last = days[days.length - 1];
+  const beforeDays = periodDays(usageView.period * 2).slice(0, usageView.period);
+  const now = promptsByTopic(answer, first, last), before = promptsByTopic(answer, beforeDays[0], beforeDays[beforeDays.length - 1]);
+  const taggedTotal = prompts => [...prompts].reduce((sum, [key, value]) => sum + (key === UNTAGGED ? 0 : value), 0);
+  const totalNow = taggedTotal(now), totalBefore = taggedTotal(before);
+  const shareOf = (prompts, total, id) => (total > 0 ? (prompts.get(id) || 0) / total : 0);
+  const spokes = shownTagIds().map(id => ({ id, share: shareOf(now, totalNow, id), before: shareOf(before, totalBefore, id) }));
+  const ids = [...shownTagIds(), ...[...now.keys(), ...before.keys()].filter(id => id !== UNTAGGED && id !== TAG_OTHER && !shownTagIds().includes(id))];
+  const rows = [...new Set(ids)].map(id => ({ id, prompts: now.get(id) || 0, share: shareOf(now, totalNow, id), change: (now.get(id) || 0) - (before.get(id) || 0) }))
+    .sort((a, b) => b.prompts - a.prompts || ids.indexOf(a.id) - ids.indexOf(b.id));
+  if (now.has(TAG_OTHER) || before.has(TAG_OTHER)) {
+    rows.push({ id: TAG_OTHER, prompts: now.get(TAG_OTHER) || 0, share: shareOf(now, totalNow, TAG_OTHER), change: (now.get(TAG_OTHER) || 0) - (before.get(TAG_OTHER) || 0) });
+  }
+  return { spokes, rows, untagged: now.get(UNTAGGED) || 0, tagged: totalNow, period: [first, last], before: [beforeDays[0], beforeDays[beforeDays.length - 1]] };
 }

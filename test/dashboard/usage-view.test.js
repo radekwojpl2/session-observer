@@ -15,7 +15,10 @@ function usageSandbox() {
   let answerFor = () => null; // query → the answer; null: the fetch waits until resolved by hand
   const pending = [];
   const context = vm.createContext({
-    TEXT: { usage: { other: 'Other', unknownModel: '?' }, noProject: '-' },
+    TEXT: { usage: { other: 'Other', unknownModel: '?' }, noProject: '-', tags: { untagged: 'no tag yet' } },
+    // the tags (features/tags): shown, the 10 built-in ones
+    tagsShown: () => true, sessionTags: session => session.tags || [], tagLabel: id => id, TAG_OTHER: 'other',
+    shownTagIds: () => ['feature', 'bug fix', 'refactor', 'tests', 'review', 'planning', 'docs', 'ci & deploy', 'maintenance', 'research'],
     storage: { get: () => null, set() {} },
     SETTING_KEYS: {},
     TIME_LOCALE: 'en',
@@ -67,7 +70,7 @@ test('a period picked while the last one loads is loaded as soon as that ends, n
   pending.shift()();
   await settle();
   assert.equal(requests.length, 2);
-  const days = vm.runInContext('periodDays(90)', context);
+  const days = vm.runInContext('periodDays(180)', context); // the period and the one before it (Topic compares them)
   assert.deepEqual([requests[1].from, requests[1].to], [days[0], days.at(-1)]);
   pending.shift()();
   await settle();
@@ -86,4 +89,34 @@ test('while the page is frozen, session changes do not reload Usage', async () =
   vm.runInContext('state.frozen = false; requestUsage()', context);
   await settle();
   assert.equal(requests.length, 2);
+});
+
+test('Topic: a session with 2 tags gives half of its prompts and cost to each; the radar compares with the period before', async () => {
+  const { context, setAnswer } = usageSandbox();
+  context.state.sessions.set('s1', { id: 's1', agent: 'claude', cwd: '/p', tags: ['feature', 'tests'] });
+  context.state.sessions.set('s2', { id: 's2', agent: 'claude', cwd: '/p', tags: ['docs'] });
+  context.state.sessions.set('s3', { id: 's3', agent: 'claude', cwd: '/p' }); // no tag yet
+  const days = vm.runInContext('periodDays(14)', context); // 7 days, and the 7 before
+  const usage = usd => ({ 'm': { usd, steps: 1, input: 100 } });
+  setAnswer(query => ({ from: query.from, to: query.to, days: [
+    { day: days.at(-1), session: 's1', prompts: 10, models: usage(4) },
+    { day: days.at(-1), session: 's2', prompts: 10, models: usage(2) },
+    { day: days.at(-1), session: 's3', prompts: 3, models: usage(1) },
+    { day: days[0], session: 's2', prompts: 4, models: usage(1) }, // the period before: not in the totals
+  ] }));
+  vm.runInContext("usageView.period = 7; usageView.grouping = 'topic'; loadUsage()", context);
+  await settle();
+  const summary = vm.runInContext('usageSummary()', context);
+  assert.equal(summary.totals.usd, 7, 'the period before is not counted');
+  assert.equal(summary.totals.prompts, 23);
+  const cost = Object.fromEntries(summary.series.map(series => [series.key, summary.perDay.at(-1).bySeries.get(series.key)?.usd]));
+  assert.deepEqual(cost, { feature: 2, tests: 2, docs: 2, '': 1 });
+  const topics = summary.topics;
+  const row = id => topics.rows.find(each => each.id === id);
+  assert.deepEqual([row('feature').prompts, row('tests').prompts, row('docs').prompts], [5, 5, 10]);
+  assert.equal(row('docs').share, 0.5, 'shares of the tagged prompts');
+  assert.equal(row('docs').change, 6);
+  assert.equal(topics.untagged, 3);
+  assert.equal(topics.spokes.length, 10, 'always the same spokes');
+  assert.equal(topics.spokes.find(spoke => spoke.id === 'docs').before, 1);
 });
