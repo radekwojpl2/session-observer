@@ -223,13 +223,13 @@ function subagentSessionCount(session) {
   return count;
 }
 
-// the summary the model made of the session, as the page shows it: { turn, midTurn, now, goal, done, open, model, at },
-// or null
+// what the model said of the session, as the page shows it, or null: { model, result: { turn, at, outcome, line, about },
+// progress: { turn, at, headline, task, steps: [{ text, now }] }, turns: [{ promptAt, name }] } (features/summaries)
 function modelSummaryOf(sessionId) {
   const summary = summaryOf(sessionId);
   if (!summary) return null;
-  const { id: _id, language: _language, upTo: _upTo, ...shown } = summary;
-  return shown;
+  const part = value => { if (!value) return null; const { upTo: _upTo, ...shown } = value; return shown; };
+  return { model: summary.model, result: part(summary.result), progress: part(summary.progress), turns: (summary.turns || []).map(({ promptAt, name }) => ({ promptAt, name })) };
 }
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it

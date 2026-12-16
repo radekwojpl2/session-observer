@@ -38,7 +38,7 @@ TRANSLATIONS.de = (() => {
     modelSub: 'Zusammenfassungen, was jede Sitzung tut',
     modelSettings: {
       title: 'Modell', close: 'Schließen', loading: 'Wird geladen…', cantLoad: error => `Die Einstellungen konnten nicht geladen werden: ${error}`,
-      intro: 'Ein optionales Modell fasst zusammen, was jede Sitzung tut, wenn einer ihrer Turns endet: eine Zeile unter Start → Laufend und eine kurze Zusammenfassung in der Übersicht der Sitzung, in der Sprache des Dashboards. Standardmäßig ist es aus: dann geht keine Anfrage an ein Modell. Solange ein Turn läuft, wird sie neu erstellt, während der Agent arbeitet, höchstens alle 15 Sekunden.',
+      intro: 'Ein optionales Modell fasst zusammen, was jede Sitzung tut, in der Sprache des Dashboards. Solange ein Turn läuft: was der Agent gerade tut, neu erstellt, während er arbeitet, höchstens alle 15 Sekunden. Wenn ein Turn endet: was die Sitzung erreicht hat, und ein kurzer Name für den Turn. Das erscheint unter Start → Laufend, in der Übersicht der Sitzung und in ihrer Route. Standardmäßig ist es aus: dann geht keine Anfrage an ein Modell.',
       onlyHere: 'Nur das Dashboard auf diesem Rechner kann diese Einstellungen ändern.',
       provider: 'Anbieter', providers: { off: 'Aus', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Eigene URL' },
       url: 'URL', model: 'Modell', pickModel: 'Modell-ID', loadingModels: 'Modelle werden geladen…', noModels: 'Der Anbieter nennt keine Modelle.',
@@ -51,7 +51,7 @@ TRANSLATIONS.de = (() => {
       statusTitle: 'Letzte Anfrage', status: { off: 'Aus', unknown: 'An, noch keine Anfrage', ok: 'Beantwortet', unreachable: 'Nicht erreichbar', limited: 'Am Limit', key: 'Schlüssel abgelehnt', error: 'Fehlgeschlagen' },
       queued: n => `${n} wartend`,
     },
-    summaries: { title: 'Zusammenfassung', now: 'Jetzt', goal: 'Ziel', done: 'Erledigt', open: 'Offen', nothingOpen: 'Nichts offen', forTurn: n => `Turn ${n}`, newerTurn: n => `Turn ${n} wartet auf die Zusammenfassung`, madeBy: note => `Zusammenfassung von einem Modell: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Zusammenfassung', finished: 'Fertig', stopped: 'Abgebrochen', asked: 'Auftrag', before: 'Vor diesem Turn', forTurn: n => `Turn ${n}`, newerTurn: n => `Turn ${n} wartet auf die Zusammenfassung`, madeBy: note => `Zusammenfassung von einem Modell: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {

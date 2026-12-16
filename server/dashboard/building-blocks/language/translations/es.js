@@ -38,7 +38,7 @@ TRANSLATIONS.es = (() => {
     modelSub: 'resúmenes de lo que hace cada sesión',
     modelSettings: {
       title: 'Modelo', close: 'Cerrar', loading: 'Cargando…', cantLoad: error => `No se pudieron cargar los ajustes: ${error}`,
-      intro: 'Un modelo opcional resume lo que hace cada sesión cuando termina uno de sus turnos: una línea en Inicio → En marcha y un resumen breve en el Resumen de la sesión, en el idioma del panel. Está desactivado por defecto: así no se envía ninguna solicitud a un modelo. Mientras un turno está en marcha, se vuelve a hacer a medida que el agente trabaja, como mucho cada 15 segundos.',
+      intro: 'Un modelo opcional resume lo que hace cada sesión, en el idioma del panel. Mientras un turno está en marcha: lo que hace el agente ahora, rehecho a medida que trabaja, como mucho cada 15 segundos. Cuando termina un turno: lo que logró la sesión y un nombre corto para el turno. Se muestra en Inicio → En marcha, en el Resumen de la sesión y en su Ruta. Está desactivado por defecto: así no se envía ninguna solicitud a un modelo.',
       onlyHere: 'Solo el panel de esta máquina puede cambiar estos ajustes.',
       provider: 'Proveedor', providers: { off: 'Apagado', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL propia' },
       url: 'URL', model: 'Modelo', pickModel: 'id del modelo', loadingModels: 'Cargando los modelos…', noModels: 'El proveedor no lista ningún modelo.',
@@ -51,7 +51,7 @@ TRANSLATIONS.es = (() => {
       statusTitle: 'Última petición', status: { off: 'Apagado', unknown: 'Encendido, sin peticiones aún', ok: 'Respondió', unreachable: 'No disponible', limited: 'En su límite', key: 'Clave rechazada', error: 'Falló' },
       queued: n => `${n} en espera`,
     },
-    summaries: { title: 'Resumen', now: 'Ahora', goal: 'Objetivo', done: 'Hecho', open: 'Pendiente', nothingOpen: 'Nada pendiente', forTurn: n => `turno ${n}`, newerTurn: n => `el turno ${n} espera su resumen`, madeBy: note => `Resumen de un modelo: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Resumen', finished: 'Terminado', stopped: 'Detenido', asked: 'Pedido', before: 'Antes de este turno', forTurn: n => `turno ${n}`, newerTurn: n => `el turno ${n} espera su resumen`, madeBy: note => `Resumen de un modelo: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Almacenamiento…',
     // the Storage dialog (features/storage)
     storage: {

@@ -38,7 +38,7 @@ TRANSLATIONS.fr = (() => {
     modelSub: 'des résumés de ce que fait chaque session',
     modelSettings: {
       title: 'Modèle', close: 'Fermer', loading: 'Chargement…', cantLoad: error => `Impossible de charger les réglages : ${error}`,
-      intro: 'Un modèle facultatif résume ce que fait chaque session à la fin de chacun de ses tours : une ligne dans Accueil → En cours et un court résumé dans la Vue d’ensemble de la session, dans la langue du tableau de bord. Il est désactivé par défaut : aucune requête ne part alors vers un modèle. Pendant un tour, il est refait à mesure que l’agent travaille, au plus toutes les 15 secondes.',
+      intro: 'Un modèle facultatif résume ce que fait chaque session, dans la langue du tableau de bord. Pendant un tour : ce que fait l’agent en ce moment, refait à mesure qu’il travaille, au plus toutes les 15 secondes. À la fin d’un tour : ce que la session a accompli, et un nom court pour le tour. Cela s’affiche dans Accueil → En cours, dans la Vue d’ensemble de la session et dans son Parcours. Il est désactivé par défaut : aucune requête ne part alors vers un modèle.',
       onlyHere: 'Seul le tableau de bord de cette machine peut modifier ces réglages.',
       provider: 'Fournisseur', providers: { off: 'Désactivé', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personnalisée' },
       url: 'URL', model: 'Modèle', pickModel: 'id du modèle', loadingModels: 'Chargement des modèles…', noModels: 'Le fournisseur ne liste aucun modèle.',
@@ -51,7 +51,7 @@ TRANSLATIONS.fr = (() => {
       statusTitle: 'Dernière requête', status: { off: 'Désactivé', unknown: 'Activé, aucune requête encore', ok: 'Réponse reçue', unreachable: 'Injoignable', limited: 'Limite atteinte', key: 'Clé refusée', error: 'Échec' },
       queued: n => `${n} en attente`,
     },
-    summaries: { title: 'Résumé', now: 'Maintenant', goal: 'Objectif', done: 'Fait', open: 'À faire', nothingOpen: 'Rien à faire', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Résumé', finished: 'Terminé', stopped: 'Interrompu', asked: 'Demandé', before: 'Avant ce tour', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {

@@ -1,19 +1,23 @@
-// Summaries repository: the summary the model made of each session, kept in DATA_DIR/summaries.json and in memory.
-// Each is kept under its session's log key (the name of its log file), so removing a day's log files can remove their
+// Summaries repository: what the model said of each session, kept in DATA_DIR/summaries.json and in memory. Each is
+// kept under its session's log key (the name of its log file), so removing a day's log files can remove their
 // summaries without knowing the session ids:
-// { "<log key>": { id, turn, upTo, midTurn, now, goal, done, open, model, language, at } }. turn is the turn it was made
-// for, upTo the time of the last event it read, midTurn whether that turn still ran: a session that did nothing since
-// gets no new one.
+//   { "<log key>": { id, model, language,
+//       result:   { turn, upTo, at, outcome, line, about }       made when a turn ended
+//       progress: { turn, upTo, at, headline, task, steps }      made while a turn ran
+//       turns:    [{ turn, promptAt, name }] } }                  each turn's name, made when it ended
+// turn is the turn a part was made for, upTo the time of the last event it read: a session that did nothing since
+// gets no new one. A turn's promptAt (the time of its prompt) lets the page find the turn its name is for.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../../building-blocks/config');
 const { sessionLogKey } = require('../../building-blocks/session-logs');
 
+const MAX_TURN_NAMES = 300; // the newest, for a session that runs for days
 const file = path.join(DATA_DIR, 'summaries.json');
-let summaries = null; // log key → summary, read from disk once
+let summaries = null; // log key → entry, read from disk once
 
-const isSummary = entry => typeof entry?.id === 'string' && Number.isInteger(entry.turn) && typeof entry.now === 'string' && !!entry.now;
+const isEntry = entry => typeof entry?.id === 'string' && (!!entry.result || !!entry.progress || Array.isArray(entry.turns));
 
 function loaded() {
   if (summaries) return summaries;
@@ -26,7 +30,7 @@ function loaded() {
     return summaries;
   }
   for (const [key, entry] of Object.entries(saved && typeof saved === 'object' ? saved : {})) {
-    if (/^[a-f0-9]{64}$/.test(key) && isSummary(entry)) summaries.set(key, entry);
+    if (/^[a-f0-9]{64}$/.test(key) && isEntry(entry)) summaries.set(key, entry);
   }
   return summaries;
 }
@@ -38,11 +42,33 @@ function save() {
   fs.renameSync(temporary, file);
 }
 
-// the session's summary, or null
+// the session's entry, or null
 const summaryOf = sessionId => loaded().get(sessionLogKey(sessionId)) || null;
 
-function saveSummary(sessionId, summary) {
-  loaded().set(sessionLogKey(sessionId), { id: sessionId, ...summary, at: new Date().toISOString() });
+function entryFor(sessionId, { model, language }) {
+  const key = sessionLogKey(sessionId);
+  const entry = loaded().get(key) || { id: sessionId };
+  Object.assign(entry, { model, language });
+  loaded().set(key, entry);
+  return entry;
+}
+
+// what the model said when a turn ended: { turn, upTo, outcome, line, about }
+function saveResult(sessionId, result, by) {
+  entryFor(sessionId, by).result = { ...result, at: new Date().toISOString() };
+  save();
+}
+
+// what the model said while a turn ran: { turn, upTo, headline, task, steps }
+function saveProgress(sessionId, progress, by) {
+  entryFor(sessionId, by).progress = { ...progress, at: new Date().toISOString() };
+  save();
+}
+
+// a turn's name: { turn, promptAt, name }
+function saveTurnName(sessionId, turnName, by) {
+  const entry = entryFor(sessionId, by);
+  entry.turns = [...(entry.turns || []).filter(known => known.turn !== turnName.turn), turnName].sort((a, b) => a.turn - b.turn).slice(-MAX_TURN_NAMES);
   save();
 }
 
@@ -62,4 +88,4 @@ function clearSummaries() {
   try { fs.unlinkSync(file); } catch { /* none */ }
 }
 
-module.exports = { summaryOf, saveSummary, removeSummaryOf, removeSummariesOfKeys, clearSummaries };
+module.exports = { summaryOf, saveResult, saveProgress, saveTurnName, removeSummaryOf, removeSummariesOfKeys, clearSummaries };

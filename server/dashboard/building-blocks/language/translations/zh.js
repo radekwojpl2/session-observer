@@ -36,7 +36,7 @@ TRANSLATIONS.zh = (() => {
     modelSub: '每个会话在做什么的摘要',
     modelSettings: {
       title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
-      intro: '可选的模型会在每个会话的一轮结束时总结它在做什么：在“主页 → 运行中”显示一行，在会话的概览中显示简短摘要，使用仪表板的语言。默认关闭：此时不会向模型发送任何请求。 在一轮进行期间，会随着代理的工作重新生成，最多每 15 秒一次。',
+      intro: '可选的模型会用仪表板的语言总结每个会话在做什么。一轮进行期间：代理此刻在做什么，随着它的工作重新生成，最多每 15 秒一次。一轮结束时：会话完成了什么，以及这一轮的简短名称。这些显示在“主页 → 运行中”、会话的概览和路线中。默认关闭：此时不会向模型发送任何请求。',
       onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
       provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
       url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',
@@ -49,7 +49,7 @@ TRANSLATIONS.zh = (() => {
       statusTitle: '上一次请求', status: { off: '关闭', unknown: '已开启，尚无请求', ok: '已回答', unreachable: '无法连接', limited: '已达上限', key: '密钥被拒绝', error: '失败' },
       queued: n => `${n} 个等待中`,
     },
-    summaries: { title: '摘要', now: '当前', goal: '目标', done: '已完成', open: '待完成', nothingOpen: '没有待完成的', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: '摘要', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {

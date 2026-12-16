@@ -125,6 +125,6 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Keyboard shortcuts | Keys 1–8 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
 | Languages | 10 languages. | [README.md](../README.md#languages) |
 | Storage | Deletes the days before a date. | [guide.md](guide.md#storage) |
-| Summaries from a model | Optional. A local or cloud model says what each session does: a line on Home → Running, a summary on the Overview. | [guide.md](guide.md#summaries-from-a-model) |
+| Summaries from a model | Optional. A local or cloud model says what each session does: what the agent does now while a turn runs, what it got done (or why it stopped) once the turn ends, and a short name for each turn on the Route and the Overview. | [guide.md](guide.md#summaries-from-a-model) |
 | Export | One session as JSON for an agent. | [export.md](export.md) |
 | Dev channel | Shows **dev** and a link when a newer dev build is out. | [onboarding.md](onboarding.md#publish-a-dev-build) |

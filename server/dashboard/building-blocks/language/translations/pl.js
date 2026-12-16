@@ -40,7 +40,7 @@ TRANSLATIONS.pl = (() => {
     modelSub: 'podsumowania tego, co robi każda sesja',
     modelSettings: {
       title: 'Model', close: 'Zamknij', loading: 'Wczytywanie…', cantLoad: error => `Nie udało się wczytać ustawień: ${error}`,
-      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, gdy kończy się jedna z jej tur: jedną linię w Start → Działające i krótkie podsumowanie w Przeglądzie sesji, w języku panelu. Domyślnie jest wyłączony: wtedy żadne zapytanie nie trafia do modelu. Gdy tura trwa, jest tworzone na nowo w miarę pracy agenta, najczęściej co 15 sekund.',
+      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, w języku panelu. Gdy tura trwa: co agent robi teraz, tworzone na nowo w miarę jego pracy, najczęściej co 15 sekund. Gdy tura się kończy: co sesja osiągnęła i krótka nazwa tury. Widać to w Start → Działające, w Przeglądzie sesji i na jej Trasie. Domyślnie jest wyłączony: wtedy żadne zapytanie nie trafia do modelu.',
       onlyHere: 'Te ustawienia można zmienić tylko w panelu na tym komputerze.',
       provider: 'Dostawca', providers: { off: 'Wyłączony', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Własny URL' },
       url: 'URL', model: 'Model', pickModel: 'id modelu', loadingModels: 'Wczytywanie modeli…', noModels: 'Dostawca nie podaje żadnych modeli.',
@@ -53,7 +53,7 @@ TRANSLATIONS.pl = (() => {
       statusTitle: 'Ostatnie zapytanie', status: { off: 'Wyłączony', unknown: 'Włączony, jeszcze bez zapytań', ok: 'Odpowiedział', unreachable: 'Nieosiągalny', limited: 'Limit wyczerpany', key: 'Klucz odrzucony', error: 'Błąd' },
       queued: n => `oczekujące: ${n}`,
     },
-    summaries: { title: 'Podsumowanie', now: 'Teraz', goal: 'Cel', done: 'Zrobione', open: 'Do zrobienia', nothingOpen: 'Nic do zrobienia', forTurn: n => `tura ${n}`, newerTurn: n => `tura ${n} czeka na podsumowanie`, madeBy: note => `Podsumowanie od modelu: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Podsumowanie', finished: 'Gotowe', stopped: 'Przerwane', asked: 'Prośba', before: 'Przed tą turą', forTurn: n => `tura ${n}`, newerTurn: n => `tura ${n} czeka na podsumowanie`, madeBy: note => `Podsumowanie od modelu: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)
     storage: {

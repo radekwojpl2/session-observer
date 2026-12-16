@@ -36,7 +36,7 @@ TRANSLATIONS.ja = (() => {
     modelSub: '各セッションの作業の要約',
     modelSettings: {
       title: 'モデル', close: '閉じる', loading: '読み込み中…', cantLoad: error => `設定を読み込めませんでした: ${error}`,
-      intro: 'オプションのモデルが、各セッションのターンが終わるたびに作業内容を要約します。ホーム → 実行中に1行、セッションの概要に短い要約を、ダッシュボードの言語で表示します。既定ではオフで、その間はモデルにリクエストを送りません。 ターンの実行中も、エージェントの作業に合わせて作り直します（最短15秒ごと）。',
+      intro: 'オプションのモデルが、各セッションの作業内容をダッシュボードの言語で要約します。ターンの実行中は、エージェントが今していることを作業に合わせて作り直します（最短15秒ごと）。ターンが終わると、セッションで達成したことと、そのターンの短い名前を作ります。ホーム → 実行中、セッションの概要、ルートに表示されます。既定ではオフで、その間はモデルにリクエストを送りません。',
       onlyHere: 'この設定を変更できるのは、このマシンのダッシュボードだけです。',
       provider: 'プロバイダー', providers: { off: 'オフ', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'カスタム URL' },
       url: 'URL', model: 'モデル', pickModel: 'モデル ID', loadingModels: 'モデルを読み込み中…', noModels: 'プロバイダーにモデルがありません。',
@@ -49,7 +49,7 @@ TRANSLATIONS.ja = (() => {
       statusTitle: '最後のリクエスト', status: { off: 'オフ', unknown: 'オン、リクエストはまだありません', ok: '応答あり', unreachable: '接続できません', limited: '上限に達しました', key: 'キーが拒否されました', error: '失敗' },
       queued: n => `待機中 ${n} 件`,
     },
-    summaries: { title: '要約', now: '現在', goal: '目的', done: '完了', open: '未完了', nothingOpen: '残りなし', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: '要約', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {

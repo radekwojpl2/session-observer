@@ -153,7 +153,7 @@ Environment variables of the dashboard server:
 | OBSERVER_MAX_EVENTS | 5000 | Events kept in memory per session (the log keeps them all) |
 | OBSERVER_LOAD_DAYS | 7 | Days read at start, today included; 0 reads every day |
 | OBSERVER_KEEP_DAYS | 0 | Days kept; older days are deleted, pinned sessions are kept; 0 keeps every day |
-| OBSERVER_SUMMARY_REFRESH_MS | 15000 | With Settings → Model on: least time between two summaries of a session while its turn runs; 0 makes them only when a turn ends |
+| OBSERVER_SUMMARY_REFRESH_MS | 15000 | With Settings → Model on: least time between two summaries of what a session does while its turn runs; 0 makes them only when a turn ends |
 | OBSERVER_CONTEXT_FIELD | 100000 | Maximum characters shown per context field |
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
 

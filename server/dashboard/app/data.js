@@ -98,6 +98,7 @@ function connectLiveUpdates() {
   stream.addEventListener('session', message => {
     const session = JSON.parse(message.data);
     const previous = state.sessions.get(session.id)?.observedContext;
+    const namedTurns = state.sessions.get(session.id)?.modelSummary?.turns?.length || 0; // features/summaries: the Details panel names its turn
     state.sessions.set(session.id, session);
     forgetSessionLinks();
     leaveUnavailableView(); // a second session: Context and Analyze need one picked (views.js)
@@ -106,7 +107,8 @@ function connectLiveUpdates() {
     requestUsage(); // features/usage
     if (state.frozen) return scheduleRender('header');
     scheduleRender('sessions', 'header', 'mid');
-    if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model) scheduleRender('detail');
+    if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model
+      || namedTurns !== (session.modelSummary?.turns?.length || 0)) scheduleRender('detail');
   });
   stream.addEventListener('event', message => {
     const event = JSON.parse(message.data);
