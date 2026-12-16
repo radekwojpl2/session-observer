@@ -15,6 +15,7 @@ const analyses = require('../analyses/analyses-endpoints');
 const usage = require('../usage/usage-endpoints');
 const storage = require('../storage/storage-endpoints');
 const updates = require('../updates/updates-endpoints');
+const model = require('../model/model-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -33,6 +34,7 @@ const ROUTES = {
   '/api/usage': usage.getUsage,
   '/api/storage': storage.getStorage,
   '/api/update': updates.getUpdate, // a newer dev build, on the dev channel
+  '/api/model': model.getModel, // Settings → Model: the model connection, without its key
 };
 
 // Paths with an id in them, and requests answered for one method only. Each returns false when the request is not
@@ -40,6 +42,7 @@ const ROUTES = {
 //   /dashboard/<file>                                   dashboard-endpoints.js
 //   POST /api/clear, POST /api/history/older            event-log-endpoints.js
 //   POST /api/storage/delete-before                     storage-endpoints.js
+//   PUT /api/model, POST /api/model/models, POST /api/model/test   model-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
 //   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js
@@ -47,6 +50,7 @@ const HANDLERS = [
   dashboard.handleDashboardAsset,
   eventLog.handleLogChanges,
   storage.handleStorageChanges,
+  model.handleModelChanges,
   analyses.handleSessionReports,
   sessions.handleSessionChanges,
 ];

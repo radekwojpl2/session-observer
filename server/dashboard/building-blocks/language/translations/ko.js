@@ -32,6 +32,24 @@ TRANSLATIONS.ko = (() => {
       modeLabel: '창 표시 방식', mode: { picture: '이미지', text: '텍스트' },
       reason: { minimized: '창이 최소화되어 있습니다.', nowindow: '에이전트의 창을 찾을 수 없습니다.', gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 Session Observer가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', unsupported: '창 이미지는 Windows와 macOS에서만 사용할 수 있습니다.', failed: '창 이미지를 가져올 수 없습니다.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', textFailed: '터미널의 텍스트를 읽을 수 없습니다.', screenRecording: 'macOS가 Session Observer의 화면 기록을 허용하지 않습니다. 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.', automation: 'macOS가 Session Observer의 터미널 읽기를 허용하지 않습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', notext: '이 터미널은 Session Observer가 텍스트를 읽도록 허용하지 않습니다. macOS에서 텍스트는 터미널과 iTerm2에서 사용할 수 있습니다.' },
     },
+    modelOpen: '모델…',
+    modelSub: '각 세션이 하는 일의 요약',
+    modelSettings: {
+      title: '모델', close: '닫기', loading: '불러오는 중…', cantLoad: error => `설정을 불러오지 못했습니다: ${error}`,
+      intro: '선택 사항인 모델이 각 세션의 턴이 끝날 때마다 하는 일을 요약합니다. 홈 → 실행 중에 한 줄, 세션 개요에 짧은 요약을 대시보드 언어로 보여 줍니다. 기본값은 꺼짐이며, 그동안에는 모델로 요청을 보내지 않습니다.',
+      onlyHere: '이 설정은 이 컴퓨터의 대시보드에서만 바꿀 수 있습니다.',
+      provider: '제공자', providers: { off: '꺼짐', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '사용자 지정 URL' },
+      url: 'URL', model: '모델', pickModel: '모델 ID', loadingModels: '모델을 불러오는 중…', noModels: '제공자가 모델을 나열하지 않습니다.',
+      modelsFailed: error => `모델 목록을 가져오지 못했습니다: ${error}`, reloadModels: '모델 다시 불러오기', saveToList: '모델 목록을 보려면 URL을 저장하세요.',
+      key: '키', keyPh: '선택 사항', keyKept: '저장됨, 바꾸려면 입력', keySaved: '키가 저장되어 있습니다. 페이지에는 표시되지 않습니다.', removeKey: '키 삭제',
+      context: '컨텍스트 (토큰)', contextNote: '모델이 사용하는 컨텍스트 창입니다. 세션 텍스트는 이에 맞게 잘립니다.',
+      remoteWarning: '이 URL은 이 컴퓨터에 있지 않습니다. 세션의 프롬프트, 응답, 명령이 외부로 나갑니다. 일부 무료 요금제는 이를 학습에 쓸 수 있습니다.',
+      save: '저장', saving: '저장하는 중…', saved: '저장했습니다.', saveFailed: error => `저장하지 못했습니다: ${error}`,
+      test: '테스트', testing: '모델에 묻는 중…', testOk: (reply, time) => `모델이 ${time} 만에 응답: ${reply}`, testFailed: error => `모델이 응답하지 않습니다: ${error}`,
+      statusTitle: '마지막 요청', status: { off: '꺼짐', unknown: '켜짐, 아직 요청 없음', ok: '응답함', unreachable: '연결할 수 없음', limited: '한도 도달', key: '키 거부됨', error: '실패' },
+      queued: n => `대기 ${n}개`,
+    },
+    summaries: { title: '요약', now: '지금', goal: '목표', done: '완료', open: '남은 일', nothingOpen: '남은 일 없음', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)
     storage: {

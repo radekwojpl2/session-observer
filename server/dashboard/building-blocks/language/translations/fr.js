@@ -34,6 +34,24 @@ TRANSLATIONS.fr = (() => {
       modeLabel: 'Montrer chaque fenêtre en', mode: { picture: 'Image', text: 'Texte' },
       reason: { minimized: 'La fenêtre est réduite.', nowindow: 'Impossible de trouver la fenêtre de l\'agent.', gone: 'L\'agent ne tourne plus.', ended: 'L\'agent ne tourne plus.', unknown: 'Cette session a démarré avant que Session Observer puisse trouver sa fenêtre : démarrez-la ou reprenez-la à nouveau.', unsupported: 'Les images de fenêtres fonctionnent seulement sous Windows et macOS.', failed: 'Impossible de capturer une image de la fenêtre.', noconsole: 'Cet agent n\'a pas de terminal dont lire le texte.', textFailed: 'Impossible de lire le texte du terminal.', screenRecording: 'macOS ne laisse pas Session Observer enregistrer l’écran : activez l’app depuis laquelle le tableau de bord a été lancé (souvent votre terminal) dans Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran, puis relancez cette app.', automation: 'macOS ne laisse pas Session Observer lire le terminal : autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', notext: 'Ce terminal ne laisse pas Session Observer lire son texte : sous macOS, le texte fonctionne dans Terminal et iTerm2.' },
     },
+    modelOpen: 'Modèle…',
+    modelSub: 'des résumés de ce que fait chaque session',
+    modelSettings: {
+      title: 'Modèle', close: 'Fermer', loading: 'Chargement…', cantLoad: error => `Impossible de charger les réglages : ${error}`,
+      intro: 'Un modèle facultatif résume ce que fait chaque session à la fin de chacun de ses tours : une ligne dans Accueil → En cours et un court résumé dans la Vue d’ensemble de la session, dans la langue du tableau de bord. Il est désactivé par défaut : aucune requête ne part alors vers un modèle.',
+      onlyHere: 'Seul le tableau de bord de cette machine peut modifier ces réglages.',
+      provider: 'Fournisseur', providers: { off: 'Désactivé', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL personnalisée' },
+      url: 'URL', model: 'Modèle', pickModel: 'id du modèle', loadingModels: 'Chargement des modèles…', noModels: 'Le fournisseur ne liste aucun modèle.',
+      modelsFailed: error => `Impossible de lister les modèles : ${error}`, reloadModels: 'Recharger les modèles', saveToList: 'Enregistrer l’URL pour lister ses modèles.',
+      key: 'Clé', keyPh: 'facultative', keyKept: 'enregistrée, saisir une autre pour la remplacer', keySaved: 'Une clé est enregistrée. La page ne l’affiche jamais.', removeKey: 'Supprimer la clé',
+      context: 'Contexte (tokens)', contextNote: 'La fenêtre de contexte du modèle. Le texte de la session est coupé pour y tenir.',
+      remoteWarning: 'Cette URL n’est pas sur cette machine : les prompts, réponses et commandes de vos sessions la quittent. Certaines offres gratuites peuvent s’en servir pour l’entraînement.',
+      save: 'Enregistrer', saving: 'Enregistrement…', saved: 'Enregistré.', saveFailed: error => `Échec de l’enregistrement : ${error}`,
+      test: 'Tester', testing: 'Question au modèle…', testOk: (reply, time) => `Le modèle répond en ${time} : ${reply}`, testFailed: error => `Le modèle ne répond pas : ${error}`,
+      statusTitle: 'Dernière requête', status: { off: 'Désactivé', unknown: 'Activé, aucune requête encore', ok: 'Réponse reçue', unreachable: 'Injoignable', limited: 'Limite atteinte', key: 'Clé refusée', error: 'Échec' },
+      queued: n => `${n} en attente`,
+    },
+    summaries: { title: 'Résumé', now: 'Maintenant', goal: 'Objectif', done: 'Fait', open: 'À faire', nothingOpen: 'Rien à faire', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {

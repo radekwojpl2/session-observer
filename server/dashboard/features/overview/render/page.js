@@ -16,6 +16,7 @@ function overviewChartsHtml(session, filterNote) {
   const width = measuredChartWidths.turns || Math.max(300, (elementById('mid').clientWidth || 700) - 30);
   const turns = allTurns.filter(turnMatchesFilters), events = state.events.filter(eventMatchesFilters);
   return '<div class="viz">'
+    + (session ? summaryCardHtml(session) : '') // what it does, from the optional model (features/summaries)
     + turnChartHtml(turns, width, filterNote)
     + (session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '')
     + toolGroupCardsHtml()

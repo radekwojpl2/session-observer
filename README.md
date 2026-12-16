@@ -171,7 +171,7 @@ More: [Cost estimates](docs/guide.md#cost-estimates).
 ## Privacy and stored data
 
 - Sessions are stored in `~/.claude/session-observer/sessions/`. They can hold prompts, commands and tool output: treat them as sensitive.
-- The dashboard listens on `127.0.0.1` only. Nothing is sent anywhere, with two exceptions: **Analyze** gives the session to the agent you choose, and on the dev channel the server asks GitHub for a newer dev build once an hour.
+- The dashboard listens on `127.0.0.1` only. Nothing is sent anywhere, with three exceptions: **Analyze** gives the session to the agent you choose, on the dev channel the server asks GitHub for a newer dev build once an hour, and **⚙ Settings → Model…** (off by default) sends the last turns of a session, with secrets hidden, to the model you pick, to sum it up.
 - To delete old sessions: **⚙ Settings → Storage…**, or set `OBSERVER_KEEP_DAYS`. Pinned sessions are kept. Your agents' own transcripts are not touched.
 
 More: [Privacy and stored data](docs/guide.md#privacy-and-stored-data).

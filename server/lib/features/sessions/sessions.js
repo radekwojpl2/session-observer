@@ -6,6 +6,7 @@ const { effortLevel } = require('../../building-blocks/event-contract');
 const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
+const { summaryOf } = require('../summaries/summaries-repository');
 const { categoryOf, SUBAGENT_TOOLS } = require('./tracking/event-categories');
 const { trackNeedsYou } = require('./tracking/needs-you');
 const { trackSubagents } = require('./tracking/subagent-list');
@@ -222,12 +223,21 @@ function subagentSessionCount(session) {
   return count;
 }
 
+// the summary the model made of the session, as the page shows it: { turn, now, goal, done, open, model, at }, or null
+function modelSummaryOf(sessionId) {
+  const summary = summaryOf(sessionId);
+  if (!summary) return null;
+  const { id: _id, language: _language, ...shown } = summary;
+  return shown;
+}
+
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   return {
     ...fields, title: session.agentTitle || session.firstPrompt, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
+    modelSummary: modelSummaryOf(session.id), // what it does, from the optional model (features/summaries), or null
     canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)
   };

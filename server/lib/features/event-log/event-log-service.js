@@ -3,7 +3,7 @@
 'use strict';
 const { LOAD_DAYS, KEEP_DAYS } = require('../../building-blocks/config');
 const { sessionLogName, today, addDays } = require('../../building-blocks/session-logs');
-const { broadcast, startBroadcasting, withoutBroadcasting } = require('../../building-blocks/live-updates');
+const { broadcast, startBroadcasting, withoutBroadcasting, isLive } = require('../../building-blocks/live-updates');
 const { clearTranscriptRowsCache } = require('../../building-blocks/transcript-rows');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { loadPins, setPin, clearPins, pinnedIds } = require('../sessions/pins-repository');
@@ -12,6 +12,7 @@ const { refreshObservedContexts } = require('../sessions/tracking/observed-conte
 const transcripts = require('../sessions/transcript-reader');
 const analyses = require('../analyses/analyses-service');
 const { resolveGitWork } = require('../git/git-service');
+const summaries = require('../summaries/summaries-service');
 const repository = require('./event-log-repository');
 
 // the log's new events, into the sessions; open pages hear of each event and of each session it changed.
@@ -33,6 +34,7 @@ function readNewLogEvents(includeOlderPins = false) {
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
   resolveGitWork(); // the commits of its `git commit` calls, found in their repositories (features/git)
+  if (isLive()) summaries.noteTurnEnds(fresh); // a session whose turn ended waits for a summary (features/summaries)
   return fresh.length;
 }
 
@@ -89,6 +91,7 @@ function clearLog() {
   clearObservedContext();
   repository.removeAllFiles();
   try { analyses.removeAllReports(); } catch { /* ignore */ } // the sessions' reports
+  summaries.clearSummaries();
   sessions.clear();
   transcripts.resetTranscriptState();
   clearTranscriptRowsCache();
@@ -103,6 +106,7 @@ function deleteSession(sessionId) {
   setPin(sessionId, false);
   removeObservedContext(sessionId);
   analyses.removeReportsOf(sessionId);
+  summaries.removeSummaryOf(sessionId);
   broadcast('analyses', { id: sessionId, reports: [] });
   repository.removeSessionFiles(sessionId);
   transcripts.clearSessionState(sessionId, session);
@@ -128,6 +132,7 @@ function deleteDaysBefore(day, { readFirst = true } = {}) {
     if (analyses.removeReportsOfKey(key)) pagesHoldAny = true; // Home lists every session's reports
     removeObservedContextOfKey(key);
   }
+  summaries.removeSummariesOfKeys(removed.names.map(name => name.replace(/[.]jsonl$/, '')));
   for (const [sessionId, session] of sessions) {
     if (!removedNames.has(sessionLogName(sessionId))) continue;
     transcripts.clearSessionState(sessionId, session);

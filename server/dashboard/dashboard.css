@@ -838,6 +838,32 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .stg-danger-button:disabled { color: var(--faint); border-color: var(--line); cursor: not-allowed; }
 .stg-result.ok { color: var(--ok); } .stg-result.bad { color: var(--err); }
 .stg-clear { display: flex; align-items: center; gap: 10px; }
+/* Settings → Model (features/model): the optional model that sums up sessions */
+#modelSettings { width: min(620px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; }
+.mdl-form { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.mdl-form input, .mdl-form select { width: 100%; box-sizing: border-box; }
+.mdl-form input[readonly] { color: var(--muted); }
+#modelSettings :is(.mdl-form input, .mdl-form select) { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; background: var(--lg-pop-well); color: var(--text); font-size: 13px; }
+#modelSettings :is(.mdl-form input, .mdl-form select):focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); outline: none; }
+#modelSettings .mdl-pick > button { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+#modelSettings .mdl-foot > button { height: 32px; padding: 0 16px; border-radius: 999px; }
+#modelSettings .mdl-foot > button:disabled { opacity: .5; cursor: not-allowed; }
+.mdl-wide { grid-column: 2; margin: -2px 0 2px; }
+.mdl-pick { display: flex; gap: 6px; min-width: 0; }
+.mdl-pick input { flex: 1; min-width: 0; }
+.mdl-warn { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; font-size: 12px; color: var(--text); background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.mdl-form .mdl-warn { margin: -2px 0 2px; }
+.mdl-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.mdl-status { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.mdl-status.ok { color: var(--ok); } .mdl-status.bad { color: var(--err); }
+/* what a session does, from the model (features/summaries): a line on a Running tile, a card on the Overview */
+.sum-mark { margin-right: .35em; color: var(--accent); font-style: normal; font-weight: 400; }
+.vcard > .vh .sum-mark { color: var(--accent); }
+.sum-now { margin: 0; padding: 0 4px; font-size: 12.5px; line-height: 1.4; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; cursor: default; }
+.sum-now.older { color: var(--muted); }
+.sum-card { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; line-height: 1.45; }
+.sum-card dt { color: var(--muted); font-weight: 600; }
+.sum-card dd { margin: 0; overflow-wrap: anywhere; }
 #shortcuts .kalt { white-space: nowrap; }
 
 /* Compare: up to three sessions in columns (features/compare); A is the baseline */
@@ -2093,27 +2119,27 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 #settings .hmenu-key { flex: none; min-width: 22px; padding: 4px 6px; border: 0; border-radius: 6px; background: var(--lg-pop-key); color: var(--muted); font: 600 11px/1 var(--mono); text-align: center; }
 #settings span.hmenu-key { background: transparent; }
 /* Storage…: an icon, and a grey line under its name */
-#settings #storageOpen { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
-#settings #storageOpen:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-#settings #storageOpen > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
+#settings :is(#storageOpen, #modelOpen) { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
+#settings :is(#storageOpen, #modelOpen):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+#settings :is(#storageOpen, #modelOpen) > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
 #settings .hmenu-two { flex: 1; min-width: 0; }
 #settings .hmenu-two > * { display: block; }
 #settings .hmenu-two > b { font-weight: 600; }
 #settings .hmenu-two > span { font-size: 12px; color: var(--muted); }
 
 /* ─ the dialogs: keyboard shortcuts, Storage, Analyze's preferences — a rounded glass panel over a dimmed page ─ */
-#shortcuts, #storage, #analyzePrefs { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
+#shortcuts, #storage, #analyzePrefs, #modelSettings { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
   background: var(--lg-pop); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--lg-dlg-sh); }
-:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs, #modelSettings) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #shortcuts { width: min(780px, calc(100vw - 32px)); max-height: min(88vh, 860px); }
-#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop { background: var(--lg-scrim); }
-:is(#shortcuts, #storage, #analyzePrefs) .kbody { padding: 18px 22px 22px; }
-:is(#shortcuts, #storage, #analyzePrefs) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-:is(#shortcuts, #storage, #analyzePrefs) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop, #modelSettings::backdrop { background: var(--lg-scrim); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kbody { padding: 18px 22px 22px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
   background: var(--lg-pop-well); color: var(--text); }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg { display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; background: var(--lg-pop-well); }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button { height: 28px; padding: 0 14px; border: 0; font-size: 13px; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button.cur { background: var(--lg-pop-lens); box-shadow: var(--lg-pop-lens-sh); color: var(--accent); font-weight: 600; }
