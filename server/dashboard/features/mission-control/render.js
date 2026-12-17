@@ -18,14 +18,15 @@ function tileStateText(session, activity) {
   return activity === 'idle' && session.last ? `${text} · ${formatAge(Date.now() - Date.parse(session.last))}` : text;
 }
 
-// one quiet line of facts under a tile's heading: how full the context is, the turns, the last event, the failed tool
+// one quiet line of facts under a tile's heading: how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event, the failed tool
 // calls. What is not known has no fact; an idle agent's time is in its state. A narrow tile drops the last ones (dashboard.css).
-const CONTEXT_WARN_PCT = 80;
+const CONTEXT_WARN_PCT = 80, CONTEXT_MID_PCT = 50;
+const contextLevel = pct => (pct >= CONTEXT_WARN_PCT ? 'warn' : pct >= CONTEXT_MID_PCT ? 'mid' : 'ok');
 function tileFactsHtml(session, activity) {
   const facts = [];
   if (session.context) {
     const pct = Math.round(session.context.pct * 100);
-    facts.push(`<span${pct >= CONTEXT_WARN_PCT ? ' class="warn"' : ''} title="${escapeHtml(TEXT.ctxWindow)}">${escapeHtml(TEXT.ctxShort)} ${pct}%</span>`);
+    facts.push(`<span class="mc-ctx ${contextLevel(pct)}" title="${escapeHtml(TEXT.ctxWindow)}">${escapeHtml(TEXT.ctxShort)} ${pct}%</span>`);
   }
   if (session.turns) facts.push(`<span>${escapeHtml(countOf(session.turns, 'turn'))}</span>`);
   if (session.last && activity !== 'idle') facts.push(`<span>${escapeHtml(formatAgoByMinute(session.last))}</span>`);

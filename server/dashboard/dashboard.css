@@ -1803,7 +1803,11 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .mc-facts { display: flex; flex-wrap: wrap; height: 18px; margin: -6px 4px 0 20px; overflow: hidden; font-size: 12px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mc-facts > span { white-space: nowrap; }
 .mc-facts > span + span::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 400; }
-.mc-facts > .warn { color: var(--h-amber); font-weight: 600; }
+/* how full the context is: a badge, green, amber from 50%, red from 80% (mission-control/render.js) */
+.mc-facts > .mc-ctx { height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green); }
+.mc-facts > .mc-ctx.mid { background: var(--h-amber-bg); color: var(--h-amber); }
+.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red); }
 .mc-facts > .err { color: var(--h-red); font-weight: 600; }
 .home .mc-shot { aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #0f1116; }
 .home .mc-text { background: #0f1116; }

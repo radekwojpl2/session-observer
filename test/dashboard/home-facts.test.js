@@ -1,4 +1,4 @@
-// The line of facts on a tile of Home → Running: how full the context is (a warning from 80%), the turns, the last event
+// The line of facts on a tile of Home → Running: how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event
 // and the failed tool calls, each only when it is known.
 // Run with `node --test test/dashboard/home-facts.test.js`.
 'use strict';
@@ -14,10 +14,9 @@ test('the facts: context, turns, last event and failures, in this order', () => 
   assert.deepEqual(factsOf(tileOf({ turns: 12, failedCalls: 2, context: context(0.41), last: ago(3.5 * MINUTE_MS) })), ['ctx 41%', '12 turns', '3m ago', '✕ 2']);
 });
 
-test('a context at 80% or more is in the warning color', () => {
-  const warned = pct => tileOf({ context: context(pct) }).querySelector('.mc-facts .warn')?.textContent;
-  assert.equal(warned(0.79), undefined);
-  assert.equal(warned(0.8), 'ctx 80%');
+test('the context is a badge: green, amber from 50%, red from 80%', () => {
+  const level = pct => tileOf({ context: context(pct) }).querySelector('.mc-facts .mc-ctx').getAttribute('class');
+  assert.deepEqual([0.23, 0.49, 0.5, 0.79, 0.8, 0.97].map(level), ['mc-ctx ok', 'mc-ctx ok', 'mc-ctx mid', 'mc-ctx mid', 'mc-ctx warn', 'mc-ctx warn']);
 });
 
 test('what is not known has no fact, and no failure has no mark', () => {
