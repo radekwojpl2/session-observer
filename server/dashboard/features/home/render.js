@@ -25,6 +25,25 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
   return `<section class="hsec ${className}${kind}" data-item="${section}">${heading}${shut ? '' : body()}</section>`;
 }
 
+// the projects you collapsed, by section ("running D:\git\shop"): in Running and in the timeline each on its own
+const homeProjectsCollapsed = new Set(savedHomeProjects());
+function savedHomeProjects() {
+  try { const saved = JSON.parse(storage.get(SETTING_KEYS.homeProjectsCollapsed, '[]')); return Array.isArray(saved) ? saved : []; } catch { return []; }
+}
+const homeProjectKey = (section, path) => `${section} ${path}`;
+const isProjectShut = (section, project) => homeProjectsCollapsed.has(homeProjectKey(section, project.path));
+
+// a project's heading, one button that collapses or expands it: its folder (and path, when another project has the same
+// name), how many sessions it holds and, as the section asks, how many of them need you. summary: at the right, collapsed.
+function projectHeadingHtml(section, project, className, { count, needYou = 0, summary = '' }) {
+  const shut = isProjectShut(section, project);
+  return `<button class="${className} proj-head" type="button" data-home-project="${escapeHtml(project.path)}" data-project-section="${section}" aria-expanded="${!shut}" title="${escapeHtml(project.path || project.name)}">`
+    + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${HOME_CHEVRON[shut ? 'shut' : 'open']}"/></svg><b class="proj-name">${escapeHtml(project.name)}</b>`
+    + (project.isTwin ? `<span class="proj-path">${escapeHtml(project.path)}</span>` : '') + `<span class="proj-count">${count}</span>`
+    + (needYou ? `<span class="proj-need">${escapeHtml(TEXT.needYouCount(needYou))}</span>` : '')
+    + (shut && summary ? `<span class="hsummary">${escapeHtml(summary)}</span>` : '') + '</button>';
+}
+
 const homeSessionName = session => sessionName(session);
 // the agent as a quiet grey pill, as the mockups' tiles and rows show it
 const homeAgentChip = session => `<span class="hchip">${escapeHtml(agentName(session?.agent))}</span>`;

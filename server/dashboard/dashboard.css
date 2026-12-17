@@ -1766,7 +1766,30 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .mc-mode { margin-left: 0; background: var(--panel-2); }
 .home .mc-mode > button { height: 26px; font-size: 12px; }
 .home .mc-mode > button.cur { background: var(--panel); box-shadow: var(--h-seg-sh); }
-.home .mc-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+/* a project's heading, in Running and in the timeline: one button, with a chevron */
+.proj-head { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0 10px 0 6px; border: 0; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.proj-head svg { flex: none; width: 10px; height: 10px; margin: 0 5px; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.proj-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.proj-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.proj-path { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.proj-count { flex: none; font-size: 12px; }
+.proj-need { flex: none; padding: 1px 9px; border-radius: 999px; background: var(--h-amber-bg); color: var(--h-amber); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* Running's projects share its columns (a tile is at least 480px wide): each takes as many as it has tiles, so small
+   projects stand side by side. A collapsed one is a line of its own. */
+.mc-projects { container: running / inline-size; }
+.mc-proj-grid { --cols: 1; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 14px; align-items: start; }
+@container running (min-width: 974px) { .mc-proj-grid { --cols: 2; } }
+@container running (min-width: 1468px) { .mc-proj-grid { --cols: 3; } }
+@container running (min-width: 1962px) { .mc-proj-grid { --cols: 4; } }
+@container running (min-width: 2456px) { .mc-proj-grid { --cols: 5; } }
+@container running (min-width: 2950px) { .mc-proj-grid { --cols: 6; } }
+.mc-proj { grid-column: span min(var(--tiles), var(--cols)); display: grid; grid-template-columns: subgrid; row-gap: 6px; min-width: 0; }
+.mc-proj > * { grid-column: 1 / -1; }
+.mc-proj-head { height: 28px; border-radius: 10px; }
+.mc-proj-head .proj-name { color: var(--text); font-size: 14px; }
+.mc-proj.shut { grid-column: 1 / -1; }
+.mc-proj.shut > .mc-proj-head { height: 40px; padding-right: 14px; border-radius: 20px; background: var(--panel); }
+.home .mc-grid { grid-template-columns: subgrid; gap: 14px; }
 .mc-none { margin: 0 14px; color: var(--muted); }
 .home .mc-tile { gap: 10px; padding: 12px; border: 0; border-radius: var(--r-tile); background: var(--panel); overflow: visible; }
 .home .mc-tile.act-needsYou { border: 0; box-shadow: none; }
@@ -1835,7 +1858,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl .htl-key-sub, .htl-key .htl-key-sub { height: 3px; background: var(--h-sub); }
 
 .htl { --htl-label: 252px; position: relative; padding-left: 12px; container-type: inline-size; }
-.htl-axis, .htl-open, .htl-proj, .htl-subs { display: grid; grid-template-columns: var(--htl-label) minmax(0, 1fr); align-items: center; }
+.htl-axis, .htl-open, .htl-subs { display: grid; grid-template-columns: var(--htl-label) minmax(0, 1fr); align-items: center; }
 .htl-axis { height: 22px; border-bottom: 1px solid var(--h-grid); }
 .htl-track { position: relative; display: block; height: 100%; }
 .htl-axis .htl-track span { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1852,10 +1875,9 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-from { font-size: 12px; color: var(--muted); }
 .htl-sess.started .htl-label { padding-left: 22px; }
 /* a project: a grey band with its name and how many sessions */
-.htl-proj { height: 26px; border-radius: 10px; background: var(--h-proj); }
-.htl-proj .htl-label { padding-left: 6px; }
-.htl-proj .htl-name { font-size: 12px; font-weight: 700; color: var(--muted); }
-.htl-count { flex: none; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.htl-proj { height: 26px; margin-bottom: 2px; border-radius: 10px; background: var(--h-proj); font-size: 12px; }
+.htl-proj .proj-count { font-size: 10.5px; font-weight: 600; }
+.htl-proj .proj-need { padding: 0 8px; font-size: 11px; }
 /* a session: its state's dot, name and agent; its bar, a blinking end while it runs, its failures after the bar */
 .htl-open { width: 100%; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .htl-open:hover { background: var(--h-hover); }

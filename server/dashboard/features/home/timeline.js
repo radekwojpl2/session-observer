@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Home, the Sessions section: when each session ran, as a timeline. A row per project
-// folder, then its sessions, each with a bar from its first event to its last (to now while it runs), coloured by its
+// folder (a click collapses it), then its sessions, each with a bar from its first event to its last (to now while it runs), coloured by its
 // state; the sessions it started nest under it (homeStartedTree) with a line up to it, and its subagents run as thin
 // lines on one row under it. Hovering a session shows a card: when it ran, how long, its turns, and what it waits for.
 // The span switch zooms to the last hours; sessions that ended before them fold into one line that shows them all again.
@@ -155,12 +155,13 @@ function homeTimelineHtml(shown) {
   const { top, startedUnder } = homeStartedTree(inView);
   const projects = projectTree(top);
   const byStart = (a, b) => sessionSpanMs(a, now).start - sessionSpanMs(b, now).start;
-  // how many sessions each project holds, with those nested under others
-  const nestedCount = session => (startedUnder.get(session.id) || []).reduce((sum, child) => sum + 1 + nestedCount(child), 0);
+  // a session with those nested under it, at every depth
+  const withNested = session => [session, ...(startedUnder.get(session.id) || []).flatMap(withNested)];
   timelineCardIds = 0;
   const rows = projects.map(project => {
-    const count = project.sessions.reduce((sum, session) => sum + 1 + nestedCount(session), 0);
-    const heading = `<li class="htl-row htl-proj" data-item="${escapeHtml(`project ${project.path}`)}"><span class="htl-label" title="${escapeHtml(project.path)}"><b class="htl-name">${escapeHtml(baseName(project.path) || project.path || '?')}</b><span class="htl-count">${count}</span></span></li>`;
+    const held = project.sessions.flatMap(withNested), shut = isProjectShut('sessions', project);
+    const heading = `<li class="htl-row" data-item="${escapeHtml(`project ${project.path}`)}">${projectHeadingHtml('sessions', project, 'htl-proj', { count: held.length, needYou: shut ? sessionsNeedingYou(held).length : 0 })}</li>`;
+    if (shut) return heading;
     return heading + [...project.sessions].sort(byStart).map(session => timelineRowHtml(session, axis, now, startedUnder, null)).join('');
   }).join('');
   const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');
