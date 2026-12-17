@@ -76,7 +76,7 @@ test('a session that came, went or waits shows so, and the page is the one a fre
   const clock = `Date.now = () => ${Date.now()}`; // one time for both pages, or "1s ago" may differ
   page.run(clock);
   const box = page.draw();
-  const next = [homeSession('two', { needsYou: [permission], failures: 2 }), homeSession('four', { cwd: 'D:\\git\\api' }), homeSession('three', { ended: true, canPicture: false, pinned: true })];
+  const next = [homeSession('two', { needsYou: [permission], failedCalls: 2 }), homeSession('four', { cwd: 'D:\\git\\api' }), homeSession('three', { ended: true, canPicture: false, pinned: true })];
   page.setSessions(next);
   page.draw();
   assert.equal(box.querySelector('[data-item="one"]'), null);

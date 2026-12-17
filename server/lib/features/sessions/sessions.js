@@ -39,7 +39,7 @@ function newSession(id) {
     firstPrompt: null, agentTitle: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
     agentType: null, // the name its agent gave it (an omp subagent's, from the task call that started it)
     counts: {}, tools: {}, skills: {}, mcp: {}, agents: {},
-    toolMs: 0, toolCalls: 0, failures: 0, modelSteps: 0,
+    toolMs: 0, toolCalls: 0, failures: 0, failedCalls: 0, modelSteps: 0,
     usage: { input: 0, output: 0, cache_read: 0, cache_write: 0, turns: 0, models: {} },
     cost: newSessionCost(), // what its model steps cost: { usd, priced, unpriced, reported } (features/cost)
     usageSlots: {}, // slot start (ms) → { prompts, models: { model → its cost and tokens } }, per 15 minutes (tracking/usage-slots.js)
@@ -201,7 +201,8 @@ function ingest(event) {
   if (event.event === 'UserPromptSubmit') addPromptToSlot(session, event);
   if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data);
   if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data);
-  if (event.category === 'error') session.failures++;
+  if (event.category === 'error') session.failures++; // a failed call, or a turn that ended with an error
+  if (event.event === 'PostToolUseFailure') session.failedCalls++;
   trackNeedsYou(session, event, data);
   trackSubagents(session, event, data);
   trackGitWork(session, event, data);

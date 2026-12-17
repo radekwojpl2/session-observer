@@ -6,7 +6,7 @@ TRANSLATIONS.es = (() => {
     decimalSeparator: ',',
     count: (number, noun) => `${number} ${noun}`,
     units: { ms: ' ms', s: ' s', m: ' min', h: ' h', d: ' d' },
-    ago: x => `hace ${x}`,
+    ago: x => `hace ${x}`, justNow: 'ahora mismo',
     nouns: {
       tool: noun('herramienta', 'herramientas'), toolCall: noun('llamada a herramienta', 'llamadas a herramientas'), call: noun('llamada', 'llamadas'),
       step: noun('paso', 'pasos'), modelStep: noun('paso del modelo', 'pasos del modelo'), turn: noun('turno', 'turnos'), problem: noun('problema', 'problemas'),

@@ -145,7 +145,7 @@ const MINUTE_MS = 60000, HOUR_MS = 60 * MINUTE_MS;
 // a session as the server sends it: its turn done, its agent open in a window the server can picture
 const homeSession = (id, fields = {}) => ({
   id, agent: 'claude', title: id, firstPrompt: `prompt of ${id}`, cwd: 'D:\\git\\shop', started: ago(2 * HOUR_MS), last: ago(5000), ended: false, busy: false,
-  turns: 3, failures: 0, needsYou: [], subagentList: [], agentOpen: true, canFocus: true, canPicture: true, ...fields,
+  turns: 3, failures: 0, failedCalls: 0, needsYou: [], subagentList: [], agentOpen: true, canFocus: true, canPicture: true, ...fields,
 });
 
 module.exports = { openHome, homeSession, ago, MINUTE_MS, HOUR_MS };

@@ -67,7 +67,7 @@ function timelineCardHtml(session, span, parent, id, place) {
   const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
   const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
   const waits = sessionActivity(session) === 'needsYou' ? (session.needsYou || []) : [];
-  const failed = session.failures ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failures))}</span>` : '';
+  const failed = session.failedCalls ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}</span>` : '';
   return `<span class="htl-card" role="tooltip" id="${id}" style="${place}"><b>${escapeHtml(homeSessionName(session))}</b>`
     + `<span class="htl-card-meta">${escapeHtml(facts.join(' · '))}</span>`
     + (parent ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.timeline.startedBy(homeSessionName(parent)))}</span>` : '')
@@ -111,7 +111,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const startAt = axisPct(axis, span.start), endAt = axisPct(axis, span.end);
   // the failures after the bar, or before it when the bar ends at the right edge
   const errAt = endAt > 94 ? `right:${pctText(100 - startAt)};padding:0 6px 0 0` : `left:${pctText(endAt)}`;
-  const failed = session.failures ? `<span class="htl-err" style="${errAt}" title="${escapeHtml(TEXT.home.timeline.failed(session.failures))}">✕ ${session.failures}</span>` : '';
+  const failed = session.failedCalls ? `<span class="htl-err" style="${errAt}" title="${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}">✕ ${session.failedCalls}</span>` : '';
   const end = live && activity !== 'yourTurn' ? `<i class="htl-end" style="left:${pctText(endAt)}"></i>` : '';
   const link = parent ? `<i class="htl-link" style="left:${pctText(startAt)}"></i>` : '';
   // the card sits under the row, by the bar's end; at the right half, it ends there
