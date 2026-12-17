@@ -20,10 +20,10 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | # | Feature | Does |
 | --- | --- | --- |
 | 1 | What needs you | Lists sessions that wait for you: a permission, a question, or an MCP server that asks for input. |
-| 2 | Running | Shows a live picture of each running agent window. Click it to bring the window to the front (Windows and macOS). |
+| 2 | Running | Shows a live picture of each running agent window, by project. Click it to bring the window to the front (Windows and macOS). Click a project to collapse it. |
 | 3 | Picture or Text | Shows the window picture, or the text in its terminal. |
 | 4 | Reports from agents | Lists the reports that agents sent back from Analyze. |
-| 5 | Sessions | Lists the sessions of all agents. |
+| 5 | Sessions | Shows when the sessions of all agents ran, by project. Click a project to collapse it. |
 
 ## Overview
 

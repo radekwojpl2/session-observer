@@ -58,7 +58,18 @@ function screenTextHtml(screen) {
   }).join('\n');
 }
 
-// Home's Running section (app/views.js puts it in homeViewHtml): none when no agent runs, or where no window can ever be
+// a project in Running: its heading over its tiles, what needs you first; collapsed, one line and no tiles, so no
+// picture is fetched. --tiles: how many columns it may take, so small projects share a row (dashboard.css)
+function runningProjectHtml(project) {
+  const shut = isProjectShut('running', project);
+  const heading = projectHeadingHtml('running', project, 'mc-proj-head', {
+    count: project.sessions.length, needYou: sessionsNeedingYou(project.sessions).length, summary: project.sessions.map(homeSessionName).join(' · '),
+  });
+  return `<section class="mc-proj${shut ? ' shut' : ''}" data-item="${escapeHtml(project.path)}" style="--tiles:${project.sessions.length}">${heading}`
+    + `${shut ? '' : `<ul class="mc-grid">${project.sessions.map(screenTileHtml).join('')}</ul>`}</section>`;
+}
+
+// Home's Running section (app/views.js puts it in homeViewHtml), by project: none when no agent runs, or where no window can ever be
 // shown (Linux, a dashboard opened from another machine); collapsed, it shows no tiles, so no picture is fetched
 function runningTilesHtml() {
   const shown = missionControlSessions(), running = runningSessions().length;
@@ -67,5 +78,6 @@ function runningTilesHtml() {
   return homeSectionHtml('running', 'mc-running', {
     title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
     summary: shown.map(homeSessionName).join(' · '),
-  }, () => (shown.length ? `<ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>` : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}</p>`));
+  }, () => (shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
+    : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}</p>`));
 }

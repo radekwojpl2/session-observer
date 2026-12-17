@@ -46,13 +46,18 @@ function homeStartedTree(shown) {
 // "D:\repo\" and "D:\repo" are one folder
 const projectKey = cwd => String(cwd || '').replace(/[\\/]+$/, '');
 
-// [{ path, sessions }], each project's sessions most urgent first, the projects in the order of their first session
+// [{ path, name, isTwin, sessions }]: the projects A–Z as the sessions list has them (no folder last), so none moves when
+// an agent changes its state; each one's sessions in the order given. isTwin: another one has the same folder name.
 function projectTree(sessions) {
   const byProject = new Map();
-  for (const session of [...sessions].sort(byActivityThenRecent)) {
+  for (const session of sessions) {
     const key = projectKey(session.cwd);
     if (!byProject.has(key)) byProject.set(key, []);
     byProject.get(key).push(session);
   }
-  return [...byProject].map(([path, list]) => ({ path, sessions: list }));
+  const projects = [...byProject].map(([path, list]) => ({ path, name: baseName(path) || path || TEXT.noProject, sessions: list }))
+    .sort((a, b) => byFolder({ cwd: a.path }, { cwd: b.path }));
+  const sameName = new Map();
+  for (const { name } of projects) sameName.set(name.toLowerCase(), (sameName.get(name.toLowerCase()) || 0) + 1);
+  return projects.map(project => ({ ...project, isTwin: sameName.get(project.name.toLowerCase()) > 1 }));
 }
