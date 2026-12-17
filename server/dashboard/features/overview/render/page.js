@@ -16,6 +16,7 @@ function overviewChartsHtml(session, filterNote) {
   const width = measuredChartWidths.turns || Math.max(300, (elementById('mid').clientWidth || 700) - 30);
   const turns = allTurns.filter(turnMatchesFilters), events = state.events.filter(eventMatchesFilters);
   return '<div class="viz">'
+    + (session ? summaryCardHtml(session) : '') // what it does, from the optional model (features/summaries)
     + turnChartHtml(turns, width, filterNote)
     + (session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '')
     + toolGroupCardsHtml()
@@ -82,7 +83,7 @@ function sessionTilesHtml(session) {
 function sessionOverviewHtml(session, filterNote) {
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
       <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
-      <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionLinksHtml(session)}
+      <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionOverviewTagsHtml(session)}${sessionLinksHtml(session)}
       <div class="tiles">${sessionTilesHtml(session)}</div></div></header>
       ${overviewChartsHtml(session, filterNote)}`;
 }

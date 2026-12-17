@@ -92,12 +92,16 @@ function connectLiveUpdates() {
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
   stream.addEventListener('hello', message => {
-    renderVersion(JSON.parse(message.data).version);
+    const { version, canPictureWindows } = JSON.parse(message.data);
+    renderVersion(version);
+    state.canPictureWindows = canPictureWindows;
+    scheduleRender('mid');
     requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   stream.addEventListener('session', message => {
     const session = JSON.parse(message.data);
     const previous = state.sessions.get(session.id)?.observedContext;
+    const namedTurns = state.sessions.get(session.id)?.modelSummary?.turns?.length || 0; // features/summaries: the Details panel names its turn
     state.sessions.set(session.id, session);
     forgetSessionLinks();
     leaveUnavailableView(); // a second session: Context and Analyze need one picked (views.js)
@@ -106,7 +110,8 @@ function connectLiveUpdates() {
     requestUsage(); // features/usage
     if (state.frozen) return scheduleRender('header');
     scheduleRender('sessions', 'header', 'mid');
-    if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model) scheduleRender('detail');
+    if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model
+      || namedTurns !== (session.modelSummary?.turns?.length || 0)) scheduleRender('detail');
   });
   stream.addEventListener('event', message => {
     const event = JSON.parse(message.data);
@@ -145,6 +150,8 @@ function connectLiveUpdates() {
     });
   });
   stream.addEventListener('analyses', message => takeAnalyzeReports(JSON.parse(message.data))); // features/analyze
+  stream.addEventListener('model', message => takeModelState(JSON.parse(message.data))); // features/model
+  stream.addEventListener('tags', message => takeTagSettings(JSON.parse(message.data))); // features/tags
   stream.addEventListener('reset', () => resetView());
 }
 

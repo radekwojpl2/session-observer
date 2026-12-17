@@ -5,6 +5,7 @@
 'use strict';
 const { PORT, SESSION_LOG_DIR, VERSION } = require('../../building-blocks/config');
 const { addClient } = require('../../building-blocks/live-updates');
+const { canPictureWindows } = require('../../building-blocks/agent-window');
 const { publicAgents } = require('../../agents/registry');
 const { sessionCount } = require('../sessions/sessions-service');
 const { sendJson } = require('./http');
@@ -18,7 +19,7 @@ function getAgents(request, response) {
 }
 
 function openStream(request, response) {
-  addClient(request, response, { version: VERSION });
+  addClient(request, response, { version: VERSION, canPictureWindows });
 }
 
 module.exports = { getHealth, getAgents, openStream };

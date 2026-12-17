@@ -19,6 +19,11 @@ const LOAD_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days
 // sessions (features/event-log). 0, the default: every day is kept.
 const KEEP_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days) : 0))(Number(process.env.OBSERVER_KEEP_DAYS || 0));
 
+// the least time between two summaries of a session while a turn runs: a new one is made once the agent did something
+// (features/summaries). A small local model takes seconds to answer, so this keeps busy sessions from filling its queue.
+// 0: only when a turn ends
+const SUMMARY_REFRESH_MS = (ms => (Number.isFinite(ms) && ms >= 0 ? Math.floor(ms) : 15000))(Number(process.env.OBSERVER_SUMMARY_REFRESH_MS ?? 15000));
+
 const MAX_EVENTS_PER_SESSION = Number(process.env.OBSERVER_MAX_EVENTS || 5000);
 const MAX_ALL_EVENTS = Number(process.env.OBSERVER_MAX_ALL_EVENTS || 10000);
 const CONTEXT_WINDOW = Number(process.env.OBSERVER_CONTEXT_WINDOW || 200000);
@@ -44,7 +49,7 @@ function readPluginVersion() {
 const VERSION = readPluginVersion();
 
 module.exports = {
-  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS, KEEP_DAYS,
+  PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS, KEEP_DAYS, SUMMARY_REFRESH_MS,
   MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS, CONTEXT_WINDOW, CONTEXT_FIELD_MAX,
   TOKEN, EXTRA_ALLOWED_HOSTS, DASHBOARD_PAGE, DASHBOARD_ASSETS_DIR, VERSION,
 };

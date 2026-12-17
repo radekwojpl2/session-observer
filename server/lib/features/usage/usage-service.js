@@ -4,6 +4,7 @@
 'use strict';
 const { sessions } = require('../sessions/sessions');
 const { SLOT_MS } = require('../sessions/tracking/usage-slots');
+const { tagsOf } = require('../tags/tags-repository');
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 3600000;
@@ -47,13 +48,14 @@ function sessionDays(session, range, dayOf) {
   // a slot outside these times can't fall on a day in the range, in any time zone
   const earliest = range.fromTime - ZONE_OFFSET_MAX_MS, latest = range.toTime + DAY_MS + ZONE_OFFSET_MAX_MS;
   const byDay = new Map();
+  const tags = tagsOf(session.id)?.tags || []; // the kind of work it is (features/tags): Usage → Topic splits by it
   for (const [start, slot] of Object.entries(session.usageSlots || {})) {
     const time = Number(start);
     if (time + SLOT_MS <= earliest || time >= latest) continue;
     const day = dayOf(time);
     if (day < range.from || day > range.to) continue;
     let row = byDay.get(day);
-    if (!row) byDay.set(day, row = { day, session: session.id, prompts: 0, models: {} });
+    if (!row) byDay.set(day, row = { day, session: session.id, tags, prompts: 0, models: {} });
     row.prompts += slot.prompts;
     for (const [model, usage] of Object.entries(slot.models)) addUsage(row.models[model] ||= {}, usage);
   }

@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Home, the Sessions section: when each session ran, as a timeline. A row per project
-// folder, then its sessions, each with a bar from its first event to its last (to now while it runs), coloured by its
+// folder (a click collapses it), then its sessions, each with a bar from its first event to its last (to now while it runs), coloured by its
 // state; the sessions it started nest under it (homeStartedTree) with a line up to it, and its subagents run as thin
 // lines on one row under it. Hovering a session shows a card: when it ran, how long, its turns, and what it waits for.
 // The span switch zooms to the last hours; sessions that ended before them fold into one line that shows them all again.
@@ -24,10 +24,10 @@ const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.range
 const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all');
 
 const timeMs = iso => (iso ? Date.parse(iso) : NaN);
-// a session's span: its first event, and its last one, or now while it is not over
+// a session's span: its first event, and its last one, or now while it goes on (an idle agent's ended when it went quiet)
 function sessionSpanMs(session, now) {
   const start = timeMs(session.started) || timeMs(session.last) || now;
-  return { start, end: isPastSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
+  return { start, end: isQuietSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
 }
 
 // the axis: { from, to, marks: [{ at, label }] }
@@ -64,10 +64,10 @@ function cardTime(ms) {
 
 // the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
 function timelineCardHtml(session, span, parent, id, place) {
-  const until = isPastSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
+  const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
   const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
   const waits = sessionActivity(session) === 'needsYou' ? (session.needsYou || []) : [];
-  const failed = session.failures ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failures))}</span>` : '';
+  const failed = session.failedCalls ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}</span>` : '';
   return `<span class="htl-card" role="tooltip" id="${id}" style="${place}"><b>${escapeHtml(homeSessionName(session))}</b>`
     + `<span class="htl-card-meta">${escapeHtml(facts.join(' · '))}</span>`
     + (parent ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.timeline.startedBy(homeSessionName(parent)))}</span>` : '')
@@ -98,7 +98,7 @@ function subagentRowHtml(session, axis, now) {
   const tip = list.map(({ subagent, start, end }) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', 90),
     subagent.ended ? formatDuration(end - start) : TEXT.sessionState.working].filter(Boolean).join(' · ')).join('\n');
   const lines = list.map(item => `<i class="htl-sub${item.subagent.ended ? '' : ' run'}" style="${barStyle(axis, item.start, item.end)};top:${top + item.lane * 4}px"></i>`).join('');
-  return `<li class="htl-row htl-subs${running ? ' run' : ''}" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
+  return `<li class="htl-row htl-subs${running ? ' run' : ''}" data-item="${escapeHtml(session.id)} subagents" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
     + `<span class="htl-name">${escapeHtml(label)}</span></span><span class="htl-track">${lines}</span></li>`;
 }
 
@@ -106,17 +106,17 @@ let timelineCardIds = 0;
 function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const activity = sessionActivity(session);
   const span = sessionSpanMs(session, now);
-  const live = !isPastSession(session);
+  const live = !isQuietSession(session);
   const cardId = `htl-card-${++timelineCardIds}`;
   const startAt = axisPct(axis, span.start), endAt = axisPct(axis, span.end);
   // the failures after the bar, or before it when the bar ends at the right edge
   const errAt = endAt > 94 ? `right:${pctText(100 - startAt)};padding:0 6px 0 0` : `left:${pctText(endAt)}`;
-  const failed = session.failures ? `<span class="htl-err" style="${errAt}" title="${escapeHtml(TEXT.home.timeline.failed(session.failures))}">✕ ${session.failures}</span>` : '';
+  const failed = session.failedCalls ? `<span class="htl-err" style="${errAt}" title="${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}">✕ ${session.failedCalls}</span>` : '';
   const end = live && activity !== 'yourTurn' ? `<i class="htl-end" style="left:${pctText(endAt)}"></i>` : '';
   const link = parent ? `<i class="htl-link" style="left:${pctText(startAt)}"></i>` : '';
   // the card sits under the row, by the bar's end; at the right half, it ends there
   const cardAt = endAt > 50 ? `right:calc((100% - var(--htl-label)) * ${((100 - endAt) / 100).toFixed(4)} + 8px)` : `left:calc(var(--htl-label) + (100% - var(--htl-label)) * ${(endAt / 100).toFixed(4)} + 8px)`;
-  const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}">`
+  const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}" data-item="${escapeHtml(session.id)}">`
     + `<button class="htl-open" type="button" data-home-session="${escapeHtml(session.id)}" aria-describedby="${cardId}">`
     + `<span class="htl-label">${parent ? '<span class="htl-from" aria-hidden="true">↳</span>' : ''}<span class="htl-dot"></span>`
     + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span><span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
@@ -155,12 +155,13 @@ function homeTimelineHtml(shown) {
   const { top, startedUnder } = homeStartedTree(inView);
   const projects = projectTree(top);
   const byStart = (a, b) => sessionSpanMs(a, now).start - sessionSpanMs(b, now).start;
-  // how many sessions each project holds, with those nested under others
-  const nestedCount = session => (startedUnder.get(session.id) || []).reduce((sum, child) => sum + 1 + nestedCount(child), 0);
+  // a session with those nested under it, at every depth
+  const withNested = session => [session, ...(startedUnder.get(session.id) || []).flatMap(withNested)];
   timelineCardIds = 0;
   const rows = projects.map(project => {
-    const count = project.sessions.reduce((sum, session) => sum + 1 + nestedCount(session), 0);
-    const heading = `<li class="htl-row htl-proj"><span class="htl-label" title="${escapeHtml(project.path)}"><b class="htl-name">${escapeHtml(baseName(project.path) || project.path || '?')}</b><span class="htl-count">${count}</span></span></li>`;
+    const held = project.sessions.flatMap(withNested), shut = isProjectShut('sessions', project);
+    const heading = `<li class="htl-row" data-item="${escapeHtml(`project ${project.path}`)}">${projectHeadingHtml('sessions', project, 'htl-proj', { count: held.length, needYou: shut ? sessionsNeedingYou(held).length : 0 })}</li>`;
+    if (shut) return heading;
     return heading + [...project.sessions].sort(byStart).map(session => timelineRowHtml(session, axis, now, startedUnder, null)).join('');
   }).join('');
   const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');

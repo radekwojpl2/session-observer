@@ -33,6 +33,7 @@ test('no name from the agent: the title is the start of the first prompt', () =>
   const summary = summaryOf('N-plain');
   assert.equal(summary.title, 'fix the login bug');
   assert.equal(summary.firstPrompt, 'fix the login bug');
+  assert.equal(summary.lastPrompt, 'and the tests');
   assert.equal(summary.agentTitle, null);
 });
 

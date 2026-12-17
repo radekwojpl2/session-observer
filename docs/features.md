@@ -20,10 +20,10 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | # | Feature | Does |
 | --- | --- | --- |
 | 1 | What needs you | Lists sessions that wait for you: a permission, a question, or an MCP server that asks for input. |
-| 2 | Running | Shows a live picture of each running agent window. Click it to bring the window to the front (Windows and macOS). |
-| 3 | Picture or Text | Shows the window picture, or the text in its terminal. |
+| 2 | Running | Shows a live picture of each running agent window, by project. Click it to bring the window to the front (Windows and macOS). Click a project to collapse it. Each tile also shows how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event and the failed tool calls. |
+| 3 | Picture, Text or Summary | Shows the window picture, or the text in its terminal. With a model on, Summary shows a card: the task, the steps and the result. |
 | 4 | Reports from agents | Lists the reports that agents sent back from Analyze. |
-| 5 | Sessions | Lists the sessions of all agents. |
+| 5 | Sessions | Shows when the sessions of all agents ran, by project. Click a project to collapse it. |
 
 ## Overview
 
@@ -125,5 +125,7 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Keyboard shortcuts | Keys 1–8 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
 | Languages | 10 languages. | [README.md](../README.md#languages) |
 | Storage | Deletes the days before a date. | [guide.md](guide.md#storage) |
+| Summaries from a model | Optional. A local or cloud model says what each session does: what the agent does now while a turn runs, what it got done (or why it stopped) once the turn ends, and a short name for each turn on the Route and the Overview. | [guide.md](guide.md#summaries-from-a-model) |
+| Topics from a model | Optional, with the model on. Each session gets 1 or 2 of 10 built-in tags (feature, bug fix, refactor, tests, review, planning, docs, ci & deploy, maintenance, research). Usage → Topic shows a radar of what you work on against the period before. You can change a session's tags on its Overview. | [guide.md](guide.md#topics-from-a-model) |
 | Export | One session as JSON for an agent. | [export.md](export.md) |
 | Dev channel | Shows **dev** and a link when a newer dev build is out. | [onboarding.md](onboarding.md#publish-a-dev-build) |

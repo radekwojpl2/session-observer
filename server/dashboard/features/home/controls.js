@@ -1,10 +1,17 @@
 'use strict';
 // Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
-// agent's window to the front; a report opens in the Analyze view; a section's chevron collapses or expands it; the
-// timeline's span switch zooms it (home/timeline.js).
+// agent's window to the front; a report opens in the Analyze view; a section's chevron or a
+// project's heading collapses or expands it; the timeline's span switch zooms it (home/timeline.js).
 function toggleHomeSection(section) {
   if (!homeCollapsed.delete(section)) homeCollapsed.add(section);
   storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
+  markViewDirty();
+}
+
+function toggleHomeProject(section, path) {
+  const key = homeProjectKey(section, path);
+  if (!homeProjectsCollapsed.delete(key)) homeProjectsCollapsed.add(key);
+  storage.set(SETTING_KEYS.homeProjectsCollapsed, JSON.stringify([...homeProjectsCollapsed]));
   markViewDirty();
 }
 
@@ -12,6 +19,8 @@ function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const collapseButton = event.target.closest('[data-home-collapse]');
     if (collapseButton) return toggleHomeSection(collapseButton.dataset.homeCollapse);
+    const projectHeading = event.target.closest('[data-home-project]');
+    if (projectHeading) return toggleHomeProject(projectHeading.dataset.projectSection, projectHeading.dataset.homeProject);
     const pinButton = event.target.closest('[data-pin-session]');
     if (pinButton) return toggleSessionPin(pinButton);
     const focusButton = event.target.closest('[data-focus-session]');

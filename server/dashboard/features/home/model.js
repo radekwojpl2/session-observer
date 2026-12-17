@@ -4,15 +4,15 @@
 // follows the range, agent filter and search, and the sessions waiting on you don't.
 const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this deep; deeper ones stay at the top
 
+// the running agents of every loaded session: the header of Home and its Running section count these
+const runningSessions = () => [...state.sessions.values()].filter(isSessionRunning);
+
 // Search and agent filters apply to both the project tree and pinned sessions.
 function homeMatchingSessions() {
   return [...state.sessions.values()]
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT))
     .filter(session => sessionMatchesSearch(session));
 }
-
-// an inactive or ended session: one that is over
-const isPastSession = session => ['inactive', 'ended'].includes(sessionActivity(session));
 
 // which shown sessions nest under the shown session that started them (links.js): { top, startedUnder } — the sessions
 // at the top of their project, and parent id → the started sessions under it, oldest first. A current session never
@@ -22,7 +22,7 @@ function homeStartedTree(shown) {
   const shownById = new Map(shown.map(session => [session.id, session]));
   const parentShown = session => {
     const parent = session.parent && shownById.get(session.parent.id);
-    return parent && !(isPastSession(parent) && !isPastSession(session)) ? parent : null;
+    return parent && (isSessionRunning(parent) || !isSessionRunning(session)) ? parent : null;
   };
   const nests = session => {
     const seen = new Set([session.id]);
@@ -46,13 +46,18 @@ function homeStartedTree(shown) {
 // "D:\repo\" and "D:\repo" are one folder
 const projectKey = cwd => String(cwd || '').replace(/[\\/]+$/, '');
 
-// [{ path, sessions }], each project's sessions most urgent first, the projects in the order of their first session
+// [{ path, name, isTwin, sessions }]: the projects A–Z as the sessions list has them (no folder last), so none moves when
+// an agent changes its state; each one's sessions in the order given. isTwin: another one has the same folder name.
 function projectTree(sessions) {
   const byProject = new Map();
-  for (const session of [...sessions].sort(byActivityThenRecent)) {
+  for (const session of sessions) {
     const key = projectKey(session.cwd);
     if (!byProject.has(key)) byProject.set(key, []);
     byProject.get(key).push(session);
   }
-  return [...byProject].map(([path, list]) => ({ path, sessions: list }));
+  const projects = [...byProject].map(([path, list]) => ({ path, name: baseName(path) || path || TEXT.noProject, sessions: list }))
+    .sort((a, b) => byFolder({ cwd: a.path }, { cwd: b.path }));
+  const sameName = new Map();
+  for (const { name } of projects) sameName.set(name.toLowerCase(), (sameName.get(name.toLowerCase()) || 0) + 1);
+  return projects.map(project => ({ ...project, isTwin: sameName.get(project.name.toLowerCase()) > 1 }));
 }

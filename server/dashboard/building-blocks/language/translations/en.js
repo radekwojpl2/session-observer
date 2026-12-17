@@ -6,7 +6,7 @@ TRANSLATIONS.en = (() => {
     decimalSeparator: '.', // decimal separator
     count: (number, noun) => `${number} ${noun}`, // a count and its noun (Japanese and Korean put the noun first)
     units: { ms: 'ms', s: 's', m: 'm', h: 'h', d: 'd' }, // duration units, written right after the number
-    ago: x => `${x} ago`,
+    ago: x => `${x} ago`, justNow: 'just now',
     // nouns with a count in front: countOf(3, 'tool') → "3 tools"
     nouns: {
       tool: noun('tool', 'tools'), toolCall: noun('tool call', 'tool calls'), call: noun('call', 'calls'), step: noun('step', 'steps'),
@@ -26,7 +26,7 @@ TRANSLATIONS.en = (() => {
     missionControl: {
       running: 'Running',
       intro: 'A live picture of each running agent\'s window, even one behind other windows, or the text its terminal shows. Click one to bring that window to the front.',
-      loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
+      loading: 'Taking a picture…', noneShown: 'None to show here: the filters hide them, or their windows cannot be shown.', focus: name => `Bring the window of ${name} to the front`,
       shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
       sharedPicture: names => `Shares a window with ${names}: the picture shows the tab in front.`,
       behindText: 'Another tab is in front in this window: this shows its text.',
@@ -35,6 +35,36 @@ TRANSLATIONS.en = (() => {
       modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
       reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Session Observer could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
     },
+    modelOpen: 'Model…',
+    modelSub: 'summaries of what each session does',
+    // Settings → Model (features/model)
+    modelSettings: {
+      title: 'Model', close: 'Close', loading: 'Loading…', cantLoad: error => `Could not load the settings: ${error}`,
+      intro: 'An optional model sums up what each session does, in the dashboard\'s language. While a turn runs: what the agent does now, made again as it works, at most every 15 seconds. When a turn ends: what the session got done, and a short name for the turn. They show on Home → Running, on the session\'s Overview and on its Route. It is off by default: then no request goes to a model.',
+      onlyHere: 'Only the dashboard on this machine can change these settings.',
+      provider: 'Provider', providers: { off: 'Off', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom URL' },
+      url: 'URL', model: 'Model', pickModel: 'model id', loadingModels: 'Loading the models…', noModels: 'The provider lists no models.',
+      modelsFailed: error => `Could not list the models: ${error}`, reloadModels: 'Load the models again', saveToList: 'Save the URL to list its models.',
+      key: 'Key', keyPh: 'optional', keyKept: 'saved, type to replace it', keySaved: 'A key is saved. The page never shows it.', removeKey: 'Remove the key',
+      context: 'Context (tokens)', contextNote: 'The context window the model runs with. Session text is cut to fit it.',
+      remoteWarning: 'This URL is not on this machine: prompts, replies and commands from your sessions leave it. Some free tiers can use them for training.',
+      save: 'Save', saving: 'Saving…', saved: 'Saved.', saveFailed: error => `Could not save: ${error}`,
+      test: 'Test', testing: 'Asking the model…', testOk: (reply, time) => `The model answers in ${time}: ${reply}`, testFailed: error => `The model does not answer: ${error}`,
+      statusTitle: 'Last request', status: { off: 'Off', unknown: 'On, no request yet', ok: 'Answered', unreachable: 'Not reachable', limited: 'At its limit', key: 'Key refused', error: 'Failed' },
+      queued: n => `${n} waiting`,
+    },
+    summaries: { title: 'Summary', prompt: 'Prompt', lastCall: 'Last', waiting: 'waiting for the model', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Tags', add: '+ tag', remove: tag => `Remove ${tag}`, filterBy: tag => `Show only the sessions tagged ${tag}`, clearFilter: 'Show every session',
+      waiting: 'Tags come after the first prompt ends, and again when the session ends.', byModel: turn => `by the model at prompt ${turn}`, byYou: 'set by you: the model does not change them', untagged: 'no tag yet',
+      names: { feature: 'feature', 'bug fix': 'bug fix', refactor: 'refactor', tests: 'tests', review: 'review', planning: 'planning', docs: 'docs', 'ci & deploy': 'ci & deploy', maintenance: 'maintenance', research: 'research', other: 'other' },
+      settings: {
+        title: 'Tags', on: 'Tag sessions', tag: 'Tag', reads: 'What the model reads',
+        intro: 'The model gives each session 1 or 2 of these tags: what kind of work it is. It tags a session after its first prompt ends, and again when the session ends. Usage → Topic shows them as a radar.',
+        note: 'The same 10 tags for everyone and every project, so radars can be compared. Clear a tag to hide it. The model does not change tags you set on a session.',
+        again: (days, n) => `Tag again: last ${days} days (${n} ${noun('session', 'sessions')(n)})`, againDone: n => `${n} ${noun('session', 'sessions')(n)} wait for their tags.`, againFailed: error => `Could not tag again: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -70,13 +100,15 @@ TRANSLATIONS.en = (() => {
       lead: zone => `Estimated cost at API prices, and tokens, per day in your time zone (${zone}). A subscription pays differently.`,
       loading: 'Loading…', cantLoad: error => `Could not load the usage: ${error}`,
       periodLabel: 'Period', groupingLabel: 'Group by', measureLabel: 'Measure', lastDays: n => `${n} days`,
-      groupings: { agent: 'Agent', model: 'Model', project: 'Project' },
+      groupings: { agent: 'Agent', model: 'Model', project: 'Project', topic: 'Topic' },
+      radarTitle: 'What you work on', radarNote: 'share of prompts per topic', topicNote: 'prompts · share · change against the period before',
+      noTopics: 'No tagged prompts in this period.', untaggedPrompts: n => `${n} ${noun('prompt', 'prompts')(n)} are in sessions with no tag yet.`,
       measures: { cost: 'Cost', tokens: 'Tokens' },
       tiles: { cost: 'Cost (est.)', perDay: 'Per active day', tokens: 'Tokens', modelSteps: 'Model steps', prompts: 'Prompts', sessions: 'Sessions', busiest: 'Busiest day' },
       unpricedSteps: n => `* leaves out ${n} ${noun('step', 'steps')(n)} without a price`,
       activeDays: (n, of) => `active on ${n} of ${of} days`, tokensNote: out => `${out} output · cache included`,
       chartTitles: { cost: 'Cost per day', tokens: 'Tokens per day' }, chartNote: 'hover a day to see its numbers',
-      by: { agent: 'By agent', model: 'By model', project: 'By project' },
+      by: { agent: 'By agent', model: 'By model', project: 'By project', topic: 'By topic' },
       topSessions: { cost: 'Sessions that cost the most', tokens: 'Sessions that used the most tokens' },
       topSessionsNote: 'click one to open it', openSession: 'Click to open its Overview',
       partial: day => `Sessions last active before ${day} are not loaded: the days before it can miss some.`,
@@ -254,7 +286,7 @@ TRANSLATIONS.en = (() => {
     },
 
     // sessions panel
-    sessionState: { needsYou: 'needs you', yourTurn: 'your turn', ended: 'ended', working: 'working', live: 'live', inactive: 'inactive' },
+    sessionState: { needsYou: 'needs you', yourTurn: 'your turn', ended: 'ended', working: 'working', live: 'live', inactive: 'inactive', idle: 'idle' },
     needYouN: n => `Needs you: ${n}`,
     home: {
       pinned: 'Pinned sessions', pinSession: 'Pin session', unpinSession: 'Unpin session',
@@ -262,7 +294,7 @@ TRANSLATIONS.en = (() => {
       focus: 'Focus', focusTitle: 'Bring this agent\'s window to the front',
       focusFailed: { notAllowed: 'macOS did not let Session Observer control your terminal. Allow it in System Settings → Privacy & Security → Automation.', gone: 'The agent is no longer running.', unknown: 'This session started before Focus could find its window: start or resume it again.', nowindow: 'Could not find the agent\'s window.', refused: 'Windows did not let the window come to the front.', failed: 'Something went wrong while bringing the window to the front.', unsupported: 'Focus works only on Windows and macOS.', remote: 'This page is open from another machine: Focus works only on the agent\'s own machine.', other: r => `Could not focus the window: ${r}` },
       needsYou: 'Needs you', allClear: 'Nothing needs you right now.',
-      running: n => `${n} ${noun('agent', 'agents')(n)} running`, noneRunning: 'No agent running', waiting: n => `${n} waiting for you`,
+      running: n => `${n} ${noun('agent', 'agents')(n)} running`, noneRunning: 'No agent running', working: n => `${n} working`, partOf: (n, all) => `${n} of ${all}`, waiting: n => `${n} waiting for you`,
       sessionsIn: (n, range) => `${n} ${noun('session', 'sessions')(n)} in the ${range}`, sessionsAll: n => `${n} ${noun('session', 'sessions')(n)}`,
       waitingIn: (agent, name) => `${agent} is waiting for you in “${name}”`, bringToFront: 'Bring window to front', newest: (name, ago) => `newest: ${name} · ${ago}`,
       permission: t => (t ? `Permission to use ${t}` : 'Permission needed'), question: 'Question for you', mcp: s => `${s || 'An MCP server'} asks for input`,

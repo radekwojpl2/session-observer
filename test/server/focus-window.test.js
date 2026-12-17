@@ -116,11 +116,15 @@ test('a session can be focused while it runs with a known process, and the summa
   assert.equal((await sessionById('no-pid')).canFocus, false);
   assert.equal(withPid.canPicture, canPictureWindows);
   assert.equal((await sessionById('no-pid')).canPicture, false);
+  // a known open process says so on every system, also where its window cannot be shown
+  assert.equal(withPid.agentOpen, true);
+  assert.equal((await sessionById('no-pid')).agentOpen, false);
 
   recorder.record('SessionEnd', { reason: 'exit' }, { sessionId: 'with-pid' });
   await waitFor(async () => (await sessionById('with-pid')).ended);
   assert.equal((await sessionById('with-pid')).canFocus, false);
   assert.equal((await sessionById('with-pid')).canPicture, false);
+  assert.equal((await sessionById('with-pid')).agentOpen, false);
 });
 
 test('GET /api/sessions/<id>/picture says why it has no picture', async () => {

@@ -5,6 +5,7 @@ const SESSION_STATUS = {
   needsYou: () => [TEXT.sessionState.needsYou, 'dot need'],
   working: () => [TEXT.sessionState.working, 'dot busy'],
   yourTurn: () => [TEXT.sessionState.live, 'dot on'],
+  idle: () => [TEXT.sessionState.idle, 'dot'],
   inactive: () => [TEXT.sessionState.inactive, 'dot'],
   ended: () => [TEXT.sessionState.ended, 'dot ended'],
 };
@@ -41,6 +42,7 @@ function visibleSessions() {
     .filter(session => session.pinned || !cutoff || (session.last || '') >= cutoff)
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) || state.scope === session.id)
     .filter(matchesSearch)
+    .filter(session => sessionMatchesTag(session) || state.scope === session.id) // a topic clicked in Usage (features/tags)
     .sort((a, b) => byFolder(a, b) || byPinned(a, b) || order(a, b));
 }
 
@@ -146,7 +148,7 @@ function renderSessions() {
       <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
-    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)}</span> <span class="sect-end"><span>${sessions.length}</span></span></div>
+    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
     <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedPin) panel.querySelector(`[data-pin-session="${CSS.escape(focusedPin)}"]`)?.focus({ preventScroll: true });

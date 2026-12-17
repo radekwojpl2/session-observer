@@ -6,7 +6,7 @@ TRANSLATIONS.zh = (() => {
     decimalSeparator: '.',
     count: (number, noun) => `${number} ${noun}`,
     units: { ms: '毫秒', s: '秒', m: '分钟', h: '小时', d: '天' }, // no space before a unit, as Chinese writes them
-    ago: x => `${x}前`,
+    ago: x => `${x}前`, justNow: '刚刚',
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),
@@ -23,7 +23,7 @@ TRANSLATIONS.zh = (() => {
     missionControl: {
       running: '运行中',
       intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面；也可以显示其终端中的文本。点击可将该窗口置于最前。',
-      loading: '正在截取图像…', focus: name => `将 ${name} 的窗口置于最前`,
+      loading: '正在截取图像…', noneShown: '此处没有可显示的内容：它们被筛选条件隐藏，或其窗口无法显示。', focus: name => `将 ${name} 的窗口置于最前`,
       shared: names => `与 ${names} 共用一个窗口：此处以文本显示它自己的标签页。`,
       sharedPicture: names => `与 ${names} 共用一个窗口：图像显示的是最前面的标签页。`,
       behindText: '此窗口中另一个标签页在最前：此处显示其文本。',
@@ -32,6 +32,35 @@ TRANSLATIONS.zh = (() => {
       modeLabel: '窗口显示方式', mode: { picture: '图像', text: '文本' },
       reason: { minimized: '窗口已最小化。', nowindow: '找不到智能体的窗口。', gone: '智能体已不再运行。', ended: '智能体已不再运行。', unknown: '此会话在 Session Observer 能找到其窗口之前就已开始：请重新启动或恢复它。', unsupported: '窗口图像仅适用于 Windows 和 macOS。', failed: '无法截取窗口图像。', noconsole: '此智能体没有可读取文本的终端。', textFailed: '无法读取终端的文本。', screenRecording: 'macOS 不允许 Session Observer 录制屏幕：请在 系统设置 → 隐私与安全性 → 录屏与系统录音 中打开启动仪表板的应用（通常是你的终端），然后重新启动该应用。', automation: 'macOS 不允许 Session Observer 读取终端：请在 系统设置 → 隐私与安全性 → 自动化 中允许。', notext: '此终端不允许 Session Observer 读取其文本：在 macOS 上，文本适用于“终端”和 iTerm2。' },
     },
+    modelOpen: '模型…',
+    modelSub: '每个会话在做什么的摘要',
+    modelSettings: {
+      title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
+      intro: '可选的模型会用仪表板的语言总结每个会话在做什么。一轮进行期间：代理此刻在做什么，随着它的工作重新生成，最多每 15 秒一次。一轮结束时：会话完成了什么，以及这一轮的简短名称。这些显示在“主页 → 运行中”、会话的概览和路线中。默认关闭：此时不会向模型发送任何请求。',
+      onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
+      provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
+      url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',
+      modelsFailed: error => `无法列出模型：${error}`, reloadModels: '重新加载模型', saveToList: '保存 URL 后即可列出其模型。',
+      key: '密钥', keyPh: '可选', keyKept: '已保存，输入新密钥以替换', keySaved: '已保存一个密钥。页面从不显示它。', removeKey: '删除密钥',
+      context: '上下文（token）', contextNote: '模型运行时的上下文窗口。会话文本会被截断以适应它。',
+      remoteWarning: '此 URL 不在这台机器上：会话中的提示词、回复和命令会离开这台机器。部分免费方案可能将其用于训练。',
+      save: '保存', saving: '正在保存…', saved: '已保存。', saveFailed: error => `无法保存：${error}`,
+      test: '测试', testing: '正在询问模型…', testOk: (reply, time) => `模型在 ${time} 内回答：${reply}`, testFailed: error => `模型没有回答：${error}`,
+      statusTitle: '上一次请求', status: { off: '关闭', unknown: '已开启，尚无请求', ok: '已回答', unreachable: '无法连接', limited: '已达上限', key: '密钥被拒绝', error: '失败' },
+      queued: n => `${n} 个等待中`,
+    },
+    summaries: { title: '摘要', prompt: '提示', lastCall: '最近', waiting: '正在等待模型', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: '标签', add: '+ 标签', remove: tag => `移除 ${tag}`, filterBy: tag => `只显示带有标签「${tag}」的会话`, clearFilter: '显示所有会话',
+      waiting: '第一个提示结束后会打上标签，会话结束时会再打一次。', byModel: turn => `由模型在第 ${turn} 个提示时添加`, byYou: '手动设置：模型不会更改', untagged: '尚无标签',
+      names: { feature: '功能', 'bug fix': '修复缺陷', refactor: '重构', tests: '测试', review: '评审', planning: '规划', docs: '文档', 'ci & deploy': 'CI 与部署', maintenance: '维护', research: '调研', other: '其他' },
+      settings: {
+        title: '标签', on: '为会话打标签', tag: '标签', reads: '模型读取的说明',
+        intro: '模型为每个会话打上 1 或 2 个这些标签：属于哪类工作。第一个提示结束后打一次，会话结束时再打一次。用量 → 主题以雷达图显示。',
+        note: '对所有人和每个项目都是同样的 10 个标签，因此雷达图可以比较。取消勾选标签即可隐藏。手动设置的标签模型不会更改。',
+        again: (days, n) => `重新打标签：最近 ${days} 天（${n} 个会话）`, againDone: n => `${n} 个会话正在等待标签。`, againFailed: error => `无法重新打标签：${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {
@@ -67,13 +96,15 @@ TRANSLATIONS.zh = (() => {
       lead: zone => `按 API 价格估算的成本和 token，按你所在时区（${zone}）的每一天显示。订阅的计费方式不同。`,
       loading: '正在加载…', cantLoad: error => `无法加载用量：${error}`,
       periodLabel: '时间段', groupingLabel: '分组方式', measureLabel: '度量', lastDays: n => `${n} 天`,
-      groupings: { agent: '代理', model: '模型', project: '项目' },
+      groupings: { agent: '代理', model: '模型', project: '项目', topic: '主题' },
+      radarTitle: '你在做什么', radarNote: '各主题的提示占比', topicNote: '提示 · 占比 · 相比上一时段的变化',
+      noTopics: '这个时段没有带标签的提示。', untaggedPrompts: n => `${n} 个提示所在的会话尚无标签。`,
       measures: { cost: '成本', tokens: 'Token' },
       tiles: { cost: '成本（估算）', perDay: '每个活跃日', tokens: 'Token', modelSteps: '模型步骤', prompts: '提示', sessions: '会话', busiest: '最忙的一天' },
       unpricedSteps: n => `* 未计入 ${n} 个没有价格的步骤`,
       activeDays: (n, of) => `${of} 天中活跃 ${n} 天`, tokensNote: out => `输出 ${out} · 含缓存`,
       chartTitles: { cost: '每日成本', tokens: '每日 token' }, chartNote: '将指针悬停在某一天上查看数字',
-      by: { agent: '按代理', model: '按模型', project: '按项目' },
+      by: { agent: '按代理', model: '按模型', project: '按项目', topic: '按主题' },
       topSessions: { cost: '成本最高的会话', tokens: 'token 最多的会话' },
       topSessionsNote: '点击打开', openSession: '点击打开其概览',
       partial: day => `最后活跃于 ${day} 之前的会话未加载：之前的日期可能缺少部分会话。`,
@@ -246,7 +277,7 @@ TRANSLATIONS.zh = (() => {
       startedSession: '已开始', createdWorktree: '已创建', changedConfig: '已更改',
     },
 
-    sessionState: { needsYou: '等你处理', yourTurn: '轮到你', ended: '已结束', working: '工作中', live: '活跃', inactive: '不活跃' },
+    sessionState: { needsYou: '等你处理', yourTurn: '轮到你', ended: '已结束', working: '工作中', live: '活跃', inactive: '不活跃', idle: '空闲' },
     needYouN: n => `${n} 个等你处理`,
     home: {
       pinned: '已固定的会话', pinSession: '固定会话', unpinSession: '取消固定会话',
@@ -254,7 +285,7 @@ TRANSLATIONS.zh = (() => {
       focus: '前置窗口', focusTitle: '将此代理的窗口置于最前',
       focusFailed: { notAllowed: 'macOS 不允许 Session Observer 控制你的终端。请在 系统设置 → 隐私与安全性 → 自动化 中允许。', gone: '代理已不在运行。', unknown: '此会话在能够找到其窗口之前就已开始：请重新启动或恢复它。', nowindow: '找不到代理的窗口。', refused: 'Windows 不允许将该窗口置于最前。', failed: '将窗口置于最前时出错。', unsupported: '此功能仅适用于 Windows 和 macOS。', remote: '此页面是从另一台电脑打开的：只能在代理所在的电脑上显示其窗口。', other: r => `无法前置窗口: ${r}` },
       needsYou: '等你处理', allClear: '目前没有需要你处理的事项。',
-      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', waiting: n => `${n} 个等你处理`,
+      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', working: n => `${n} 个工作中`, partOf: (n, all) => `${n}/${all}`, waiting: n => `${n} 个等你处理`,
       sessionsIn: (n, range) => `${range}共 ${n} 个会话`, sessionsAll: n => `${n} 个会话`,
       waitingIn: (agent, name) => `${agent} 在“${name}”中等你处理`, bringToFront: '将窗口置于前台', newest: (name, ago) => `最新：${name} · ${ago}`,
       permission: t => (t ? `请求使用 ${t} 的权限` : '需要权限'), question: '给你的问题', mcp: s => `${s || 'MCP 服务器'} 请求输入`,

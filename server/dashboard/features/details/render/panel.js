@@ -107,7 +107,7 @@ function renderDetails() {
   const prompt = turn.prompt !== null ? escapeHtml(turn.prompt) : `<span class="muted">${escapeHtml(isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.noPrompt)}</span>`;
   const eventsTitle = `<span class="dev-t">${escapeHtml(TEXT.events)}${newestFirst ? ' · ' + escapeHtml(TEXT.newestFirst) : ''}</span><span class="dev-h">${escapeHtml(besideContext ? TEXT.eventsCtxHint : TEXT.eventsHint)}</span>`;
   panel.innerHTML = `${detailsHeaderHtml(turn)}
-    ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `<div class="q">${prompt}</div>`)}
+    ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `${turnNameOf(turn) ? `<p class="sum-turn"><span class="sum-mark" aria-hidden="true">✦</span>${escapeHtml(turnNameOf(turn))}</p>` : ''}<div class="q">${prompt}</div>`)}
     ${turn.answer ? detailSectionHtml('reply', escapeHtml(TEXT.reply), `<div class="q ans">${escapeHtml(turn.answer)}</div>`) : ''}
     ${detailSectionHtml('events', eventsTitle, `<div class="elist">${rows.join('')}</div>`)}${colourKeyHtml(turn)}`;
   reopenCardBoxes(panel, openBoxes);

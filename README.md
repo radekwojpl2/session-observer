@@ -153,6 +153,7 @@ Environment variables of the dashboard server:
 | OBSERVER_MAX_EVENTS | 5000 | Events kept in memory per session (the log keeps them all) |
 | OBSERVER_LOAD_DAYS | 7 | Days read at start, today included; 0 reads every day |
 | OBSERVER_KEEP_DAYS | 0 | Days kept; older days are deleted, pinned sessions are kept; 0 keeps every day |
+| OBSERVER_SUMMARY_REFRESH_MS | 15000 | With Settings → Model on: least time between two summaries of what a session does while its turn runs; 0 makes them only when a turn ends |
 | OBSERVER_CONTEXT_FIELD | 100000 | Maximum characters shown per context field |
 | OBSERVER_CODEX_CONTEXT_WINDOW | 272000 | Fallback Codex context window, in tokens |
 
@@ -171,7 +172,7 @@ More: [Cost estimates](docs/guide.md#cost-estimates).
 ## Privacy and stored data
 
 - Sessions are stored in `~/.claude/session-observer/sessions/`. They can hold prompts, commands and tool output: treat them as sensitive.
-- The dashboard listens on `127.0.0.1` only. Nothing is sent anywhere, with two exceptions: **Analyze** gives the session to the agent you choose, and on the dev channel the server asks GitHub for a newer dev build once an hour.
+- The dashboard listens on `127.0.0.1` only. Nothing is sent anywhere, with three exceptions: **Analyze** gives the session to the agent you choose, on the dev channel the server asks GitHub for a newer dev build once an hour, and **⚙ Settings → Model…** (off by default) sends the last turns of a session, with secrets hidden, to the model you pick, to sum it up and tag the kind of work it is.
 - To delete old sessions: **⚙ Settings → Storage…**, or set `OBSERVER_KEEP_DAYS`. Pinned sessions are kept. Your agents' own transcripts are not touched.
 
 More: [Privacy and stored data](docs/guide.md#privacy-and-stored-data).

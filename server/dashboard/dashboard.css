@@ -838,6 +838,45 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .stg-danger-button:disabled { color: var(--faint); border-color: var(--line); cursor: not-allowed; }
 .stg-result.ok { color: var(--ok); } .stg-result.bad { color: var(--err); }
 .stg-clear { display: flex; align-items: center; gap: 10px; }
+/* Settings → Model (features/model): the optional model that sums up sessions */
+#modelSettings { width: min(620px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; }
+.mdl-form { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.mdl-form input, .mdl-form select { width: 100%; box-sizing: border-box; }
+.mdl-form input[readonly] { color: var(--muted); }
+#modelSettings :is(.mdl-form input, .mdl-form select) { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; background: var(--lg-pop-well); color: var(--text); font-size: 13px; }
+#modelSettings :is(.mdl-form input, .mdl-form select):focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); outline: none; }
+#modelSettings .mdl-pick > button { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+#modelSettings .mdl-foot > button { height: 32px; padding: 0 16px; border-radius: 999px; }
+#modelSettings .mdl-foot > button:disabled { opacity: .5; cursor: not-allowed; }
+.mdl-wide { grid-column: 2; margin: -2px 0 2px; }
+.mdl-pick { display: flex; gap: 6px; min-width: 0; }
+.mdl-pick input { flex: 1; min-width: 0; }
+.mdl-warn { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; font-size: 12px; color: var(--text); background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.mdl-form .mdl-warn { margin: -2px 0 2px; }
+.mdl-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.mdl-status { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.mdl-status.ok { color: var(--ok); } .mdl-status.bad { color: var(--err); }
+/* what a session does, from the model (features/summaries): a line on a Running tile, a card on the Overview */
+.sum-mark { margin-right: .35em; color: var(--accent); font-style: normal; font-weight: 400; }
+.vcard > .vh .sum-mark { color: var(--accent); }
+.sum-now { margin: 0; padding: 0 4px; font-size: 12.5px; line-height: 1.4; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; cursor: default; }
+.sum-now.older { color: var(--muted); }
+.sum-now.live .sum-mark, .sum-head.live::before { animation: blink 1.6s infinite; }
+.sum-label { font-weight: 600; color: var(--ok); } .sum-label.stopped { color: var(--warn); }
+.sum-card { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.sum-card p { margin: 0; }
+.sum-head { font-size: 14px; font-weight: 500; }
+.sum-head.live::before { content: '●'; margin-right: .45em; font-size: 9px; vertical-align: 2px; color: var(--ok); }
+.sum-task, .sum-before { margin-top: 4px !important; color: var(--muted); }
+.sum-task span { font-weight: 600; }
+.sum-before { margin-top: 14px !important; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.sum-about { margin-top: 6px !important; color: var(--text); }
+.sum-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.sum-steps li { display: grid; grid-template-columns: 1.3em minmax(0, 1fr); color: var(--muted); }
+.sum-steps li span { color: var(--ok); }
+.sum-steps li.now { color: var(--text); font-weight: 500; }
+.sum-steps li.now span { color: var(--accent); }
+.sum-turn { margin: 0 0 6px; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 #shortcuts .kalt { white-space: nowrap; }
 
 /* Compare: up to three sessions in columns (features/compare); A is the baseline */
@@ -1727,7 +1766,31 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .mc-mode { margin-left: 0; background: var(--panel-2); }
 .home .mc-mode > button { height: 26px; font-size: 12px; }
 .home .mc-mode > button.cur { background: var(--panel); box-shadow: var(--h-seg-sh); }
-.home .mc-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+/* a project's heading, in Running and in the timeline: one button, with a chevron */
+.proj-head { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0 10px 0 6px; border: 0; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.proj-head svg { flex: none; width: 10px; height: 10px; margin: 0 5px; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.proj-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.proj-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.proj-path { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.proj-count { flex: none; font-size: 12px; }
+.proj-need { flex: none; padding: 1px 9px; border-radius: 999px; background: var(--h-amber-bg); color: var(--h-amber); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* Running's projects share its columns (a tile is at least 480px wide): each takes as many as it has tiles, so small
+   projects stand side by side. A collapsed one is a line of its own. */
+.mc-projects { container: running / inline-size; }
+.mc-proj-grid { --cols: 1; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 14px; align-items: start; }
+@container running (min-width: 974px) { .mc-proj-grid { --cols: 2; } }
+@container running (min-width: 1468px) { .mc-proj-grid { --cols: 3; } }
+@container running (min-width: 1962px) { .mc-proj-grid { --cols: 4; } }
+@container running (min-width: 2456px) { .mc-proj-grid { --cols: 5; } }
+@container running (min-width: 2950px) { .mc-proj-grid { --cols: 6; } }
+.mc-proj { grid-column: span min(var(--tiles), var(--cols)); display: grid; grid-template-columns: subgrid; row-gap: 6px; min-width: 0; }
+.mc-proj > * { grid-column: 1 / -1; }
+.mc-proj-head { height: 28px; border-radius: 10px; }
+.mc-proj-head .proj-name { color: var(--text); font-size: 14px; }
+.mc-proj.shut { grid-column: 1 / -1; }
+.mc-proj.shut > .mc-proj-head { height: 40px; padding-right: 14px; border-radius: 20px; background: var(--panel); }
+.home .mc-grid { grid-template-columns: subgrid; gap: 14px; }
+.mc-none { margin: 0 14px; color: var(--muted); }
 .home .mc-tile { gap: 10px; padding: 12px; border: 0; border-radius: var(--r-tile); background: var(--panel); overflow: visible; }
 .home .mc-tile.act-needsYou { border: 0; box-shadow: none; }
 .home .mc-head { gap: 8px; padding: 2px 4px 0; font-size: 13px; }
@@ -1736,6 +1799,30 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .mc-state { font-size: 12px; color: var(--muted); }
 .home .mc-tile.act-working .mc-state, .home .mc-tile.act-yourTurn .mc-state { color: var(--h-green); }
 .home .mc-tile.act-needsYou .mc-state { color: var(--h-amber); font-weight: 400; }
+/* Summary: a card in place of the window, its note and Focus at the bottom */
+.mc-card { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 16px 18px 12px; border-radius: 16px; background: var(--h-proj); }
+.mc-card[data-focus-session] { cursor: pointer; }
+.mc-card[data-focus-session]:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc-card-body { flex: 1; }
+.mc-card .sum-head { font-weight: 600; }
+.mc-card .mc-card-note { min-height: 28px; padding-right: 90px; line-height: 28px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-card .mc-prompt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mc-card .mc-call { margin-top: 6px; }
+.mc-card .mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.mc-older { color: var(--muted); } .mc-older .sum-label { color: inherit; }
+.mc-wait { padding: 10px 14px; border-radius: 12px; background: var(--h-amber-bg); color: var(--h-amber); }
+.mc-card .mc-focus { right: 12px; bottom: 10px; border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+.mc-card:hover .mc-focus, .mc-card .mc-focus:focus-visible { opacity: 1; }
+/* the facts under a tile's heading, under its name: one row, so the last ones fall out of sight when they don't fit */
+.mc-facts { display: flex; flex-wrap: wrap; height: 18px; margin: -6px 4px 0 20px; overflow: hidden; font-size: 12px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mc-facts > span { white-space: nowrap; }
+.mc-facts > span + span::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 400; }
+/* how full the context is: a badge, green, amber from 50%, red from 80% (mission-control/render.js) */
+.mc-facts > .mc-ctx { height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green); }
+.mc-facts > .mc-ctx.mid { background: var(--h-amber-bg); color: var(--h-amber); }
+.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red); }
+.mc-facts > .err { color: var(--h-red); font-weight: 600; }
 .home .mc-shot { aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #0f1116; }
 .home .mc-text { background: #0f1116; }
 .home .mc-shot:hover, .home .mc-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1795,7 +1882,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl .htl-key-sub, .htl-key .htl-key-sub { height: 3px; background: var(--h-sub); }
 
 .htl { --htl-label: 252px; position: relative; padding-left: 12px; container-type: inline-size; }
-.htl-axis, .htl-open, .htl-proj, .htl-subs { display: grid; grid-template-columns: var(--htl-label) minmax(0, 1fr); align-items: center; }
+.htl-axis, .htl-open, .htl-subs { display: grid; grid-template-columns: var(--htl-label) minmax(0, 1fr); align-items: center; }
 .htl-axis { height: 22px; border-bottom: 1px solid var(--h-grid); }
 .htl-track { position: relative; display: block; height: 100%; }
 .htl-axis .htl-track span { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1812,10 +1899,9 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-from { font-size: 12px; color: var(--muted); }
 .htl-sess.started .htl-label { padding-left: 22px; }
 /* a project: a grey band with its name and how many sessions */
-.htl-proj { height: 26px; border-radius: 10px; background: var(--h-proj); }
-.htl-proj .htl-label { padding-left: 6px; }
-.htl-proj .htl-name { font-size: 12px; font-weight: 700; color: var(--muted); }
-.htl-count { flex: none; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.htl-proj { height: 26px; margin-bottom: 2px; border-radius: 10px; background: var(--h-proj); font-size: 12px; }
+.htl-proj .proj-count { font-size: 10.5px; font-weight: 600; }
+.htl-proj .proj-need { padding: 0 8px; font-size: 11px; }
 /* a session: its state's dot, name and agent; its bar, a blinking end while it runs, its failures after the bar */
 .htl-open { width: 100%; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .htl-open:hover { background: var(--h-hover); }
@@ -2093,27 +2179,27 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 #settings .hmenu-key { flex: none; min-width: 22px; padding: 4px 6px; border: 0; border-radius: 6px; background: var(--lg-pop-key); color: var(--muted); font: 600 11px/1 var(--mono); text-align: center; }
 #settings span.hmenu-key { background: transparent; }
 /* Storage…: an icon, and a grey line under its name */
-#settings #storageOpen { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
-#settings #storageOpen:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-#settings #storageOpen > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
+#settings :is(#storageOpen, #modelOpen) { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
+#settings :is(#storageOpen, #modelOpen):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+#settings :is(#storageOpen, #modelOpen) > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
 #settings .hmenu-two { flex: 1; min-width: 0; }
 #settings .hmenu-two > * { display: block; }
 #settings .hmenu-two > b { font-weight: 600; }
 #settings .hmenu-two > span { font-size: 12px; color: var(--muted); }
 
 /* ─ the dialogs: keyboard shortcuts, Storage, Analyze's preferences — a rounded glass panel over a dimmed page ─ */
-#shortcuts, #storage, #analyzePrefs { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
+#shortcuts, #storage, #analyzePrefs, #modelSettings { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
   background: var(--lg-pop); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--lg-dlg-sh); }
-:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs, #modelSettings) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #shortcuts { width: min(780px, calc(100vw - 32px)); max-height: min(88vh, 860px); }
-#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop { background: var(--lg-scrim); }
-:is(#shortcuts, #storage, #analyzePrefs) .kbody { padding: 18px 22px 22px; }
-:is(#shortcuts, #storage, #analyzePrefs) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-:is(#shortcuts, #storage, #analyzePrefs) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop, #modelSettings::backdrop { background: var(--lg-scrim); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kbody { padding: 18px 22px 22px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
   background: var(--lg-pop-well); color: var(--text); }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
-:is(#shortcuts, #storage, #analyzePrefs) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg { display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; background: var(--lg-pop-well); }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button { height: 28px; padding: 0 14px; border: 0; font-size: 13px; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button.cur { background: var(--lg-pop-lens); box-shadow: var(--lg-pop-lens-sh); color: var(--accent); font-weight: 600; }
@@ -2244,3 +2330,46 @@ a.vchip:hover { text-decoration: underline; }
 .swrap .filters > label:has(#range) { order: 3; flex: 1 1 40%; min-width: 0; }
 .swrap .filters > label:has(#sessionOrder) { order: 4; flex: 1 1 40%; min-width: 0; }
 .swrap .filters #q { text-overflow: ellipsis; }
+
+/* Tags (features/tags): what kind of work a session is. Each built-in tag has a colour of its own, on the Overview,
+   in Settings → Model and in Usage → Topic; "other" and no tag yet are grey. */
+:root {
+  --tag-1: #3b82f6; --tag-2: #ef4444; --tag-3: #a855f7; --tag-4: #65a30d; --tag-5: #d97706;
+  --tag-6: #db2777; --tag-7: #059669; --tag-8: #ea580c; --tag-9: #64748b; --tag-10: #0891b2;
+}
+.tagchip { --tag: var(--s-other); display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--tag) 50%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--tag) 12%, var(--panel)); color: var(--text); font: inherit; font-size: 11.5px; line-height: 18px; white-space: nowrap; }
+button.tagchip { cursor: pointer; }
+button.tagchip:hover { border-color: var(--tag); }
+.stagfilter { margin-right: 6px; }
+.vtags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
+.vtags .tagchip { font-size: 12.5px; line-height: 22px; }
+.vtags .tagadd { padding: 1px 6px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: 12.5px; }
+.vtags-note { font-size: 12px; }
+.tagset-on { display: flex; align-items: center; gap: 8px; }
+.tagset-list { display: grid; gap: 2px; margin-top: 10px; }
+.tagset-head, .tagset-row { display: grid; grid-template-columns: 22px minmax(110px, auto) minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 0; font-size: 12.5px; }
+.tagset-row .tagchip { justify-self: start; }
+.tagset-def { color: var(--muted); }
+/* Usage → Topic: the radar and By topic */
+.utopics { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.uradar-box { display: flex; justify-content: center; }
+.uradar { width: 100%; max-width: 520px; height: auto; }
+.uradar .rring, .uradar .rspoke { fill: none; stroke: color-mix(in srgb, var(--text) 12%, transparent); }
+.uradar .rnow { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.uradar .rbefore { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.uradar .rdot { fill: var(--accent); }
+.uradar .rlabel { font-size: 12.5px; fill: var(--text); }
+.uradar .rkey { fill: var(--tag); }
+.uradar .rpct, .uradar .rscale { fill: var(--muted); }
+.uradar .rscale { font-size: 10.5px; }
+.rlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.rlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.rkey-now { width: 14px; height: 9px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.rkey-before { width: 16px; border-top: 2px dashed var(--warn); }
+button.utopic { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(40px, 1fr) 3em 3.2em 3.6em; gap: 10px; padding: 3px 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.utopic:hover, button.utopic.cur { background: var(--panel-2); }
+.utopic .ushare i { background: var(--u); }
+.tchange { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.tchange.up { color: var(--ok); }
+.tchange.down { color: var(--err); }
+.utopic-note { margin: 8px 0 0; font-size: 12px; }
