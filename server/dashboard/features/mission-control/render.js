@@ -58,15 +58,14 @@ function screenTextHtml(screen) {
   }).join('\n');
 }
 
-// Home's Running section (app/views.js puts it in homeViewHtml): none when no agent window can be shown; collapsed,
-// it shows no tiles, so no picture is fetched
+// Home's Running section (app/views.js puts it in homeViewHtml): none when no agent runs, or where no window can ever be
+// shown (Linux, a dashboard opened from another machine); collapsed, it shows no tiles, so no picture is fetched
 function runningTilesHtml() {
-  const shown = missionControlSessions();
-  if (!shown.length) return '';
-  // a filter, the search or an agent with no window to show leaves some out: "2 of 3"
-  const running = [...state.sessions.values()].filter(isSessionRunning).length;
+  const shown = missionControlSessions(), running = runningSessions().length;
+  if (!shown.length && (!running || isRemoteDashboard() || !state.canPictureWindows)) return '';
+  // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
     title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
     summary: shown.map(homeSessionName).join(' · '),
-  }, () => `<ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>`);
+  }, () => (shown.length ? `<ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>` : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}</p>`));
 }

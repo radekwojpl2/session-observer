@@ -25,7 +25,7 @@ TRANSLATIONS.es = (() => {
     missionControl: {
       running: 'En marcha',
       intro: 'Una imagen en vivo de la ventana de cada agente en marcha, aunque esté detrás de otras ventanas, o el texto de su terminal. Haz clic en una para traer esa ventana al frente.',
-      loading: 'Tomando una imagen…', focus: name => `Traer al frente la ventana de ${name}`,
+      loading: 'Tomando una imagen…', noneShown: 'Ninguno para mostrar aquí: los filtros los ocultan o sus ventanas no se pueden mostrar.', focus: name => `Traer al frente la ventana de ${name}`,
       shared: names => `Comparte ventana con ${names}: aquí se ve su propia pestaña, como texto.`,
       sharedPicture: names => `Comparte ventana con ${names}: la imagen muestra la pestaña de delante.`,
       behindText: 'Otra pestaña está delante en esta ventana: aquí se ve su texto.',

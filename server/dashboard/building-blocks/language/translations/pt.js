@@ -25,7 +25,7 @@ TRANSLATIONS.pt = (() => {
     missionControl: {
       running: 'Em execução',
       intro: 'Uma imagem ao vivo da janela de cada agente em execução, mesmo atrás de outras janelas, ou o texto do seu terminal. Clique em uma para trazer essa janela para a frente.',
-      loading: 'Capturando a imagem…', focus: name => `Trazer para a frente a janela de ${name}`,
+      loading: 'Capturando a imagem…', noneShown: 'Nenhum para mostrar aqui: os filtros os ocultam ou as janelas deles não podem ser mostradas.', focus: name => `Trazer para a frente a janela de ${name}`,
       shared: names => `Compartilha a janela com ${names}: aqui aparece a própria aba, como texto.`,
       sharedPicture: names => `Compartilha a janela com ${names}: a imagem mostra a aba da frente.`,
       behindText: 'Outra aba está na frente nesta janela: aqui aparece o texto dela.',

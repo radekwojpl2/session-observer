@@ -53,6 +53,21 @@ test('an agent whose window cannot be shown is counted and left out of the tiles
   assert.equal(runningCount(box), '1 of 2');
 });
 
+test('when none can be shown, Running stays and says "0 of 2", but not where no window can ever be shown', () => {
+  const page = openHome([working('one'), idle('two')]);
+  page.run("state.canPictureWindows = true; state.agent = 'codex'");
+  const box = page.draw();
+  assert.match(header(box), /^2 agents running/);
+  assert.equal(runningCount(box), '0 of 2');
+  assert.equal(box.querySelectorAll('.mc-tile').length, 0);
+  assert.match(box.querySelector('.mc-none').textContent, /filters hide them/);
+  page.run('state.canPictureWindows = false'); // Linux
+  assert.equal(page.draw().querySelector('.mc-running'), null);
+  page.run("state.canPictureWindows = true; state.agent = ''");
+  page.setSessions([]);
+  assert.equal(page.draw().querySelector('.mc-running'), null);
+});
+
 test('the timeline ends an idle agent\'s bar when it went quiet, not now', () => {
   const page = openHome([idle('two')]);
   page.draw();

@@ -23,7 +23,7 @@ TRANSLATIONS.ko = (() => {
     missionControl: {
       running: '실행 중',
       intro: '실행 중인 각 에이전트의 창을 실시간으로 보여 줍니다. 다른 창 뒤에 있어도 보입니다. 터미널의 텍스트로도 볼 수 있습니다. 클릭하면 그 창이 앞으로 옵니다.',
-      loading: '이미지를 가져오는 중…', focus: name => `${name} 창을 앞으로 가져오기`,
+      loading: '이미지를 가져오는 중…', noneShown: '여기에 표시할 항목이 없습니다. 필터로 숨겨졌거나 창을 표시할 수 없습니다.', focus: name => `${name} 창을 앞으로 가져오기`,
       shared: names => `${names}와(과) 창을 함께 씁니다. 이 세션의 탭을 텍스트로 보여 줍니다.`,
       sharedPicture: names => `${names}와(과) 창을 함께 씁니다. 이미지는 앞에 있는 탭을 보여 줍니다.`,
       behindText: '이 창에서 다른 탭이 앞에 있어 텍스트를 보여 줍니다.',

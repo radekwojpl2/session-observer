@@ -304,7 +304,9 @@ test('the server reports its version: in the health check and first on the live 
   while (!text.includes('event: hello')) { const { value, done } = await reader.read(); if (done) break; text += Buffer.from(value).toString(); }
   ac.abort();
   assert.match(text, /event: hello\ndata: (.+)\n/);
-  assert.equal(JSON.parse(/event: hello\ndata: (.+)\n/.exec(text)[1]).version, version);
+  const hello = JSON.parse(/event: hello\ndata: (.+)\n/.exec(text)[1]);
+  assert.equal(hello.version, version);
+  assert.equal(hello.canPictureWindows, process.platform !== 'linux');
 });
 
 test('the agents the dashboard draws come from the server', async () => {

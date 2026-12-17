@@ -25,7 +25,7 @@ TRANSLATIONS.it = (() => {
     missionControl: {
       running: 'In esecuzione',
       intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
-      loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
+      loading: 'Acquisizione dell\'immagine…', noneShown: 'Nessuno da mostrare qui: i filtri li nascondono, o le loro finestre non si possono mostrare.', focus: name => `Porta in primo piano la finestra di ${name}`,
       shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
       sharedPicture: names => `Condivide la finestra con ${names}: l'immagine mostra la scheda in primo piano.`,
       behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',

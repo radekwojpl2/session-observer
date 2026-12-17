@@ -26,7 +26,7 @@ TRANSLATIONS.en = (() => {
     missionControl: {
       running: 'Running',
       intro: 'A live picture of each running agent\'s window, even one behind other windows, or the text its terminal shows. Click one to bring that window to the front.',
-      loading: 'Taking a picture…', focus: name => `Bring the window of ${name} to the front`,
+      loading: 'Taking a picture…', noneShown: 'None to show here: the filters hide them, or their windows cannot be shown.', focus: name => `Bring the window of ${name} to the front`,
       shared: names => `Shares a window with ${names}: this shows its own tab, as text.`,
       sharedPicture: names => `Shares a window with ${names}: the picture shows the tab in front.`,
       behindText: 'Another tab is in front in this window: this shows its text.',

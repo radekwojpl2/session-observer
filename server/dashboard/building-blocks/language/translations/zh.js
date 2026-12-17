@@ -23,7 +23,7 @@ TRANSLATIONS.zh = (() => {
     missionControl: {
       running: '运行中',
       intro: '实时显示每个运行中智能体的窗口，即使它在其他窗口后面；也可以显示其终端中的文本。点击可将该窗口置于最前。',
-      loading: '正在截取图像…', focus: name => `将 ${name} 的窗口置于最前`,
+      loading: '正在截取图像…', noneShown: '此处没有可显示的内容：它们被筛选条件隐藏，或其窗口无法显示。', focus: name => `将 ${name} 的窗口置于最前`,
       shared: names => `与 ${names} 共用一个窗口：此处以文本显示它自己的标签页。`,
       sharedPicture: names => `与 ${names} 共用一个窗口：图像显示的是最前面的标签页。`,
       behindText: '此窗口中另一个标签页在最前：此处显示其文本。',

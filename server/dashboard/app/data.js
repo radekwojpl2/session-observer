@@ -92,7 +92,10 @@ function connectLiveUpdates() {
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
   stream.addEventListener('hello', message => {
-    renderVersion(JSON.parse(message.data).version);
+    const { version, canPictureWindows } = JSON.parse(message.data);
+    renderVersion(version);
+    state.canPictureWindows = canPictureWindows;
+    scheduleRender('mid');
     requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   stream.addEventListener('session', message => {

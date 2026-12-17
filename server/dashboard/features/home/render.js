@@ -115,7 +115,7 @@ function homeReportsHtml() {
 // Needs you section counts them; Running says "2 of 3" when it shows fewer), and how many sessions the range holds
 function homeHeaderHtml(shownCount) {
   const all = [...state.sessions.values()];
-  const running = all.filter(isSessionRunning).length;
+  const running = runningSessions().length;
   const working = all.filter(session => sessionActivity(session) === 'working').length;
   const waiting = sessionsNeedingYou(all).length;
   const rangeKey = HOME_RANGE_TEXT[state.rangeMs];

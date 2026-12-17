@@ -25,7 +25,7 @@ TRANSLATIONS.de = (() => {
     missionControl: {
       running: 'Laufend',
       intro: 'Ein Live-Bild des Fensters jedes laufenden Agenten, auch wenn es hinter anderen Fenstern liegt, oder der Text seines Terminals. Ein Klick darauf holt dieses Fenster nach vorn.',
-      loading: 'Bild wird aufgenommen…', focus: name => `Fenster von ${name} nach vorn holen`,
+      loading: 'Bild wird aufgenommen…', noneShown: 'Hier ist keiner zu sehen: Die Filter blenden sie aus, oder ihr Fenster lässt sich nicht zeigen.', focus: name => `Fenster von ${name} nach vorn holen`,
       shared: names => `Teilt ein Fenster mit ${names}: Hier steht der eigene Tab, als Text.`,
       sharedPicture: names => `Teilt ein Fenster mit ${names}: Das Bild zeigt den Tab im Vordergrund.`,
       behindText: 'Ein anderer Tab ist in diesem Fenster vorn: Hier steht sein Text.',

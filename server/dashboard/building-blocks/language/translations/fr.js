@@ -25,7 +25,7 @@ TRANSLATIONS.fr = (() => {
     missionControl: {
       running: 'En cours',
       intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres, ou le texte de son terminal. Un clic met cette fenêtre au premier plan.',
-      loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
+      loading: 'Capture de l\'image…', noneShown: 'Aucun à afficher ici : les filtres les masquent, ou leur fenêtre ne peut pas être affichée.', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
       shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
       sharedPicture: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
       behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',

@@ -27,7 +27,7 @@ TRANSLATIONS.pl = (() => {
     missionControl: {
       running: 'Działające',
       intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami, albo tekst jego terminala. Kliknięcie przenosi to okno na wierzch.',
-      loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
+      loading: 'Robienie zdjęcia okna…', noneShown: 'Nie ma tu czego pokazać: ukrywają je filtry albo nie da się pokazać ich okien.', focus: name => `Przenieś na wierzch okno sesji ${name}`,
       shared: names => `To samo okno co ${names}: tu widać własną kartę tej sesji, jako tekst.`,
       sharedPicture: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
       behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',

@@ -4,6 +4,9 @@
 // follows the range, agent filter and search, and the sessions waiting on you don't.
 const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this deep; deeper ones stay at the top
 
+// the running agents of every loaded session: the header of Home and its Running section count these
+const runningSessions = () => [...state.sessions.values()].filter(isSessionRunning);
+
 // Search and agent filters apply to both the project tree and pinned sessions.
 function homeMatchingSessions() {
   return [...state.sessions.values()]

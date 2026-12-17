@@ -240,10 +240,10 @@ function tagFieldsOf(sessionId) {
   return { tags: entry.tags, tagInfo: { by: entry.by, turn: entry.turn, at: entry.at, model: entry.model } };
 }
 
-// what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 // its agent's process is known and still open: not ended, not gone, and not taken over by a newer session
 const isAgentOpen = session => !!session.pid && !!session.pidStarted && !session.processGone && !session.processTakenOver && !session.ended;
 
+// what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
   const agentOpen = isAgentOpen(session);
