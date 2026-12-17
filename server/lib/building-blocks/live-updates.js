@@ -25,9 +25,11 @@ function addClient(request, response, helloPayload) {
 const pingClients = () => { for (const response of clients) response.write(': ping\n\n'); };
 const startBroadcasting = () => { started = true; };
 const isBroadcasting = () => started;
+// whether the events read now are new ones: not those read at start, nor older days read on request
+const isLive = () => started && !muted;
 function withoutBroadcasting(work) {
   muted = true;
   try { return work(); } finally { muted = false; }
 }
 
-module.exports = { broadcast, addClient, pingClients, startBroadcasting, isBroadcasting, withoutBroadcasting };
+module.exports = { broadcast, addClient, pingClients, startBroadcasting, isBroadcasting, isLive, withoutBroadcasting };

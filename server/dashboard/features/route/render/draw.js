@@ -232,12 +232,14 @@ function turnDividerSvg(row, drawing) {
   const baseline = y + DIVIDER.labelBaseline, rightX = fullWidth - DIVIDER.sideInset;
   const effort = effortBadgeSvg(turnEffort(turn), rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0), baseline);
   const effortColumns = effort.width ? Math.ceil((effort.width + DIVIDER.badgeGap) / DIVIDER.charWidth) : 0;
-  const you = turn.prompt != null && TEXT.groups?.you ? `${TEXT.groups.you}: ` : '';
+  // a turn the model named (features/summaries) shows its name; the prompt stays in the tooltip
+  const name = turnNameOf(turn);
+  const you = name ? '✦ ' : turn.prompt != null && TEXT.groups?.you ? `${TEXT.groups.you}: ` : '';
   // (without a context badge the prompt keeps its fixed columns, unless the thinking level badge needs some of the room)
   const roomColumns = Math.floor((usableWidth - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns - summaryColumns - you.length;
   const promptColumns = Math.max(DIVIDER.minPromptColumns, context ? roomColumns
     : effort.width || summaryColumns ? Math.min(DIVIDER.promptColumnsWithoutBadge - effortColumns - summaryColumns - you.length, roomColumns) : DIVIDER.promptColumnsWithoutBadge - you.length);
-  const prompt = `${formatTime(turn.start)} · ${you}${truncateToColumns(stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`;
+  const prompt = `${formatTime(turn.start)} · ${you}${truncateToColumns(name || stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`;
   const badgesLeft = rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0) - (effort.width ? effort.width + DIVIDER.badgeGap : 0);
   const summarySvg = summary
     ? `<text class="tsum" x="${badgesLeft}" y="${baseline}" text-anchor="end">${escapeHtml(summary)}${problems ? `<tspan class="err">${escapeHtml(problems)}</tspan>` : ''}</text>` : '';

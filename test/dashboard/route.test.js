@@ -58,7 +58,7 @@ test("a turn divider's prompt stops short of the thinking level badge when the t
   const BADGE_WIDTH = 64;
   const context = vm.createContext({
     turn, state: { sessions: new Map() }, TEXT: { turnN: n => `Turn ${n}`, sessionStart: 'Session start' },
-    turnEffort: () => 'xhigh',
+    turnEffort: () => 'xhigh', turnNameOf: () => '',
     effortBadgeSvg: (level, rightX) => ({ svg: `<g class="effsv" data-left="${rightX - BADGE_WIDTH}"></g>`, width: BADGE_WIDTH }),
     contextBadgeSvg: () => '', contextBadgeWidth: () => 0, escapeHtml: text => text, stripTags: text => text, shorten: text => text,
     formatTime: () => '10:00:00', countOf: (count, word) => `${count} ${word}s`,

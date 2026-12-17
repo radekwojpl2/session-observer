@@ -34,6 +34,24 @@ TRANSLATIONS.pt = (() => {
       modeLabel: 'Mostrar cada janela como', mode: { picture: 'Imagem', text: 'Texto' },
       reason: { minimized: 'A janela está minimizada.', nowindow: 'Não foi possível encontrar a janela do agente.', gone: 'O agente não está mais em execução.', ended: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que o Session Observer pudesse encontrar a janela dela: inicie ou retome a sessão de novo.', unsupported: 'Imagens de janelas funcionam só no Windows e no macOS.', failed: 'Não foi possível capturar uma imagem da janela.', noconsole: 'Este agente não tem um terminal de onde ler texto.', textFailed: 'Não foi possível ler o texto do terminal.', screenRecording: 'O macOS não deixa o Session Observer gravar a tela: ative o app de onde o painel foi iniciado (em geral o seu terminal) em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela, e reinicie esse app.', automation: 'O macOS não deixa o Session Observer ler o terminal: permita em Ajustes do Sistema → Privacidade e Segurança → Automação.', notext: 'Este terminal não deixa o Session Observer ler o texto dele: no macOS, o texto funciona no Terminal e no iTerm2.' },
     },
+    modelOpen: 'Modelo…',
+    modelSub: 'resumos do que cada sessão faz',
+    modelSettings: {
+      title: 'Modelo', close: 'Fechar', loading: 'Carregando…', cantLoad: error => `Não foi possível carregar as configurações: ${error}`,
+      intro: 'Um modelo opcional resume o que cada sessão faz, no idioma do painel. Enquanto um turno decorre: o que o agente faz agora, refeito à medida que trabalha, no máximo a cada 15 segundos. Quando um turno termina: o que a sessão conseguiu, e um nome curto para o turno. Aparece em Início → Em execução, na Visão geral da sessão e na sua Rota. Fica desligado por padrão: assim nenhuma solicitação vai a um modelo.',
+      onlyHere: 'Só o painel nesta máquina pode mudar estas configurações.',
+      provider: 'Provedor', providers: { off: 'Desligado', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'URL própria' },
+      url: 'URL', model: 'Modelo', pickModel: 'id do modelo', loadingModels: 'Carregando os modelos…', noModels: 'O provedor não lista nenhum modelo.',
+      modelsFailed: error => `Não foi possível listar os modelos: ${error}`, reloadModels: 'Carregar os modelos de novo', saveToList: 'Salve o URL para listar os modelos.',
+      key: 'Chave', keyPh: 'opcional', keyKept: 'salva, digite outra para substituí-la', keySaved: 'Há uma chave salva. A página nunca a mostra.', removeKey: 'Remover a chave',
+      context: 'Contexto (tokens)', contextNote: 'A janela de contexto com que o modelo roda. O texto da sessão é cortado para caber.',
+      remoteWarning: 'Este URL não está nesta máquina: prompts, respostas e comandos das sessões saem dela. Alguns planos gratuitos podem usá-los para treino.',
+      save: 'Salvar', saving: 'Salvando…', saved: 'Salvo.', saveFailed: error => `Não foi possível salvar: ${error}`,
+      test: 'Testar', testing: 'Perguntando ao modelo…', testOk: (reply, time) => `O modelo responde em ${time}: ${reply}`, testFailed: error => `O modelo não responde: ${error}`,
+      statusTitle: 'Último pedido', status: { off: 'Desligado', unknown: 'Ligado, nenhum pedido ainda', ok: 'Respondeu', unreachable: 'Inacessível', limited: 'No limite', key: 'Chave recusada', error: 'Falhou' },
+      queued: n => `${n} na fila`,
+    },
+    summaries: { title: 'Resumo', finished: 'Concluído', stopped: 'Interrompido', asked: 'Pedido', before: 'Antes deste turno', forTurn: n => `turno ${n}`, newerTurn: n => `o turno ${n} aguarda o seu resumo`, madeBy: note => `Resumo de um modelo: ${note}` }, // what a session does, from the model (features/summaries)
     storageOpen: 'Armazenamento…',
     // the Storage dialog (features/storage)
     storage: {

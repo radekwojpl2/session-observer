@@ -17,7 +17,7 @@ function screenTileHtml(session) {
   return `<li class="mc-tile act-${activity}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
-        <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>
+        <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>${summaryLineHtml(session)}
       <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
         <img data-screen-picture="${id}" alt=""><pre class="mc-text" data-screen-text="${id}" hidden></pre>
         <span class="mc-note" data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-screen-shared="${id}" hidden></span>
