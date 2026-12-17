@@ -2,7 +2,7 @@
 // Session Observer dashboard — the Running section of Home (features/mission-control): a live picture of the window each running agent
 // works in, as a virtual machine manager shows its machines, or the text its terminal shows. A tile brings that window to the front
 // (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/mission-control/controls.js
-// fetches them and puts them in, so a redraw of Home keeps the ones it has.
+// fetches them and puts them in (data-live), so a redraw of Home leaves them as they are.
 const SCREEN_MODES = ['picture', 'text'];
 
 // the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first;
@@ -14,13 +14,13 @@ function missionControlSessions() {
 
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
-  return `<li class="mc-tile act-${activity}">
+  return `<li class="mc-tile act-${activity}" data-key="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
         <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>${summaryLineHtml(session)}
       <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
-        <img data-screen-picture="${id}" alt=""><pre class="mc-text" data-screen-text="${id}" hidden></pre>
-        <span class="mc-note" data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-screen-shared="${id}" hidden></span>
+        <img data-live data-screen-picture="${id}" alt=""><pre class="mc-text" data-live data-screen-text="${id}" hidden></pre>
+        <span class="mc-note" data-live data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-live data-screen-shared="${id}" hidden></span>
         <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
 }
 

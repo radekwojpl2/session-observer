@@ -22,7 +22,7 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
   const heading = `<div class="home-heading"${hint ? ` title="${escapeHtml(hint)}"` : ''}>${chevron}<h2>${escapeHtml(title)}</h2><span class="hcount">${escapeHtml(String(count))}</span>`
     + (shut ? `<span class="hsummary">${escapeHtml(summary)}</span>` : extra) + '</div>';
   const kind = shut ? ' shut' : tile ? ' htile' : '';
-  return `<section class="hsec ${className}${kind}">${heading}${shut ? '' : body()}</section>`;
+  return `<section class="hsec ${className}${kind}" data-key="${section}">${heading}${shut ? '' : body()}</section>`;
 }
 
 const homeSessionName = session => sessionName(session);
@@ -49,9 +49,9 @@ function waitHtml(wait) {
 function needsYouHtml(sessions) {
   const waiting = sessionsNeedingYou(sessions);
   if (!waiting.length) {
-    return `<section class="hsec hneeds hneeds-empty"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(TEXT.home.allClear)}</span></section>`;
+    return `<section class="hsec hneeds hneeds-empty" data-key="clear"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(TEXT.home.allClear)}</span></section>`;
   }
-  const tiles = waiting.map(session => `<div class="hneed">
+  const tiles = waiting.map(session => `<div class="hneed" data-key="${escapeHtml(session.id)}">
       <span class="hneed-icon">${HOME_ALERT_SVG}</span>
       <button class="hneed-open" type="button" ${openAttributes(session)}>
         <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>
@@ -70,7 +70,7 @@ function sessionRowHtml(session) {
     ? `<span class="muted mono hlast">${escapeHtml(toolDisplayName(session.lastTool.name))} ${escapeHtml(shorten(session.lastTool.arg, 60))}</span>` : '';
   const name = homeSessionName(session);
   const project = session.cwd ? `<span class="hpath" title="${escapeHtml(session.cwd)}">· ${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '';
-  return `<li class="hsess act-${activity} ${session.id === state.scope ? 'sel' : ''} ${canFocusHere(session) ? 'can-focus' : ''}">
+  return `<li class="hsess act-${activity} ${session.id === state.scope ? 'sel' : ''} ${canFocusHere(session) ? 'can-focus' : ''}" data-key="${escapeHtml(session.id)}">
       <button class="hsess-main" type="button" ${openAttributes(session)}><span class="${HOME_DOT[activity]}"></span>
         <span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
         <span class="hsess-meta">${escapeHtml(countOf(session.turns || 0, 'turn'))}${session.last ? ` · ${escapeHtml(formatAgo(session.last))}` : ''}${project}${lastTool}</span>
@@ -88,7 +88,7 @@ let homeAllReportsShown = false;
 function homeReportRowHtml(report) {
   const session = state.sessions.get(report.sessionId);
   const name = homeSessionName(session);
-  return `<li class="hrep-item"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
+  return `<li class="hrep-item" data-key="${escapeHtml(`${report.kind} ${report.sessionId}`)}"><button class="hrep" type="button" data-home-report="${escapeHtml(report.sessionId)}" data-report-kind="${escapeHtml(report.kind)}" title="${escapeHtml(TEXT.analyze.reportOpen)}">
       <b class="hrep-kind">${escapeHtml(reportKindText(report.kind))}</b><span class="hrep-session" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${homeAgentChip(session)}
       <span class="hrep-new">${isReportNew(report.sessionId, report) ? escapeHtml(TEXT.analyze.reportNew) : ''}</span>
       <span class="hrep-when" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span></button>

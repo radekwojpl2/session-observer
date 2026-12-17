@@ -134,6 +134,8 @@ flowchart TB
 | `app/main.js` calls each `init…Controls()`. | Review |
 | All scripts share one global scope. Names must be unique. | Browser error at load |
 
+A view is drawn again as one HTML string when something in it changed (`drawView` in `app/views.js`). Home is updated in place (`building-blocks/update-html.js`): an element that is still there stays the same element, so its hover and its focus stay. In Home's HTML, give each item of a list a `data-key`, and an element that a script fills in `data-live`.
+
 ### Features
 
 | Feature | Part of the page |
