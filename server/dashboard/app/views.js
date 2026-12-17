@@ -302,15 +302,20 @@ function drawView(now) {
   const focusedControl = focusedPin ? null : focusedControlSelector(box);
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box);
-  box.innerHTML = withAnimationPhase(html, now);
-  restoreHomeScroll(box, homeScroll);
+  const focusedBefore = document.activeElement;
+  if (state.view === 'home' && box.querySelector('.home')) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
+  else {
+    box.innerHTML = withAnimationPhase(html, now);
+    restoreHomeScroll(box, homeScroll);
+  }
   if (state.view === 'home') showScreenPictures(box); // features/mission-control keeps the pictures out of the HTML
-  if (focusedPin && state.view === 'home') {
+  const focusGone = document.activeElement !== focusedBefore; // the control with the focus was drawn again
+  if (focusGone && focusedPin && state.view === 'home') {
     const selector = `[data-pin-session="${CSS.escape(focusedPin)}"]`;
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);
     pin?.focus({ preventScroll: true });
   }
-  if (focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
+  if (focusGone && focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   applyHoverHighlights();

@@ -98,7 +98,7 @@ function subagentRowHtml(session, axis, now) {
   const tip = list.map(({ subagent, start, end }) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', 90),
     subagent.ended ? formatDuration(end - start) : TEXT.sessionState.working].filter(Boolean).join(' · ')).join('\n');
   const lines = list.map(item => `<i class="htl-sub${item.subagent.ended ? '' : ' run'}" style="${barStyle(axis, item.start, item.end)};top:${top + item.lane * 4}px"></i>`).join('');
-  return `<li class="htl-row htl-subs${running ? ' run' : ''}" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
+  return `<li class="htl-row htl-subs${running ? ' run' : ''}" data-item="${escapeHtml(session.id)} subagents" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
     + `<span class="htl-name">${escapeHtml(label)}</span></span><span class="htl-track">${lines}</span></li>`;
 }
 
@@ -116,7 +116,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const link = parent ? `<i class="htl-link" style="left:${pctText(startAt)}"></i>` : '';
   // the card sits under the row, by the bar's end; at the right half, it ends there
   const cardAt = endAt > 50 ? `right:calc((100% - var(--htl-label)) * ${((100 - endAt) / 100).toFixed(4)} + 8px)` : `left:calc(var(--htl-label) + (100% - var(--htl-label)) * ${(endAt / 100).toFixed(4)} + 8px)`;
-  const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}">`
+  const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}" data-item="${escapeHtml(session.id)}">`
     + `<button class="htl-open" type="button" data-home-session="${escapeHtml(session.id)}" aria-describedby="${cardId}">`
     + `<span class="htl-label">${parent ? '<span class="htl-from" aria-hidden="true">↳</span>' : ''}<span class="htl-dot"></span>`
     + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span><span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
@@ -160,7 +160,7 @@ function homeTimelineHtml(shown) {
   timelineCardIds = 0;
   const rows = projects.map(project => {
     const count = project.sessions.reduce((sum, session) => sum + 1 + nestedCount(session), 0);
-    const heading = `<li class="htl-row htl-proj"><span class="htl-label" title="${escapeHtml(project.path)}"><b class="htl-name">${escapeHtml(baseName(project.path) || project.path || '?')}</b><span class="htl-count">${count}</span></span></li>`;
+    const heading = `<li class="htl-row htl-proj" data-item="${escapeHtml(`project ${project.path}`)}"><span class="htl-label" title="${escapeHtml(project.path)}"><b class="htl-name">${escapeHtml(baseName(project.path) || project.path || '?')}</b><span class="htl-count">${count}</span></span></li>`;
     return heading + [...project.sessions].sort(byStart).map(session => timelineRowHtml(session, axis, now, startedUnder, null)).join('');
   }).join('');
   const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');
