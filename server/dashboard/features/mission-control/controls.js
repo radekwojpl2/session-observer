@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — Home's Running section (features/mission-control), the controls: while Home shows and the page is in sight, each tile is
 // fetched again every SCREEN_REFRESH_MS, one at a time, as a picture (GET /api/sessions/<id>/picture) or as the text
-// its console shows (GET /api/sessions/<id>/text). What was fetched is kept here, by session, so a redraw of the view
+// its console shows (GET /api/sessions/<id>/text). In Summary the tiles have no window, so nothing is fetched. What was fetched is kept here, by session, so a redraw of the view
 // puts it straight back (showScreenPictures). A click on a tile is Focus (features/home/controls.js handles
 // [data-focus-session] in every view).
 //   Picture mode shows the text instead where a picture can't show the agent: a window pictures only its tab in front,
@@ -39,7 +39,7 @@ function sessionsSharingWindow(sessionId, box) {
 function screenTextReason(sessionId, box) {
   const shot = screenPictures.get(sessionId);
   if (hasNoConsole(shot)) return null;
-  if (screenMode === 'text') return 'mode';
+  if (shownScreenMode() === 'text') return 'mode';
   if (!shot) return null;
   if (shot.minimized) return 'minimized';
   if (shot.reason === 'screenRecording') return 'noPicture';
@@ -118,8 +118,9 @@ async function refreshScreenPictures() {
   try {
     for (const image of [...viewBox().querySelectorAll('[data-screen-picture]')]) {
       if (state.view !== 'home') break;
+      if (!viewBox().contains(image)) continue; // its tile went meanwhile: another mode, a collapsed project
       const sessionId = image.dataset.screenPicture;
-      if (screenMode === 'picture' || hasNoConsole(screenPictures.get(sessionId))) {
+      if (shownScreenMode() === 'picture' || hasNoConsole(screenPictures.get(sessionId))) {
         const shot = image.closest('.mc-shot');
         const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
         await fetchScreenPicture(sessionId, width);

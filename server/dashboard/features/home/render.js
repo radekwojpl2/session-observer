@@ -55,11 +55,13 @@ function waitTitle(wait) {
   return TEXT.home.question;
 }
 
+// in which subagent a wait is, or ''
+const waitPlaceHtml = wait => (wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '');
+
 // one wait, on the grey line under the session's name: what it asks, its command or question, in which subagent, since when
 function waitHtml(wait) {
-  const where = wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '';
   const text = wait.text ? `: <span class="mono">${escapeHtml(shorten(wait.text, WAIT_TEXT_MAX))}</span>` : '';
-  return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${escapeHtml(waitTitle(wait))}${text}${where}`
+  return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${escapeHtml(waitTitle(wait))}${text}${waitPlaceHtml(wait)}`
     + `${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</div>`;
 }
 

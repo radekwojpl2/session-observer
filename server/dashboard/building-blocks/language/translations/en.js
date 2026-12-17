@@ -53,7 +53,7 @@ TRANSLATIONS.en = (() => {
       statusTitle: 'Last request', status: { off: 'Off', unknown: 'On, no request yet', ok: 'Answered', unreachable: 'Not reachable', limited: 'At its limit', key: 'Key refused', error: 'Failed' },
       queued: n => `${n} waiting`,
     },
-    summaries: { title: 'Summary', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Summary', prompt: 'Prompt', lastCall: 'Last', waiting: 'waiting for the model', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: 'Tags', add: '+ tag', remove: tag => `Remove ${tag}`, filterBy: tag => `Show only the sessions tagged ${tag}`, clearFilter: 'Show every session',
       waiting: 'Tags come after the first prompt ends, and again when the session ends.', byModel: turn => `by the model at prompt ${turn}`, byYou: 'set by you: the model does not change them', untagged: 'no tag yet',

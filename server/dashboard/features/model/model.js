@@ -11,6 +11,8 @@ const modelConnectionView = {
   result: null,                  // { ok, text } of the last save or test
 };
 
+const isModelOn = () => !!modelConnectionView.answer?.on;
+
 const MODEL_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 // whether the address is on this machine (the server checks again): session text sent anywhere else leaves it
 function isLoopbackModelUrl(url) {

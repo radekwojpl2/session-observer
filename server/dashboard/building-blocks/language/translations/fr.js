@@ -51,7 +51,7 @@ TRANSLATIONS.fr = (() => {
       statusTitle: 'Dernière requête', status: { off: 'Désactivé', unknown: 'Activé, aucune requête encore', ok: 'Réponse reçue', unreachable: 'Injoignable', limited: 'Limite atteinte', key: 'Clé refusée', error: 'Échec' },
       queued: n => `${n} en attente`,
     },
-    summaries: { title: 'Résumé', finished: 'Terminé', stopped: 'Interrompu', asked: 'Demandé', before: 'Avant ce tour', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Résumé', prompt: 'Prompt', lastCall: 'Dernier', waiting: 'en attente du modèle', finished: 'Terminé', stopped: 'Interrompu', asked: 'Demandé', before: 'Avant ce tour', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: 'Tags', add: '+ tag', remove: tag => `Retirer ${tag}`, filterBy: tag => `Afficher seulement les sessions avec le tag ${tag}`, clearFilter: 'Afficher toutes les sessions',
       waiting: 'Les tags arrivent quand le premier prompt se termine, puis quand la session se termine.', byModel: turn => `par le modèle au prompt ${turn}`, byYou: 'mis à la main : le modèle ne les change pas', untagged: 'pas encore de tag',

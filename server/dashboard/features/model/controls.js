@@ -3,7 +3,8 @@
 // provider, the fields (kept as typed until Save), the models list, removing the key, Save and Test.
 function openModelDialog() {
   const dialog = elementById('modelSettings');
-  Object.assign(modelConnectionView, { answer: null, error: null, draft: null, models: null, modelsError: null, modelsFor: null, result: null });
+  // (the last answer stays until the new one comes: Home and the tags ask it whether the model is on)
+  Object.assign(modelConnectionView, { error: null, draft: null, models: null, modelsError: null, modelsFor: null, result: null });
   dialog.showModal();
   renderModelDialog();
   void loadModelConnection();

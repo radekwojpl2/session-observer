@@ -49,7 +49,7 @@ TRANSLATIONS.zh = (() => {
       statusTitle: '上一次请求', status: { off: '关闭', unknown: '已开启，尚无请求', ok: '已回答', unreachable: '无法连接', limited: '已达上限', key: '密钥被拒绝', error: '失败' },
       queued: n => `${n} 个等待中`,
     },
-    summaries: { title: '摘要', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: '摘要', prompt: '提示', lastCall: '最近', waiting: '正在等待模型', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: '标签', add: '+ 标签', remove: tag => `移除 ${tag}`, filterBy: tag => `只显示带有标签「${tag}」的会话`, clearFilter: '显示所有会话',
       waiting: '第一个提示结束后会打上标签，会话结束时会再打一次。', byModel: turn => `由模型在第 ${turn} 个提示时添加`, byYou: '手动设置：模型不会更改', untagged: '尚无标签',
