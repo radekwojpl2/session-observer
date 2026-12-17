@@ -11,7 +11,7 @@ const tileOf = fields => openHome([homeSession('one', fields)]).draw().querySele
 const factsOf = tile => (tile.querySelector('.mc-facts')?.elements || []).map(fact => fact.textContent);
 
 test('the facts: context, turns, last event and failures, in this order', () => {
-  assert.deepEqual(factsOf(tileOf({ turns: 12, failures: 2, context: context(0.41), last: ago(3.5 * MINUTE_MS) })), ['ctx 41%', '12 turns', '3m ago', '✕ 2']);
+  assert.deepEqual(factsOf(tileOf({ turns: 12, failedCalls: 2, context: context(0.41), last: ago(3.5 * MINUTE_MS) })), ['ctx 41%', '12 turns', '3m ago', '✕ 2']);
 });
 
 test('a context at 80% or more is in the warning color', () => {
@@ -23,6 +23,7 @@ test('a context at 80% or more is in the warning color', () => {
 test('what is not known has no fact, and no failure has no mark', () => {
   assert.deepEqual(factsOf(tileOf({ context: null, turns: 1 })), ['1 turn', 'just now']);
   assert.deepEqual(factsOf(tileOf({ context: null, turns: 0, last: ago(2 * HOUR_MS) })), []);
+  assert.deepEqual(factsOf(tileOf({ context: null, turns: 1, failures: 1 })), ['1 turn', 'just now']); // the turn hit a rate limit: no call failed
 });
 
 test('an idle agent has its time in its state only', () => {

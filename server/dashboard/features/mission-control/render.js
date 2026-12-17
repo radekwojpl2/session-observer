@@ -29,7 +29,7 @@ function tileFactsHtml(session, activity) {
   }
   if (session.turns) facts.push(`<span>${escapeHtml(countOf(session.turns, 'turn'))}</span>`);
   if (session.last && activity !== 'idle') facts.push(`<span>${escapeHtml(formatAgoByMinute(session.last))}</span>`);
-  if (session.failures) facts.push(`<span class="err" title="${escapeHtml(TEXT.home.timeline.failed(session.failures))}">✕ ${session.failures}</span>`);
+  if (session.failedCalls) facts.push(`<span class="err" title="${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}">✕ ${session.failedCalls}</span>`);
   return facts.length ? `<p class="mc-facts">${facts.join(' ')}</p>` : '';
 }
 
