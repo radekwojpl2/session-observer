@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.34.0](https://github.com/radekwojpl2/session-observer/compare/v0.33.0...v0.34.0) (2026-12-17)
+
+
+### Features
+
+* **dashboard:** restyle every view as the liquid-glass mockups ([#245](https://github.com/radekwojpl2/session-observer/issues/245)) ([4847fad](https://github.com/radekwojpl2/session-observer/commit/4847fad1e828e101dd626075cc93b5c26ae36c9a))
+* **home:** group Running by project, with headings that collapse ([#281](https://github.com/radekwojpl2/session-observer/issues/281)) ([eb3c13d](https://github.com/radekwojpl2/session-observer/commit/eb3c13dba21998469b537aa85bc2265ea12ad96f))
+* **home:** show how full the context is, turns, last event and failures on a tile ([#282](https://github.com/radekwojpl2/session-observer/issues/282)) ([5e494b1](https://github.com/radekwojpl2/session-observer/commit/5e494b127623e34b34eeaaf60e174267a44db618))
+* **home:** show running agents as summary cards, while a model is on ([#283](https://github.com/radekwojpl2/session-observer/issues/283)) ([2e80050](https://github.com/radekwojpl2/session-observer/commit/2e80050558bcec14f218045df4db836d1e5666a4))
+* **model:** summaries of what each session does ([#260](https://github.com/radekwojpl2/session-observer/issues/260)) ([5784077](https://github.com/radekwojpl2/session-observer/commit/57840770a92a5743a4401f82c14bdd9b1400ed09))
+* **model:** topics from a local model, with built-in tags, in a radar chart ([#261](https://github.com/radekwojpl2/session-observer/issues/261)) ([bb73542](https://github.com/radekwojpl2/session-observer/commit/bb7354238b458e500a49aa37b5a4b5dfb50ec24c))
+* **sessions:** show the name the agent gives a session ([#251](https://github.com/radekwojpl2/session-observer/issues/251)) ([7f228fc](https://github.com/radekwojpl2/session-observer/commit/7f228fc4f3a983442556400ece34ce4003ceb283))
+
+
+### Bug Fixes
+
+* **home:** count running agents once, and call a quiet open agent idle ([#280](https://github.com/radekwojpl2/session-observer/issues/280)) ([6b1ed78](https://github.com/radekwojpl2/session-observer/commit/6b1ed785bae3a61bd03126dcfe716f40609c8846))
+* **home:** keep what did not change on a redraw, so Focus does not flicker ([#279](https://github.com/radekwojpl2/session-observer/issues/279)) ([413601f](https://github.com/radekwojpl2/session-observer/commit/413601fc12880eb3abed49bd69eb7c0009d323d8))
+
 ## [0.33.0](https://github.com/radekwojpl2/session-observer/compare/v0.32.0...v0.33.0) (2026-12-14)
 
 
