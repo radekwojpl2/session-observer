@@ -9,12 +9,12 @@ const SCREEN_MODES = ['picture', 'text'];
 // none in a dashboard opened from another machine, as the server pictures windows only for its own
 function missionControlSessions() {
   if (isRemoteDashboard()) return [];
-  return homeMatchingSessions().filter(session => session.canPicture).sort(byActivityThenRecent);
+  return homeMatchingSessions().filter(session => session.canPicture).sort(byNeedsYouThenStart);
 }
 
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
-  return `<li class="mc-tile act-${activity}" data-key="${id}">
+  return `<li class="mc-tile act-${activity}" data-item="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
         <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>${summaryLineHtml(session)}

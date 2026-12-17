@@ -2,7 +2,8 @@
 // Session Observer dashboard — changing a drawn part of the page into its new HTML without drawing it again: an element
 // that is still there stays the same element, so it keeps its hover, its keyboard focus, its running transition and
 // what a script put in it. Only what differs is changed. Home uses it (app/views.js): its timeline moves all the time.
-//   data-key   names an element among its siblings (a session's tile), so it is found again wherever it moved to
+//   data-item  names an element among its siblings (a session's tile), so it is found again wherever it moved to
+//              (not data-key: that is a turn, and a click on one selects it, app/view-controls.js)
 //   data-live  an element a script fills in (a window's picture): the new HTML never changes it
 
 // the children of `box` become those of `html`
@@ -12,7 +13,7 @@ function updateHtml(box, html) {
   updateChildren(box, template.content);
 }
 
-const updateKeyOf = node => (node.nodeType === 1 ? node.getAttribute('data-key') : null);
+const updateKeyOf = node => (node.nodeType === 1 ? node.getAttribute('data-item') : null);
 const isLiveNode = node => node.nodeType === 1 && node.hasAttribute('data-live');
 // nodes of one kind: elements with the same tag (both filled in by a script, or neither), or two texts
 const isSameKind = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && isLiveNode(a) === isLiveNode(b);

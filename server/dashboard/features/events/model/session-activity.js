@@ -27,6 +27,11 @@ const sessionsNeedingYou = sessions => sessions
   .filter(session => sessionActivity(session) === 'needsYou')
   .sort((a, b) => (waitsOf(a)[0].since || '').localeCompare(waitsOf(b)[0].since || ''));
 
+// Home → Running: what needs you first, then in the order they started. Not by the newest event: two agents that work
+// would change places all the time, under the pointer.
+const byNeedsYouThenStart = (a, b) =>
+  (sessionActivity(b) === 'needsYou') - (sessionActivity(a) === 'needsYou') || (a.started || '').localeCompare(b.started || '');
+
 const byActivityThenRecent = (a, b) =>
   SESSION_ACTIVITY_ORDER.indexOf(sessionActivity(a)) - SESSION_ACTIVITY_ORDER.indexOf(sessionActivity(b))
   || (b.last || '').localeCompare(a.last || '');
