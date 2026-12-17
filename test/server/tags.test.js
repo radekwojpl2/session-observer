@@ -1,7 +1,7 @@
 'use strict';
 // Tags from an optional model (features/tags), through a real server on a data folder of the test's own and a fake model:
-// none while the model is off; a session gets its tags after its first prompt ends and again when it ends, several
-// sessions in one request; an unknown tag becomes "other"; your tags win; a hidden tag is not offered; Tag again; and
+// none while the model is off; a session gets its tags after its first prompt ends and again each time it ends, also
+// when its next prompt comes first, the model fails or the server is down; several sessions in one request; an unknown tag becomes "other"; your tags win; a hidden tag is not offered; Tag again; and
 // the tags in /api/sessions, /api/usage and /api/export.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -175,6 +175,93 @@ test('a session is tagged after its first prompt ends and again when it ends; se
   // a deleted session takes its tags with it
   await send(again.base, 'DELETE', '/api/sessions/tag-3');
   assert.ok(!fs.readFileSync(path.join(dir, 'tags.json'), 'utf8').includes('tag-3'));
+});
+
+test('a session in its next prompt by the time the model is free still gets its tags at prompt 1', async () => {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const model = await fakeModel(async body => {
+    if (!isTagRequest(body)) await held; // its summary goes first
+    return tagAnswer(body);
+  });
+  models.push(model);
+  const dir = tempDir();
+  const { base } = await startServer(dir);
+  await modelOn(base, model);
+  writeTurn(dir, 'quick-1', 'add a cart button');
+  await waitFor(() => model.requests.length === 1);
+  appendEvents(dir, 'quick-1', [['UserPromptSubmit', { prompt: 'and now something else' }]]);
+  await waitFor(async () => (await sessionsOf(base)).get('quick-1').busy);
+  release();
+  await waitFor(async () => (await sessionsOf(base)).get('quick-1').tags.length);
+  const session = (await sessionsOf(base)).get('quick-1');
+  assert.deepEqual([session.tags, session.tagInfo.turn, session.turns, session.busy], [['feature'], 1, 2, true]);
+});
+
+test('each end tags the session: one resumed, one whose request failed, and one that ended while the server was down', async () => {
+  let failing = false;
+  const model = await fakeModel(body => {
+    if (isTagRequest(body) && failing) return { status: 500, body: { error: { message: 'down' } } };
+    if (isTagRequest(body) && /say nothing/.test(body.messages[1].content)) return '{}';
+    return tagAnswer(body);
+  });
+  models.push(model);
+  const dir = tempDir();
+  const first = await startServer(dir);
+  let base = first.base;
+  const tagRequests = () => model.requests.filter(request => isTagRequest(request.body));
+  const tagTurn = async id => (await sessionsOf(base)).get(id)?.tagInfo?.turn;
+  const end = ['SessionEnd', { reason: 'exit' }];
+  // ended before tagging is on: only Tag again would tag it
+  writeTurn(dir, 'old-1', 'rename screens');
+  appendEvents(dir, 'old-1', [end]);
+  await waitFor(async () => (await sessionsOf(base)).get('old-1')?.ended);
+  await modelOn(base, model);
+
+  // ended, resumed and ended again: tagged at both ends; resumed and ended with no new prompt: no request
+  writeTurn(dir, 'end-1', 'add a cart button');
+  appendEvents(dir, 'end-1', [end]);
+  await waitFor(async () => await tagTurn('end-1') === 1);
+  const resume = ['SessionStart', { session_id: 'end-1', cwd: '/work/shop', source: 'resume' }];
+  appendEvents(dir, 'end-1', [resume, ['UserPromptSubmit', { prompt: 'fix it' }], ['Stop', {}], end]);
+  await waitFor(async () => await tagTurn('end-1') === 2);
+  const afterEnds = tagRequests().length;
+  appendEvents(dir, 'end-1', [resume, end]);
+  await pause(600);
+  assert.equal(tagRequests().length, afterEnds);
+
+  // the request at the end fails: the session waits until the model answers again
+  writeTurn(dir, 'fail-1', 'where are the endpoints?');
+  await waitFor(async () => await tagTurn('fail-1') === 1);
+  failing = true;
+  const beforeFailure = tagRequests().length;
+  writeTurn(dir, 'fail-1', 'and the routes?');
+  appendEvents(dir, 'fail-1', [end]);
+  await waitFor(() => tagRequests().length > beforeFailure);
+  failing = false;
+  assert.equal(await tagTurn('fail-1'), 1);
+  writeTurn(dir, 'other-1', 'rename screens');
+  await waitFor(async () => await tagTurn('fail-1') === 2);
+
+  // an answer that never names a session: a few tries, not one after each answer for ever
+  const askedForIt = () => tagRequests().filter(request => /say nothing/.test(request.body.messages[1].content)).length;
+  writeTurn(dir, 'mute-1', 'say nothing');
+  await waitFor(() => askedForIt() === 1);
+  for (let count = 0; count < 5; count++) await send(base, 'POST', '/api/model/test');
+  await pause(300);
+  assert.equal(askedForIt(), 3);
+  await send(base, 'DELETE', '/api/sessions/mute-1');
+
+  // the server is down when a session runs and ends: tagged at the next start, but not the one from before tagging
+  await stopProcess(first.server);
+  writeTurn(dir, 'down-1', 'write the readme');
+  appendEvents(dir, 'down-1', [end]);
+  const beforeStart = tagRequests().length;
+  ({ base } = await startServer(dir));
+  await waitFor(async () => await tagTurn('down-1') === 1);
+  await pause(300);
+  assert.equal(tagRequests().length, beforeStart + 1);
+  assert.deepEqual((await sessionsOf(base)).get('old-1').tags, []);
 });
 
 test('a hidden tag is not offered to the model; Tag again tags the recent sessions anew; Tag sessions off sends nothing', async () => {

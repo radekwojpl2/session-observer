@@ -53,6 +53,7 @@ function loadExistingEvents() {
     try { transcripts.readTranscripts(session); } catch { /* ignore */ }
   }
   startBroadcasting();
+  tags.start(); // the sessions that ended a turn, or ended, while the server was down (features/tags)
 }
 
 // live sessions: keep picking up model steps even between hook events

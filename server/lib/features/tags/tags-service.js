@@ -3,8 +3,9 @@
 // go in one request, in the model's queue (one request at a time); a request takes the sessions waiting when its turn
 // comes, and the rest wait for the next one, so summaries never wait behind a long run of tags. A session with no
 // prompt gets no tags and no request; neither does a subagent's session (the session that started it is tagged).
-// Tags you set win: the model never changes them. With the model off, or Tag sessions off, nothing waits and no request
-// goes out; tags already made stay.
+// A session whose request failed waits for the model's next answer, and one that ended while the server was down for the
+// next start. Tags you set win: the model never changes them. With the model off, or Tag sessions off, nothing waits and
+// no request goes out; tags already made stay.
 'use strict';
 const { broadcast } = require('../../building-blocks/live-updates');
 const { sessions, sessionSummary } = require('../sessions/sessions');
@@ -17,26 +18,33 @@ const TURN_ENDS = new Set(['Stop', 'StopFailure', 'Interrupt']);
 const QUEUE_KEY = 'tags';
 const DAY_MS = 24 * 3600000;
 const RETAG_DAYS_MAX = 90;
+const MISSED_MAX = 3; // requests for one session that gave it no tags, until it waits for its next turn or end
 
 const waiting = new Set(); // session ids that wait for tags, oldest first
 const again = new Set();   // session ids Tag again asked for: tagged anew, their old tags kept until then
+const missed = new Map();  // session id → its requests that failed, or whose answer left it out
 
 const isOn = () => model.isOn() && repository.tagSettings().on;
 const offeredTags = () => { const hidden = repository.tagSettings().hidden; return prompt.TAG_IDS.filter(id => !hidden.includes(id)); };
 
-// a session the model tags: one with a prompt whose turn has ended, and no subagent's
-const isTaggable = session => !!session && !!session.turns && !session.busy && !parentOf(session, sessions);
+// the turns of the session that have ended: the one that runs now is not one of them
+const endedTurns = session => (session.busy ? session.turns - 1 : session.turns);
+
+// a session the model tags: one with a prompt whose turn has ended, and no subagent's. It can be in its next turn by
+// the time the model is free.
+const isTaggable = session => !!session && endedTurns(session) > 0 && !parentOf(session, sessions);
 
 // the stage the session is at: "end" once it ended, else "first"
 const stageOf = session => (session.ended ? 'end' : 'first');
 
-// whether the model should tag it now: never tagged, or tagged before it ended and it has ended since. Yours: never.
+// whether the model should tag it now: never tagged, or it has ended and its tags are from before that (from its first
+// turns, or from an earlier end: a session can be resumed). Yours: never.
 function needsTags(session) {
   if (!isTaggable(session)) return false;
   const entry = repository.tagsOf(session.id);
   if (!entry) return true;
   if (entry.by === 'model' && again.has(session.id)) return true;
-  return entry.by === 'model' && entry.stage !== 'end' && session.ended;
+  return entry.by === 'model' && session.ended && (entry.stage !== 'end' || session.turns > entry.turn);
 }
 
 function queueTags(sessionId) {
@@ -52,8 +60,22 @@ function noteEvents(events) {
   for (const event of events) {
     if ((TURN_ENDS.has(event.event) && event.data?.agent_id == null) || event.event === 'SessionEnd') touched.add(event.session_id);
   }
-  for (const sessionId of touched) if (needsTags(sessions.get(sessionId))) queueTags(sessionId);
+  for (const sessionId of touched) {
+    missed.delete(sessionId); // it did more: as many tries again
+    if (needsTags(sessions.get(sessionId))) queueTags(sessionId);
+  }
 }
+
+// the model answered a request (any feature's), so it works now: the sessions it gave no tags wait again, but not those
+// it gave none MISSED_MAX times
+function retryMissed() {
+  if (!isOn()) return;
+  for (const [sessionId, tries] of missed) {
+    if (!needsTags(sessions.get(sessionId))) missed.delete(sessionId);
+    else if (tries < MISSED_MAX) queueTags(sessionId);
+  }
+}
+model.onAnswer(retryMissed);
 
 const announce = session => { if (sessions.has(session.id)) broadcast('session', sessionSummary(session)); };
 
@@ -79,9 +101,17 @@ async function tagBatch(batch) {
   const offered = offeredTags();
   const request = prompt.tagMessages(batch, { contextTokens: model.contextTokens(), offered });
   if (!request) return;
-  const asked = new Map(batch.map(session => [session.id, { turn: session.turns, stage: stageOf(session) }]));
-  const answer = await model.ask(request.messages, { maxTokens: prompt.replyTokens(request.numbers.length) });
-  const found = prompt.tagsFromAnswer(answer.text, request.numbers, offered);
+  const asked = new Map(batch.map(session => [session.id, { turn: endedTurns(session), stage: stageOf(session) }]));
+  const triesBefore = new Map(request.numbers.map(sessionId => [sessionId, missed.get(sessionId) || 0]));
+  for (const sessionId of request.numbers) missed.delete(sessionId); // asked now: this answer does not make them wait again
+  let found = new Map();
+  try {
+    const answer = await model.ask(request.messages, { maxTokens: prompt.replyTokens(request.numbers.length) });
+    found = prompt.tagsFromAnswer(answer.text, request.numbers, offered);
+  } finally {
+    // the request failed, or its answer left them out
+    for (const [sessionId, tries] of triesBefore) if (!found.has(sessionId)) missed.set(sessionId, tries + 1);
+  }
   for (const [sessionId, tags] of found) {
     const session = sessions.get(sessionId);
     if (!session || repository.tagsOf(sessionId)?.by === 'you') continue; // deleted, or you set its tags meanwhile
@@ -111,7 +141,8 @@ function updateSettings(body) {
   const builtIn = prompt.BUILT_IN_TAGS.map(tag => tag.id);
   if (!Array.isArray(hidden) || hidden.some(id => !builtIn.includes(id))) return { error: `hidden: a list of built-in tag ids (${builtIn.join(', ')})` };
   repository.saveTagSettings({ on, hidden: builtIn.filter(id => hidden.includes(id)) });
-  if (!on) { waiting.clear(); again.clear(); }
+  if (!on) { waiting.clear(); again.clear(); missed.clear(); }
+  noteTaggingSince();
   if (on && !before.on) catchUp();
   announceSettings();
   return { state: publicState() };
@@ -125,7 +156,7 @@ function tagAgain(body) {
   if (!isOn()) return { error: 'the model is off, or Tag sessions is off' };
   const since = new Date(Date.now() - days * DAY_MS).toISOString();
   const chosen = [...sessions.values()]
-    .filter(session => isTaggable(session) && (session.last || '') >= since && repository.tagsOf(session.id)?.by !== 'you')
+    .filter(session => isTaggable(session) && !session.busy && (session.last || '') >= since && repository.tagsOf(session.id)?.by !== 'you')
     .sort((a, b) => (b.last || '').localeCompare(a.last || '')); // the newest first
   for (const session of chosen) {
     again.add(session.id);
@@ -151,17 +182,35 @@ function setTags(sessionId, body) {
   return { tags };
 }
 
-// The model was turned on or now runs elsewhere, or Tag sessions was turned on: the sessions in memory that need tags
-// and still run wait now, not at their next turn
+// keeps when tagging was turned on, or that it is off
+function noteTaggingSince() {
+  if (!isOn()) repository.saveTaggingSince(null);
+  else if (!repository.taggingSince()) repository.saveTaggingSince(new Date().toISOString());
+}
+
+// The model was turned on or now runs elsewhere, Tag sessions was turned on, or the server started: the sessions in
+// memory that need tags wait now, not at their next turn. One that has ended waits only if it was active since tagging
+// was turned on (the server was down when it ended): the others get tags from Tag again.
 function catchUp() {
   if (!isOn()) return;
-  for (const session of sessions.values()) if (!session.ended && needsTags(session)) queueTags(session.id);
+  const since = repository.taggingSince();
+  for (const session of sessions.values()) {
+    if (needsTags(session) && (!session.ended || (session.last || '') >= since)) queueTags(session.id);
+  }
 }
+
+// once the server has read the log at start
+function start() {
+  noteTaggingSince();
+  catchUp();
+}
+
 model.onSettingsChange((settingsNow, before) => {
+  noteTaggingSince();
   if (['provider', 'url', 'model'].some(field => settingsNow[field] !== before[field])) catchUp();
 });
 
 module.exports = {
-  noteEvents, publicState, updateSettings, tagAgain, setTags, catchUp,
+  start, noteEvents, publicState, updateSettings, tagAgain, setTags,
   removeTagsOf: repository.removeTagsOf, removeTagsOfKeys: repository.removeTagsOfKeys, clearTags: repository.clearTags,
 };

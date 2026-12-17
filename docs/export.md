@@ -288,6 +288,8 @@ what the agent sent, as it sent it. A field that is unknown is left out. Times a
 | <a id="lastActivity"></a>`lastActivity` | Its last event. |
 | <a id="status"></a>`status` | `working`, `idle` or `ended`. |
 | <a id="endReason"></a>`endReason` | Why it ended. |
+| <a id="tags"></a>`tags` | The kind of work it is: 1 or 2 of `feature`, `bug fix`, `refactor`, `tests`, `review`, `planning`, `docs`, `ci & deploy`, `maintenance`, `research`, or `other`. Absent when it has none. See [Topics from a model](guide.md#topics-from-a-model). |
+| <a id="tagsSetBy"></a>`tagsSetBy` | Who set its `tags`: `model` or `you` (the person). Absent when it has none. |
 | <a id="turns"></a>`turns` | Prompts sent. |
 | <a id="modelSteps"></a>`modelSteps` | Model responses. |
 | <a id="toolCalls"></a>`toolCalls` | Tool calls made. |

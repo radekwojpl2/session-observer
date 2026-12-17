@@ -120,3 +120,17 @@ test('Topic: a session with 2 tags gives half of its prompts and cost to each; t
   assert.equal(topics.spokes.length, 10, 'always the same spokes');
   assert.equal(topics.spokes.find(spoke => spoke.id === 'docs').before, 1);
 });
+
+test('Topic: the notice that days are not loaded covers the period before too, which the other groupings do not show', async () => {
+  const { context, setAnswer } = usageSandbox();
+  setAnswer(query => ({ from: query.from, to: query.to, days: [] }));
+  vm.runInContext('usageView.period = 7; loadUsage()', context);
+  await settle();
+  const loadedFrom = vm.runInContext('periodDays(7)', context)[0]; // the server loads the last 7 days at start
+  context.state.history = { loadedFrom, olderDays: 3 };
+  const partialBefore = grouping => vm.runInContext(`usageView.grouping = '${grouping}'; usageSummary().partialBefore`, context);
+  assert.equal(partialBefore('agent'), null);
+  assert.equal(partialBefore('topic'), loadedFrom);
+  context.state.history = { loadedFrom, olderDays: 0 }; // nothing older to load
+  assert.equal(partialBefore('topic'), null);
+});

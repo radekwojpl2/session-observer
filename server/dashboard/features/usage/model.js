@@ -230,13 +230,14 @@ function usageSummary() {
   const activeDays = [...perDay.values()].filter(entry => entry.total.steps > 0);
   const busiest = activeDays.reduce((best, entry) => (!best || usageValue(entry.total) > usageValue(best.total) ? entry : best), null);
   const loadedFrom = state.history.loadedFrom;
+  const firstDayShown = grouping === 'topic' ? periodDays(usageView.period * 2)[0] : days[0]; // Topic shows the period before too
   return {
     days, perDay: days.map(day => perDay.get(day)), series, slots, totals, activeDays: activeDays.length, busiest,
     sessionCount: totals.sessions.size, topSessions,
     lists: Object.fromEntries(USAGE_LISTS.map(by => [by, groupTotals(rows, by)])),
     topics: grouping === 'topic' ? topicSummary(answer, days) : null,
     // days before the oldest loaded day folder can miss sessions (the folders are UTC days)
-    partialBefore: loadedFrom && state.history.olderDays && days[0] < loadedFrom ? loadedFrom : null,
+    partialBefore: loadedFrom && state.history.olderDays && firstDayShown < loadedFrom ? loadedFrom : null,
   };
 }
 // ---- Topic (features/tags): the share of prompts per tag in the period, against the period before
