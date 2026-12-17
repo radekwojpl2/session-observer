@@ -240,16 +240,21 @@ function tagFieldsOf(sessionId) {
   return { tags: entry.tags, tagInfo: { by: entry.by, turn: entry.turn, at: entry.at, model: entry.model } };
 }
 
+// its agent's process is known and still open: not ended, not gone, and not taken over by a newer session
+const isAgentOpen = session => !!session.pid && !!session.pidStarted && !session.processGone && !session.processTakenOver && !session.ended;
+
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, ...fields } = session;
+  const agentOpen = isAgentOpen(session);
   return {
     ...fields, title: session.agentTitle || session.firstPrompt, subagents: session.subagents + subagentSessionCount(session), pinned: isPinned(session.id), context: contextUsage(session),
     parent: parentOf(session, sessions), eventCount: events.length, running: pendingToolStarts.size,
     modelSummary: modelSummaryOf(session.id), // what it does, from the optional model (features/summaries), or null
     ...tagFieldsOf(session.id), // what kind of work it is (features/tags)
-    canFocus: canFocusWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // the dashboard's Focus button (features/sessions/sessions-service.js)
-    canPicture: canPictureWindows && !!pid && !!pidStarted && !processGone && !processTakenOver && !session.ended, // its window on Home (the same)
+    agentOpen, // false: closed, or not known (no process on Linux)
+    canFocus: canFocusWindows && agentOpen, // the dashboard's Focus button (features/sessions/sessions-service.js)
+    canPicture: canPictureWindows && agentOpen, // its window on Home (the same)
   };
 }
 

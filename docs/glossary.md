@@ -17,6 +17,9 @@ Terms that the dashboard and these docs use. arc42 section 12.
 | Tool group | A set of tools in the dashboard: files, shell, git, MCP, network, browser, agents, skills, context, other. |
 | Problem | An error event, or a permission that was refused. |
 | Needs you | The session waits for you: a permission, a question, or an MCP server that asks for input. |
+| Running agent | An agent whose session did not end, and that is open or had an event in the last 30 minutes. Home counts these. |
+| Idle | The agent is open, but its session had no event for 30 minutes. |
+| Inactive | The session had no event for 30 minutes, and no open agent is known for it. |
 
 ## Context and cost
 

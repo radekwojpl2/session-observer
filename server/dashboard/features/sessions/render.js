@@ -5,6 +5,7 @@ const SESSION_STATUS = {
   needsYou: () => [TEXT.sessionState.needsYou, 'dot need'],
   working: () => [TEXT.sessionState.working, 'dot busy'],
   yourTurn: () => [TEXT.sessionState.live, 'dot on'],
+  idle: () => [TEXT.sessionState.idle, 'dot'],
   inactive: () => [TEXT.sessionState.inactive, 'dot'],
   ended: () => [TEXT.sessionState.ended, 'dot ended'],
 };

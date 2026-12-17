@@ -25,7 +25,7 @@ TRANSLATIONS.it = (() => {
     missionControl: {
       running: 'In esecuzione',
       intro: 'Un\'immagine dal vivo della finestra di ogni agente in esecuzione, anche se è dietro altre finestre, o il testo del suo terminale. Fai clic su una per portare quella finestra in primo piano.',
-      loading: 'Acquisizione dell\'immagine…', focus: name => `Porta in primo piano la finestra di ${name}`,
+      loading: 'Acquisizione dell\'immagine…', noneShown: 'Nessuno da mostrare qui: i filtri li nascondono, o le loro finestre non si possono mostrare.', focus: name => `Porta in primo piano la finestra di ${name}`,
       shared: names => `Condivide la finestra con ${names}: qui si vede la sua scheda, come testo.`,
       sharedPicture: names => `Condivide la finestra con ${names}: l'immagine mostra la scheda in primo piano.`,
       behindText: 'Un\'altra scheda è in primo piano in questa finestra: qui si vede il suo testo.',
@@ -279,7 +279,7 @@ TRANSLATIONS.it = (() => {
       startedSession: 'avviata', createdWorktree: 'creato', changedConfig: 'modificata',
     },
 
-    sessionState: { needsYou: 'ti aspetta', yourTurn: 'tocca a te', ended: 'terminata', working: 'al lavoro', live: 'attiva', inactive: 'inattiva' },
+    sessionState: { needsYou: 'ti aspetta', yourTurn: 'tocca a te', ended: 'terminata', working: 'al lavoro', live: 'attiva', inactive: 'inattiva', idle: 'a riposo' },
     needYouN: n => `Ti aspettano: ${n}`,
     home: {
       pinned: 'Sessioni fissate', pinSession: 'Fissa sessione', unpinSession: 'Rimuovi la sessione dalle fissate',
@@ -287,7 +287,7 @@ TRANSLATIONS.it = (() => {
       focus: 'Mostra', focusTitle: 'Porta in primo piano la finestra di questo agente',
       focusFailed: { notAllowed: 'macOS non ha permesso a Session Observer di controllare il terminale. Consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', gone: 'L’agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Mostra potesse trovarne la finestra: avviala o riprendila di nuovo.', nowindow: 'Finestra dell’agente non trovata.', refused: 'Windows non ha lasciato passare la finestra in primo piano.', failed: 'Qualcosa è andato storto nel portare la finestra in primo piano.', unsupported: 'Mostra funziona solo su Windows e macOS.', remote: 'Questa pagina è aperta da un altro computer: Mostra funziona solo sul computer dell’agente.', other: r => `Impossibile mostrare la finestra: ${r}` },
       needsYou: 'Ti aspetta', allClear: 'Al momento niente ti aspetta.',
-      running: n => `${n} ${noun('agente in esecuzione', 'agenti in esecuzione')(n)}`, noneRunning: 'Nessun agente in esecuzione', waiting: n => `${n} ${noun('ti aspetta', 'ti aspettano')(n)}`,
+      running: n => `${n} ${noun('agente in esecuzione', 'agenti in esecuzione')(n)}`, noneRunning: 'Nessun agente in esecuzione', working: n => `${n} al lavoro`, partOf: (n, all) => `${n} di ${all}`, waiting: n => `${n} ${noun('ti aspetta', 'ti aspettano')(n)}`,
       sessionsIn: (n, range) => `${n} ${noun('sessione', 'sessioni')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sessione', 'sessioni')(n)}`,
       waitingIn: (agent, name) => `${agent} ti aspetta in «${name}»`, bringToFront: 'Porta la finestra in primo piano', newest: (name, ago) => `il più recente: ${name} · ${ago}`,
       permission: t => (t ? `Permesso di usare ${t}` : 'Serve un permesso'), question: 'Domanda per te', mcp: s => `${s || 'Un server MCP'} chiede un input`,

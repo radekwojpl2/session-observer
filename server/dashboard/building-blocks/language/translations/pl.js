@@ -27,7 +27,7 @@ TRANSLATIONS.pl = (() => {
     missionControl: {
       running: 'Działające',
       intro: 'Podgląd na żywo okna każdego działającego agenta, nawet zasłoniętego innymi oknami, albo tekst jego terminala. Kliknięcie przenosi to okno na wierzch.',
-      loading: 'Robienie zdjęcia okna…', focus: name => `Przenieś na wierzch okno sesji ${name}`,
+      loading: 'Robienie zdjęcia okna…', noneShown: 'Nie ma tu czego pokazać: ukrywają je filtry albo nie da się pokazać ich okien.', focus: name => `Przenieś na wierzch okno sesji ${name}`,
       shared: names => `To samo okno co ${names}: tu widać własną kartę tej sesji, jako tekst.`,
       sharedPicture: names => `To samo okno co ${names}: obraz pokazuje kartę na wierzchu.`,
       behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',
@@ -281,7 +281,7 @@ TRANSLATIONS.pl = (() => {
       startedSession: 'start', createdWorktree: 'utworzono', changedConfig: 'zmieniono',
     },
 
-    sessionState: { needsYou: 'czeka na Ciebie', yourTurn: 'Twoja kolej', ended: 'zakończona', working: 'pracuje', live: 'aktywna', inactive: 'nieaktywna' },
+    sessionState: { needsYou: 'czeka na Ciebie', yourTurn: 'Twoja kolej', ended: 'zakończona', working: 'pracuje', live: 'aktywna', inactive: 'nieaktywna', idle: 'bezczynna' },
     needYouN: n => `Czeka na Ciebie: ${n}`,
     home: {
       pinned: 'Przypięte sesje', pinSession: 'Przypnij sesję', unpinSession: 'Odepnij sesję',
@@ -289,7 +289,7 @@ TRANSLATIONS.pl = (() => {
       focus: 'Pokaż okno', focusTitle: 'Przenieś okno tego agenta na wierzch',
       focusFailed: { notAllowed: 'macOS nie pozwolił Session Observer sterować terminalem. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', gone: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim dało się znaleźć jej okno: uruchom ją lub wznów ponownie.', nowindow: 'Nie znaleziono okna agenta.', refused: 'Windows nie pozwolił przenieść okna na wierzch.', failed: 'Coś poszło nie tak przy przenoszeniu okna na wierzch.', unsupported: 'Pokazywanie okna działa tylko w Windows i macOS.', remote: 'Ta strona jest otwarta z innego komputera: okno da się pokazać tylko na komputerze agenta.', other: r => `Nie udało się pokazać okna: ${r}` },
       needsYou: 'Czeka na Ciebie', allClear: 'Nic teraz na Ciebie nie czeka.',
-      running: n => `${n} ${noun('agent działa', 'agenty działają', 'agentów działa')(n)}`, noneRunning: 'Żaden agent nie działa', waiting: n => `${n} ${noun('czeka', 'czekają', 'czeka')(n)} na Ciebie`,
+      running: n => `${n} ${noun('agent działa', 'agenty działają', 'agentów działa')(n)}`, noneRunning: 'Żaden agent nie działa', working: n => `${n} ${noun('pracuje', 'pracują', 'pracuje')(n)}`, partOf: (n, all) => `${n} z ${all}`, waiting: n => `${n} ${noun('czeka', 'czekają', 'czeka')(n)} na Ciebie`,
       sessionsIn: (n, range) => `${n} ${noun('sesja', 'sesje', 'sesji')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sesja', 'sesje', 'sesji')(n)}`,
       waitingIn: (agent, name) => `${agent} czeka na Ciebie w „${name}”`, bringToFront: 'Pokaż okno na wierzchu', newest: (name, ago) => `najnowszy: ${name} · ${ago}`,
       permission: t => (t ? `Zgoda na użycie ${t}` : 'Potrzebna zgoda'), question: 'Pytanie do Ciebie', mcp: s => `${s || 'Serwer MCP'} prosi o dane`,

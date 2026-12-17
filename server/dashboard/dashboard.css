@@ -1767,6 +1767,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .mc-mode > button { height: 26px; font-size: 12px; }
 .home .mc-mode > button.cur { background: var(--panel); box-shadow: var(--h-seg-sh); }
 .home .mc-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+.mc-none { margin: 0 14px; color: var(--muted); }
 .home .mc-tile { gap: 10px; padding: 12px; border: 0; border-radius: var(--r-tile); background: var(--panel); overflow: visible; }
 .home .mc-tile.act-needsYou { border: 0; box-shadow: none; }
 .home .mc-head { gap: 8px; padding: 2px 4px 0; font-size: 13px; }

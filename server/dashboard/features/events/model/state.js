@@ -23,6 +23,7 @@ const state = {
   frozenEvents: [],
   connected: false,
   lastUpdateAt: null,
+  canPictureWindows: null,  // whether the server can picture windows on its system (not on Linux); null: not known yet
   theme: storage.get(SETTING_KEYS.theme, 'auto'),
   view: 'overview',
 };

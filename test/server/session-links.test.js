@@ -99,7 +99,7 @@ test('Claude Code → Codex: a refused or interrupted call does not stay running
 function dashboardOver(sessions) {
   const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
   const prelude = 'const state = { sessions: new Map(sessions.map(session => [session.id, session])) };\n'
-    + 'const sessionActivity = session => session.activity;\n';
+    + 'const sessionActivity = session => session.activity;\nconst isSessionRunning = session => !["inactive", "ended"].includes(session.activity);\n';
   return new Function('sessions', prelude + source('features/sessions/links.js') + '\n' + source('features/home/model.js')
     + '\nreturn { homeStartedTree, sessionsStartedByCall, childSessionsOf, forgetSessionLinks, state };')(sessions);
 }

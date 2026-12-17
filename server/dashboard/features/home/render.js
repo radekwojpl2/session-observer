@@ -3,7 +3,7 @@
 // waits on you, then the live windows of the running agents (features/mission-control), the reports agents sent back,
 // your pinned sessions, and when each session ran, as a timeline (home/timeline.js). A row opens its session.
 const WAIT_TEXT_MAX = 160;
-const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', inactive: 'dot', ended: 'dot' };
+const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', idle: 'dot', inactive: 'dot', ended: 'dot' };
 const HOME_RANGE_TEXT = { 3600000: 'range1h', 21600000: 'range6h', 86400000: 'range24h', 604800000: 'range7d' };
 const HOME_CHEVRON = { open: 'M3 6l5 5 5-5', shut: 'M6 3l5 5-5 5' };
 const HOME_ALERT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5v4.5M8 11.5v.2"/><circle cx="8" cy="8" r="6.5"/></svg>';
@@ -111,14 +111,15 @@ function homeReportsHtml() {
     () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
 }
 
-// the view's header on the band: "Home", then how many agents run and wait on you (every loaded session, as the
-// Needs you section counts them), and how many sessions the range holds
+// the view's header on the band: "Home", then how many agents run, work and wait on you (every loaded session, as the
+// Needs you section counts them; Running says "2 of 3" when it shows fewer), and how many sessions the range holds
 function homeHeaderHtml(shownCount) {
   const all = [...state.sessions.values()];
-  const running = all.filter(session => !isPastSession(session)).length;
+  const running = runningSessions().length;
+  const working = all.filter(session => sessionActivity(session) === 'working').length;
   const waiting = sessionsNeedingYou(all).length;
   const rangeKey = HOME_RANGE_TEXT[state.rangeMs];
-  const agents = [running ? TEXT.home.running(running) : TEXT.home.noneRunning, waiting ? TEXT.home.waiting(waiting) : ''].filter(Boolean).join(', ');
+  const agents = [running ? TEXT.home.running(running) : TEXT.home.noneRunning, working ? TEXT.home.working(working) : '', waiting ? TEXT.home.waiting(waiting) : ''].filter(Boolean).join(', ');
   const sessions = rangeKey ? TEXT.home.sessionsIn(shownCount, TEXT[rangeKey]) : TEXT.home.sessionsAll(shownCount);
   return `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2>`
     + `<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}</div></div></header>`;

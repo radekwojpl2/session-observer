@@ -25,7 +25,7 @@ TRANSLATIONS.fr = (() => {
     missionControl: {
       running: 'En cours',
       intro: 'Une image en direct de la fenêtre de chaque agent en cours, même derrière d\'autres fenêtres, ou le texte de son terminal. Un clic met cette fenêtre au premier plan.',
-      loading: 'Capture de l\'image…', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
+      loading: 'Capture de l\'image…', noneShown: 'Aucun à afficher ici : les filtres les masquent, ou leur fenêtre ne peut pas être affichée.', focus: name => `Mettre au premier plan la fenêtre de ${name}`,
       shared: names => `Partage une fenêtre avec ${names} : on voit ici son propre onglet, en texte.`,
       sharedPicture: names => `Partage une fenêtre avec ${names} : l'image montre l'onglet au premier plan.`,
       behindText: 'Un autre onglet est au premier plan dans cette fenêtre : on voit ici son texte.',
@@ -279,7 +279,7 @@ TRANSLATIONS.fr = (() => {
       startedSession: 'démarrée', createdWorktree: 'créé', changedConfig: 'modifiée',
     },
 
-    sessionState: { needsYou: 'vous attend', yourTurn: 'à vous', ended: 'terminée', working: 'au travail', live: 'active', inactive: 'inactive' },
+    sessionState: { needsYou: 'vous attend', yourTurn: 'à vous', ended: 'terminée', working: 'au travail', live: 'active', inactive: 'inactive', idle: 'en veille' },
     needYouN: n => `Vous attendent : ${n}`,
     home: {
       pinned: 'Sessions épinglées', pinSession: 'Épingler la session', unpinSession: 'Désépingler la session',
@@ -287,7 +287,7 @@ TRANSLATIONS.fr = (() => {
       focus: 'Afficher', focusTitle: 'Mettre la fenêtre de cet agent au premier plan',
       focusFailed: { notAllowed: 'macOS n’a pas laissé Session Observer contrôler votre terminal. Autorisez-le dans Réglages Système → Confidentialité et sécurité → Automatisation.', gone: 'L’agent ne tourne plus.', unknown: 'Cette session a démarré avant qu’Afficher puisse trouver sa fenêtre : relancez-la ou reprenez-la.', nowindow: 'Fenêtre de l’agent introuvable.', refused: 'Windows n’a pas laissé la fenêtre passer au premier plan.', failed: 'Un problème est survenu en affichant la fenêtre au premier plan.', unsupported: 'Afficher ne fonctionne que sous Windows et macOS.', remote: 'Cette page est ouverte depuis une autre machine : Afficher ne fonctionne que sur la machine de l’agent.', other: r => `Impossible d’afficher la fenêtre: ${r}` },
       needsYou: 'Vous attend', allClear: 'Rien ne vous attend pour l’instant.',
-      running: n => `${n} ${noun('agent en cours', 'agents en cours')(n)}`, noneRunning: 'Aucun agent en cours', waiting: n => `${n} ${noun('vous attend', 'vous attendent')(n)}`,
+      running: n => `${n} ${noun('agent en cours', 'agents en cours')(n)}`, noneRunning: 'Aucun agent en cours', working: n => `${n} au travail`, partOf: (n, all) => `${n} sur ${all}`, waiting: n => `${n} ${noun('vous attend', 'vous attendent')(n)}`,
       sessionsIn: (n, range) => `${n} ${noun('session', 'sessions')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('session', 'sessions')(n)}`,
       waitingIn: (agent, name) => `${agent} vous attend dans « ${name} »`, bringToFront: 'Mettre la fenêtre au premier plan', newest: (name, ago) => `le plus récent : ${name} · ${ago}`,
       permission: t => (t ? `Autorisation d’utiliser ${t}` : 'Autorisation requise'), question: 'Question pour vous', mcp: s => `${s || 'Un serveur MCP'} demande une saisie`,
