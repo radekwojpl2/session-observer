@@ -51,7 +51,7 @@ TRANSLATIONS.pt = (() => {
       statusTitle: 'Último pedido', status: { off: 'Desligado', unknown: 'Ligado, nenhum pedido ainda', ok: 'Respondeu', unreachable: 'Inacessível', limited: 'No limite', key: 'Chave recusada', error: 'Falhou' },
       queued: n => `${n} na fila`,
     },
-    summaries: { title: 'Resumo', finished: 'Concluído', stopped: 'Interrompido', asked: 'Pedido', before: 'Antes deste turno', forTurn: n => `turno ${n}`, newerTurn: n => `o turno ${n} aguarda o seu resumo`, madeBy: note => `Resumo de um modelo: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Resumo', prompt: 'Prompt', lastCall: 'Último', waiting: 'à espera do modelo', finished: 'Concluído', stopped: 'Interrompido', asked: 'Pedido', before: 'Antes deste turno', forTurn: n => `turno ${n}`, newerTurn: n => `o turno ${n} aguarda o seu resumo`, madeBy: note => `Resumo de um modelo: ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: 'Etiquetas', add: '+ etiqueta', remove: tag => `Remover ${tag}`, filterBy: tag => `Mostrar só as sessões com a etiqueta ${tag}`, clearFilter: 'Mostrar todas as sessões',
       waiting: 'As etiquetas chegam quando o primeiro prompt termina, e de novo quando a sessão termina.', byModel: turn => `do modelo no prompt ${turn}`, byYou: 'definidas à mão: o modelo não as muda', untagged: 'ainda sem etiqueta',

@@ -3,13 +3,28 @@
 // works in, as a virtual machine manager shows its machines, or the text its terminal shows. A tile brings that window to the front
 // (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/mission-control/controls.js
 // fetches them and puts them in (data-live), so a redraw of Home leaves them as they are.
-const SCREEN_MODES = ['picture', 'text'];
+//   With a model on, Summary shows each running agent as a card in place of its window (summary-card.js).
+const SCREEN_MODES = ['picture', 'text', 'summary'];
 
-// the running sessions whose window the server can picture, as Home filters them (agent, search), what needs you first;
-// none in a dashboard opened from another machine, as the server pictures windows only for its own
+// the running sessions whose window the server can picture, as Home filters them (agent, search); none in a dashboard
+// opened from another machine, as the server pictures windows only for its own
+const picturedSessions = () => (isRemoteDashboard() ? [] : homeMatchingSessions().filter(session => session.canPicture));
+
+// whether this page can show windows at all: not from another machine, and not on Linux; null: the server did not say yet
+const canPictureHere = () => (isRemoteDashboard() ? false : state.canPictureWindows);
+
+// the mode the tiles show. Summary needs a model: with it off, the choice is kept and pictures show. Where no window can
+// ever be shown, a model that is on shows cards whatever the choice.
+function shownScreenMode() {
+  const modelUnknown = !modelConnectionView.answer; // the page just opened: the choice stands until the server answers
+  if (screenMode === 'summary') return isModelOn() || modelUnknown ? 'summary' : 'picture';
+  return isModelOn() && canPictureHere() === false ? 'summary' : screenMode;
+}
+
+// the sessions with a tile, what needs you first: in Summary every running one, as a card needs no window
 function missionControlSessions() {
-  if (isRemoteDashboard()) return [];
-  return homeMatchingSessions().filter(session => session.canPicture).sort(byNeedsYouThenStart);
+  const shown = shownScreenMode() === 'summary' ? homeMatchingSessions().filter(isSessionRunning) : picturedSessions();
+  return shown.sort(byNeedsYouThenStart);
 }
 
 // a tile's state; an idle agent's with the time since its last event: "idle · 2h"
@@ -34,23 +49,31 @@ function tileFactsHtml(session, activity) {
   return facts.length ? `<p class="mc-facts">${facts.join(' ')}</p>` : '';
 }
 
+// the agent's window, as its picture or its text: a button that brings it to the front
+function windowTileHtml(session) {
+  const name = homeSessionName(session), id = escapeHtml(session.id);
+  return `<button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
+        <img data-live data-screen-picture="${id}" alt=""><pre class="mc-text" data-live data-screen-text="${id}" hidden></pre>
+        <span class="mc-note" data-live data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-live data-screen-shared="${id}" hidden></span>
+        <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button>`;
+}
+
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   return `<li class="mc-tile act-${activity}" data-item="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
-        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${tileFactsHtml(session, activity)}${summaryLineHtml(session)}
-      <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
-        <img data-live data-screen-picture="${id}" alt=""><pre class="mc-text" data-live data-screen-text="${id}" hidden></pre>
-        <span class="mc-note" data-live data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-live data-screen-shared="${id}" hidden></span>
-        <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button></li>`;
+        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${tileFactsHtml(session, activity)}${shownScreenMode() === 'summary' ? summaryTileHtml(session) : summaryLineHtml(session) + windowTileHtml(session)}</li>`;
 }
 
-// Picture | Text: how every tile shows its window, at the right of the section's heading
+// Picture | Text, and Summary while a model is on: how every tile shows its agent, at the right of the section's
+// heading; none where no window can ever be shown, as only cards show there
 function screenModeSwitchHtml() {
+  if (canPictureHere() === false) return '';
+  const shown = shownScreenMode(), modes = SCREEN_MODES.filter(mode => mode !== 'summary' || isModelOn() || shown === 'summary');
   return `<span class="grow"></span><span class="mc-mode-label">${escapeHtml(TEXT.missionControl.modeLabel)}</span>`
-    + `<span class="vseg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${SCREEN_MODES.map(mode =>
-    `<button type="button" data-screen-mode="${mode}" class="${screenMode === mode ? 'cur' : ''}" aria-pressed="${screenMode === mode}">${escapeHtml(TEXT.missionControl.mode[mode])}</button>`).join('')}</span>`;
+    + `<span class="vseg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${modes.map(mode =>
+    `<button type="button" data-screen-mode="${mode}" class="${shown === mode ? 'cur' : ''}" aria-pressed="${shown === mode}">${escapeHtml(mode === 'summary' ? TEXT.summaries.title : TEXT.missionControl.mode[mode])}</button>`).join('')}</span>`;
 }
 
 // the text of a console as HTML: runs of text in the console's 16 colors (t-f<foreground> t-b<background>), and its
@@ -86,10 +109,10 @@ function runningProjectHtml(project) {
 }
 
 // Home's Running section (app/views.js puts it in homeViewHtml), by project: none when no agent runs, or where no window can ever be
-// shown (Linux, a dashboard opened from another machine); collapsed, it shows no tiles, so no picture is fetched
+// shown (canPictureHere) and no model is on for cards; collapsed, it shows no tiles, so no picture is fetched
 function runningTilesHtml() {
   const shown = missionControlSessions(), running = runningSessions().length;
-  if (!shown.length && (!running || isRemoteDashboard() || !state.canPictureWindows)) return '';
+  if (!shown.length && (!running || (!canPictureHere() && shownScreenMode() !== 'summary'))) return '';
   // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
     title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,

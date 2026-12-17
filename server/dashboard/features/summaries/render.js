@@ -2,7 +2,7 @@
 // Session Observer dashboard — what a session does, as the optional model sums it up (session.modelSummary, made on the
 // server by features/summaries): while a turn runs, its progress (what the agent does now, the turn's task and steps);
 // once it ends, the result (finished or stopped, a line and a paragraph); and a name for each turn that ended. Home's
-// Running tiles show one line, the Overview a card, and the Overview and the Route name the turns. A session with no
+// Running tiles show one line, or a card (features/mission-control/summary-card.js), the Overview a card, and the Overview and the Route name the turns. A session with no
 // summary shows none of it, as before the model. The text comes from a model that read the session: it is shown as
 // plain text, never as HTML.
 
@@ -41,11 +41,19 @@ function summaryLineHtml(session) {
     + `<span class="sum-mark" aria-hidden="true">✦</span>${resultLineHtml(result)}</p>`;
 }
 
-// the steps of the turn that runs: ✓ the finished ones, → the one under way
-function progressStepsHtml(progress) {
+// the steps of the turn that runs: ✓ the finished ones, → the one under way (· in a session that went quiet: live false)
+function progressStepsHtml(progress, live) {
   if (!progress.steps?.length) return '';
-  return `<ol class="sum-steps">${progress.steps.map(step => `<li class="${step.now ? 'now' : 'done'}"><span aria-hidden="true">${step.now ? '→' : '✓'}</span>${escapeHtml(step.text)}</li>`).join('')}</ol>`;
+  return `<ol class="sum-steps">${progress.steps.map((step, index) => `<li class="${!step.now ? 'done' : live ? 'now' : 'quiet'}" data-item="${index}"><span aria-hidden="true">${!step.now ? '✓' : live ? '→' : '·'}</span>${escapeHtml(step.text)}</li>`).join('')}</ol>`;
 }
+
+// the progress of the turn that runs: what the agent does now, what it was asked and its steps
+const progressHtml = (progress, live = true) => `<p class="sum-head${live ? ' live' : ''}">${escapeHtml(progress.headline)}</p>`
+  + (progress.task ? `<p class="sum-task"><span>${escapeHtml(TEXT.summaries.asked)}:</span> ${escapeHtml(progress.task)}</p>` : '')
+  + progressStepsHtml(progress, live);
+
+// what the session got done: the result's line and its paragraph
+const resultHtml = result => `<p class="sum-head">${resultLineHtml(result)}</p>` + (result.about ? `<p class="sum-about">${escapeHtml(result.about)}</p>` : '');
 
 // Overview: a wide card with the summary, or ''. While a turn runs: its progress, then what the session got done
 // before it; else the result.
@@ -55,14 +63,12 @@ function summaryCardHtml(session) {
   const text = TEXT.summaries;
   let body = '', note;
   if (progress) {
-    body += `<p class="sum-head live">${escapeHtml(progress.headline)}</p>`
-      + (progress.task ? `<p class="sum-task"><span>${escapeHtml(text.asked)}:</span> ${escapeHtml(progress.task)}</p>` : '')
-      + progressStepsHtml(progress);
+    body += progressHtml(progress);
     note = summaryNote(session, progress);
   }
   if (result) {
     const before = progress ? `<p class="sum-before">${escapeHtml(text.before)}</p>` : '';
-    body += `${before}<p class="sum-head">${resultLineHtml(result)}</p>` + (result.about ? `<p class="sum-about">${escapeHtml(result.about)}</p>` : '');
+    body += before + resultHtml(result);
     if (!progress) {
       note = summaryNote(session, result) + (result.turn < (session.turns || 0) ? ` · ${text.newerTurn(session.turns)}` : '');
     }

@@ -49,7 +49,7 @@ TRANSLATIONS.ko = (() => {
       statusTitle: '마지막 요청', status: { off: '꺼짐', unknown: '켜짐, 아직 요청 없음', ok: '응답함', unreachable: '연결할 수 없음', limited: '한도 도달', key: '키 거부됨', error: '실패' },
       queued: n => `대기 ${n}개`,
     },
-    summaries: { title: '요약', finished: '완료', stopped: '중단됨', asked: '요청', before: '이 턴 이전', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: '요약', prompt: '프롬프트', lastCall: '최근', waiting: '모델을 기다리는 중', finished: '완료', stopped: '중단됨', asked: '요청', before: '이 턴 이전', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: '태그', add: '+ 태그', remove: tag => `${tag} 제거`, filterBy: tag => `${tag} 태그가 있는 세션만 보기`, clearFilter: '모든 세션 보기',
       waiting: '태그는 첫 프롬프트가 끝난 뒤, 그리고 세션이 끝날 때 붙습니다.', byModel: turn => `프롬프트 ${turn}에서 모델이 붙임`, byYou: '직접 설정함: 모델이 바꾸지 않습니다', untagged: '아직 태그 없음',

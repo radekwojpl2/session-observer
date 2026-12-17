@@ -49,7 +49,7 @@ TRANSLATIONS.ja = (() => {
       statusTitle: '最後のリクエスト', status: { off: 'オフ', unknown: 'オン、リクエストはまだありません', ok: '応答あり', unreachable: '接続できません', limited: '上限に達しました', key: 'キーが拒否されました', error: '失敗' },
       queued: n => `待機中 ${n} 件`,
     },
-    summaries: { title: '要約', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: '要約', prompt: 'プロンプト', lastCall: '直近', waiting: 'モデルを待っています', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: 'タグ', add: '+ タグ', remove: tag => `${tag} を外す`, filterBy: tag => `タグ「${tag}」のセッションだけを表示`, clearFilter: 'すべてのセッションを表示',
       waiting: 'タグは最初のプロンプトが終わったあとと、セッションが終わったときに付きます。', byModel: turn => `プロンプト ${turn} の時点でモデルが付与`, byYou: '手動で設定: モデルは変更しません', untagged: 'タグなし',

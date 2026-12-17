@@ -16,7 +16,7 @@ Overview: [README.md](README.md).
 | CI tests | Node 22 | Node 22 | Node 18, 20, 22, 24 |
 | Dev build smoke test | ✅ | ❌ | ✅ |
 
-On Linux, the server sends `canFocus: false` and `canPicture: false`. The dashboard then shows no Focus button and no live windows. The agent's process is not known there, so `agentOpen` is false, and a quiet session is "inactive", not "idle".
+On Linux, the server sends `canFocus: false` and `canPicture: false`. The dashboard then shows no Focus button and no live windows. With a model on, Home → Running shows summary cards there instead. The agent's process is not known there, so `agentOpen` is false, and a quiet session is "inactive", not "idle".
 
 ## How one code base runs on three systems
 

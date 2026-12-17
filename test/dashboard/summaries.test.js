@@ -56,7 +56,7 @@ test('a turn that runs: what the agent does now, its task and steps; the result 
   assert.match(summaryLineHtml(session), /Running the cart tests/);
   const card = summaryCardHtml(session);
   assert.match(card, /<p class="sum-task"><span>Asked:<\/span> Fix the cart<\/p>/);
-  assert.match(card, /<li class="done"><span aria-hidden="true">✓<\/span>Read the code<\/li><li class="now"><span aria-hidden="true">→<\/span>Run the tests<\/li>/);
+  assert.match(card, /<li class="done" data-item="0"><span aria-hidden="true">✓<\/span>Read the code<\/li><li class="now" data-item="1"><span aria-hidden="true">→<\/span>Run the tests<\/li>/);
   assert.match(card, /Before this turn[\s\S]*Fixed the cart total/);
 });
 

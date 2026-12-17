@@ -51,7 +51,7 @@ TRANSLATIONS.de = (() => {
       statusTitle: 'Letzte Anfrage', status: { off: 'Aus', unknown: 'An, noch keine Anfrage', ok: 'Beantwortet', unreachable: 'Nicht erreichbar', limited: 'Am Limit', key: 'Schlüssel abgelehnt', error: 'Fehlgeschlagen' },
       queued: n => `${n} wartend`,
     },
-    summaries: { title: 'Zusammenfassung', finished: 'Fertig', stopped: 'Abgebrochen', asked: 'Auftrag', before: 'Vor diesem Turn', forTurn: n => `Turn ${n}`, newerTurn: n => `Turn ${n} wartet auf die Zusammenfassung`, madeBy: note => `Zusammenfassung von einem Modell: ${note}` }, // what a session does, from the model (features/summaries)
+    summaries: { title: 'Zusammenfassung', prompt: 'Prompt', lastCall: 'Zuletzt', waiting: 'wartet auf das Modell', finished: 'Fertig', stopped: 'Abgebrochen', asked: 'Auftrag', before: 'Vor diesem Turn', forTurn: n => `Turn ${n}`, newerTurn: n => `Turn ${n} wartet auf die Zusammenfassung`, madeBy: note => `Zusammenfassung von einem Modell: ${note}` }, // what a session does, from the model (features/summaries)
     tags: {
       title: 'Tags', add: '+ Tag', remove: tag => `${tag} entfernen`, filterBy: tag => `Nur Sitzungen mit dem Tag ${tag} zeigen`, clearFilter: 'Alle Sitzungen zeigen',
       waiting: 'Tags kommen nach dem ersten Prompt und noch einmal, wenn die Sitzung endet.', byModel: turn => `vom Modell nach Prompt ${turn}`, byYou: 'von Hand gesetzt: das Modell ändert sie nicht', untagged: 'noch kein Tag',
