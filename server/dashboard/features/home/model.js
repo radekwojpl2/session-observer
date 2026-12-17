@@ -11,9 +11,6 @@ function homeMatchingSessions() {
     .filter(session => sessionMatchesSearch(session));
 }
 
-// an inactive or ended session: one that is over
-const isPastSession = session => ['inactive', 'ended'].includes(sessionActivity(session));
-
 // which shown sessions nest under the shown session that started them (links.js): { top, startedUnder } — the sessions
 // at the top of their project, and parent id → the started sessions under it, oldest first. A current session never
 // nests under a past one, so it never hides in a closed "+N more"; and none nests more than HOME_LINK_DEPTH_MAX deep or
@@ -22,7 +19,7 @@ function homeStartedTree(shown) {
   const shownById = new Map(shown.map(session => [session.id, session]));
   const parentShown = session => {
     const parent = session.parent && shownById.get(session.parent.id);
-    return parent && !(isPastSession(parent) && !isPastSession(session)) ? parent : null;
+    return parent && (isSessionRunning(parent) || !isSessionRunning(session)) ? parent : null;
   };
   const nests = session => {
     const seen = new Set([session.id]);

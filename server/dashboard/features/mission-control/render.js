@@ -12,12 +12,18 @@ function missionControlSessions() {
   return homeMatchingSessions().filter(session => session.canPicture).sort(byNeedsYouThenStart);
 }
 
+// a tile's state; an idle agent's with the time since its last event: "idle · 2h"
+function tileStateText(session, activity) {
+  const text = TEXT.sessionState[activity];
+  return activity === 'idle' && session.last ? `${text} · ${formatAge(Date.now() - Date.parse(session.last))}` : text;
+}
+
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   return `<li class="mc-tile act-${activity}" data-item="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
-        <span class="mc-state">${escapeHtml(TEXT.sessionState[activity])}</span></div>${summaryLineHtml(session)}
+        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${summaryLineHtml(session)}
       <button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
         <img data-live data-screen-picture="${id}" alt=""><pre class="mc-text" data-live data-screen-text="${id}" hidden></pre>
         <span class="mc-note" data-live data-screen-note="${id}">${escapeHtml(TEXT.missionControl.loading)}</span><span class="mc-shared" data-live data-screen-shared="${id}" hidden></span>
@@ -57,8 +63,10 @@ function screenTextHtml(screen) {
 function runningTilesHtml() {
   const shown = missionControlSessions();
   if (!shown.length) return '';
+  // a filter, the search or an agent with no window to show leaves some out: "2 of 3"
+  const running = [...state.sessions.values()].filter(isSessionRunning).length;
   return homeSectionHtml('running', 'mc-running', {
-    title: TEXT.missionControl.running, count: shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
+    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
     summary: shown.map(homeSessionName).join(' · '),
   }, () => `<ul class="mc-grid">${shown.map(screenTileHtml).join('')}</ul>`);
 }

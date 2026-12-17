@@ -279,7 +279,7 @@ TRANSLATIONS.de = (() => {
       startedSession: 'gestartet', createdWorktree: 'erstellt', changedConfig: 'geändert',
     },
 
-    sessionState: { needsYou: 'wartet auf dich', yourTurn: 'du bist dran', ended: 'beendet', working: 'arbeitet', live: 'aktiv', inactive: 'inaktiv' },
+    sessionState: { needsYou: 'wartet auf dich', yourTurn: 'du bist dran', ended: 'beendet', working: 'arbeitet', live: 'aktiv', inactive: 'inaktiv', idle: 'im Leerlauf' },
     needYouN: n => `Wartet auf dich: ${n}`,
     home: {
       pinned: 'Angepinnt', pinSession: 'Session anpinnen', unpinSession: 'Pin lösen',
@@ -287,7 +287,7 @@ TRANSLATIONS.de = (() => {
       focus: 'Fokus', focusTitle: 'Das Fenster dieses Agenten in den Vordergrund holen',
       focusFailed: { notAllowed: 'macOS hat Session Observer die Steuerung deines Terminals nicht erlaubt. Erlaube sie unter Systemeinstellungen → Datenschutz & Sicherheit → Automation.', gone: 'Der Agent läuft nicht mehr.', unknown: 'Diese Sitzung begann, bevor Fokus ihr Fenster finden konnte: starte sie neu oder setze sie fort.', nowindow: 'Das Fenster des Agenten wurde nicht gefunden.', refused: 'Windows hat das Fenster nicht in den Vordergrund gelassen.', failed: 'Beim Holen des Fensters in den Vordergrund ist etwas schiefgegangen.', unsupported: 'Fokus funktioniert nur unter Windows und macOS.', remote: 'Diese Seite ist von einem anderen Rechner aus geöffnet: Fokus funktioniert nur auf dem Rechner des Agenten.', other: r => `Das Fenster konnte nicht fokussiert werden: ${r}` },
       needsYou: 'Wartet auf dich', allClear: 'Gerade wartet nichts auf dich.',
-      running: n => `${n} ${noun('Agent läuft', 'Agents laufen')(n)}`, noneRunning: 'Kein Agent läuft', waiting: n => `${n} ${noun('wartet', 'warten')(n)} auf dich`,
+      running: n => `${n} ${noun('Agent läuft', 'Agents laufen')(n)}`, noneRunning: 'Kein Agent läuft', working: n => `${n} ${noun('arbeitet', 'arbeiten')(n)}`, partOf: (n, all) => `${n} von ${all}`, waiting: n => `${n} ${noun('wartet', 'warten')(n)} auf dich`,
       sessionsIn: (n, range) => `${n} ${noun('Sitzung', 'Sitzungen')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('Sitzung', 'Sitzungen')(n)}`,
       waitingIn: (agent, name) => `${agent} wartet in „${name}“ auf dich`, bringToFront: 'Fenster nach vorn holen', newest: (name, ago) => `neuester: ${name} · ${ago}`,
       permission: t => (t ? `Erlaubnis für ${t}` : 'Erlaubnis nötig'), question: 'Frage an dich', mcp: s => `${s || 'Ein MCP-Server'} bittet um Eingabe`,

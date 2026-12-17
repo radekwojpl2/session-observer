@@ -24,10 +24,10 @@ const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.range
 const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all');
 
 const timeMs = iso => (iso ? Date.parse(iso) : NaN);
-// a session's span: its first event, and its last one, or now while it is not over
+// a session's span: its first event, and its last one, or now while it goes on (an idle agent's ended when it went quiet)
 function sessionSpanMs(session, now) {
   const start = timeMs(session.started) || timeMs(session.last) || now;
-  return { start, end: isPastSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
+  return { start, end: isQuietSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
 }
 
 // the axis: { from, to, marks: [{ at, label }] }
@@ -64,7 +64,7 @@ function cardTime(ms) {
 
 // the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
 function timelineCardHtml(session, span, parent, id, place) {
-  const until = isPastSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
+  const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
   const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
   const waits = sessionActivity(session) === 'needsYou' ? (session.needsYou || []) : [];
   const failed = session.failures ? `<span class="htl-card-err">${escapeHtml(TEXT.home.timeline.failed(session.failures))}</span>` : '';
@@ -106,7 +106,7 @@ let timelineCardIds = 0;
 function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const activity = sessionActivity(session);
   const span = sessionSpanMs(session, now);
-  const live = !isPastSession(session);
+  const live = !isQuietSession(session);
   const cardId = `htl-card-${++timelineCardIds}`;
   const startAt = axisPct(axis, span.start), endAt = axisPct(axis, span.end);
   // the failures after the bar, or before it when the bar ends at the right edge

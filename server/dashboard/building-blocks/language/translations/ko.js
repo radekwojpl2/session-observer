@@ -277,7 +277,7 @@ TRANSLATIONS.ko = (() => {
       startedSession: '시작', createdWorktree: '생성됨', changedConfig: '변경됨',
     },
 
-    sessionState: { needsYou: '내 응답 필요', yourTurn: '내 차례', ended: '종료됨', working: '작업 중', live: '활성', inactive: '비활성' },
+    sessionState: { needsYou: '내 응답 필요', yourTurn: '내 차례', ended: '종료됨', working: '작업 중', live: '활성', inactive: '비활성', idle: '대기 중' },
     needYouN: n => `응답 필요 ${n}`,
     home: {
       pinned: '고정된 세션', pinSession: '세션 고정', unpinSession: '세션 고정 해제',
@@ -285,7 +285,7 @@ TRANSLATIONS.ko = (() => {
       focus: '앞으로', focusTitle: '이 에이전트의 창을 앞으로 가져오기',
       focusFailed: { notAllowed: 'macOS가 Session Observer의 터미널 제어를 허용하지 않았습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', gone: '에이전트가 더 이상 실행 중이 아닙니다.', unknown: '이 세션은 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개하세요.', nowindow: '에이전트의 창을 찾을 수 없습니다.', refused: 'Windows가 창을 앞으로 가져오는 것을 허용하지 않았습니다.', failed: '창을 앞으로 가져오는 중 문제가 발생했습니다.', unsupported: '이 기능은 Windows와 macOS에서만 작동합니다.', remote: '이 페이지는 다른 컴퓨터에서 열려 있습니다. 창 표시는 에이전트가 실행 중인 컴퓨터에서만 작동합니다.', other: r => `창을 앞으로 가져올 수 없습니다: ${r}` },
       needsYou: '내 응답 필요', allClear: '지금 응답이 필요한 항목이 없습니다.',
-      running: n => `실행 중인 에이전트 ${n}개`, noneRunning: '실행 중인 에이전트 없음', waiting: n => `내 응답 필요 ${n}개`,
+      running: n => `실행 중인 에이전트 ${n}개`, noneRunning: '실행 중인 에이전트 없음', working: n => `작업 중 ${n}개`, partOf: (n, all) => `${all}개 중 ${n}개`, waiting: n => `내 응답 필요 ${n}개`,
       sessionsIn: (n, range) => `${range} 세션 ${n}개`, sessionsAll: n => `세션 ${n}개`,
       waitingIn: (agent, name) => `${agent}이(가) “${name}”에서 내 응답을 기다립니다`, bringToFront: '창을 앞으로 가져오기', newest: (name, ago) => `최신: ${name} · ${ago}`,
       permission: t => (t ? `${t} 사용 권한` : '권한 필요'), question: '나에게 온 질문', mcp: s => `${s || 'MCP 서버'}가 입력을 요청함`,

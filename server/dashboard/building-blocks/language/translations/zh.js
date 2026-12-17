@@ -277,7 +277,7 @@ TRANSLATIONS.zh = (() => {
       startedSession: '已开始', createdWorktree: '已创建', changedConfig: '已更改',
     },
 
-    sessionState: { needsYou: '等你处理', yourTurn: '轮到你', ended: '已结束', working: '工作中', live: '活跃', inactive: '不活跃' },
+    sessionState: { needsYou: '等你处理', yourTurn: '轮到你', ended: '已结束', working: '工作中', live: '活跃', inactive: '不活跃', idle: '空闲' },
     needYouN: n => `${n} 个等你处理`,
     home: {
       pinned: '已固定的会话', pinSession: '固定会话', unpinSession: '取消固定会话',
@@ -285,7 +285,7 @@ TRANSLATIONS.zh = (() => {
       focus: '前置窗口', focusTitle: '将此代理的窗口置于最前',
       focusFailed: { notAllowed: 'macOS 不允许 Session Observer 控制你的终端。请在 系统设置 → 隐私与安全性 → 自动化 中允许。', gone: '代理已不在运行。', unknown: '此会话在能够找到其窗口之前就已开始：请重新启动或恢复它。', nowindow: '找不到代理的窗口。', refused: 'Windows 不允许将该窗口置于最前。', failed: '将窗口置于最前时出错。', unsupported: '此功能仅适用于 Windows 和 macOS。', remote: '此页面是从另一台电脑打开的：只能在代理所在的电脑上显示其窗口。', other: r => `无法前置窗口: ${r}` },
       needsYou: '等你处理', allClear: '目前没有需要你处理的事项。',
-      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', waiting: n => `${n} 个等你处理`,
+      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', working: n => `${n} 个工作中`, partOf: (n, all) => `${n}/${all}`, waiting: n => `${n} 个等你处理`,
       sessionsIn: (n, range) => `${range}共 ${n} 个会话`, sessionsAll: n => `${n} 个会话`,
       waitingIn: (agent, name) => `${agent} 在“${name}”中等你处理`, bringToFront: '将窗口置于前台', newest: (name, ago) => `最新：${name} · ${ago}`,
       permission: t => (t ? `请求使用 ${t} 的权限` : '需要权限'), question: '给你的问题', mcp: s => `${s || 'MCP 服务器'} 请求输入`,
