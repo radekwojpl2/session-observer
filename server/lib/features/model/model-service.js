@@ -29,6 +29,7 @@ let status = { state: 'unknown', message: '', at: null, ms: null }; // how the l
 const queue = []; // the requests that wait: { key, run, resolve, reject }
 let running = null; // the key of the request that runs
 const listeners = []; // called after each change of the settings
+const answerListeners = []; // called after each request the model answered
 
 function currentSettings() {
   if (!settings) settings = normalized(repository.loadSettings() || OFF);
@@ -189,6 +190,7 @@ async function ask(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS } = {}) {
   try {
     const answer = await client.complete({ url: now.url, key: now.key, model: now.model, messages, maxTokens, timeoutMs });
     setStatus('ok', '', Date.now() - started);
+    for (const listener of answerListeners) listener();
     return answer;
   } catch (error) {
     setStatus(error.kind || 'error', error.message, Date.now() - started);
@@ -215,8 +217,11 @@ async function testModel() {
 // listener(settings, before) runs after each change of the settings (features/summaries: the model was turned on)
 const onSettingsChange = listener => { listeners.push(listener); };
 
+// listener() runs after each request the model answered, so it works now (features/tags: the sessions it gave no tags)
+const onAnswer = listener => { answerListeners.push(listener); };
+
 module.exports = {
   PROVIDERS, CONTEXT_TOKENS,
-  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, isQueued, ask, onSettingsChange,
+  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, isQueued, ask, onSettingsChange, onAnswer,
   contextTokens: () => currentSettings().contextTokens, modelId: () => currentSettings().model, language: () => currentSettings().language,
 };

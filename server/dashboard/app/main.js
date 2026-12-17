@@ -23,6 +23,7 @@ function initControls() {
   initUsageControls();
   initStorageControls();
   initModelControls();
+  initTagControls();
   initMissionControlControls();
   initAlertControls();
   initShortcutControls();

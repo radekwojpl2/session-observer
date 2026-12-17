@@ -52,6 +52,17 @@ TRANSLATIONS.fr = (() => {
       queued: n => `${n} en attente`,
     },
     summaries: { title: 'Résumé', finished: 'Terminé', stopped: 'Interrompu', asked: 'Demandé', before: 'Avant ce tour', forTurn: n => `tour ${n}`, newerTurn: n => `le tour ${n} attend son résumé`, madeBy: note => `Résumé par un modèle : ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Tags', add: '+ tag', remove: tag => `Retirer ${tag}`, filterBy: tag => `Afficher seulement les sessions avec le tag ${tag}`, clearFilter: 'Afficher toutes les sessions',
+      waiting: 'Les tags arrivent quand le premier prompt se termine, puis quand la session se termine.', byModel: turn => `par le modèle au prompt ${turn}`, byYou: 'mis à la main : le modèle ne les change pas', untagged: 'pas encore de tag',
+      names: { feature: 'fonctionnalité', 'bug fix': 'correctif', refactor: 'refactorisation', tests: 'tests', review: 'revue', planning: 'planification', docs: 'docs', 'ci & deploy': 'ci et déploiement', maintenance: 'maintenance', research: 'recherche', other: 'autre' },
+      settings: {
+        title: 'Tags', on: 'Taguer les sessions', tag: 'Tag', reads: 'Ce que lit le modèle',
+        intro: 'Le modèle donne à chaque session 1 ou 2 de ces tags : le type de travail. Il tague une session après son premier prompt, puis quand elle se termine. Utilisation → Sujet les montre en radar.',
+        note: 'Les mêmes 10 tags pour tout le monde et chaque projet, pour comparer les radars. Décochez un tag pour le masquer. Le modèle ne change pas les tags mis à la main.',
+        again: (days, n) => `Taguer à nouveau : ${days} derniers jours (${n} ${noun('session', 'sessions')(n)})`, againDone: n => `${n} ${noun('session attend', 'sessions attendent')(n)} leurs tags.`, againFailed: error => `Impossible de taguer à nouveau : ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -87,13 +98,15 @@ TRANSLATIONS.fr = (() => {
       lead: zone => `Coût estimé aux tarifs de l’API, et jetons, par jour dans votre fuseau horaire (${zone}). Un abonnement paie autrement.`,
       loading: 'Chargement…', cantLoad: error => `Impossible de charger l’usage : ${error}`,
       periodLabel: 'Période', groupingLabel: 'Grouper par', measureLabel: 'Mesure', lastDays: n => `${n} jours`,
-      groupings: { agent: 'Agent', model: 'Modèle', project: 'Projet' },
+      groupings: { agent: 'Agent', model: 'Modèle', project: 'Projet', topic: 'Sujet' },
+      radarTitle: 'Sur quoi vous travaillez', radarNote: 'part des prompts par sujet', topicNote: 'prompts · part · évolution par rapport à la période précédente',
+      noTopics: 'Aucun prompt tagué sur cette période.', untaggedPrompts: n => `${n} ${noun('prompt', 'prompts')(n)} dans des sessions sans tag.`,
       measures: { cost: 'Coût', tokens: 'Jetons' },
       tiles: { cost: 'Coût (estim.)', perDay: 'Par jour actif', tokens: 'Jetons', modelSteps: 'Étapes du modèle', prompts: 'Prompts', sessions: 'Sessions', busiest: 'Jour le plus chargé' },
       unpricedSteps: n => `* hors ${n} ${noun('étape', 'étapes')(n)} sans prix`,
       activeDays: (n, of) => `actif ${n} jours sur ${of}`, tokensNote: out => `${out} en sortie · cache inclus`,
       chartTitles: { cost: 'Coût par jour', tokens: 'Jetons par jour' }, chartNote: 'survolez un jour pour voir ses chiffres',
-      by: { agent: 'Par agent', model: 'Par modèle', project: 'Par projet' },
+      by: { agent: 'Par agent', model: 'Par modèle', project: 'Par projet', topic: 'Par sujet' },
       topSessions: { cost: 'Les sessions les plus coûteuses', tokens: 'Les sessions qui ont utilisé le plus de jetons' },
       topSessionsNote: 'cliquez pour l’ouvrir', openSession: 'Cliquer pour ouvrir sa vue d’ensemble',
       partial: day => `Les sessions actives pour la dernière fois avant le ${day} ne sont pas chargées : il peut en manquer aux jours précédents.`,

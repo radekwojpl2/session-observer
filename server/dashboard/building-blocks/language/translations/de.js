@@ -52,6 +52,17 @@ TRANSLATIONS.de = (() => {
       queued: n => `${n} wartend`,
     },
     summaries: { title: 'Zusammenfassung', finished: 'Fertig', stopped: 'Abgebrochen', asked: 'Auftrag', before: 'Vor diesem Turn', forTurn: n => `Turn ${n}`, newerTurn: n => `Turn ${n} wartet auf die Zusammenfassung`, madeBy: note => `Zusammenfassung von einem Modell: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Tags', add: '+ Tag', remove: tag => `${tag} entfernen`, filterBy: tag => `Nur Sitzungen mit dem Tag ${tag} zeigen`, clearFilter: 'Alle Sitzungen zeigen',
+      waiting: 'Tags kommen nach dem ersten Prompt und noch einmal, wenn die Sitzung endet.', byModel: turn => `vom Modell nach Prompt ${turn}`, byYou: 'von Hand gesetzt: das Modell ändert sie nicht', untagged: 'noch kein Tag',
+      names: { feature: 'Feature', 'bug fix': 'Bugfix', refactor: 'Refactoring', tests: 'Tests', review: 'Review', planning: 'Planung', docs: 'Doku', 'ci & deploy': 'CI & Deploy', maintenance: 'Wartung', research: 'Recherche', other: 'Sonstiges' },
+      settings: {
+        title: 'Tags', on: 'Sitzungen taggen', tag: 'Tag', reads: 'Was das Modell liest',
+        intro: 'Das Modell gibt jeder Sitzung 1 oder 2 dieser Tags: welche Art Arbeit sie ist. Es taggt eine Sitzung nach ihrem ersten Prompt und noch einmal, wenn sie endet. Nutzung → Thema zeigt sie als Netzdiagramm.',
+        note: 'Dieselben 10 Tags für alle und jedes Projekt, damit sich Netzdiagramme vergleichen lassen. Einen Tag abwählen, um ihn auszublenden. Von Hand gesetzte Tags ändert das Modell nicht.',
+        again: (days, n) => `Neu taggen: letzte ${days} Tage (${n} ${noun('Sitzung', 'Sitzungen')(n)})`, againDone: n => `${n} ${noun('Sitzung wartet', 'Sitzungen warten')(n)} auf Tags.`, againFailed: error => `Neu taggen fehlgeschlagen: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {
@@ -87,13 +98,15 @@ TRANSLATIONS.de = (() => {
       lead: zone => `Geschätzte Kosten zu API-Preisen und Tokens pro Tag in Ihrer Zeitzone (${zone}). Ein Abo rechnet anders ab.`,
       loading: 'Wird geladen…', cantLoad: error => `Der Verbrauch konnte nicht geladen werden: ${error}`,
       periodLabel: 'Zeitraum', groupingLabel: 'Gruppieren nach', measureLabel: 'Messgröße', lastDays: n => `${n} Tage`,
-      groupings: { agent: 'Agent', model: 'Modell', project: 'Projekt' },
+      groupings: { agent: 'Agent', model: 'Modell', project: 'Projekt', topic: 'Thema' },
+      radarTitle: 'Woran du arbeitest', radarNote: 'Anteil der Prompts je Thema', topicNote: 'Prompts · Anteil · Änderung zum Zeitraum davor',
+      noTopics: 'Keine getaggten Prompts in diesem Zeitraum.', untaggedPrompts: n => `${n} ${noun('Prompt', 'Prompts')(n)} in Sitzungen ohne Tag.`,
       measures: { cost: 'Kosten', tokens: 'Tokens' },
       tiles: { cost: 'Kosten (geschätzt)', perDay: 'Pro aktivem Tag', tokens: 'Tokens', modelSteps: 'Modellschritte', prompts: 'Prompts', sessions: 'Sitzungen', busiest: 'Stärkster Tag' },
       unpricedSteps: n => `* ${n} ${noun('Schritt', 'Schritte')(n)} ohne Preis nicht enthalten`,
       activeDays: (n, of) => `aktiv an ${n} von ${of} Tagen`, tokensNote: out => `${out} Ausgabe · Cache inklusive`,
       chartTitles: { cost: 'Kosten pro Tag', tokens: 'Tokens pro Tag' }, chartNote: 'Zeiger auf einen Tag zeigt seine Zahlen',
-      by: { agent: 'Nach Agent', model: 'Nach Modell', project: 'Nach Projekt' },
+      by: { agent: 'Nach Agent', model: 'Nach Modell', project: 'Nach Projekt', topic: 'Nach Thema' },
       topSessions: { cost: 'Die teuersten Sitzungen', tokens: 'Sitzungen mit den meisten Tokens' },
       topSessionsNote: 'Klick öffnet die Sitzung', openSession: 'Klicken, um die Übersicht zu öffnen',
       partial: day => `Sitzungen, die vor ${day} zuletzt aktiv waren, sind nicht geladen: den Tagen davor können welche fehlen.`,

@@ -13,6 +13,7 @@ const transcripts = require('../sessions/transcript-reader');
 const analyses = require('../analyses/analyses-service');
 const { resolveGitWork } = require('../git/git-service');
 const summaries = require('../summaries/summaries-service');
+const tags = require('../tags/tags-service');
 const repository = require('./event-log-repository');
 
 // the log's new events, into the sessions; open pages hear of each event and of each session it changed.
@@ -34,7 +35,10 @@ function readNewLogEvents(includeOlderPins = false) {
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
   resolveGitWork(); // the commits of its `git commit` calls, found in their repositories (features/git)
-  if (isLive()) summaries.noteTurnEnds(fresh); // a session whose turn ended waits for a summary (features/summaries)
+  if (isLive()) {
+    summaries.noteTurnEnds(fresh); // a session whose turn ended waits for a summary (features/summaries)
+    tags.noteEvents(fresh); // and, after its first turn and when it ends, for its tags (features/tags)
+  }
   return fresh.length;
 }
 
@@ -49,6 +53,7 @@ function loadExistingEvents() {
     try { transcripts.readTranscripts(session); } catch { /* ignore */ }
   }
   startBroadcasting();
+  tags.start(); // the sessions that ended a turn, or ended, while the server was down (features/tags)
 }
 
 // live sessions: keep picking up model steps even between hook events
@@ -92,6 +97,7 @@ function clearLog() {
   repository.removeAllFiles();
   try { analyses.removeAllReports(); } catch { /* ignore */ } // the sessions' reports
   summaries.clearSummaries();
+  tags.clearTags();
   sessions.clear();
   transcripts.resetTranscriptState();
   clearTranscriptRowsCache();
@@ -107,6 +113,7 @@ function deleteSession(sessionId) {
   removeObservedContext(sessionId);
   analyses.removeReportsOf(sessionId);
   summaries.removeSummaryOf(sessionId);
+  tags.removeTagsOf(sessionId);
   broadcast('analyses', { id: sessionId, reports: [] });
   repository.removeSessionFiles(sessionId);
   transcripts.clearSessionState(sessionId, session);
@@ -132,7 +139,9 @@ function deleteDaysBefore(day, { readFirst = true } = {}) {
     if (analyses.removeReportsOfKey(key)) pagesHoldAny = true; // Home lists every session's reports
     removeObservedContextOfKey(key);
   }
-  summaries.removeSummariesOfKeys(removed.names.map(name => name.replace(/[.]jsonl$/, '')));
+  const removedKeys = removed.names.map(name => name.replace(/[.]jsonl$/, ''));
+  summaries.removeSummariesOfKeys(removedKeys);
+  tags.removeTagsOfKeys(removedKeys);
   for (const [sessionId, session] of sessions) {
     if (!removedNames.has(sessionLogName(sessionId))) continue;
     transcripts.clearSessionState(sessionId, session);

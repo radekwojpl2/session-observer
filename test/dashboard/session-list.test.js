@@ -14,7 +14,7 @@ function listSandbox(sessions, sessionOrder = 'started') {
     TEXT: { noProject: '(no folder)' },
     state: { sessions: new Map(sessions.map(session => [session.id, session])), sessionOrder, scope: '__all__' },
     DEFAULT_AGENT: 'claude', ALL_SESSIONS: '__all__',
-    rangeCutoffIso: () => null, isAgentShown: () => true, sessionMatchesSearch: () => true,
+    rangeCutoffIso: () => null, isAgentShown: () => true, sessionMatchesSearch: () => true, sessionMatchesTag: () => true,
     escapeHtml: text => String(text), stripTags: text => String(text ?? ''), baseName: folder => (folder ? folder.split(/[\\/]/).pop() : ''),
   });
   vm.runInContext(fs.readFileSync(SESSIONS_RENDER_JS, 'utf8'), context, { filename: 'sessions/render.js' });

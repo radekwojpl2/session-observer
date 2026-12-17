@@ -20,6 +20,14 @@ function isLoopbackModelUrl(url) {
   } catch { return false; }
 }
 
+// the server's model state, from any answer: tags show only while the model is on (features/tags), so turning it on or
+// off draws them again, whichever answer comes first (the save's own, or the server's message)
+function setModelAnswer(answer) {
+  const wasOn = !!modelConnectionView.answer?.on;
+  modelConnectionView.answer = answer;
+  if (wasOn !== !!answer.on) tagsShownChanged();
+}
+
 const draftFromAnswer = answer => ({ provider: answer.provider, url: answer.url, model: answer.model, key: '', removeKey: false, contextTokens: answer.contextTokens });
 
 async function modelRequest(path, method = 'GET', body) {
@@ -31,7 +39,7 @@ async function modelRequest(path, method = 'GET', body) {
 
 async function loadModelConnection() {
   try {
-    modelConnectionView.answer = await modelRequest('/api/model');
+    setModelAnswer(await modelRequest('/api/model'));
     modelConnectionView.error = null;
     modelConnectionView.draft = draftFromAnswer(modelConnectionView.answer);
   } catch (error) {
@@ -91,7 +99,7 @@ async function saveModelConnection() {
   modelConnectionView.busy = 'save';
   renderModelDialog();
   try {
-    modelConnectionView.answer = await modelRequest('/api/model', 'PUT', settingsOfDraft(modelConnectionView.draft));
+    setModelAnswer(await modelRequest('/api/model', 'PUT', settingsOfDraft(modelConnectionView.draft)));
     modelConnectionView.draft = draftFromAnswer(modelConnectionView.answer);
     modelConnectionView.result = { ok: true, text: TEXT.modelSettings.saved };
     if (modelConnectionView.draft.provider === 'custom') void loadProviderModels(); // a custom URL is listed once saved
@@ -126,9 +134,10 @@ async function testModelConnection() {
 // The summaries are in the language the dashboard on this machine shows: a page opened in another language (Settings →
 // Language reloads it) tells the server, when the model is on
 async function syncModelLanguage() {
-  if (isRemoteDashboard()) return;
   try {
     const answer = await modelRequest('/api/model');
+    if (!modelConnectionView.answer) takeModelState(answer); // whether the model is on: tags show only then (features/tags)
+    if (isRemoteDashboard()) return;
     if (answer.on && answer.language !== LANGUAGE) await modelRequest('/api/model', 'PUT', { language: LANGUAGE });
   } catch { /* an older server, or none: the summaries keep their language */ }
 }
@@ -136,7 +145,7 @@ async function syncModelLanguage() {
 // the server's message: how the last request went, and the settings another page saved
 function takeModelState(answer) {
   const saved = modelConnectionView.answer;
-  modelConnectionView.answer = answer;
+  setModelAnswer(answer);
   if (!modelConnectionView.draft || !saved) return;
   const changedElsewhere = ['provider', 'url', 'model', 'contextTokens'].some(field => saved[field] !== answer[field]);
   if (changedElsewhere && !modelConnectionView.busy) modelConnectionView.draft = draftFromAnswer(answer);

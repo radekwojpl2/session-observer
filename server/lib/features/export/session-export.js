@@ -303,6 +303,8 @@ function sessionExport(session, options = {}) {
     lastActivity: summary.last,
     status: summary.ended ? 'ended' : summary.busy ? 'working' : 'idle',
     endReason: summary.endReason,
+    tags: summary.tags?.length ? summary.tags : undefined, // the kind of work it is (features/tags)
+    tagsSetBy: summary.tags?.length ? summary.tagInfo?.by : undefined, // "model" or "you"
     turns: summary.turns,
     modelSteps: summary.modelSteps,
     toolCalls: summary.toolCalls,

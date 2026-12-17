@@ -50,6 +50,17 @@ TRANSLATIONS.zh = (() => {
       queued: n => `${n} 个等待中`,
     },
     summaries: { title: '摘要', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: '标签', add: '+ 标签', remove: tag => `移除 ${tag}`, filterBy: tag => `只显示带有标签「${tag}」的会话`, clearFilter: '显示所有会话',
+      waiting: '第一个提示结束后会打上标签，会话结束时会再打一次。', byModel: turn => `由模型在第 ${turn} 个提示时添加`, byYou: '手动设置：模型不会更改', untagged: '尚无标签',
+      names: { feature: '功能', 'bug fix': '修复缺陷', refactor: '重构', tests: '测试', review: '评审', planning: '规划', docs: '文档', 'ci & deploy': 'CI 与部署', maintenance: '维护', research: '调研', other: '其他' },
+      settings: {
+        title: '标签', on: '为会话打标签', tag: '标签', reads: '模型读取的说明',
+        intro: '模型为每个会话打上 1 或 2 个这些标签：属于哪类工作。第一个提示结束后打一次，会话结束时再打一次。用量 → 主题以雷达图显示。',
+        note: '对所有人和每个项目都是同样的 10 个标签，因此雷达图可以比较。取消勾选标签即可隐藏。手动设置的标签模型不会更改。',
+        again: (days, n) => `重新打标签：最近 ${days} 天（${n} 个会话）`, againDone: n => `${n} 个会话正在等待标签。`, againFailed: error => `无法重新打标签：${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {
@@ -85,13 +96,15 @@ TRANSLATIONS.zh = (() => {
       lead: zone => `按 API 价格估算的成本和 token，按你所在时区（${zone}）的每一天显示。订阅的计费方式不同。`,
       loading: '正在加载…', cantLoad: error => `无法加载用量：${error}`,
       periodLabel: '时间段', groupingLabel: '分组方式', measureLabel: '度量', lastDays: n => `${n} 天`,
-      groupings: { agent: '代理', model: '模型', project: '项目' },
+      groupings: { agent: '代理', model: '模型', project: '项目', topic: '主题' },
+      radarTitle: '你在做什么', radarNote: '各主题的提示占比', topicNote: '提示 · 占比 · 相比上一时段的变化',
+      noTopics: '这个时段没有带标签的提示。', untaggedPrompts: n => `${n} 个提示所在的会话尚无标签。`,
       measures: { cost: '成本', tokens: 'Token' },
       tiles: { cost: '成本（估算）', perDay: '每个活跃日', tokens: 'Token', modelSteps: '模型步骤', prompts: '提示', sessions: '会话', busiest: '最忙的一天' },
       unpricedSteps: n => `* 未计入 ${n} 个没有价格的步骤`,
       activeDays: (n, of) => `${of} 天中活跃 ${n} 天`, tokensNote: out => `输出 ${out} · 含缓存`,
       chartTitles: { cost: '每日成本', tokens: '每日 token' }, chartNote: '将指针悬停在某一天上查看数字',
-      by: { agent: '按代理', model: '按模型', project: '按项目' },
+      by: { agent: '按代理', model: '按模型', project: '按项目', topic: '按主题' },
       topSessions: { cost: '成本最高的会话', tokens: 'token 最多的会话' },
       topSessionsNote: '点击打开', openSession: '点击打开其概览',
       partial: day => `最后活跃于 ${day} 之前的会话未加载：之前的日期可能缺少部分会话。`,

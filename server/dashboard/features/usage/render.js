@@ -9,10 +9,15 @@ let usageShown = null; // the summary the view shows, for the hover card of its 
 // the colour of a series: an agent's own colour, a model's or project's slot, or grey for "Other"
 function usageSeriesClass(key) {
   if (key === OTHER_GROUP) return 'useries useries-other';
-  if (usageView.grouping === 'agent') return `useries useries-agent agent-${agentKey(key)}`;
+  if (usageGrouping() === 'agent') return `useries useries-agent agent-${agentKey(key)}`;
   return 'useries';
 }
-const usageSeriesVar = (summary, key) => (key !== OTHER_GROUP && usageView.grouping !== 'agent' ? `--u:var(--u-${summary.slots.get(key) + 1});` : '');
+// a series' colour: a model's or project's slot; a tag's own colour (features/tags), grey for no tag yet
+function usageSeriesVar(summary, key) {
+  if (key === OTHER_GROUP || usageGrouping() === 'agent') return '';
+  if (usageGrouping() === 'topic') return key === UNTAGGED || tagSlot(key) < 0 ? '--u:var(--s-other);' : `--u:var(--tag-${tagSlot(key) + 1});`;
+  return `--u:var(--u-${summary.slots.get(key) + 1});`;
+}
 const usageSeriesStyle = (summary, key) => (usageSeriesVar(summary, key) ? `style="${usageSeriesVar(summary, key)}"` : '');
 const usageSwatchHtml = (summary, key) => `<i class="uswatch ${usageSeriesClass(key)}" ${usageSeriesStyle(summary, key)}></i>`;
 
@@ -25,7 +30,7 @@ function usageControlsHtml() {
   const periods = Object.fromEntries(USAGE_PERIODS.map(days => [days, TEXT.usage.lastDays(days)]));
   return `<div class="vhead-tools">
       ${usageSegmentedHtml('period', USAGE_PERIODS, usageView.period, periods)}
-      ${usageSegmentedHtml('grouping', USAGE_GROUPINGS, usageView.grouping, TEXT.usage.groupings)}
+      ${usageSegmentedHtml('grouping', usageGroupings(), usageGrouping(), TEXT.usage.groupings)}
       ${usageSegmentedHtml('measure', USAGE_MEASURES, usageView.measure, TEXT.usage.measures)}
     </div>`;
 }
@@ -135,7 +140,7 @@ function usageChartSvg(summary, width) {
       svg += `<text class="ax${isToday ? ' today' : ''}" x="${(columnLeft + columnWidth / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle">${escapeHtml(isToday ? TEXT.usage.today : formatUsageDay(entry.day))}</text>`;
     }
   });
-  return chartSvg('usage', width, height, `${TEXT.usage.chartTitles[usageView.measure]} · ${TEXT.usage.by[usageView.grouping]}`, svg);
+  return chartSvg('usage', width, height, `${TEXT.usage.chartTitles[usageView.measure]} · ${TEXT.usage.by[usageGrouping()]}`, svg);
 }
 
 function usageSeriesLegendHtml(summary) {
@@ -157,7 +162,7 @@ function usageChartCardHtml(summary, width) {
 function usageListHtml(summary, grouping) {
   const groups = summary.lists[grouping];
   const total = usageValue(summary.totals);
-  const coloured = grouping === usageView.grouping;
+  const coloured = grouping === usageGrouping();
   const rows = groups.map(group => {
     const value = usageValue(group.totals), share = total > 0 ? value / total : 0;
     // its colour in the chart; a group the chart leaves out (nothing in this measure, e.g. an unpriced model as cost)
@@ -207,7 +212,7 @@ function usageViewHtml() {
   usageShown = summary;
   const width = Math.max(320, (viewBox().clientWidth || 800) - 50);
   return `<div class="usage">${head(usageTilesHtml(summary))}<div class="ubody">${usageView.error ? `<div class="unotice">${escapeHtml(TEXT.usage.cantLoad(usageView.error))}</div>` : ''}
-      ${usagePartialHtml(summary)}${usageChartCardHtml(summary, width)}
+      ${usagePartialHtml(summary)}${usageChartCardHtml(summary, width)}${usageTopicsHtml(summary, width)}
       <div class="ulists">${usageListHtml(summary, 'agent')}${usageListHtml(summary, 'model')}${usageListHtml(summary, 'project')}</div>
       ${usageTopSessionsHtml(summary)}</div></div>`;
 }

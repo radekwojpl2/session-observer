@@ -52,6 +52,17 @@ TRANSLATIONS.it = (() => {
       queued: n => `${n} in attesa`,
     },
     summaries: { title: 'Riassunto', finished: 'Finito', stopped: 'Interrotto', asked: 'Richiesta', before: 'Prima di questo turno', forTurn: n => `turno ${n}`, newerTurn: n => `il turno ${n} attende il suo riassunto`, madeBy: note => `Riassunto da un modello: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'Tag', add: '+ tag', remove: tag => `Rimuovi ${tag}`, filterBy: tag => `Mostra solo le sessioni con il tag ${tag}`, clearFilter: 'Mostra tutte le sessioni',
+      waiting: 'I tag arrivano quando finisce il primo prompt, e di nuovo quando finisce la sessione.', byModel: turn => `dal modello al prompt ${turn}`, byYou: 'impostati a mano: il modello non li cambia', untagged: 'ancora senza tag',
+      names: { feature: 'funzionalità', 'bug fix': 'correzione', refactor: 'refactoring', tests: 'test', review: 'revisione', planning: 'pianificazione', docs: 'documentazione', 'ci & deploy': 'ci e rilascio', maintenance: 'manutenzione', research: 'ricerca', other: 'altro' },
+      settings: {
+        title: 'Tag', on: 'Assegna tag alle sessioni', tag: 'Tag', reads: 'Cosa legge il modello',
+        intro: 'Il modello dà a ogni sessione 1 o 2 di questi tag: che tipo di lavoro è. Assegna i tag dopo il primo prompt, e di nuovo quando la sessione finisce. Utilizzo → Argomento li mostra in un grafico radar.',
+        note: 'Gli stessi 10 tag per tutti e per ogni progetto, così i radar si possono confrontare. Togli la spunta a un tag per nasconderlo. Il modello non cambia i tag impostati a mano.',
+        again: (days, n) => `Assegna di nuovo: ultimi ${days} giorni (${n} ${noun('sessione', 'sessioni')(n)})`, againDone: n => `${n} ${noun('sessione attende', 'sessioni attendono')(n)} i tag.`, againFailed: error => `Impossibile assegnare di nuovo: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
     storage: {
@@ -87,13 +98,15 @@ TRANSLATIONS.it = (() => {
       lead: zone => `Costo stimato ai prezzi dell’API e token, per giorno nel tuo fuso orario (${zone}). Un abbonamento paga in altro modo.`,
       loading: 'Caricamento…', cantLoad: error => `Impossibile caricare l’utilizzo: ${error}`,
       periodLabel: 'Periodo', groupingLabel: 'Raggruppa per', measureLabel: 'Misura', lastDays: n => `${n} giorni`,
-      groupings: { agent: 'Agente', model: 'Modello', project: 'Progetto' },
+      groupings: { agent: 'Agente', model: 'Modello', project: 'Progetto', topic: 'Argomento' },
+      radarTitle: 'Su cosa lavori', radarNote: 'quota di prompt per argomento', topicNote: 'prompt · quota · variazione rispetto al periodo precedente',
+      noTopics: 'Nessun prompt con tag in questo periodo.', untaggedPrompts: n => `${n} prompt in sessioni ancora senza tag.`,
       measures: { cost: 'Costo', tokens: 'Token' },
       tiles: { cost: 'Costo (stima)', perDay: 'Per giorno attivo', tokens: 'Token', modelSteps: 'Passi del modello', prompts: 'Prompt', sessions: 'Sessioni', busiest: 'Giorno di punta' },
       unpricedSteps: n => `* esclusi ${n} ${noun('passo', 'passi')(n)} senza prezzo`,
       activeDays: (n, of) => `attivo ${n} giorni su ${of}`, tokensNote: out => `${out} in uscita · cache inclusa`,
       chartTitles: { cost: 'Costo al giorno', tokens: 'Token al giorno' }, chartNote: 'passa sopra un giorno per vederne i numeri',
-      by: { agent: 'Per agente', model: 'Per modello', project: 'Per progetto' },
+      by: { agent: 'Per agente', model: 'Per modello', project: 'Per progetto', topic: 'Per argomento' },
       topSessions: { cost: 'Le sessioni più costose', tokens: 'Le sessioni con più token' },
       topSessionsNote: 'fai clic per aprirla', openSession: 'Clic per aprire la Panoramica',
       partial: day => `Le sessioni attive l’ultima volta prima del ${day} non sono caricate: ai giorni precedenti possono mancarne alcune.`,

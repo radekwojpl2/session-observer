@@ -59,7 +59,8 @@ function modelFormHtml(answer, draft) {
       <button type="button" data-model-test${remote || busy || off ? ' disabled' : ''}>${escapeHtml(text.test)}</button>
       <span class="muted">${escapeHtml(working)}</span></div>
     ${result}
-    <section><h3>${escapeHtml(text.statusTitle)}</h3><p class="mdl-status" id="modelStatus"></p></section>`;
+    <section><h3>${escapeHtml(text.statusTitle)}</h3><p class="mdl-status" id="modelStatus"></p></section>
+    ${tagSettingsHtml()}`; // features/tags
 }
 
 function renderModelDialog() {

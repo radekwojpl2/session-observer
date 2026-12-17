@@ -50,6 +50,17 @@ TRANSLATIONS.ja = (() => {
       queued: n => `待機中 ${n} 件`,
     },
     summaries: { title: '要約', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
+    tags: {
+      title: 'タグ', add: '+ タグ', remove: tag => `${tag} を外す`, filterBy: tag => `タグ「${tag}」のセッションだけを表示`, clearFilter: 'すべてのセッションを表示',
+      waiting: 'タグは最初のプロンプトが終わったあとと、セッションが終わったときに付きます。', byModel: turn => `プロンプト ${turn} の時点でモデルが付与`, byYou: '手動で設定: モデルは変更しません', untagged: 'タグなし',
+      names: { feature: '機能', 'bug fix': 'バグ修正', refactor: 'リファクタリング', tests: 'テスト', review: 'レビュー', planning: '計画', docs: 'ドキュメント', 'ci & deploy': 'CI・デプロイ', maintenance: 'メンテナンス', research: '調査', other: 'その他' },
+      settings: {
+        title: 'タグ', on: 'セッションにタグを付ける', tag: 'タグ', reads: 'モデルが読む説明',
+        intro: 'モデルが各セッションにこれらのタグを 1 つか 2 つ付けます: どんな種類の作業か。最初のプロンプトが終わったあとと、セッションが終わったときに付けます。使用量 → トピックでレーダーチャートに表示します。',
+        note: '誰にもどのプロジェクトにも同じ 10 個のタグなので、レーダーを比較できます。タグのチェックを外すと非表示になります。手動で設定したタグはモデルが変更しません。',
+        again: (days, n) => `もう一度タグ付け: 過去 ${days} 日 (${n} セッション)`, againDone: n => `${n} セッションがタグを待っています。`, againFailed: error => `もう一度タグ付けできませんでした: ${error}`,
+      },
+    }, // what kind of work a session is (features/tags)
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {
@@ -85,13 +96,15 @@ TRANSLATIONS.ja = (() => {
       lead: zone => `API 料金で見積もったコストとトークン数を、お使いのタイムゾーン (${zone}) の日ごとに表示します。サブスクリプションの支払いは異なります。`,
       loading: '読み込み中…', cantLoad: error => `使用量を読み込めませんでした: ${error}`,
       periodLabel: '期間', groupingLabel: 'グループ', measureLabel: '指標', lastDays: n => `${n} 日`,
-      groupings: { agent: 'エージェント', model: 'モデル', project: 'プロジェクト' },
+      groupings: { agent: 'エージェント', model: 'モデル', project: 'プロジェクト', topic: 'トピック' },
+      radarTitle: '取り組んでいる作業', radarNote: 'トピックごとのプロンプトの割合', topicNote: 'プロンプト · 割合 · 前の期間からの変化',
+      noTopics: 'この期間にタグ付きのプロンプトはありません。', untaggedPrompts: n => `${n} 件のプロンプトはまだタグのないセッションのものです。`,
       measures: { cost: 'コスト', tokens: 'トークン' },
       tiles: { cost: 'コスト (推定)', perDay: '稼働日あたり', tokens: 'トークン', modelSteps: 'モデルステップ', prompts: 'プロンプト', sessions: 'セッション', busiest: '最も多い日' },
       unpricedSteps: n => `* 価格のない ${n} ステップを除く`,
       activeDays: (n, of) => `${of} 日中 ${n} 日稼働`, tokensNote: out => `出力 ${out} · キャッシュ込み`,
       chartTitles: { cost: '日ごとのコスト', tokens: '日ごとのトークン' }, chartNote: '日にポインターを合わせると数値を表示',
-      by: { agent: 'エージェント別', model: 'モデル別', project: 'プロジェクト別' },
+      by: { agent: 'エージェント別', model: 'モデル別', project: 'プロジェクト別', topic: 'トピック別' },
       topSessions: { cost: 'コストが最も高いセッション', tokens: 'トークンが最も多いセッション' },
       topSessionsNote: 'クリックで開く', openSession: 'クリックで概要を開く',
       partial: day => `${day} より前に最後に動いたセッションは読み込まれていません。それより前の日は一部欠けている可能性があります。`,
