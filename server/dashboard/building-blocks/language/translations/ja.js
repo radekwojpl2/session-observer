@@ -6,7 +6,7 @@ TRANSLATIONS.ja = (() => {
     decimalSeparator: '.',
     count: (number, noun) => `${noun} ${number}`,
     units: { ms: 'ms', s: '秒', m: '分', h: '時間', d: '日' },
-    ago: x => `${x}前`,
+    ago: x => `${x}前`, justNow: 'たった今',
     nouns: {
       tool: noun('ツール'), toolCall: noun('ツール呼び出し'), call: noun('呼び出し'), step: noun('ステップ'), modelStep: noun('モデルステップ'),
       turn: noun('ターン'), problem: noun('問題'), edit: noun('編集'), read: noun('読み取り'), run: noun('実行'), program: noun('プログラム'),

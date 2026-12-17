@@ -6,7 +6,7 @@ TRANSLATIONS.ko = (() => {
     decimalSeparator: '.',
     count: (number, noun) => `${noun} ${number}`,
     units: { ms: 'ms', s: '초', m: '분', h: '시간', d: '일' },
-    ago: x => `${x} 전`,
+    ago: x => `${x} 전`, justNow: '방금',
     nouns: {
       tool: noun('도구'), toolCall: noun('도구 호출'), call: noun('호출'), step: noun('단계'), modelStep: noun('모델 단계'),
       turn: noun('턴'), problem: noun('문제'), edit: noun('편집'), read: noun('읽기'), run: noun('실행'), program: noun('프로그램'),

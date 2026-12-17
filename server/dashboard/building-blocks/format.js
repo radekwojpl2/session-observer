@@ -107,6 +107,9 @@ function formatAge(ms) {
   return `${Math.floor(ms / DAY)}${UNITS.d}`;
 }
 
+// the same by the minute, "just now" under one: for text that should not change every second
+const formatAgoByMinute = ts => (Date.now() - Date.parse(ts) < MINUTE ? TEXT.justNow : formatAgo(ts));
+
 // "5m ago", with hours and minutes under a day ("3h 12m ago")
 function formatAgo(ts) {
   const ms = Date.now() - Date.parse(ts);

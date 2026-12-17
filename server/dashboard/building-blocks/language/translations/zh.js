@@ -6,7 +6,7 @@ TRANSLATIONS.zh = (() => {
     decimalSeparator: '.',
     count: (number, noun) => `${number} ${noun}`,
     units: { ms: '毫秒', s: '秒', m: '分钟', h: '小时', d: '天' }, // no space before a unit, as Chinese writes them
-    ago: x => `${x}前`,
+    ago: x => `${x}前`, justNow: '刚刚',
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),

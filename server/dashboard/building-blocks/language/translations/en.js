@@ -6,7 +6,7 @@ TRANSLATIONS.en = (() => {
     decimalSeparator: '.', // decimal separator
     count: (number, noun) => `${number} ${noun}`, // a count and its noun (Japanese and Korean put the noun first)
     units: { ms: 'ms', s: 's', m: 'm', h: 'h', d: 'd' }, // duration units, written right after the number
-    ago: x => `${x} ago`,
+    ago: x => `${x} ago`, justNow: 'just now',
     // nouns with a count in front: countOf(3, 'tool') → "3 tools"
     nouns: {
       tool: noun('tool', 'tools'), toolCall: noun('tool call', 'tool calls'), call: noun('call', 'calls'), step: noun('step', 'steps'),
