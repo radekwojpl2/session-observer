@@ -50,6 +50,7 @@ TRANSLATIONS.zh = (() => {
       queued: n => `${n} 个等待中`,
     },
     summaries: { title: '摘要', prompt: '提示', lastCall: '最近', waiting: '正在等待模型', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
+    explain: { button: '解释', turn: '解释这一轮', title: '请模型解释。点击之前不会向模型发送任何内容。', heading: '解释', waiting: '正在等待模型…', stop: '停止', again: '重新询问', hide: '隐藏解释', cut: '内容超出了模型的上下文：模型只读了一部分。', stopped: '已停止。', failed: error => `模型没有回答：${error}`, copy: '复制' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
     tags: {
       title: '标签', add: '+ 标签', remove: tag => `移除 ${tag}`, filterBy: tag => `只显示带有标签「${tag}」的会话`, clearFilter: '显示所有会话',
       waiting: '第一个提示结束后会打上标签，会话结束时会再打一次。', byModel: turn => `由模型在第 ${turn} 个提示时添加`, byYou: '手动设置：模型不会更改', untagged: '尚无标签',

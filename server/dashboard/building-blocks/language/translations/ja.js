@@ -50,6 +50,7 @@ TRANSLATIONS.ja = (() => {
       queued: n => `待機中 ${n} 件`,
     },
     summaries: { title: '要約', prompt: 'プロンプト', lastCall: '直近', waiting: 'モデルを待っています', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
+    explain: { button: '説明', turn: 'このターンを説明', title: 'モデルに説明を頼みます。クリックするまでモデルには何も送られません。', heading: '説明', waiting: 'モデルを待っています…', stop: '停止', again: 'もう一度聞く', hide: '説明を隠す', cut: 'モデルのコンテキストに収まらなかったため、モデルは一部だけを読みました。', stopped: '停止しました。', failed: error => `モデルが応答しませんでした: ${error}`, copy: 'コピー' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
     tags: {
       title: 'タグ', add: '+ タグ', remove: tag => `${tag} を外す`, filterBy: tag => `タグ「${tag}」のセッションだけを表示`, clearFilter: 'すべてのセッションを表示',
       waiting: 'タグは最初のプロンプトが終わったあとと、セッションが終わったときに付きます。', byModel: turn => `プロンプト ${turn} の時点でモデルが付与`, byYou: '手動で設定: モデルは変更しません', untagged: 'タグなし',

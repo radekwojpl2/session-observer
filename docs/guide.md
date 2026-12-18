@@ -291,6 +291,19 @@ With a model on, **Show each window as** in Home → Running has a third choice,
 
 What the model reads: the session as `/api/export?output=none` gives it (prompts, replies and the main argument of each tool call, no tool output), with secrets hidden as •••. While a turn runs: that turn (at most about 3,000 tokens). When a turn ends: the folder and first prompt, then the newest turns, as many as fit (at most about 6,000 tokens), and how the turn ended (a reply, an error, an interrupt), so the line can say the run stopped; and, for the turn's name, that turn alone. It writes in the dashboard's language: saving the settings, or opening the dashboard on this machine in another language, sets it. Its answer is used as plain text, cut short; the model gets no tools. Requests go one at a time, in a queue, and the dashboard never waits for them. A turn that ends makes two requests (what the session got done, and the turn's name). While a turn runs, what the agent does is made again as soon as it did something and at least 15 seconds after the last time (`OBSERVER_SUMMARY_REFRESH_MS`; 0 makes none while a turn runs); a shorter turn makes none. It is not instant: a small local model takes a few seconds to answer, and busy sessions take turns in the queue. A session that did nothing since its summary gets no new request, so opening its Overview or restarting the server sends none. Turning the model on sums up the sessions that still run. Turns that ended before the model was on keep their prompt as their name. Summaries are kept in `summaries.json` in the data folder. When the model is off, not reachable or at its limit, the dashboard works as before and the summaries keep their last value; one made for an older turn is dimmed. Only the dashboard on this machine can change these settings (`GET` and `PUT /api/model`, `POST /api/model/models`, `POST /api/model/test`).
 
+### Explain with a model
+
+With the model on (see [Summaries from a model](#summaries-from-a-model)), you can ask it to explain one part of a session. It is on demand: nothing goes to the model until you click **✦ Explain**.
+
+| Where | Explain on | What the model reads |
+|---|---|---|
+| Details, the turn's heading; Chat, the line above a turn | the whole turn | its prompt, what the agent wrote, each tool call (a failed one with its error) and the reply |
+| Details, a row (on hover) | one step | the step's input and output or error, the prompt of its turn and the step before it |
+| Details, the **Error** of a failed tool call; Chat, the error a turn ended with | the error | the same as for a step: the answer is the step's |
+| a text you select in Details or Chat | that text | the text, the prompt of its turn and what it is part of |
+
+The answer streams in below what it explains, in the dashboard's language; **Stop** ends it. It stays in the browser tab and is not stored on disk: **Explain** again on the same thing shows it and sends no new request, and **✕** hides it. A turn longer than the model's context keeps its newest steps, and a long tool output its start and its end; the answer then says that the model read only part of it. Secrets are hidden as •••. The answer is shown as text, and the model gets no tools. An explanation goes before the summaries that wait in the queue (`POST /api/sessions/<id>/explain`).
+
 ### Topics from a model
 
 With the model on (see [Summaries from a model](#summaries-from-a-model)), the model also tags each session with the kind of work it is. A tag is a kind of work, not a part of a product, so the same 10 built-in tags fit every person and project, and two radars can be compared:

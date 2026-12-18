@@ -17,6 +17,7 @@ const storage = require('../storage/storage-endpoints');
 const updates = require('../updates/updates-endpoints');
 const model = require('../model/model-endpoints');
 const tags = require('../tags/tags-endpoints');
+const explanations = require('../explanations/explanations-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -46,6 +47,7 @@ const ROUTES = {
 //   POST /api/storage/delete-before                     storage-endpoints.js
 //   PUT /api/model, POST /api/model/models, POST /api/model/test   model-endpoints.js
 //   PUT /api/tags, POST /api/tags/again, PUT /api/sessions/<id>/tags   tags-endpoints.js
+//   POST /api/sessions/<id>/explain                     explanations-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
 //   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js
@@ -55,6 +57,7 @@ const HANDLERS = [
   storage.handleStorageChanges,
   model.handleModelChanges,
   tags.handleTagChanges,
+  explanations.handleExplanations,
   analyses.handleSessionReports,
   sessions.handleSessionChanges,
 ];

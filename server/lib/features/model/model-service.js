@@ -1,4 +1,5 @@
-// Model service: the optional model the dashboard asks for summaries of what each session does (features/summaries).
+// Model service: the optional model the dashboard asks for summaries of what each session does (features/summaries)
+// and for explanations of a part of one (features/explanations).
 // It is off until Settings → Model turns it on. It keeps the settings (the key never
 // goes back to the page), sends one request at a time, from a queue, and keeps how the last one went: open pages
 // hear of each change.
@@ -166,13 +167,14 @@ async function drain() {
 }
 
 // Runs run() when the requests before it are done; resolves with what it returns. A key that already waits is not
-// queued again: the call shares the waiting one's result.
-function enqueue(key, run) {
+// queued again: the call shares the waiting one's result. first: before the others that wait (someone waits for it).
+function enqueue(key, run, { first = false } = {}) {
   const waiting = queue.find(job => job.key === key);
   if (waiting) return waiting.promise;
   const job = { key, run };
   job.promise = new Promise((resolve, reject) => { job.resolve = resolve; job.reject = reject; });
-  queue.push(job);
+  if (first) queue.splice(queue.findLastIndex(other => other.first) + 1, 0, Object.assign(job, { first }));
+  else queue.push(job);
   void drain();
   return job.promise;
 }
@@ -194,6 +196,23 @@ async function ask(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS } = {}) {
     return answer;
   } catch (error) {
     setStatus(error.kind || 'error', error.message, Date.now() - started);
+    throw error;
+  }
+}
+
+// One answer from the model, streamed, for a request that runs in the queue: onText(part) for each part as it is
+// written; resolves with { text }. signal ends it: a request ended so is no failure of the model.
+async function askStreamed(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS, signal, onText }) {
+  if (!isOn()) throw new client.ModelError('off', 'the model is off');
+  const now = currentSettings();
+  const started = Date.now();
+  try {
+    const answer = await client.stream({ url: now.url, key: now.key, model: now.model, messages, maxTokens, timeoutMs, signal }, onText);
+    setStatus('ok', '', Date.now() - started);
+    for (const listener of answerListeners) listener();
+    return answer;
+  } catch (error) {
+    if (error.kind !== 'stopped') setStatus(error.kind || 'error', error.message, Date.now() - started);
     throw error;
   }
 }
@@ -222,6 +241,6 @@ const onAnswer = listener => { answerListeners.push(listener); };
 
 module.exports = {
   PROVIDERS, CONTEXT_TOKENS,
-  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, isQueued, ask, onSettingsChange, onAnswer,
+  publicState, updateSettings, modelsAt, testModel, isOn, isLoopbackUrl, enqueue, isWaiting, isQueued, ask, askStreamed, onSettingsChange, onAnswer,
   contextTokens: () => currentSettings().contextTokens, modelId: () => currentSettings().model, language: () => currentSettings().language,
 };

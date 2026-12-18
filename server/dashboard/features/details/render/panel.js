@@ -44,7 +44,9 @@ function eventRowsOfTurn(turn) {
     const header = besideContext
       ? `<div class="erh"><button class="etog" title="${escapeHtml(open ? TEXT.collapse : TEXT.expand)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button>${row}</div>` : row;
     const matches = filtersOn && (eventMatchesFilters(event) || eventMatchesFilters(shown));
-    return `<div class="erow ${open ? 'open' : ''} ${matches ? 'hit' : ''}" id="ev-${shown.seq}" data-pre="${event.seq}">${header}${open ? eventCardFor(shown, turn) : ''}</div>`;
+    // Explain (features/explanations): on hover; its answer, and those of texts selected in the row, below it
+    const explained = explanationsAtHtml(turn.sessionId, shown.seq) + (shown !== event ? explanationsAtHtml(turn.sessionId, event.seq) : '');
+    return `<div class="erow ${open ? 'open' : ''} ${matches ? 'hit' : ''}" id="ev-${shown.seq}" data-pre="${event.seq}" data-xpl-anchor="${shown.seq}">${header}${explainButtonHtml('step', turn.sessionId, shown.seq)}${open ? eventCardFor(shown, turn) : ''}${explained}</div>`;
   });
 }
 
@@ -76,7 +78,7 @@ function detailsHeaderHtml(turn) {
   const problems = turn.problemCount ? ` · <span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '';
   return `${detailsHeadingHtml(turn)}
     <div class="dtitle"><span class="ddot ${turnStateClass(turn)}"></span><div class="dtitle-text"><div class="dtitle-name">${escapeHtml(number > 0 ? TEXT.turnN(number) : TEXT.turn)} · ${formatTime(turn.start)}</div>
-    <p class="lead">${escapeHtml(baseName(session?.cwd))} · ${escapeHtml(turnStateWord(turn))} · ${formatDuration(duration)} · ${escapeHtml(countOf(turn.stepCount, 'modelStep'))} · ${escapeHtml(countOf(turn.toolCount, 'toolCall'))} (${formatDuration(turn.toolMs)}) · ${escapeHtml(TEXT.outTokens(formatCompactNumber(turn.outputTokens)))}${problems}</p></div></div>
+    <p class="lead">${escapeHtml(baseName(session?.cwd))} · ${escapeHtml(turnStateWord(turn))} · ${formatDuration(duration)} · ${escapeHtml(countOf(turn.stepCount, 'modelStep'))} · ${escapeHtml(countOf(turn.toolCount, 'toolCall'))} (${formatDuration(turn.toolMs)}) · ${escapeHtml(TEXT.outTokens(formatCompactNumber(turn.outputTokens)))}${problems}</p></div>${turnExplainButtonHtml(turn)}</div>${turnExplanationHtml(turn)}
     <div class="dnav"><button id="prevTurn" title="${escapeHtml(TEXT.prevTitle)}">${escapeHtml(TEXT.prevTurn)}</button><button id="nextTurn" title="${escapeHtml(TEXT.nextTitle)}">${escapeHtml(TEXT.nextTurn)}</button></div>`;
 }
 
@@ -105,10 +107,14 @@ function renderDetails() {
   const besideContext = state.view === 'context', newestFirst = besideContext && contextOrder !== 'old';
   if (newestFirst) rows.reverse();
   const prompt = turn.prompt !== null ? escapeHtml(turn.prompt) : `<span class="muted">${escapeHtml(isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.noPrompt)}</span>`;
+  // a text selected in the prompt or the reply is explained below it (features/explanations)
+  const promptSeq = turn.events.find(event => event.event === 'UserPromptSubmit')?.seq, replySeq = turn.events.findLast(event => event.event === 'Stop' || event.event === 'StopFailure')?.seq;
+  const anchored = (seq, html) => (seq == null ? html : `<div data-xpl-anchor="${seq}">${html}</div>${explanationsAtHtml(turn.sessionId, seq)}`);
   const eventsTitle = `<span class="dev-t">${escapeHtml(TEXT.events)}${newestFirst ? ' · ' + escapeHtml(TEXT.newestFirst) : ''}</span><span class="dev-h">${escapeHtml(besideContext ? TEXT.eventsCtxHint : TEXT.eventsHint)}</span>`;
+  panel.dataset.xsession = turn.sessionId; // the session a text selected here is in (features/explanations)
   panel.innerHTML = `${detailsHeaderHtml(turn)}
-    ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `${turnNameOf(turn) ? `<p class="sum-turn"><span class="sum-mark" aria-hidden="true">✦</span>${escapeHtml(turnNameOf(turn))}</p>` : ''}<div class="q">${prompt}</div>`)}
-    ${turn.answer ? detailSectionHtml('reply', escapeHtml(TEXT.reply), `<div class="q ans">${escapeHtml(turn.answer)}</div>`) : ''}
+    ${detailSectionHtml('prompt', escapeHtml(TEXT.prompt), `${turnNameOf(turn) ? `<p class="sum-turn"><span class="sum-mark" aria-hidden="true">✦</span>${escapeHtml(turnNameOf(turn))}</p>` : ''}${anchored(promptSeq, `<div class="q">${prompt}</div>`)}`)}
+    ${turn.answer ? detailSectionHtml('reply', escapeHtml(TEXT.reply), anchored(replySeq, `<div class="q ans">${escapeHtml(turn.answer)}</div>`)) : ''}
     ${detailSectionHtml('events', eventsTitle, `<div class="elist">${rows.join('')}</div>`)}${colourKeyHtml(turn)}`;
   reopenCardBoxes(panel, openBoxes);
   panel.scrollTop = scrollTop;

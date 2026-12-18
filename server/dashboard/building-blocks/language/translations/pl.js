@@ -54,6 +54,7 @@ TRANSLATIONS.pl = (() => {
       queued: n => `oczekujące: ${n}`,
     },
     summaries: { title: 'Podsumowanie', prompt: 'Prompt', lastCall: 'Ostatnio', waiting: 'czeka na model', finished: 'Gotowe', stopped: 'Przerwane', asked: 'Prośba', before: 'Przed tą turą', forTurn: n => `tura ${n}`, newerTurn: n => `tura ${n} czeka na podsumowanie`, madeBy: note => `Podsumowanie od modelu: ${note}` }, // what a session does, from the model (features/summaries)
+    explain: { button: 'Wyjaśnij', turn: 'Wyjaśnij tę turę', title: 'Poproś model o wyjaśnienie. Do modelu nic nie trafia przed kliknięciem.', heading: 'Wyjaśnienie', waiting: 'Czekanie na model…', stop: 'Zatrzymaj', again: 'Zapytaj ponownie', hide: 'Ukryj wyjaśnienie', cut: 'Nie wszystko zmieściło się w kontekście modelu: model przeczytał tylko część.', stopped: 'Zatrzymano.', failed: error => `Model nie odpowiedział: ${error}`, copy: 'Kopiuj' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
     tags: {
       title: 'Tagi', add: '+ tag', remove: tag => `Usuń ${tag}`, filterBy: tag => `Pokaż tylko sesje z tagiem ${tag}`, clearFilter: 'Pokaż wszystkie sesje',
       waiting: 'Tagi pojawiają się po pierwszym prompcie i jeszcze raz, gdy sesja się kończy.', byModel: turn => `od modelu po prompcie ${turn}`, byYou: 'ustawione ręcznie: model ich nie zmienia', untagged: 'jeszcze bez tagu',
