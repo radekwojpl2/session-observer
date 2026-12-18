@@ -46,7 +46,7 @@ function eventRowsOfTurn(turn) {
     const matches = filtersOn && (eventMatchesFilters(event) || eventMatchesFilters(shown));
     // Explain (features/explanations): on hover; its answer, and those of texts selected in the row, below it
     const explained = explanationsAtHtml(turn.sessionId, shown.seq) + (shown !== event ? explanationsAtHtml(turn.sessionId, event.seq) : '');
-    return `<div class="erow ${open ? 'open' : ''} ${matches ? 'hit' : ''}" id="ev-${shown.seq}" data-pre="${event.seq}" data-xpl-anchor="${shown.seq}">${header}${explainButtonHtml('step', turn.sessionId, shown.seq)}${open ? eventCardFor(shown, turn) : ''}${explained}</div>`;
+    return `<div class="erow ${open ? 'open' : ''} ${matches ? 'hit' : ''}" id="ev-${shown.seq}" data-pre="${event.seq}" data-xpl-anchor="${shown.seq}"><div class="xpl-at">${header}${explainButtonHtml('step', turn.sessionId, shown.seq)}</div>${open ? eventCardFor(shown, turn) : ''}${explained}</div>`;
   });
 }
 
