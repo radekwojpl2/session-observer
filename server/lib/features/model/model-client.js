@@ -1,12 +1,12 @@
 // The client for a model that serves the OpenAI-compatible API (Ollama, LM Studio, a cloud provider): its list of
-// models (GET <url>/models) and one answer (POST <url>/chat/completions). Node's fetch, no dependency. The model gets
-// no tools: only messages, and it answers with text.
+// models (GET <url>/models) and one answer (POST <url>/chat/completions), whole or streamed as it is written. Node's
+// fetch, no dependency. The model gets no tools: only messages, and it answers with text.
 'use strict';
 
 const LIST_TIMEOUT_MS = 10000;
 
 // A failed call, as the service tells it: kind is "unreachable" (no answer), "limited" (429: at its limit), "key"
-// (401/403) or "error" (any other answer).
+// (401/403), "stopped" (the caller ended it) or "error" (any other answer).
 class ModelError extends Error {
   constructor(kind, message) {
     super(message);
@@ -37,16 +37,50 @@ async function errorOf(response) {
   return new ModelError('error', message);
 }
 
-async function call(url, init, timeoutMs) {
-  let response;
+// A signal that aborts after timeoutMs, or when the caller's signal does: { signal, timedOut(), done() }. (Node 18 has
+// no AbortSignal.any.)
+function deadline(timeoutMs, callerSignal) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  const stop = () => controller.abort();
+  if (callerSignal?.aborted) controller.abort();
+  else callerSignal?.addEventListener('abort', stop, { once: true });
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    done: () => { clearTimeout(timer); callerSignal?.removeEventListener('abort', stop); },
+  };
+}
+
+// the error a fetch that threw makes: stopped by the caller, no answer in time, or none at all
+function failureOf(error, limit, timeoutMs) {
+  if (limit.timedOut()) return new ModelError('unreachable', `no answer in ${Math.round(timeoutMs / 1000)} s`);
+  if (limit.signal.aborted) return new ModelError('stopped', 'stopped');
+  return new ModelError('unreachable', String(error.cause?.code || error.cause?.message || error.message));
+}
+
+// the response, once it is 2xx; read(response) reads its body before the time is up
+async function call(url, init, timeoutMs, { signal, read = response => response.json() } = {}) {
+  const limit = deadline(timeoutMs, signal);
   try {
-    response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
-  } catch (error) {
-    const reason = error.name === 'TimeoutError' ? `no answer in ${Math.round(timeoutMs / 1000)} s` : (error.cause?.code || error.cause?.message || error.message);
-    throw new ModelError('unreachable', String(reason));
+    let response;
+    try {
+      response = await fetch(url, { ...init, signal: limit.signal, redirect: 'error' });
+    } catch (error) {
+      throw failureOf(error, limit, timeoutMs);
+    }
+    if (!response.ok) throw await errorOf(response);
+    try {
+      return await read(response);
+    } catch (error) {
+      if (error instanceof ModelError) throw error;
+      if (limit.signal.aborted) throw failureOf(error, limit, timeoutMs);
+      throw new ModelError('error', 'the answer is not JSON');
+    }
+  } finally {
+    limit.done();
   }
-  if (!response.ok) throw await errorOf(response);
-  try { return await response.json(); } catch { throw new ModelError('error', 'the answer is not JSON'); }
 }
 
 // the ids of the models the provider serves, A–Z
@@ -66,9 +100,9 @@ const withoutThinking = text => String(text).replace(/<(think|thinking|reasoning
 const REFUSES_EFFORT = /reasoning|effort|unrecognized|unknown (?:field|param)|not supported/i;
 const withoutEffort = new Set(); // "<url> <model>"
 
-async function chat({ url, key, model, messages, maxTokens, timeoutMs }) {
-  const asked = { model, messages, max_tokens: maxTokens, temperature: 0.2, stream: false };
-  const send = body => call(endpoint(url, '/chat/completions'), { method: 'POST', headers: headersFor(key, true), body: JSON.stringify(body) }, timeoutMs);
+async function chat({ url, key, model, messages, maxTokens, timeoutMs, signal, stream = false, read }) {
+  const asked = { model, messages, max_tokens: maxTokens, temperature: 0.2, stream };
+  const send = body => call(endpoint(url, '/chat/completions'), { method: 'POST', headers: headersFor(key, true), body: JSON.stringify(body) }, timeoutMs, { signal, read });
   if (withoutEffort.has(url + ' ' + model)) return send(asked);
   try {
     return await send({ ...asked, reasoning_effort: 'none' });
@@ -88,4 +122,42 @@ async function complete(request) {
   return { text: withoutThinking(content), tokens: usage ? { input: usage.prompt_tokens ?? null, output: usage.completion_tokens ?? null } : null };
 }
 
-module.exports = { ModelError, listModels, complete, withoutThinking };
+// What of a text being streamed can show: no thinking (a block not closed yet hides all after its start), and no
+// tag cut in two at the end.
+const shownSoFar = text => String(text).replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '')
+  .replace(/<(?:think|thinking|reasoning)>[\s\S]*$/i, '').replace(/<\/?[a-z]{0,9}$/i, '').replace(/^\s+/, '');
+
+// The text of a streamed answer (server-sent events: "data: {choices: [{delta: {content}}]}" lines, then
+// "data: [DONE]"), each new part given to onText as it comes. Resolves with the whole text.
+async function readStream(response, onText) {
+  const decoder = new TextDecoder();
+  let pending = '', text = '', sent = '';
+  const take = line => {
+    const data = line.replace(/^data:\s?/, '').trim();
+    if (!line.startsWith('data:') || !data || data === '[DONE]') return;
+    let part;
+    try { part = JSON.parse(data).choices?.[0]?.delta?.content; } catch { return; }
+    if (typeof part !== 'string' || !part) return;
+    text += part;
+    const shown = shownSoFar(text);
+    if (shown.length > sent.length && shown.startsWith(sent)) { onText(shown.slice(sent.length)); sent = shown; }
+  };
+  for await (const chunk of response.body) {
+    pending += decoder.decode(chunk, { stream: true });
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop();
+    lines.forEach(take);
+  }
+  take(pending + decoder.decode());
+  const whole = withoutThinking(text);
+  if (whole.length > sent.length && whole.startsWith(sent)) onText(whole.slice(sent.length));
+  return whole;
+}
+
+// one answer, streamed: onText(part) for each new part of the text; resolves with { text }. signal ends it.
+async function stream(request, onText) {
+  const text = await chat({ ...request, stream: true, read: response => readStream(response, onText) });
+  return { text };
+}
+
+module.exports = { ModelError, listModels, complete, stream, withoutThinking };

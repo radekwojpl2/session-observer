@@ -44,7 +44,8 @@ function chatTurnHeader(turn, sessionTurns) {
     subagents ? escapeHtml(countOf(subagents, 'subagent')) : '',
     turn.problemCount ? `<span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '',
   ].filter(Boolean);
-  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span></div>`;
+  // Explain on the heading (features/explanations): on hover; its answer below it
+  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}" data-xsession="${escapeHtml(turn.sessionId)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span>${turnExplainButtonHtml(turn)}</div>${turnExplanationHtml(turn)}`;
 }
 
 // a chip: a white pill, its kind as a small tag (the icon and the tool's name), then what it was about and how long it took
@@ -109,7 +110,7 @@ function addChatTurn(chat, turn, sessionTurns) {
     switch (event.event) {
       case 'UserPromptSubmit':
         flushChips();
-        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts, TEXT.groups.you)}</div>`;
+        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts, TEXT.groups.you)}</div>${explanationsAtHtml(turn.sessionId, event.seq)}`;
         break;
       case 'ModelText': {
         const text = String(data.text || '').trim();
@@ -121,7 +122,7 @@ function addChatTurn(chat, turn, sessionTurns) {
           chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" title="${escapeHtml(shorten(text, TOOLTIP_PREVIEW_MAX))}" ${seqAttributes}>${escapeHtml(text)}</div>`;
         } else {
           modelSaidSomething = true;
-          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>`;
+          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>${explanationsAtHtml(turn.sessionId, stepSeqByMessage.get(data.msg_id) ?? event.seq)}`;
         }
         break;
       }
@@ -157,7 +158,7 @@ function addChatTurn(chat, turn, sessionTurns) {
   }
   flushChips();
   if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null, isCompactionRunning(turn));
-  chat.html += finalReplyBubble(stopEvent, modelSaidSomething);
+  chat.html += finalReplyBubble(stopEvent, modelSaidSomething, turn.sessionId);
   if (!stopEvent && isTurnRunning(turn)) {
     chat.html += `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;
   }
@@ -166,14 +167,18 @@ function addChatTurn(chat, turn, sessionTurns) {
   for (const toolUseId of runningToolIds) chat.html = chat.html.replace(chipStatePlaceholder(toolUseId), 'run');
 }
 
-// the hook's final message, when the transcript text never arrived
-function finalReplyBubble(stopEvent, modelSaidSomething) {
-  if (!stopEvent || modelSaidSomething) return '';
-  const failed = stopEvent.event === 'StopFailure';
+// the hook's final message, when the transcript text never arrived; the error a turn ended with, always (with Explain)
+function finalReplyBubble(stopEvent, modelSaidSomething, sessionId) {
+  const failed = stopEvent?.event === 'StopFailure';
+  if (!stopEvent || (modelSaidSomething && !failed)) return '';
   if (!stopEvent.data?.last_assistant_message && !failed) return '';
-  const text = stopEvent.data?.last_assistant_message || stopEvent.data?.error || TEXT.event.turnFailedLc;
-  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${bubbleTime(stopEvent.ts)}</div>`;
+  const text = stopEvent.data?.last_assistant_message || errorText(stopEvent.data?.error) || TEXT.event.turnFailedLc;
+  const explainError = failed ? `<div class="bub-x">${explainButtonHtml('step', sessionId, stopEvent.seq)}</div>` : '';
+  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${explainError}${bubbleTime(stopEvent.ts)}</div>${explanationsAtHtml(sessionId, stopEvent.seq)}`;
 }
+
+// an error as the hook gives it: text, or an object with a message
+const errorText = error => (typeof error === 'string' ? error : error?.message || (error ? JSON.stringify(error) : ''));
 
 // the view's header, on the band: the agent, model and thinking level, how many turns, tools and problems; the session's
 // title (or All activity, for every session)

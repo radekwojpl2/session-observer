@@ -50,6 +50,7 @@ TRANSLATIONS.ko = (() => {
       queued: n => `대기 ${n}개`,
     },
     summaries: { title: '요약', prompt: '프롬프트', lastCall: '최근', waiting: '모델을 기다리는 중', finished: '완료', stopped: '중단됨', asked: '요청', before: '이 턴 이전', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
+    explain: { button: '설명', turn: '이 턴 설명', title: '모델에게 설명을 요청합니다. 클릭하기 전에는 모델에 아무것도 보내지 않습니다.', heading: '설명', waiting: '모델을 기다리는 중…', stop: '중지', again: '다시 묻기', hide: '설명 숨기기', cut: '모델의 컨텍스트에 다 들어가지 않아 모델이 일부만 읽었습니다.', stopped: '중지됨.', failed: error => `모델이 응답하지 않았습니다: ${error}`, copy: '복사' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
     tags: {
       title: '태그', add: '+ 태그', remove: tag => `${tag} 제거`, filterBy: tag => `${tag} 태그가 있는 세션만 보기`, clearFilter: '모든 세션 보기',
       waiting: '태그는 첫 프롬프트가 끝난 뒤, 그리고 세션이 끝날 때 붙습니다.', byModel: turn => `프롬프트 ${turn}에서 모델이 붙임`, byYou: '직접 설정함: 모델이 바꾸지 않습니다', untagged: '아직 태그 없음',

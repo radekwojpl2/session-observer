@@ -28,7 +28,9 @@ function toolCallCardHtml(event, turn) {
   const techs = techsOfToolCall(tool, data.tool_input).map(id => `${techBadgeIcon(id)} ${escapeHtml(TECH_BADGES[id].name)}`);
   const header = cardHeaderHtml(group, toolDisplayName(tool), ...techs, outcome, askedBy && mutedHtml(TEXT.askedByModel(formatTime(askedBy.ts))));
   const input = cardSectionHtml(escapeHtml(TEXT.input), toolInputHtml(tool, data.tool_input));
-  const output = result ? cardSectionHtml(escapeHtml(failed ? TEXT.error : TEXT.output), toolOutputHtml(tool, result)) : '';
+  // a failed call's Error has Explain (features/explanations): the same answer as its row's
+  const outputLabel = failed ? escapeHtml(TEXT.error) + explainButtonHtml('step', turn.sessionId, result.seq) : escapeHtml(TEXT.output);
+  const output = result ? cardSectionHtml(outputLabel, toolOutputHtml(tool, result)) : '';
   return eventCardHtml(event, header + input + output, hookEventsHtml(call, result, failed));
 }
 

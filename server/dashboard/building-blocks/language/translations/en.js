@@ -54,6 +54,7 @@ TRANSLATIONS.en = (() => {
       queued: n => `${n} waiting`,
     },
     summaries: { title: 'Summary', prompt: 'Prompt', lastCall: 'Last', waiting: 'waiting for the model', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
+    explain: { button: 'Explain', turn: 'Explain this turn', title: 'Ask the model to explain this. Nothing goes to the model until you click.', heading: 'Explanation', waiting: 'Waiting for the model…', stop: 'Stop', again: 'Ask again', hide: 'Hide the explanation', cut: 'It did not all fit the model\'s context: the model read only part of it.', stopped: 'Stopped.', failed: error => `The model did not answer: ${error}`, copy: 'Copy' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
     tags: {
       title: 'Tags', add: '+ tag', remove: tag => `Remove ${tag}`, filterBy: tag => `Show only the sessions tagged ${tag}`, clearFilter: 'Show every session',
       waiting: 'Tags come after the first prompt ends, and again when the session ends.', byModel: turn => `by the model at prompt ${turn}`, byYou: 'set by you: the model does not change them', untagged: 'no tag yet',
