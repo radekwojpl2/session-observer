@@ -134,6 +134,14 @@ function stepBefore(turn, event) {
   return stepLines(turn.events.slice(0, turn.events.indexOf(event)).filter(other => !ownCall(other)), WHOLE).pop() || '';
 }
 
+// the events that are a text: what each is, what a selection in it is part of, and its text
+const TEXT_EVENTS = {
+  UserPromptSubmit: { title: () => 'The prompt the person sent.', part: 'the prompt the person sent', label: 'Prompt', text: data => safeText(data.prompt) },
+  ModelText: { title: data => (data.kind === 'thinking' ? 'The agent\'s thinking.' : 'What the agent wrote.'), part: 'what the agent wrote', label: 'Text', text: data => safeText(data.text) },
+  Stop: { title: () => 'The end of the turn: the agent\'s reply.', part: 'what the agent wrote', label: 'Reply', text: data => safeText(data.last_assistant_message) },
+  StopFailure: { title: data => `The ${data.agent_id ? 'subagent\'s run' : 'turn'} ended with an error.`, part: 'the error the turn ended with', label: 'Error', text: errorOf },
+};
+
 // one event as the model reads it: a tool call (its input, its output or error), a turn's end, or any other event
 function eventBody(turn, event) {
   const data = event.data || {};
@@ -148,10 +156,8 @@ function eventBody(turn, event) {
       parts: [['Input', safeText(input)], ...(result ? [[failed ? 'Error' : 'Output', failed ? errorOf(result.data) : safeText(result.data?.tool_response)]] : [])],
     };
   }
-  if (event.event === 'StopFailure') return { title: `The ${data.agent_id ? 'subagent\'s run' : 'turn'} ended with an error.`, parts: [['Error', errorOf(data)]] };
-  if (event.event === 'Stop') return { title: 'The end of the turn: the agent\'s reply.', parts: [['Reply', safeText(data.last_assistant_message)]] };
-  if (event.event === 'ModelText') return { title: data.kind === 'thinking' ? 'The agent\'s thinking.' : 'What the agent wrote.', parts: [['Text', safeText(data.text)]] };
-  if (event.event === 'UserPromptSubmit') return { title: 'The prompt the person sent.', parts: [['Prompt', safeText(data.prompt)]] };
+  const text = TEXT_EVENTS[event.event];
+  if (text) return { title: text.title(data), parts: [[text.label, text.text(data)]] };
   const fields = Object.fromEntries(Object.entries(data).filter(([key]) => !ENVELOPE_FIELDS.has(key)));
   return { title: `The event ${event.event}.`, parts: [['Fields', safeText(fields)]] };
 }
@@ -176,10 +182,7 @@ function stepInput(turn, event, room) {
 function partOf(event) {
   const data = event.data || {};
   if (data.tool_use_id) return `It is part of a call of the tool ${data.tool_name}: ` + safeText(toolArgument(data.tool_input));
-  if (event.event === 'UserPromptSubmit') return 'It is part of the prompt the person sent.';
-  if (event.event === 'Stop' || event.event === 'ModelText' || event.event === 'ModelStep') return 'It is part of what the agent wrote.';
-  if (event.event === 'StopFailure') return 'It is part of the error the turn ended with.';
-  return `It is part of the event ${event.event}.`;
+  return `It is part of ${TEXT_EVENTS[event.event === 'ModelStep' ? 'ModelText' : event.event]?.part || `the event ${event.event}`}.`;
 }
 
 function textInput(turn, event, text, room) {
