@@ -15,7 +15,7 @@ const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
   'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
-const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'modelConnectionView'];
+const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'modelConnectionView'];
 
 // a page: fetch answers with the lines given (NDJSON, a part at a time), or waits until it is aborted
 function page({ modelOn = true } = {}) {
@@ -46,6 +46,14 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 test('no model on: no Explain button', () => {
   assert.equal(page({ modelOn: false }).explainButtonHtml('step', 's1', 4), '');
   assert.match(page().explainButtonHtml('step', 's1', 4), /data-explain="step" data-xsession="s1" data-xseq="4"/);
+});
+
+test('a turn is asked about by its prompt, not by what came just before it', () => {
+  const button = events => page().turnExplainButtonHtml({ sessionId: 's1', events: events.map(([seq, event, data]) => ({ seq, event, data })) });
+  assert.match(button([[4, 'SessionStart'], [5, 'ConfigChange'], [6, 'UserPromptSubmit'], [7, 'Stop']]), /data-explain="turn" data-xsession="s1" data-xseq="6"/);
+  assert.match(button([[8, 'UserPromptExpansion'], [9, 'UserPromptSubmit', { agent_id: 'a1' }], [10, 'UserPromptSubmit', {}]]), /data-xseq="10"/);
+  assert.equal(button([[11, 'UserPromptExpansion']]), '', 'its prompt is still to come');
+  assert.equal(button([]), '');
 });
 
 test('the answer streams in a part at a time and shows as text, below the step it explains', async () => {

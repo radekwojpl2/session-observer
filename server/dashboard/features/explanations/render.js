@@ -67,7 +67,12 @@ function turnExplanationHtml(turn) {
   return entry ? explanationHtml(entry) : '';
 }
 
-const turnExplainButtonHtml = turn => (turn?.events.length ? explainButtonHtml('turn', turn.sessionId, turn.events[0].seq, TEXT.explain.turn) : '');
+// The turn is named by its prompt, where the server counts it from: the page's turn also holds what came just before
+// (SessionStart, a slash command, a changed setting), which to the server is the turn before. No prompt: no button.
+function turnExplainButtonHtml(turn) {
+  const prompt = turn?.events.find(event => event.event === 'UserPromptSubmit' && !event.data?.agent_id);
+  return prompt ? explainButtonHtml('turn', turn.sessionId, prompt.seq, TEXT.explain.turn) : '';
+}
 
 // the selection bar: Explain and Copy, above the text selected
 const explainBarHtml = () => `<button type="button" class="xpl-btn" data-xpl-selection="explain">✦ ${escapeHtml(TEXT.explain.button)}</button><button type="button" class="xpl-copy" data-xpl-selection="copy">${escapeHtml(TEXT.explain.copy)}</button>`;
