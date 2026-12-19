@@ -879,7 +879,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .sum-turn { margin: 0 0 6px; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 
 /* Explain (features/explanations): a button shown on hover (a turn's heading, a step, an error), and the answer below */
-.xpl-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); font: 600 12px/18px inherit; font-family: inherit; text-transform: none; letter-spacing: 0; cursor: pointer; white-space: nowrap; }
+.xpl-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; text-transform: none; letter-spacing: 0; cursor: pointer; white-space: nowrap; }
 .xpl-btn:hover { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 .erow .xpl-at { position: relative; }
 /* bottom right: over the end of the row's text (cut short anyway), not its time; solid, so nothing shows through */
@@ -897,7 +897,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .xpl-head > span:not(.grow) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xpl-head .xpl-act { flex: none; }
 .xpl-head .grow { flex: 1; }
-.xpl-act { padding: 1px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: 12px/18px inherit; font-family: inherit; cursor: pointer; }
+.xpl-act { padding: 1px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
 .xpl-act.xpl-x { padding: 1px 7px; color: var(--muted); }
 .xpl-text p { margin: 0 0 6px; overflow-wrap: anywhere; } .xpl-text > :last-child { margin-bottom: 0; }
 .xpl-text ul { margin: 0 0 6px; padding-left: 18px; } .xpl-text li { margin: 2px 0; overflow-wrap: anywhere; }
@@ -909,7 +909,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 @media (prefers-reduced-motion: reduce) { .xpl-caret { animation: none; } }
 .xpl-pop { position: fixed; z-index: 60; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
 .xpl-pop[hidden] { display: none; }
-.xpl-copy { padding: 1px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 12px/18px inherit; font-family: inherit; cursor: pointer; }
+.xpl-copy { padding: 1px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
 .xpl-copy:hover { background: var(--panel-2); color: var(--text); }
 #shortcuts .kalt { white-space: nowrap; }
 
