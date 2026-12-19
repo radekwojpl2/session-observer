@@ -217,7 +217,7 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 
 ## Privacy and stored data
 
-Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does the turn, step or text you click **✦ Explain** on, with its tool output (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network.
+Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does an error you click **✦ Explain** on, with its step and prompt (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network.
 
 To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 
@@ -293,16 +293,18 @@ What the model reads: the session as `/api/export?output=none` gives it (prompts
 
 ### Explain with a model
 
-With the model on (see [Summaries from a model](#summaries-from-a-model)), you can ask it to explain one part of a session. It is on demand: nothing goes to the model until you click **✦ Explain**.
+With the model on (see [Summaries from a model](#summaries-from-a-model)), you can ask it to explain an error. It is on demand: nothing goes to the model until you click **✦ Explain**.
 
-| Where | Explain on | What the model reads |
+| Where | Explain shows when you point at | What the model reads |
 |---|---|---|
-| Details, the turn's heading; Chat, the line above a turn | the whole turn | its prompt, what the agent wrote, each tool call (a failed one with its error) and the reply |
-| Details, a row (on hover) | one step | the step's input and output or error, the prompt of its turn and the step before it |
-| Details, the **Error** of a failed tool call; Chat, the error a turn ended with | the error | the same as for a step: the answer is the step's |
-| a text you select in Details or Chat | that text | the text, the prompt of its turn and what it is part of |
+| Details, an open row | the **Error** of a failed tool call | the step's input and error, the prompt of its turn and the step before it |
+| Chat, and its row in Details | the error a turn ended with | the error, the prompt of the turn and the step before it |
 
-The answer is a few short bullets, each with a label: for an error, what went wrong, why, and what fixes it; for a turn, what the agent did and why, each step that failed, and the result. It streams in below what it explains, in the dashboard's language; **Stop** ends it. It stays in the browser tab and is not stored on disk: **Explain** again on the same thing shows it and sends no new request, and **✕** hides it. What fits the model's context goes whole. A turn that does not fit has its long texts shortened and keeps its newest steps, and a long tool output keeps its start and its end; a note below the answer then says so. Secrets are hidden as •••. The answer is shown as text, and the model gets no tools. An explanation goes before the summaries that wait in the queue (`POST /api/sessions/<id>/explain`). Like **Tag again**, it works only in a dashboard open on the server's own machine: on another one there is no Explain button.
+The answer is 2 or 3 short bullets: what went wrong, why, and what fixes it. It streams in below the error, in the dashboard's language; **Stop** ends it. It stays in the browser tab and is not stored on disk: **Explain** again on the same error shows it and sends no new request, and **✕** hides it. The answer is shown as text, and the model gets no tools. An explanation goes before the summaries that wait in the queue (`POST /api/sessions/<id>/explain`).
+
+- **Long errors**: what fits the model's context is sent as the log has it. The log keeps the first 8,000 characters of each field. A text that does not fit keeps its start and its end. A note below the answer says when something was left out.
+- **Secrets**: tokens, passwords, cookies and `Authorization` headers in known formats are hidden as ••• before anything is sent. Patterns cannot know every secret: one in a format of its own can get through. With a model on this machine, nothing leaves it.
+- **Other machines**: like **Tag again**, it works only in a dashboard open on the server's own machine. On another one there is no Explain button.
 
 ### Topics from a model
 

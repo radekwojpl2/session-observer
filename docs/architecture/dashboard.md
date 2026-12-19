@@ -73,7 +73,7 @@ The source of truth is `server/lib/features/web/routes.js`. To add a URL, add it
 
 | Message | Sent by | Page does |
 | --- | --- | --- |
-| `hello` | `live-updates.addClient` | Shows the server version. Learns if the server can picture windows (`canPictureWindows`). |
+| `hello` | `live-updates.addClient` | Shows the server version. Learns if the server can picture windows (`canPictureWindows`). When `startedAt` is new, the server has restarted: loads the sessions and events again. |
 | `session` | `event-log`, `sessions`, `transcript-reader` | Updates the session list and alerts. |
 | `event` | `event-log`, `transcript-reader` | Adds the event if it is in scope. |
 | `session-deleted` | `event-log` | Removes the session. |
@@ -152,6 +152,7 @@ A view is drawn again as one HTML string when something in it changed (`drawView
 | `sessions`, `filters`, `agents` | Left column |
 | `details` | Details panel |
 | `events` | Turns, activity, tool groups (shared model) |
+| `explanations` | Explain on an error, in Details and Chat |
 | `alerts`, `shortcuts`, `storage`, `updates` | Notifications, keys, settings dialogs, dev builds |
 
 ### Page state
