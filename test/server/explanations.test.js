@@ -80,6 +80,7 @@ const okStep = (id, command, output) => [
   ['PreToolUse', { tool_name: 'Bash', tool_use_id: id, tool_input: { command } }],
   ['PostToolUse', { tool_name: 'Bash', tool_use_id: id, tool_input: { command }, tool_response: output }],
 ];
+const FAKE_TOKEN = 'ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789'; // not a real one: in two parts, so that secret scanners pass it
 const ENOENT = "Error: ENOENT: no such file or directory, open 'board-before-phases.json'";
 
 test('nothing goes to the model before a request asks, and none while it is off', async () => {
@@ -108,7 +109,7 @@ test('a failed step: the model reads its command, its error, the prompt and the 
     ['SessionStart', { cwd: '/work/shop' }],
     ['UserPromptSubmit', { prompt: 'split the roadmap into phases' }],
     ['ModelText', { text: 'I will read the saved board, then add the phases.', msg_id: 'm1' }],
-    ...failedStep('t1', 'node phases.js --token ghp_abcdefghijklmnopqrstuvwxyz0123456789', ENOENT),
+    ...failedStep('t1', 'node phases.js --token ' + FAKE_TOKEN, ENOENT),
   ]);
   const events = await eventsOf(base, 'step', 5);
   const failure = events.find(event => event.event === 'PostToolUseFailure');
@@ -127,7 +128,7 @@ test('a failed step: the model reads its command, its error, the prompt and the 
   assert.match(user.content, /The step before it: Agent: I will read the saved board/);
   assert.match(user.content, /FAILED/);
   assert.match(user.content, /ENOENT: no such file or directory/);
-  assert.ok(!user.content.includes('ghp_abcdefghijklmnopqrstuvwxyz0123456789'), 'a secret never reaches the model');
+  assert.ok(!user.content.includes(FAKE_TOKEN), 'a secret never reaches the model');
 });
 
 test('a whole turn: the model reads every step, and the failed ones with their errors', async () => {

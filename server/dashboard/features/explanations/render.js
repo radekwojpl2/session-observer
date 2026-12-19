@@ -9,12 +9,12 @@ const explainButtonHtml = (kind, sessionId, seq, label = TEXT.explain.button) =>
   : '');
 
 const EXPLAIN_BULLET = /^\s*(?:[-*•‣·]|\d+[.)])\s+/;
-const EXPLAIN_LABEL = /^([^:：]{1,28})([:：])\s+(.+)$/; // "Why: …": the label in bold
+const EXPLAIN_LABEL = /^(?<label>[^:：]{1,28}[:：])\s+(?<rest>.+)$/; // "Why: …": the label in bold
 
 // a line of the answer as HTML: its text, its label (before the colon) in bold
 function answerLineHtml(line) {
-  const text = line.replace(/\*\*/g, ''), label = EXPLAIN_LABEL.exec(text);
-  return label ? `<b>${escapeHtml(label[1] + label[2])}</b> ${escapeHtml(label[3])}` : escapeHtml(text);
+  const text = line.replace(/\*\*/g, ''), parts = EXPLAIN_LABEL.exec(text)?.groups;
+  return parts ? `<b>${escapeHtml(parts.label)}</b> ${escapeHtml(parts.rest)}` : escapeHtml(text);
 }
 
 // the answer as the model writes it: bullets ("- Why: …") as a list, any other line as a paragraph

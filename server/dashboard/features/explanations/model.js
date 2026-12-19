@@ -53,7 +53,7 @@ function hideExplanation(key) {
 // one line of the answer (NDJSON): { type: start | text | done | error }
 function takeExplanationLine(entry, line) {
   if (line.type === 'start') Object.assign(entry, { model: String(line.model || ''), cut: !!line.cut });
-  else if (line.type === 'text') { entry.answer += String(line.text ?? ''); entry.state = 'stream'; explanationTextChanged(entry); return; }
+  else if (line.type === 'text') { entry.answer += String(line.text ?? ''); entry.state = 'stream'; explanationTextChanged(entry); }
   else if (line.type === 'done') entry.state = 'done';
   else if (line.type === 'error') Object.assign(entry, { state: 'failed', error: String(line.message || line.kind || '') });
 }
@@ -81,8 +81,8 @@ async function requestExplanation(entry) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
       body: JSON.stringify({ kind: entry.kind, seq: entry.seq, text: entry.kind === 'text' ? entry.text : undefined, language: LANGUAGE }),
     });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `HTTP ${response.status}`);
-    await readExplanationLines(response, line => takeExplanationLine(entry, line));
+    if (response.ok) await readExplanationLines(response, line => takeExplanationLine(entry, line));
+    else Object.assign(entry, { state: 'failed', error: (await response.json().catch(() => ({}))).error || `HTTP ${response.status}` });
     if (entry.state === 'wait' || entry.state === 'stream') entry.state = controller.signal.aborted ? 'stopped' : 'done';
   } catch (error) {
     if (controller.signal.aborted) entry.state = 'stopped';
