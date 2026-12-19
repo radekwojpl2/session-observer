@@ -198,6 +198,7 @@ test('too long for the context: a turn keeps its newest steps, a tool output its
   assert.match(user, /Tool Bash: npm test\b/, 'the newest step is there');
   assert.ok(!/--step=1 /.test(user), 'the oldest step is left out');
   assert.match(model.requests[0].body.messages[0].content, /Part of the input was left out/);
+  assert.ok(!/- Failed:/.test(model.requests[0].body.messages[0].content), 'no step failed: the model is not asked for any');
   const big = events.find(event => event.event === 'PostToolUse' && event.data.tool_use_id === 'big');
   const step = await explain(base, 'long', { kind: 'step', seq: big.seq });
   assert.equal(step.lines[0].cut, true);
