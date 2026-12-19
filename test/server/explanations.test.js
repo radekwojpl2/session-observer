@@ -131,6 +131,25 @@ test('a failed step: the model reads its command, its error, the prompt and the 
   assert.ok(!user.content.includes(FAKE_TOKEN), 'a secret never reaches the model');
 });
 
+test('secrets inside a tool\'s output and errors never reach the model: in JSON text, in fields, in headers', async () => {
+  const model = await fakeModel(() => 'Explained.');
+  const { base, dataDir } = await startServer(model);
+  const secret = part => `fake-value-${part}`;
+  const call = { tool_name: 'Fetch', tool_use_id: 'f1', tool_input: { url: '/login', headers: { Authorization: secret('input') } } };
+  const failed = { tool_name: 'Fetch', tool_use_id: 'f2', tool_input: { url: '/login' } };
+  appendEvents(dataDir, 'secrets', [
+    ['SessionStart', { cwd: '/work/shop' }], ['UserPromptSubmit', { prompt: 'log in' }],
+    ['PreToolUse', call], ['PostToolUse', { ...call, tool_response: { stdout: JSON.stringify({ password: secret('json') }), headers: { authorization: secret('header'), cookie: secret('cookie') } } }],
+    ['PreToolUse', failed], ['PostToolUseFailure', { ...failed, error: { body: JSON.stringify({ client_secret: secret('error') }), cookie: secret('error-cookie') } }],
+  ]);
+  const events = await eventsOf(base, 'secrets', 6);
+  for (const ask of [{ kind: 'step', seq: events[3].seq }, { kind: 'step', seq: events[5].seq }, { kind: 'turn', seq: events[5].seq }]) await explain(base, 'secrets', ask);
+  const sent = model.requests.map(request => request.body.messages[1].content);
+  assert.equal(sent.length, 3);
+  for (const text of sent) assert.deepEqual(text.match(/fake-value-\S*/g), null);
+  assert.match(sent[0], /•••/);
+});
+
 test('a whole turn: the model reads every step, and the failed ones with their errors', async () => {
   const model = await fakeModel(() => 'The agent added the phases. Two steps failed.');
   const { base, dataDir } = await startServer(model);

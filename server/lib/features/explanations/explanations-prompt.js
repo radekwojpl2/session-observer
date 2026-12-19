@@ -7,7 +7,7 @@
 // something was left out, so the page can say so. The answer is a few short bullets, each with a label: only what
 // the person cannot already read on the page (what an error means, why, what fixes it), not the step told again.
 'use strict';
-const { redactSecrets } = require('../../building-blocks/redact');
+const { redactSecrets, redactValue } = require('../../building-blocks/redact');
 const { LANGUAGE_NAMES } = require('../summaries/summaries-prompt');
 
 const CHARS_PER_TOKEN = 3;          // an estimate on the safe side: code and paths make more tokens than prose
@@ -25,7 +25,9 @@ const ENVELOPE_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'scratc
 
 const flat = text => String(text ?? '').replace(/\s+/g, ' ').trim();
 const shortened = (text, max) => { const line = flat(text); return line.length > max ? line.slice(0, max - 1) + '…' : line; };
-const asText = value => (typeof value === 'string' ? value : JSON.stringify(value ?? '', null, 1) ?? '');
+// A value as the model reads it, secrets hidden. They are hidden in the value, before it becomes JSON: there the quotes
+// in its strings are escaped, and a field named like a secret is no field any more.
+const safeText = value => { const safe = redactValue(value ?? ''); return typeof safe === 'string' ? safe : JSON.stringify(safe, null, 1) ?? ''; };
 
 // the main argument of a tool call, as the sessions list shows it
 function toolArgument(input) {
@@ -34,7 +36,7 @@ function toolArgument(input) {
 }
 
 // what a failed step or turn says went wrong: a turn's error is a code (rate_limit), its message says the rest
-const errorOf = data => [asText(data?.error ?? data?.tool_response ?? ''), data?.last_assistant_message ? asText(data.last_assistant_message) : ''].filter(Boolean).join(': ');
+const errorOf = data => [safeText(data?.error ?? data?.tool_response), safeText(data?.last_assistant_message)].filter(Boolean).join(': ');
 
 // ---------- the session's events: the turn an event is in ----------
 
@@ -65,8 +67,8 @@ function resultsOf(events) {
 function toolLine(call, result) {
   const data = (call || result).data || {};
   const who = data.agent_id ? 'Subagent tool' : 'Tool';
-  const argument = shortened(redactSecrets(asText(toolArgument(data.tool_input))), TOOL_MAX);
-  if (result?.event === 'PostToolUseFailure') return `${who} ${data.tool_name} FAILED: ${argument}\n  Error: ${shortened(redactSecrets(errorOf(result.data)), ERROR_MAX)}`;
+  const argument = shortened(safeText(toolArgument(data.tool_input)), TOOL_MAX);
+  if (result?.event === 'PostToolUseFailure') return `${who} ${data.tool_name} FAILED: ${argument}\n  Error: ${shortened(errorOf(result.data), ERROR_MAX)}`;
   return `${who} ${data.tool_name}${result ? '' : ' (no result yet)'}: ${argument}`;
 }
 
@@ -79,7 +81,7 @@ function stepLines(events) {
     else if (event.event === 'PreToolUse' && data.tool_use_id) { seen.add(data.tool_use_id); lines.push(toolLine(event, results.get(data.tool_use_id))); }
     else if (event.event.startsWith('PostToolUse') && results.get(data.tool_use_id) === event && !seen.has(data.tool_use_id)) lines.push(toolLine(null, event));
     else if (event.event === 'Stop' && flat(data.last_assistant_message)) lines.push('The agent\'s reply: ' + shortened(redactSecrets(data.last_assistant_message), REPLY_MAX));
-    else if (event.event === 'StopFailure') lines.push('THE TURN FAILED: ' + shortened(redactSecrets(errorOf(data)), ERROR_MAX));
+    else if (event.event === 'StopFailure') lines.push('THE TURN FAILED: ' + shortened(errorOf(data), ERROR_MAX));
     else if (event.event === 'Interrupt') lines.push('The person interrupted the agent.');
     else if (event.event === 'PermissionDenied') lines.push(`The person did not allow ${data.tool_name || 'a tool'}.`);
   }
@@ -135,15 +137,15 @@ function eventBody(turn, event) {
     const failed = result?.event === 'PostToolUseFailure';
     return {
       title: `A call of the tool ${tool}${failed ? ', which FAILED' : result ? '' : ', with no result yet'}.`,
-      parts: [['Input', redactSecrets(asText(input))], ...(result ? [[failed ? 'Error' : 'Output', redactSecrets(failed ? errorOf(result.data) : asText(result.data?.tool_response))]] : [])],
+      parts: [['Input', safeText(input)], ...(result ? [[failed ? 'Error' : 'Output', failed ? errorOf(result.data) : safeText(result.data?.tool_response)]] : [])],
     };
   }
-  if (event.event === 'StopFailure') return { title: `The ${data.agent_id ? 'subagent\'s run' : 'turn'} ended with an error.`, parts: [['Error', redactSecrets(errorOf(data))]] };
-  if (event.event === 'Stop') return { title: 'The end of the turn: the agent\'s reply.', parts: [['Reply', redactSecrets(asText(data.last_assistant_message))]] };
-  if (event.event === 'ModelText') return { title: data.kind === 'thinking' ? 'The agent\'s thinking.' : 'What the agent wrote.', parts: [['Text', redactSecrets(asText(data.text))]] };
-  if (event.event === 'UserPromptSubmit') return { title: 'The prompt the person sent.', parts: [['Prompt', redactSecrets(asText(data.prompt))]] };
+  if (event.event === 'StopFailure') return { title: `The ${data.agent_id ? 'subagent\'s run' : 'turn'} ended with an error.`, parts: [['Error', errorOf(data)]] };
+  if (event.event === 'Stop') return { title: 'The end of the turn: the agent\'s reply.', parts: [['Reply', safeText(data.last_assistant_message)]] };
+  if (event.event === 'ModelText') return { title: data.kind === 'thinking' ? 'The agent\'s thinking.' : 'What the agent wrote.', parts: [['Text', safeText(data.text)]] };
+  if (event.event === 'UserPromptSubmit') return { title: 'The prompt the person sent.', parts: [['Prompt', safeText(data.prompt)]] };
   const fields = Object.fromEntries(Object.entries(data).filter(([key]) => !ENVELOPE_FIELDS.has(key)));
-  return { title: `The event ${event.event}.`, parts: [['Fields', redactSecrets(asText(fields))]] };
+  return { title: `The event ${event.event}.`, parts: [['Fields', safeText(fields)]] };
 }
 
 function stepInput(turn, event, room) {
@@ -169,7 +171,7 @@ function stepInput(turn, event, room) {
 function partOf(turn, event) {
   if (!event) return '';
   const data = event.data || {};
-  if (data.tool_use_id) return `It is part of a call of the tool ${data.tool_name}: ` + shortened(redactSecrets(asText(toolArgument(data.tool_input))), TOOL_MAX);
+  if (data.tool_use_id) return `It is part of a call of the tool ${data.tool_name}: ` + shortened(safeText(toolArgument(data.tool_input)), TOOL_MAX);
   if (event.event === 'UserPromptSubmit') return 'It is part of the prompt the person sent.';
   if (event.event === 'Stop' || event.event === 'ModelText' || event.event === 'ModelStep') return 'It is part of what the agent wrote.';
   if (event.event === 'StopFailure') return 'It is part of the error the turn ended with.';
