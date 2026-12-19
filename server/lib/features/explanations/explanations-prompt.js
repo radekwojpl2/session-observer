@@ -9,13 +9,11 @@
 'use strict';
 const { redactSecrets, redactValue } = require('../../building-blocks/redact');
 const { LANGUAGE_NAMES } = require('../summaries/summaries-prompt');
+const { REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument } = require('../model/prompt-text');
 
-const CHARS_PER_TOKEN = 3;          // an estimate on the safe side: code and paths make more tokens than prose
 const PROMPT_TOKENS = 350;          // the instructions
 const REPLY_TOKENS = 200;           // at most 5 short bullets
-const REPLY_TOKENS_SPARE = 400;
 const MAX_INPUT_TOKENS = 6000;      // a small model on the CPU reads slowly
-const MIN_INPUT_TOKENS = 300;
 const PROMPT_MAX = 1200, TEXT_MAX = 600, REPLY_MAX = 1200, TOOL_MAX = 200, ERROR_MAX = 400, CONTEXT_MAX = 400; // characters
 const SELECTION_MAX = 20000;        // characters of a selection the page may send
 const KINDS = ['turn', 'step', 'text'];
@@ -23,17 +21,9 @@ const KINDS = ['turn', 'step', 'text'];
 // the fields every hook event carries: not what a step is about
 const ENVELOPE_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'scratchpad_dir', 'hook_event_name', 'prompt_id', 'permission_mode', 'effort', 'model', 'tool_use_id', 'agent_id', 'agent_type']);
 
-const flat = text => String(text ?? '').replace(/\s+/g, ' ').trim();
-const shortened = (text, max) => { const line = flat(text); return line.length > max ? line.slice(0, max - 1) + '…' : line; };
 // A value as the model reads it, secrets hidden. They are hidden in the value, before it becomes JSON: there the quotes
 // in its strings are escaped, and a field named like a secret is no field any more.
 const safeText = value => { const safe = redactValue(value ?? ''); return typeof safe === 'string' ? safe : JSON.stringify(safe, null, 1) ?? ''; };
-
-// the main argument of a tool call, as the sessions list shows it
-function toolArgument(input) {
-  if (!input || typeof input !== 'object') return '';
-  return input.description || input.command || input.file_path || input.path || input.pattern || input.url || input.query || input.skill || input.prompt || '';
-}
 
 // what a failed step or turn says went wrong: a turn's error is a code (rate_limit), its message says the rest
 const errorOf = data => [safeText(data?.error ?? data?.tool_response), safeText(data?.last_assistant_message)].filter(Boolean).join(': ');
@@ -223,9 +213,6 @@ const instructions = (kind, language, cut) => [
   ...(cut ? ['Part of the input was left out to fit it in.'] : []),
 ].join('\n');
 
-// The characters of input that fit the model's context
-const inputChars = contextTokens => Math.max(MIN_INPUT_TOKENS, Math.min(MAX_INPUT_TOKENS, contextTokens - PROMPT_TOKENS - REPLY_TOKENS - REPLY_TOKENS_SPARE)) * CHARS_PER_TOKEN;
-
 // A request the page sends → { messages, cut } or { error, status }. ask: { kind, seq, text }.
 function explainMessages(session, ask, { contextTokens, language }) {
   if (!KINDS.includes(ask?.kind)) return { error: `kind: one of ${KINDS.join(', ')}`, status: 400 };
@@ -236,7 +223,7 @@ function explainMessages(session, ask, { contextTokens, language }) {
   const turn = turnOf(session, ask.seq);
   if (!turn) return { error: 'that event is no longer in memory: open the session again', status: 404 };
   const event = session.events.find(other => other.seq === ask.seq);
-  const room = inputChars(contextTokens);
+  const room = inputChars(contextTokens, { instructions: PROMPT_TOKENS, reply: REPLY_TOKENS, max: MAX_INPUT_TOKENS });
   const input = ask.kind === 'turn' ? turnInput(turn, room) : ask.kind === 'step' ? stepInput(turn, event, room) : textInput(turn, event, ask.text, room);
   return {
     messages: [{ role: 'system', content: instructions(ask.kind, language, input.cut) }, { role: 'user', content: input.lines.join('\n') + '\n\nExplain it.' }],
@@ -246,4 +233,4 @@ function explainMessages(session, ask, { contextTokens, language }) {
 
 const replyTokens = () => REPLY_TOKENS + REPLY_TOKENS_SPARE;
 
-module.exports = { explainMessages, replyTokens, turnOf, stepLines, KINDS, SELECTION_MAX };
+module.exports = { explainMessages, replyTokens };

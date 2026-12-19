@@ -7,13 +7,11 @@
 'use strict';
 const { redactSecrets, redactValue } = require('../../building-blocks/redact');
 const { sessionExport } = require('../export/session-export');
+const { REPLY_TOKENS_SPARE, inputChars, shortened, toolArgument } = require('../model/prompt-text');
 
-const CHARS_PER_TOKEN = 3;          // an estimate on the safe side: code and paths make more tokens than prose
 const PROMPT_TOKENS = 450;          // the instructions
 const REPLY_TOKENS = { progress: 250, result: 250, name: 60 };
-const REPLY_TOKENS_SPARE = 400;     // a model that thinks before it answers
 const MAX_INPUT_TOKENS = { progress: 3000, result: 6000, name: 2500 }; // a small model on the CPU reads slowly
-const MIN_INPUT_TOKENS = 300;
 const FIRST_PROMPT_MAX = 1500, CONTEXT_PROMPT_MAX = 300, PROMPT_MAX = 1200, TEXT_MAX = 600, TOOL_MAX = 160; // characters
 const FIELD_MAX = { headline: 120, task: 160, step: 90, line: 160, about: 600, name: 90 }; // characters of each answer part
 const MAX_STEPS = 4;
@@ -23,14 +21,7 @@ const LANGUAGE_NAMES = {
   de: 'German', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', ja: 'Japanese', ko: 'Korean', pl: 'Polish', pt: 'Portuguese', zh: 'Simplified Chinese',
 };
 
-const shortened = (text, max) => { const flat = String(text ?? '').replace(/\s+/g, ' ').trim(); return flat.length > max ? flat.slice(0, max - 1) + '…' : flat; };
 const baseName = folder => String(folder || '').split(/[\\/]/).filter(Boolean).pop() || '';
-
-// the main argument of a tool call, as the sessions list shows it
-function toolArgument(input) {
-  if (!input || typeof input !== 'object') return '';
-  return input.description || input.command || input.file_path || input.path || input.pattern || input.url || input.query || input.skill || input.prompt || '';
-}
 
 // one timeline node as a line the model reads, or '' for one that says nothing of the work. The reply a turn ends with
 // comes on its Stop too: the transcript that holds it as text may not be read yet when the turn ends.
@@ -130,24 +121,24 @@ const RULES = {
   ],
 };
 
-const inputChars = (kind, contextTokens) => Math.max(MIN_INPUT_TOKENS, Math.min(MAX_INPUT_TOKENS[kind], contextTokens - PROMPT_TOKENS - REPLY_TOKENS[kind] - REPLY_TOKENS_SPARE)) * CHARS_PER_TOKEN;
+const roomFor = (kind, contextTokens) => inputChars(contextTokens, { instructions: PROMPT_TOKENS, reply: REPLY_TOKENS[kind], max: MAX_INPUT_TOKENS[kind] });
 const messages = (kind, language, content) => [{ role: 'system', content: [...common(language), ...RULES[kind]].join('\n') }, { role: 'user', content }];
 
 // while a turn runs: the messages, or null for a turn with no prompt
 function progressMessages(session, { contextTokens, language }) {
-  const lines = turnLines(session, session.turns, inputChars('progress', contextTokens));
+  const lines = turnLines(session, session.turns, roomFor('progress', contextTokens));
   return lines && messages('progress', language, lines.join('\n') + '\n\nThe agent is still working. Say what it is doing.');
 }
 
 // when a turn ends: the messages, or null for a session with no prompt. ending says how the last turn ended.
 function resultMessages(session, { contextTokens, language, ending }) {
-  const lines = sessionLines(session, inputChars('result', contextTokens));
+  const lines = sessionLines(session, roomFor('result', contextTokens));
   return lines && messages('result', language, lines.join('\n') + `\n\nHow the last turn ended: ${ending}.\n\nSum up this session.`);
 }
 
 // when a turn ends: the messages that name it, or null for a turn with no prompt
 function nameMessages(session, turn, { contextTokens, language }) {
-  const lines = turnLines(session, turn, inputChars('name', contextTokens));
+  const lines = turnLines(session, turn, roomFor('name', contextTokens));
   return lines && messages('name', language, lines.join('\n') + '\n\nName this turn.');
 }
 
