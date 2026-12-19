@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { freePort, waitFor, stopProcess, fakeModel: sharedFakeModel } = require('../helpers');
 const { sessionLogKey, today } = require('../../server/lib/building-blocks/session-logs');
+const { explainMessages } = require('../../server/lib/features/explanations/explanations-prompt');
 
 const SERVER = path.join(__dirname, '..', '..', 'server', 'server.js');
 const servers = [];
@@ -203,6 +204,28 @@ test('too long for the context: a turn keeps its newest steps, a tool output its
   assert.match(user, /END: 3 tests failed/);
   assert.match(user, /characters left out/);
   assert.ok(user.length < 1500 * 3, 'the input fits the model\'s context');
+});
+
+test('what fits is not cut, and whatever is cut says so', () => {
+  const long = (name, length) => `START of the ${name} ${'x'.repeat(length)} END of the ${name}`;
+  const session = ({ prompt = 'go', error = 'no', reply = 'Done.' }) => ({ events: [
+    ['UserPromptSubmit', { prompt }], ...failedStep('a', 'node a.js', error), ['Stop', { last_assistant_message: reply }],
+  ].map(([event, data], index) => ({ seq: index + 1, event, data })) });
+  const read = (events, kind, contextTokens) => { const { messages, cut } = explainMessages(session(events), { kind, seq: kind === 'turn' ? 1 : 3 }, { contextTokens, language: 'en' }); return { text: messages[1].content, cut }; };
+
+  const whole = read({ prompt: long('prompt', 9000), error: long('error', 9000), reply: long('reply', 15000) }, 'turn', 32000);
+  assert.equal(whole.cut, false, '33000 characters fit 32000 tokens');
+  for (const name of ['prompt', 'error', 'reply']) assert.match(whole.text, new RegExp(`START of the ${name} x+ END of the ${name}`));
+
+  for (const name of ['prompt', 'error', 'reply']) {
+    const { text, cut } = read({ [name]: long(name, 30000) }, 'turn', 4096);
+    assert.equal(cut, true, `a long ${name} is cut, and says so`);
+    assert.match(text, new RegExp(`START of the ${name}`));
+    assert.ok(text.length < 4096 * 3);
+  }
+  assert.match(read({ error: long('error', 30000) }, 'turn', 4096).text, /END of the error/, 'the end of an error often holds its cause');
+  assert.equal(read({ prompt: long('prompt', 2000) }, 'step', 8192).cut, false);
+  assert.equal(read({ prompt: long('prompt', 30000) }, 'step', 8192).cut, true);
 });
 
 test('a selected text: the model reads it, the prompt of its turn and what it is part of', async () => {

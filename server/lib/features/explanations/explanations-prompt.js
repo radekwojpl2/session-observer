@@ -13,8 +13,9 @@ const { REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument } = requir
 
 const PROMPT_TOKENS = 350;          // the instructions
 const REPLY_TOKENS = 200;           // at most 5 short bullets
-const MAX_INPUT_TOKENS = 6000;      // a small model on the CPU reads slowly
-const PROMPT_MAX = 1200, TEXT_MAX = 600, REPLY_MAX = 1200, TOOL_MAX = 200, ERROR_MAX = 400, CONTEXT_MAX = 400; // characters
+// characters of each text, in a turn that does not fit the context whole
+const SHORT = { prompt: 1200, text: 600, reply: 1200, tool: 200, error: 600 };
+const WHOLE = { prompt: Infinity, text: Infinity, reply: Infinity, tool: Infinity, error: Infinity };
 const SELECTION_MAX = 20000;        // characters of a selection the page may send
 const KINDS = ['turn', 'step', 'text'];
 
@@ -54,24 +55,30 @@ function resultsOf(events) {
 
 // ---------- one line per step, as the model reads a turn ----------
 
-function toolLine(call, result) {
+// an error on one line, cut to max characters: its start and its end, which often holds the cause
+function shortenedError(text, max) {
+  const line = flat(text);
+  return line.length > max ? `${line.slice(0, Math.floor(max / 2))} […] ${line.slice(-Math.floor(max / 2))}` : line;
+}
+
+function toolLine(call, result, limits) {
   const data = (call || result).data || {};
   const who = data.agent_id ? 'Subagent tool' : 'Tool';
-  const argument = shortened(safeText(toolArgument(data.tool_input)), TOOL_MAX);
-  if (result?.event === 'PostToolUseFailure') return `${who} ${data.tool_name} FAILED: ${argument}\n  Error: ${shortened(errorOf(result.data), ERROR_MAX)}`;
+  const argument = shortened(safeText(toolArgument(data.tool_input)), limits.tool);
+  if (result?.event === 'PostToolUseFailure') return `${who} ${data.tool_name} FAILED: ${argument}\n  Error: ${shortenedError(errorOf(result.data), limits.error)}`;
   return `${who} ${data.tool_name}${result ? '' : ' (no result yet)'}: ${argument}`;
 }
 
-// a turn's events as lines (the prompt not among them), oldest first
-function stepLines(events) {
+// a turn's events as lines (the prompt not among them), oldest first, each text at most as long as limits says
+function stepLines(events, limits) {
   const results = resultsOf(events), seen = new Set(), lines = [];
   for (const event of events) {
     const data = event.data || {};
-    if (event.event === 'ModelText' && data.kind !== 'thinking' && flat(data.text)) lines.push('Agent: ' + shortened(redactSecrets(data.text), TEXT_MAX));
-    else if (event.event === 'PreToolUse' && data.tool_use_id) { seen.add(data.tool_use_id); lines.push(toolLine(event, results.get(data.tool_use_id))); }
-    else if (event.event.startsWith('PostToolUse') && results.get(data.tool_use_id) === event && !seen.has(data.tool_use_id)) lines.push(toolLine(null, event));
-    else if (event.event === 'Stop' && flat(data.last_assistant_message)) lines.push('The agent\'s reply: ' + shortened(redactSecrets(data.last_assistant_message), REPLY_MAX));
-    else if (event.event === 'StopFailure') lines.push('THE TURN FAILED: ' + shortened(errorOf(data), ERROR_MAX));
+    if (event.event === 'ModelText' && data.kind !== 'thinking' && flat(data.text)) lines.push('Agent: ' + shortened(redactSecrets(data.text), limits.text));
+    else if (event.event === 'PreToolUse' && data.tool_use_id) { seen.add(data.tool_use_id); lines.push(toolLine(event, results.get(data.tool_use_id), limits)); }
+    else if (event.event.startsWith('PostToolUse') && results.get(data.tool_use_id) === event && !seen.has(data.tool_use_id)) lines.push(toolLine(null, event, limits));
+    else if (event.event === 'Stop' && flat(data.last_assistant_message)) lines.push('The agent\'s reply: ' + shortened(redactSecrets(data.last_assistant_message), limits.reply));
+    else if (event.event === 'StopFailure') lines.push('THE TURN FAILED: ' + shortenedError(errorOf(data), limits.error));
     else if (event.event === 'Interrupt') lines.push('The person interrupted the agent.');
     else if (event.event === 'PermissionDenied') lines.push(`The person did not allow ${data.tool_name || 'a tool'}.`);
   }
@@ -100,20 +107,31 @@ const lengthOf = lines => lines.reduce((sum, line) => sum + line.length + 1, 0);
 
 // ---------- what the model reads, per kind ----------
 
+const promptLine = (turn, max) => `Turn ${turn.number}, the prompt: ` + shortened(redactSecrets(turn.prompt), max);
+
+// a turn that fits goes whole; one that does not, with its long texts cut short, and then its newest steps that fit
 function turnInput(turn, room) {
-  const head = turn.number ? [`Turn ${turn.number}, the prompt: ` + shortened(redactSecrets(turn.prompt), PROMPT_MAX)] : ['The events before the first prompt.'];
-  const steps = newestThatFit(stepLines(turn.events), room - lengthOf(head) - 60);
+  const headOf = limits => [turn.number ? promptLine(turn, limits.prompt) : 'The events before the first prompt.'];
+  const whole = [...headOf(WHOLE), 'What happened, oldest first:', ...stepLines(turn.events, WHOLE)];
+  if (lengthOf(whole) <= room) return { lines: whole, cut: false };
+  const limits = Object.fromEntries(Object.entries(SHORT).map(([text, max]) => [text, Math.min(max, Math.floor(room / 4))]));
+  const steps = newestThatFit(stepLines(turn.events, limits), room - lengthOf(headOf(limits)) - 120);
   return {
-    lines: [...head, ...(steps.cut ? ['(The start of the turn is left out: it does not fit. The newest steps follow.)'] : []), 'What happened, oldest first:', ...steps.lines],
-    cut: steps.cut,
+    lines: [...headOf(limits), ...(steps.cut ? ['(The start of the turn is left out: it does not fit. The newest steps follow.)'] : []), 'What happened, oldest first:', ...steps.lines],
+    cut: true,
   };
+}
+
+// what a step or a selection is read with (lines), each line cut to its share of the room → { lines, cut }
+function contextLines(lines, room) {
+  const max = Math.floor(room / 4);
+  return { lines: lines.map(line => shortened(line, max)), cut: lines.some(line => flat(line).length > max) };
 }
 
 // the line before the step: what the agent said or did just before it, so its reason shows
 function stepBefore(turn, event) {
   const ownCall = other => other.event === 'PreToolUse' && !!other.data?.tool_use_id && other.data.tool_use_id === event.data?.tool_use_id;
-  const lines = stepLines(turn.events.slice(0, turn.events.indexOf(event)).filter(other => !ownCall(other)));
-  return lines.length ? shortened(lines[lines.length - 1], CONTEXT_MAX) : '';
+  return stepLines(turn.events.slice(0, turn.events.indexOf(event)).filter(other => !ownCall(other)), WHOLE).pop() || '';
 }
 
 // one event as the model reads it: a tool call (its input, its output or error), a turn's end, or any other event
@@ -140,13 +158,10 @@ function eventBody(turn, event) {
 
 function stepInput(turn, event, room) {
   const before = stepBefore(turn, event);
-  const head = [
-    ...(turn.number ? [`Turn ${turn.number}, the prompt: ` + shortened(redactSecrets(turn.prompt), PROMPT_MAX)] : []),
-    ...(before ? ['The step before it: ' + before] : []),
-  ];
+  const head = contextLines([...(turn.number ? [promptLine(turn, Infinity)] : []), ...(before ? ['The step before it: ' + before] : [])], room);
   const body = eventBody(turn, event);
-  let left = room - lengthOf(head) - body.title.length - 40;
-  let cut = false;
+  let left = room - lengthOf(head.lines) - body.title.length - 40;
+  let cut = head.cut;
   const parts = body.parts.map(([label, text], index) => {
     const share = Math.max(200, Math.floor(left / (body.parts.length - index)));
     const fitted = headAndTail(text, share);
@@ -154,14 +169,13 @@ function stepInput(turn, event, room) {
     cut ||= fitted.cut;
     return `${label}:\n${fitted.text}`;
   });
-  return { lines: [...head, 'The step to explain: ' + body.title, ...parts], cut };
+  return { lines: [...head.lines, 'The step to explain: ' + body.title, ...parts], cut };
 }
 
 // what a selection is part of: the event it was selected in, in a few words
-function partOf(turn, event) {
-  if (!event) return '';
+function partOf(event) {
   const data = event.data || {};
-  if (data.tool_use_id) return `It is part of a call of the tool ${data.tool_name}: ` + shortened(safeText(toolArgument(data.tool_input)), TOOL_MAX);
+  if (data.tool_use_id) return `It is part of a call of the tool ${data.tool_name}: ` + safeText(toolArgument(data.tool_input));
   if (event.event === 'UserPromptSubmit') return 'It is part of the prompt the person sent.';
   if (event.event === 'Stop' || event.event === 'ModelText' || event.event === 'ModelStep') return 'It is part of what the agent wrote.';
   if (event.event === 'StopFailure') return 'It is part of the error the turn ended with.';
@@ -169,12 +183,9 @@ function partOf(turn, event) {
 }
 
 function textInput(turn, event, text, room) {
-  const head = [
-    ...(turn?.number ? [`Turn ${turn.number}, the prompt: ` + shortened(redactSecrets(turn.prompt), PROMPT_MAX)] : []),
-    ...(turn && partOf(turn, event) ? [partOf(turn, event)] : []),
-  ];
-  const fitted = headAndTail(redactSecrets(text), Math.max(200, room - lengthOf(head) - 40));
-  return { lines: [...head, 'The selected text:', fitted.text], cut: fitted.cut };
+  const head = contextLines([...(turn.number ? [promptLine(turn, Infinity)] : []), partOf(event)], room);
+  const fitted = headAndTail(redactSecrets(text), Math.max(200, room - lengthOf(head.lines) - 40));
+  return { lines: [...head.lines, 'The selected text:', fitted.text], cut: head.cut || fitted.cut };
 }
 
 // ---------- the request ----------
@@ -223,7 +234,7 @@ function explainMessages(session, ask, { contextTokens, language }) {
   const turn = turnOf(session, ask.seq);
   if (!turn) return { error: 'that event is no longer in memory: open the session again', status: 404 };
   const event = session.events.find(other => other.seq === ask.seq);
-  const room = inputChars(contextTokens, { instructions: PROMPT_TOKENS, reply: REPLY_TOKENS, max: MAX_INPUT_TOKENS });
+  const room = inputChars(contextTokens, { instructions: PROMPT_TOKENS, reply: REPLY_TOKENS });
   const input = ask.kind === 'turn' ? turnInput(turn, room) : ask.kind === 'step' ? stepInput(turn, event, room) : textInput(turn, event, ask.text, room);
   return {
     messages: [{ role: 'system', content: instructions(ask.kind, language, input.cut) }, { role: 'user', content: input.lines.join('\n') + '\n\nExplain it.' }],
