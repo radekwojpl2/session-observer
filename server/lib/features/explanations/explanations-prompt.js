@@ -12,7 +12,7 @@ const { LANGUAGE_NAMES } = require('../summaries/summaries-prompt');
 const { REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument } = require('../model/prompt-text');
 
 const PROMPT_TOKENS = 350;          // the instructions
-const REPLY_TOKENS = 200;           // at most 5 short bullets
+const REPLY_TOKENS = 400;           // a few short bullets; a turn has one for each step that failed
 // characters of each text, in a turn that does not fit the context whole
 const SHORT = { prompt: 1200, text: 600, reply: 1200, tool: 200, error: 600 };
 const WHOLE = { prompt: Infinity, text: Infinity, reply: Infinity, tool: Infinity, error: Infinity };
@@ -193,9 +193,10 @@ function textInput(turn, event, text, room) {
 // The bullets of each kind: a label, then what goes after it. Only the ones that apply.
 const RULES = {
   turn: [
-    'Explain this whole turn of the session in 2 to 5 bullets, in this order:',
+    'Explain this whole turn of the session in these bullets, in this order:',
     '- Did: exactly one bullet, the main thing the agent did. Do not list its steps.',
-    '- Failed: one bullet for each step that failed: which step, and what its error means. At most 3, the ones that matter most. None if no step failed.',
+    '- Why: exactly one bullet, why the agent did it that way: the reason the text shows, not the prompt again.',
+    '- Failed: one bullet for each step that failed: which step, and what its error means in plain words. Name them all; steps that failed for the same reason share a bullet. If no step failed, write no bullet with this label.',
     '- Result: exactly one bullet, how the turn ended.',
   ],
   step: [

@@ -174,6 +174,8 @@ test('a whole turn: the model reads every step, and the failed ones with their e
   assert.match(user, /Tool Bash FAILED: gh project item-edit\n {2}Error: HTTP 403/);
   assert.match(user, /The agent's reply: The roadmap is in seven phases/);
   assert.match(model.requests[0].body.messages[0].content, /- Failed: one bullet for each step that failed/);
+  assert.match(model.requests[0].body.messages[0].content, /Name them all/);
+  assert.match(model.requests[0].body.messages[0].content, /- Why: exactly one bullet/);
   assert.match(model.requests[0].body.messages[0].content, /at most 12 plain words/);
 });
 
