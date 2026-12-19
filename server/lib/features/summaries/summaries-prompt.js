@@ -7,7 +7,7 @@
 'use strict';
 const { redactSecrets, redactValue } = require('../../building-blocks/redact');
 const { sessionExport } = require('../export/session-export');
-const { REPLY_TOKENS_SPARE, inputChars, shortened, toolArgument } = require('../model/prompt-text');
+const { LANGUAGE_NAMES, REPLY_TOKENS_SPARE, inputChars, shortened, toolArgument } = require('../model/prompt-text');
 
 const PROMPT_TOKENS = 450;          // the instructions
 const REPLY_TOKENS = { progress: 250, result: 250, name: 60 };
@@ -15,11 +15,6 @@ const MAX_INPUT_TOKENS = { progress: 3000, result: 6000, name: 2500 }; // a smal
 const FIRST_PROMPT_MAX = 1500, CONTEXT_PROMPT_MAX = 300, PROMPT_MAX = 1200, TEXT_MAX = 600, TOOL_MAX = 160; // characters
 const FIELD_MAX = { headline: 120, task: 160, step: 90, line: 160, about: 600, name: 90 }; // characters of each answer part
 const MAX_STEPS = 4;
-
-// the dashboard's languages (server/dashboard/building-blocks/language/translations/), as the model is asked to write
-const LANGUAGE_NAMES = {
-  de: 'German', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', ja: 'Japanese', ko: 'Korean', pl: 'Polish', pt: 'Portuguese', zh: 'Simplified Chinese',
-};
 
 const baseName = folder => String(folder || '').split(/[\\/]/).filter(Boolean).pop() || '';
 
@@ -213,5 +208,5 @@ function nameFromAnswer(text) {
 
 module.exports = {
   progressMessages, resultMessages, nameMessages, replyTokens,
-  progressFromAnswer, resultFromAnswer, nameFromAnswer, cleanText, sessionLines, turnLines, LANGUAGE_NAMES,
+  progressFromAnswer, resultFromAnswer, nameFromAnswer, cleanText, sessionLines, turnLines,
 };

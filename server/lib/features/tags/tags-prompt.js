@@ -6,6 +6,7 @@
 'use strict';
 const { redactSecrets } = require('../../building-blocks/redact');
 const { sessionLines } = require('../summaries/summaries-prompt');
+const { CHARS_PER_TOKEN, REPLY_TOKENS_SPARE } = require('../model/prompt-text');
 
 // the built-in tags, in the order of the radar's spokes, and the definition the model reads
 const BUILT_IN_TAGS = [
@@ -24,12 +25,10 @@ const OTHER = 'other'; // no tag fits: not a spoke of the radar, last in Usage â
 const TAG_IDS = [...BUILT_IN_TAGS.map(tag => tag.id), OTHER];
 const MAX_TAGS = 2;
 
-const CHARS_PER_TOKEN = 3;   // as features/summaries counts them: on the safe side
 const PROMPT_TOKENS = 500;   // the instructions and the tag list
 const SESSION_TOKENS = 1000; // one session's input, at most
 const MIN_SESSION_TOKENS = 250;
 const REPLY_TOKENS_PER_SESSION = 25;
-const REPLY_TOKENS_SPARE = 400; // a model that thinks before it answers
 const MAX_BATCH = 5;            // sessions in one request: a small model on the CPU reads slowly
 const NAME_MAX = 200;           // characters of a session's name
 

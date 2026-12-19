@@ -1,6 +1,11 @@
-// What the prompts to the model are built with (features/summaries, features/explanations): how much text fits its
-// context, and session text made short.
+// What the prompts to the model are built with (features/summaries, features/tags, features/explanations): the language
+// it writes in, how much text fits its context, and session text made short.
 'use strict';
+
+// the dashboard's languages (server/dashboard/building-blocks/language/translations/), as the model is asked to write
+const LANGUAGE_NAMES = {
+  de: 'German', en: 'English', es: 'Spanish', fr: 'French', it: 'Italian', ja: 'Japanese', ko: 'Korean', pl: 'Polish', pt: 'Portuguese', zh: 'Simplified Chinese',
+};
 
 const CHARS_PER_TOKEN = 3;          // an estimate on the safe side: code and paths make more tokens than prose
 const MIN_INPUT_TOKENS = 300;
@@ -20,4 +25,4 @@ function toolArgument(input) {
   return input.description || input.command || input.file_path || input.path || input.pattern || input.url || input.query || input.skill || input.prompt || '';
 }
 
-module.exports = { REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument };
+module.exports = { LANGUAGE_NAMES, CHARS_PER_TOKEN, REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument };

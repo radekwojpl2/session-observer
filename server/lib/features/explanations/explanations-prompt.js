@@ -8,8 +8,7 @@
 // the person cannot already read on the page (what an error means, why, what fixes it), not the step told again.
 'use strict';
 const { redactSecrets, redactValue } = require('../../building-blocks/redact');
-const { LANGUAGE_NAMES } = require('../summaries/summaries-prompt');
-const { REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument } = require('../model/prompt-text');
+const { LANGUAGE_NAMES, REPLY_TOKENS_SPARE, inputChars, flat, shortened, toolArgument } = require('../model/prompt-text');
 
 const PROMPT_TOKENS = 350;          // the instructions
 const REPLY_TOKENS = 400;           // a few short bullets; a turn has one for each step that failed

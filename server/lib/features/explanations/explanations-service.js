@@ -4,8 +4,8 @@
 'use strict';
 const { sessions } = require('../sessions/sessions');
 const model = require('../model/model-service');
+const { LANGUAGE_NAMES } = require('../model/prompt-text');
 const prompt = require('./explanations-prompt');
-const { LANGUAGE_NAMES } = require('../summaries/summaries-prompt');
 
 let requests = 0; // each explanation is a request of its own in the queue
 
