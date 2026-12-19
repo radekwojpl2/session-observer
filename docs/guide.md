@@ -302,7 +302,7 @@ With the model on (see [Summaries from a model](#summaries-from-a-model)), you c
 | Details, the **Error** of a failed tool call; Chat, the error a turn ended with | the error | the same as for a step: the answer is the step's |
 | a text you select in Details or Chat | that text | the text, the prompt of its turn and what it is part of |
 
-The answer streams in below what it explains, in the dashboard's language; **Stop** ends it. It stays in the browser tab and is not stored on disk: **Explain** again on the same thing shows it and sends no new request, and **✕** hides it. A turn longer than the model's context keeps its newest steps, and a long tool output its start and its end; the answer then says that the model read only part of it. Secrets are hidden as •••. The answer is shown as text, and the model gets no tools. An explanation goes before the summaries that wait in the queue (`POST /api/sessions/<id>/explain`).
+The answer is a few short bullets, each with a label: for an error, what went wrong, why, and what fixes it; for a turn, what the agent did, each step that failed, and the result. It streams in below what it explains, in the dashboard's language; **Stop** ends it. It stays in the browser tab and is not stored on disk: **Explain** again on the same thing shows it and sends no new request, and **✕** hides it. A turn longer than the model's context keeps its newest steps, and a long tool output its start and its end; a note below the answer then says so. Secrets are hidden as •••. The answer is shown as text, and the model gets no tools. An explanation goes before the summaries that wait in the queue (`POST /api/sessions/<id>/explain`).
 
 ### Topics from a model
 

@@ -8,15 +8,35 @@ const explainButtonHtml = (kind, sessionId, seq, label = TEXT.explain.button) =>
   ? `<button type="button" class="xpl-btn" data-explain="${kind}" data-xsession="${escapeHtml(sessionId)}" data-xseq="${seq}" title="${escapeHtml(TEXT.explain.title)}">✦ ${escapeHtml(label)}</button>`
   : '');
 
-// the answer's text as paragraphs (a blank line, or a new line, starts one)
-const answerParagraphsHtml = text => String(text).split(/\n\s*\n|\n/).map(part => part.trim()).filter(Boolean).map(part => `<p>${escapeHtml(part)}</p>`);
+const EXPLAIN_BULLET = /^\s*(?:[-*•‣·]|\d+[.)])\s+/;
+const EXPLAIN_LABEL = /^([^:：]{1,28})([:：])\s+(.+)$/; // "Why: …": the label in bold
+
+// a line of the answer as HTML: its text, its label (before the colon) in bold
+function answerLineHtml(line) {
+  const text = line.replace(/\*\*/g, ''), label = EXPLAIN_LABEL.exec(text);
+  return label ? `<b>${escapeHtml(label[1] + label[2])}</b> ${escapeHtml(label[3])}` : escapeHtml(text);
+}
+
+// the answer as the model writes it: bullets ("- Why: …") as a list, any other line as a paragraph
+function answerBlocks(text) {
+  const blocks = [];
+  for (const line of String(text).split('\n').map(part => part.trim()).filter(Boolean)) {
+    if (!EXPLAIN_BULLET.test(line)) { blocks.push({ kind: 'p', html: answerLineHtml(line) }); continue; }
+    if (blocks.at(-1)?.kind !== 'ul') blocks.push({ kind: 'ul', items: [] });
+    blocks.at(-1).items.push(answerLineHtml(line.replace(EXPLAIN_BULLET, '')));
+  }
+  return blocks;
+}
 
 function explanationTextHtml(entry) {
-  const paragraphs = answerParagraphsHtml(entry.answer);
-  const live = entry.state === 'wait' || entry.state === 'stream';
   if (entry.state === 'wait') return `<p class="muted">${escapeHtml(TEXT.explain.waiting)}</p>`;
-  if (live && paragraphs.length) paragraphs[paragraphs.length - 1] = paragraphs[paragraphs.length - 1].replace(/<\/p>$/, '<span class="xpl-caret" aria-hidden="true"></span></p>');
-  return paragraphs.join('');
+  const blocks = answerBlocks(entry.answer);
+  const live = entry.state === 'stream', caret = '<span class="xpl-caret" aria-hidden="true"></span>';
+  return blocks.map((block, index) => {
+    const end = live && index === blocks.length - 1 ? caret : '';
+    if (block.kind === 'p') return `<p>${block.html}${end}</p>`;
+    return `<ul>${block.items.map((item, at) => `<li>${item}${at === block.items.length - 1 ? end : ''}</li>`).join('')}</ul>`;
+  }).join('');
 }
 
 function explanationNotesHtml(entry) {

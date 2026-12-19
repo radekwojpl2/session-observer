@@ -68,6 +68,15 @@ test('the answer streams in a part at a time and shows as text, below the step i
   assert.equal(tab.explanationsAtHtml('s1', 8), '', 'another step has no answer');
 });
 
+test('bullets show as a list, each label in bold; any other line as a paragraph', async () => {
+  const tab = page();
+  tab.explain('step', 's1', 5);
+  tab.requests[0].answer([{ type: 'start', model: 'm' }, { type: 'text', text: '- What: The file is missing.\n- Why: It was never saved.\n' }, { type: 'text', text: '* Fix: <b>Save</b> it first.\nThat is all.' }, { type: 'done' }]);
+  await settle();
+  const html = tab.explanationsAtHtml('s1', 5);
+  assert.match(html, /<ul><li><b>What:<\/b> The file is missing\.<\/li><li><b>Why:<\/b> It was never saved\.<\/li><li><b>Fix:<\/b> &lt;b&gt;Save&lt;\/b&gt; it first\.<\/li><\/ul><p>That is all\.<\/p>/);
+});
+
 test('Explain again on the same thing shows the answer the tab has, and sends no request', async () => {
   const tab = page();
   tab.explain('turn', 's1', 3);
