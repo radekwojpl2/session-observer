@@ -112,7 +112,7 @@ const instructions = (language, cut) => [
   '- Why: why it happened here.',
   '- Fix: what would fix it.',
   `Write the labels in ${LANGUAGE_NAMES[language] || 'English'} too. No Markdown other than "- ": no bold, no headings. Write file names, commands and error codes as they are.`,
-  'Say only what the text shows. If you cannot tell, say so in a bullet.',
+  'Say only what the text shows. Many errors do not show their cause ("Exit code 1" and no message): then the second bullet says that the error does not show why, and the third says what to look at. Never guess a cause: no "likely", no "probably".',
   ...(cut ? ['Part of the input was left out to fit it in.'] : []),
 ].join('\n');
 
