@@ -4,7 +4,10 @@
 // it read in a session never runs as HTML.
 const EXPLAIN_QUOTE_MAX = 160;
 
-const explainButtonHtml = (kind, sessionId, seq, label = TEXT.explain.button) => (isModelOn() && sessionId && Number.isInteger(seq)
+// only while a model is on, and on the server's machine: from another one the server takes no such request
+const canExplain = () => isModelOn() && !isRemoteDashboard();
+
+const explainButtonHtml = (kind, sessionId, seq, label = TEXT.explain.button) => (canExplain() && sessionId && Number.isInteger(seq)
   ? `<button type="button" class="xpl-btn" data-explain="${kind}" data-xsession="${escapeHtml(sessionId)}" data-xseq="${seq}" title="${escapeHtml(TEXT.explain.title)}">✦ ${escapeHtml(label)}</button>`
   : '');
 

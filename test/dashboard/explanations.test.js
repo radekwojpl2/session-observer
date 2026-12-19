@@ -13,12 +13,12 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
+  'building-blocks/dom.js', 'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
 const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'forgetExplanations', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
 
 // a page: fetch answers with the lines given (NDJSON, a part at a time), or waits until it is aborted
-function page({ modelOn = true } = {}) {
+function page({ modelOn = true, host = '127.0.0.1' } = {}) {
   const requests = [];
   const env = {
     requests, redraws: 0, redrawn: [], respond: null,
@@ -35,15 +35,16 @@ function page({ modelOn = true } = {}) {
     },
   };
   const document = { querySelectorAll: () => [], documentElement: {} };
-  const run = new Function('fetch', 'document', 'scheduleRender', 'tagsShownChanged', 'localStorage',
+  const run = new Function('fetch', 'location', 'document', 'scheduleRender', 'tagsShownChanged', 'localStorage',
     `let viewNeedsDrawing = false;\n${SCRIPTS.map(source).join('\n')}\nreturn { ${NAMES.join(', ')} };`);
-  const scripts = run(env.fetch, document, (...parts) => { env.redraws++; env.redrawn.push(...parts); }, () => {}, { getItem: () => null });
+  const scripts = run(env.fetch, { hostname: host }, document, (...parts) => { env.redraws++; env.redrawn.push(...parts); }, () => {}, { getItem: () => null });
   scripts.modelConnectionView.answer = { on: modelOn };
   return Object.assign(env, scripts);
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
-test('no model on: no Explain button', () => {
+test('no model on, or a page open on another machine: no Explain button', () => {
+  assert.equal(page({ host: '192.168.1.20' }).explainButtonHtml('step', 's1', 4), '');
   assert.equal(page({ modelOn: false }).explainButtonHtml('step', 's1', 4), '');
   assert.match(page().explainButtonHtml('step', 's1', 4), /data-explain="step" data-xsession="s1" data-xseq="4"/);
 });

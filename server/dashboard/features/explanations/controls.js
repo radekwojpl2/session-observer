@@ -41,7 +41,7 @@ function hideExplainBar() {
 // a text selected where Explain can read it: the bar shows above it
 function showExplainBar() {
   const selection = getSelection();
-  const place = isModelOn() ? selectionPlace(selection) : null;
+  const place = canExplain() ? selectionPlace(selection) : null;
   if (!place) return hideExplainBar();
   explainSelection = place;
   const bar = explainBar();

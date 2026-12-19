@@ -7,6 +7,7 @@
 // Closing the request (Stop on the page) ends the model's answer. A request that is not right gets a JSON error first.
 'use strict';
 const { sendError, sendServerError, readBody } = require('../web/http');
+const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./explanations-service');
 
 const EXPLAIN_PATH = /^\/api\/sessions\/([^/]+)\/explain$/;
@@ -38,6 +39,8 @@ function handleExplanations(request, response, url) {
   const match = EXPLAIN_PATH.exec(url.pathname);
   if (!match) return false;
   if (request.method !== 'POST') { sendError(response, 405, 'POST only'); return true; }
+  // it sends session text to the model: only the dashboard on this machine (as features/tags)
+  if (!isLoopbackPeer(request)) { sendError(response, 403, 'only from this machine'); return true; }
   let sessionId;
   try { sessionId = decodeURIComponent(match[1]); } catch { sendError(response, 400, 'bad session id'); return true; }
   postExplanation(request, response, sessionId).catch(error => {
