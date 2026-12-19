@@ -124,11 +124,12 @@ async function complete(request) {
 
 // What of a text being streamed can show: no thinking (a block not closed yet hides all after its start), and no
 // tag cut in two at the end.
-const shownSoFar = text => String(text).replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '')
+const shownSoFar = text => withoutThinking(text)
   .replace(/<(?:think|thinking|reasoning)>[\s\S]*$/i, '').replace(/<\/?[a-z]{0,9}$/i, '').replace(/^\s+/, '');
 
 // The text of a streamed answer (server-sent events: "data: {choices: [{delta: {content}}]}" lines, then
-// "data: [DONE]"), each new part given to onText as it comes. Resolves with the whole text.
+// "data: [DONE]"). onText gets the text so far each time it changes: the whole of it, as what showed can turn out to be
+// thinking when its closing tag comes. Resolves with the whole text.
 async function readStream(response, onText) {
   const decoder = new TextDecoder();
   let pending = '', text = '', sent = '';
@@ -140,7 +141,7 @@ async function readStream(response, onText) {
     if (typeof part !== 'string' || !part) return;
     text += part;
     const shown = shownSoFar(text);
-    if (shown.length > sent.length && shown.startsWith(sent)) { onText(shown.slice(sent.length)); sent = shown; }
+    if (shown !== sent) onText(sent = shown);
   };
   for await (const chunk of response.body) {
     pending += decoder.decode(chunk, { stream: true });
@@ -150,11 +151,11 @@ async function readStream(response, onText) {
   }
   take(pending + decoder.decode());
   const whole = withoutThinking(text);
-  if (whole.length > sent.length && whole.startsWith(sent)) onText(whole.slice(sent.length));
+  if (whole !== sent) onText(whole);
   return whole;
 }
 
-// one answer, streamed: onText(part) for each new part of the text; resolves with { text }. signal ends it.
+// one answer, streamed: onText(text so far) as it is written; resolves with { text }. signal ends it.
 async function stream(request, onText) {
   const text = await chat({ ...request, stream: true, read: response => readStream(response, onText) });
   if (!text) throw new ModelError('error', 'the answer has no text'); // all of it was thinking, or nothing came

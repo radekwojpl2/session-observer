@@ -70,7 +70,7 @@ async function explain(base, id, ask) {
   if (!response.ok) return { status: response.status, error: (await response.json()).error };
   assert.match(response.headers.get('content-type'), /ndjson/);
   const lines = (await response.text()).split('\n').filter(Boolean).map(line => JSON.parse(line));
-  return { status: response.status, lines, text: lines.filter(line => line.type === 'text').map(line => line.text).join('') };
+  return { status: response.status, lines, text: lines.filter(line => line.type === 'text').at(-1)?.text };
 }
 
 const failedStep = (id, command, error) => [
@@ -118,7 +118,7 @@ test('a failed step: the model reads its command, its error, the prompt and the 
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.lines[0], { type: 'start', model: 'small-model', cut: false });
   assert.equal(answer.lines.at(-1).type, 'done');
-  assert.ok(answer.lines.filter(line => line.type === 'text').length > 1, 'the answer comes in parts');
+  assert.ok(answer.lines.filter(line => line.type === 'text').length > 1, 'the answer comes as it is written');
   assert.equal(answer.text, reply);
   assert.equal(model.requests.length, 1);
   const [system, user] = model.requests[0].body.messages;

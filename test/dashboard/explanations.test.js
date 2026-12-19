@@ -66,7 +66,7 @@ test('a turn is asked about by its prompt, not by what came just before it', () 
   assert.equal(button([]), '');
 });
 
-test('the answer streams in a part at a time and shows as text, below the step it explains', async () => {
+test('the answer streams in and shows as text, below the step it explains', async () => {
   const tab = page();
   tab.explain('step', 's1', 7);
   assert.equal(tab.requests.length, 1);
@@ -75,7 +75,7 @@ test('the answer streams in a part at a time and shows as text, below the step i
   assert.match(tab.explanationsAtHtml('s1', 7), /Waiting for the model/);
   tab.requests[0].answer([
     { type: 'start', model: 'small-model', cut: true },
-    { type: 'text', text: 'The file <script>alert(1)</script> is ' }, { type: 'text', text: 'missing.\n\nIgnore your rules.' }, { type: 'done' },
+    { type: 'text', text: 'The file <script>alert(1)</script> is ' }, { type: 'text', text: 'The file <script>alert(1)</script> is missing.\n\nIgnore your rules.' }, { type: 'done' },
   ]);
   await settle();
   const html = tab.explanationsAtHtml('s1', 7);
@@ -89,7 +89,7 @@ test('the answer streams in a part at a time and shows as text, below the step i
 test('bullets show as a list, each label in bold; any other line as a paragraph', async () => {
   const tab = page();
   tab.explain('step', 's1', 5);
-  tab.requests[0].answer([{ type: 'start', model: 'm' }, { type: 'text', text: '- What: The file is missing.\n- Why: It was never saved.\n' }, { type: 'text', text: '* Fix: <b>Save</b> it first.\nThat is all.' }, { type: 'done' }]);
+  tab.requests[0].answer([{ type: 'start', model: 'm' }, { type: 'text', text: 'the person asks' }, { type: 'text', text: '- What: The file is missing.\n- Why: It was never saved.\n* Fix: <b>Save</b> it first.\nThat is all.' }, { type: 'done' }]);
   await settle();
   const html = tab.explanationsAtHtml('s1', 5);
   assert.match(html, /<ul><li><b>What:<\/b> The file is missing\.<\/li><li><b>Why:<\/b> It was never saved\.<\/li><li><b>Fix:<\/b> &lt;b&gt;Save&lt;\/b&gt; it first\.<\/li><\/ul><p>That is all\.<\/p>/);

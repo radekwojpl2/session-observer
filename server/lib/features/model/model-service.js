@@ -204,7 +204,7 @@ async function answered(send) {
 const ask = (messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS } = {}) =>
   answered(connection => client.complete({ ...connection, messages, maxTokens, timeoutMs }));
 
-// one answer, streamed, for a request that runs in the queue: onText(part) for each part as it is written; resolves with
+// one answer, streamed, for a request that runs in the queue: onText(text so far) as it is written; resolves with
 // { text }. signal ends it.
 const askStreamed = (messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS, signal, onText }) =>
   answered(connection => client.stream({ ...connection, messages, maxTokens, timeoutMs, signal }, onText));

@@ -2,7 +2,7 @@
 //   POST /api/sessions/<id>/explain   { kind: turn | step | text, seq, text?, language? } → the answer, as it is written:
 //                                     one JSON object a line (application/x-ndjson):
 //                                       { type: 'start', model, cut }   cut: part of the input was left out to fit
-//                                       { type: 'text', text }          the next part of the answer
+//                                       { type: 'text', text }          the answer so far, instead of the text before
 //                                       { type: 'done' } or { type: 'error', kind, message }
 // Closing the request (Stop on the page) ends the model's answer. A request that is not right gets a JSON error first.
 'use strict';
@@ -26,7 +26,7 @@ async function postExplanation(request, response, sessionId) {
   const send = line => { if (!response.writableEnded) response.write(JSON.stringify(line) + '\n'); };
   send({ type: 'start', model: started.model, cut: started.cut });
   try {
-    await started.answer(part => send({ type: 'text', text: part }));
+    await started.answer(text => send({ type: 'text', text }));
     send({ type: 'done' });
   } catch (error) {
     if (!ended.signal.aborted) send({ type: 'error', kind: error.kind || 'error', message: String(error.message || '').slice(0, 300) });

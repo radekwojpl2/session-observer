@@ -39,8 +39,8 @@ test('a streamed answer comes whole, however its bytes are cut', async () => {
   const parts = [];
   const { text } = await stream(request, part => parts.push(part));
   assert.equal(text, '- Dlaczego: zażółć gęślą');
-  assert.equal(parts.join(''), text);
-  assert.ok(parts.length > 1, 'in parts');
+  assert.equal(parts.at(-1), text, 'each time the text so far');
+  assert.ok(parts.length > 1, 'as it is written');
 });
 
 test('thinking never shows, also when its tags come in pieces', async () => {
@@ -49,7 +49,17 @@ test('thinking never shows, also when its tags come in pieces', async () => {
   const parts = [];
   const { text } = await stream(request, part => parts.push(part));
   assert.equal(text, '- What: a file is missing');
-  assert.equal(parts.join(''), text);
+  assert.equal(parts.at(-1), text);
+  assert.ok(parts.every(part => text.startsWith(part)), parts.join(' | '));
+});
+
+test('thinking with only its closing tag goes away once that tag comes', async () => {
+  const pieces = ['the person asks', ' about a file', '</think>', '- What: ', 'a file is missing'];
+  const request = await provider((body, response) => sendCut(response, pieces.map(event).join(''), 4000));
+  const parts = [];
+  const { text } = await stream(request, part => parts.push(part));
+  assert.equal(text, '- What: a file is missing');
+  assert.equal(parts.at(-1), text, 'the page shows the last text, without the thinking before it');
 });
 
 test('a streamed answer with no text is a failure, not an empty answer', async () => {

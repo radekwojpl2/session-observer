@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Explain, its data: the model explains a turn, a step or its error, or a text the person
-// selected, only when asked (POST /api/sessions/<id>/explain). The answer streams in, a part at a time. Each answer stays
+// selected, only when asked (POST /api/sessions/<id>/explain). The answer streams in: the text so far, each time there is more. Each answer stays
 // in this tab, never on disk: Explain again on the same thing shows it and sends nothing. Stop ends the request.
 //   kind     'turn' | 'step' | 'text'
 //   seq      the event it is about: any event of the turn, the step's event, or the one the text was selected in
@@ -56,10 +56,10 @@ function forgetExplanations() {
   explanations.clear();
 }
 
-// one line of the answer (NDJSON): { type: start | text | done | error }
+// one line of the answer (NDJSON): { type: start | text | done | error }; a text is the answer so far
 function takeExplanationLine(entry, line) {
   if (line.type === 'start') Object.assign(entry, { model: String(line.model || ''), cut: !!line.cut });
-  else if (line.type === 'text') { entry.answer += String(line.text ?? ''); entry.state = 'stream'; explanationTextChanged(entry); }
+  else if (line.type === 'text') { entry.answer = String(line.text ?? ''); entry.state = 'stream'; explanationTextChanged(entry); }
   else if (line.type === 'done') entry.state = 'done';
   else if (line.type === 'error') Object.assign(entry, { state: 'failed', error: String(line.message || line.kind || '') });
 }
