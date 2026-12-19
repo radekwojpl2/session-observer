@@ -2,7 +2,7 @@
 // Session Observer dashboard — Explain, its controls: the Explain buttons, Stop, Ask again and ✕ on an answer, and the
 // bar that shows above a text selected in Details or Chat. Clicks on them are taken before the page's own (they sit in
 // rows and headings that open a turn or a row when clicked).
-let explainSelection = null; // what the bar is for: { sessionId, seq, text }
+let explainSelection = null; // what the bar is for: { sessionId, seq, text, node }
 
 // where a selection is: the event it was selected in (Details' rows and prompt / reply, Chat's bubbles) and its session
 function selectionPlace(selection) {
@@ -16,7 +16,7 @@ function selectionPlace(selection) {
   if (!anchor || anchor !== anchorOf(end) || start.closest('.xpl, .xpl-pop')) return null;
   const sessionId = anchor.closest('[data-xsession]')?.dataset.xsession;
   const seq = Number(anchor.dataset.xplAnchor ?? anchor.dataset.seq);
-  return sessionId && Number.isInteger(seq) ? { sessionId, seq, text } : null;
+  return sessionId && Number.isInteger(seq) ? { sessionId, seq, text, node: selection.anchorNode } : null;
 }
 
 function explainBar() {
@@ -89,5 +89,9 @@ function initExplanationControls() {
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hideExplainBar(); });
   // the person scrolls (a redraw that keeps the scroll position moves nothing they see)
   for (const name of ['wheel', 'touchmove']) document.addEventListener(name, hideExplainBar, { capture: true, passive: true });
-  document.addEventListener('selectionchange', () => { if (getSelection()?.isCollapsed) hideExplainBar(); });
+  // The person cleared the selection. A redraw in a live session clears it too, as it replaces the text selected: then
+  // the bar stays, as it knows the text, until they click elsewhere.
+  document.addEventListener('selectionchange', () => {
+    if (getSelection()?.isCollapsed && explainSelection?.node.isConnected !== false) hideExplainBar();
+  });
 }
