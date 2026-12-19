@@ -15,13 +15,13 @@ const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
   'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
-const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'modelConnectionView'];
+const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
 
 // a page: fetch answers with the lines given (NDJSON, a part at a time), or waits until it is aborted
 function page({ modelOn = true } = {}) {
   const requests = [];
   const env = {
-    requests, redraws: 0, respond: null,
+    requests, redraws: 0, redrawn: [], respond: null,
     fetch: (url, init) => {
       const request = { url, body: JSON.parse(init.body), signal: init.signal };
       requests.push(request);
@@ -37,7 +37,7 @@ function page({ modelOn = true } = {}) {
   const document = { querySelectorAll: () => [], documentElement: {} };
   const run = new Function('fetch', 'document', 'scheduleRender', 'tagsShownChanged', 'localStorage',
     `let viewNeedsDrawing = false;\n${SCRIPTS.map(source).join('\n')}\nreturn { ${NAMES.join(', ')} };`);
-  const scripts = run(env.fetch, document, () => { env.redraws++; }, () => {}, { getItem: () => null });
+  const scripts = run(env.fetch, document, (...parts) => { env.redraws++; env.redrawn.push(...parts); }, () => {}, { getItem: () => null });
   scripts.modelConnectionView.answer = { on: modelOn };
   return Object.assign(env, scripts);
 }
@@ -46,6 +46,15 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 test('no model on: no Explain button', () => {
   assert.equal(page({ modelOn: false }).explainButtonHtml('step', 's1', 4), '');
   assert.match(page().explainButtonHtml('step', 's1', 4), /data-explain="step" data-xsession="s1" data-xseq="4"/);
+});
+
+test('the model turned off or on: Details is drawn again, without or with its buttons', () => {
+  const tab = page();
+  tab.setModelAnswer({ on: true });
+  assert.deepEqual(tab.redrawn, [], 'no change');
+  tab.setModelAnswer({ on: false });
+  assert.deepEqual(tab.redrawn, ['detail']);
+  assert.equal(tab.explainButtonHtml('step', 's1', 4), '');
 });
 
 test('a turn is asked about by its prompt, not by what came just before it', () => {
