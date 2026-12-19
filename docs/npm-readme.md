@@ -70,7 +70,7 @@ runs the newest command. `pnpm dlx`, `yarn dlx` and `bunx` work the same way.
 
 Session Observer keeps everything on your machine. Session logs go to `~/.claude/session-observer`, and the dashboard
 listens on `127.0.0.1` only. The logs can hold prompts, commands and tool output: treat them as sensitive. No session
-data is sent anywhere.
+data is sent anywhere, unless you turn on a model in **⚙ Settings → Model…** that is not on this machine.
 
 ## More
 

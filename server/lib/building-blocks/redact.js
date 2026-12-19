@@ -1,4 +1,4 @@
-// Secrets hidden before session text leaves the server (to a model: features/summaries). The rules are the
+// Secrets hidden before session text leaves the server (to a model: features/summaries, features/tags, features/explanations). The rules are the
 // dashboard's own (server/dashboard/building-blocks/redact.js), run here in a context of their own, so the page and the
 // server hide the same secrets.
 'use strict';
