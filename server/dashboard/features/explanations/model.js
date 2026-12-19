@@ -50,6 +50,12 @@ function hideExplanation(key) {
   explanationsChanged();
 }
 
+// the server started again and numbers its events anew: an answer's seq now names another event
+function forgetExplanations() {
+  for (const entry of explanations.values()) entry.controller?.abort();
+  explanations.clear();
+}
+
 // one line of the answer (NDJSON): { type: start | text | done | error }
 function takeExplanationLine(entry, line) {
   if (line.type === 'start') Object.assign(entry, { model: String(line.model || ''), cut: !!line.cut });

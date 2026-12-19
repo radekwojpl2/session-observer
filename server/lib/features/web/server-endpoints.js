@@ -10,6 +10,8 @@ const { publicAgents } = require('../../agents/registry');
 const { sessionCount } = require('../sessions/sessions-service');
 const { sendJson } = require('./http');
 
+const STARTED_AT = Date.now(); // tells an open page that another process answers: it numbers the events anew
+
 function getHealth(request, response) {
   sendJson(response, 200, { ok: true, version: VERSION, port: PORT, log: SESSION_LOG_DIR, sessions: sessionCount() });
 }
@@ -19,7 +21,7 @@ function getAgents(request, response) {
 }
 
 function openStream(request, response) {
-  addClient(request, response, { version: VERSION, canPictureWindows });
+  addClient(request, response, { version: VERSION, canPictureWindows, startedAt: STARTED_AT });
 }
 
 module.exports = { getHealth, getAgents, openStream };

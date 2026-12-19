@@ -15,7 +15,7 @@ const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
   'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
-const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
+const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'forgetExplanations', 'explanations', 'explanationsAtHtml', 'turnExplanationHtml', 'explainButtonHtml', 'turnExplainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
 
 // a page: fetch answers with the lines given (NDJSON, a part at a time), or waits until it is aborted
 function page({ modelOn = true } = {}) {
@@ -109,6 +109,20 @@ test('Explain again on the same thing shows the answer the tab has, and sends no
   tab.explain('text', 's1', 4, 'the saved view');
   assert.equal(tab.requests.length, 2, 'the same selected text: one request');
   assert.deepEqual(tab.requests[1].body, { kind: 'text', seq: 4, text: 'the saved view', language: 'en' });
+});
+
+test('the server started again: its events have new numbers, so no answer is kept', async () => {
+  const tab = page();
+  tab.explain('step', 's1', 5);
+  tab.explain('step', 's1', 6);
+  tab.requests[0].answer([{ type: 'start', model: 'm' }, { type: 'text', text: 'Old.' }, { type: 'done' }]);
+  await settle();
+  tab.forgetExplanations();
+  assert.equal(tab.requests[1].signal.aborted, true, 'the one still asked ends');
+  await settle();
+  assert.equal(tab.explanationsAtHtml('s1', 5) + tab.explanationsAtHtml('s1', 6), '');
+  tab.explain('step', 's1', 5);
+  assert.equal(tab.requests.length, 3);
 });
 
 test('Stop ends the request; a stopped or failed answer can be asked again', async () => {

@@ -306,6 +306,7 @@ test('the server reports its version: in the health check and first on the live 
   assert.match(text, /event: hello\ndata: (.+)\n/);
   const hello = JSON.parse(/event: hello\ndata: (.+)\n/.exec(text)[1]);
   assert.equal(hello.version, version);
+  assert.ok(hello.startedAt > 0);
   assert.equal(hello.canPictureWindows, process.platform !== 'linux');
 });
 
