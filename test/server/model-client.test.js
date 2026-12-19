@@ -52,6 +52,14 @@ test('thinking never shows, also when its tags come in pieces', async () => {
   assert.equal(parts.join(''), text);
 });
 
+test('a streamed answer with no text is a failure, not an empty answer', async () => {
+  const thinking = JSON.stringify({ choices: [{ delta: { reasoning_content: 'the person asks' } }] });
+  for (const text of [`data: ${thinking}\n\ndata: [DONE]\n\n`, event('<think>only this</think>'), '']) {
+    const request = await provider((body, response) => sendCut(response, text, 4000));
+    await assert.rejects(stream(request, () => {}), { kind: 'error', message: 'the answer has no text' });
+  }
+});
+
 test('a provider that refuses reasoning_effort is asked again without it, and not sent it after that', async () => {
   const efforts = [];
   const request = await provider((body, response) => {

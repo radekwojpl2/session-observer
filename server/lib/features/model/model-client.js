@@ -157,6 +157,7 @@ async function readStream(response, onText) {
 // one answer, streamed: onText(part) for each new part of the text; resolves with { text }. signal ends it.
 async function stream(request, onText) {
   const text = await chat({ ...request, stream: true, read: response => readStream(response, onText) });
+  if (!text) throw new ModelError('error', 'the answer has no text'); // all of it was thinking, or nothing came
   return { text };
 }
 
