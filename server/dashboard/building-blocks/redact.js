@@ -20,8 +20,12 @@ const SECRET_PATTERNS = [
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, `JWT ${REDACTED}`],
   [/\b((?:Bearer|Basic|token)\s+)[A-Za-z0-9._~+/=-]{16,}/gi, `$1${REDACTED}`],    // Authorization headers
   [/(\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@"']+:)[^\s@/"']+@/gi, `$1${REDACTED}@`],       // user:password@ in a URL
-  // a variable or field named like a secret, and its value: API_KEY=abc, "client_secret": "abc", --password abc
-  [/(\b[A-Za-z0-9_.-]*(?:secret|token|passw(?:or)?d|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credentials?)[A-Za-z0-9_]*["']?\s*(?:[:=]|\s(?=["']))\s*["']?)(?!\$|\{|•|\d+\b|(?:true|false|null|undefined)\b)([^\s"',;}{)]{6,})/gi, `$1${REDACTED}`],
+  // a cookie or authorization header, to the end of its line or string; a word alone (prose, a type) is none
+  [/(\b(?:set-cookie|cookie)\\*["']?\s*:\s*\\*["']?)(?!•)[^\s"'\\=;]+=[^\r\n"'\\]+/gi, `$1${REDACTED}`],
+  [/(\b(?:proxy-)?authorization\\*["']?\s*:\s*\\*["']?)(?!•)(?=[^\s"'\\]*\d)[^\s"'\\]{8,}/gi, `$1${REDACTED}`],
+  // a variable or field named like a secret, and its value: API_KEY=abc, "client_secret": "abc", --password abc (also
+  // in JSON inside a JSON string, where the quotes are escaped)
+  [/(\b[A-Za-z0-9_.-]*(?:secret|token|passw(?:or)?d|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credentials?)[A-Za-z0-9_]*\\*["']?\s*(?:[:=]|\s(?=["']))\s*\\*["']?)(?!\$|\{|•|\d+\b|(?:true|false|null|undefined)\b)([^\s"',;}{)\\]{6,})/gi, `$1${REDACTED}`],
 ];
 
 function redactSecrets(text) {

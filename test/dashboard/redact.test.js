@@ -20,6 +20,11 @@ test('known key and token formats keep their prefix and lose their value', () =>
     ['curl -H "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345" x', 'curl -H "Authorization: Bearer •••" x'],
     ['git clone https://me:hunter2secret@github.com/a/b', 'git clone https://me:•••@github.com/a/b'],
     ['{"client_secret": "s3cr3t-value-123"}', '{"client_secret": "•••"}'],
+    [String.raw`{"body":"{\"password\":\"hunter2secret\",\"user\":\"ann\"}"}`, String.raw`{"body":"{\"password\":\"•••\",\"user\":\"ann\"}"}`], // JSON in JSON text
+    ['< set-cookie: sid=abcdef123456; Path=/; HttpOnly\n< x: 1', '< set-cookie: •••\n< x: 1'],
+    ['curl -H "Cookie: sid=abcdef123456; theme=dark" x', 'curl -H "Cookie: •••" x'],
+    ['{"cookie":"sid=abcdef123456","x":1}', '{"cookie":"•••","x":1}'],
+    ['Authorization: abcdef123456', 'Authorization: •••'],
     ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.abcdefghijklmnop', 'JWT •••'],
     ['-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----', '-----PRIVATE KEY •••-----'],
   ];
@@ -27,7 +32,7 @@ test('known key and token formats keep their prefix and lose their value', () =>
 });
 
 test('what only looks like a secret stays: counts, variables, booleans, prose', () => {
-  for (const text of ['"output_tokens": 123456', 'echo $API_KEY', 'TOKEN=${TOKEN}', 'password: false', 'the token budget was spent', 'session 9513375c-1234-5678-9abc-def012345678']) {
+  for (const text of ['"output_tokens": 123456', 'echo $API_KEY', 'TOKEN=${TOKEN}', 'password: false', 'the token budget was spent', 'cookie: string;', 'the cookie: a small file', 'authorization: required', 'session 9513375c-1234-5678-9abc-def012345678']) {
     assert.equal(redact(text), text);
   }
 });
