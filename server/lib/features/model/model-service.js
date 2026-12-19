@@ -27,7 +27,7 @@ const isLanguage = code => typeof code === 'string' && /^[a-z]{2}$/.test(code);
 
 let settings = null; // read from disk once
 let status = { state: 'unknown', message: '', at: null, ms: null }; // how the last request went (none yet)
-const queue = []; // the requests that wait: { key, run, resolve, reject }
+const queue = []; // the requests that wait: { key, run, promise, resolve, reject, first? }, those marked first ahead of the rest
 let running = null; // the key of the request that runs
 const listeners = []; // called after each change of the settings
 const answerListeners = []; // called after each request the model answered
@@ -183,31 +183,14 @@ const isWaiting = key => running === key || queue.some(job => job.key === key);
 // whether a request waits in the queue (not the one that runs): one queued now reads what happened since that one started
 const isQueued = key => queue.some(job => job.key === key);
 
-// One answer from the model, for a request that runs in the queue: { text, tokens }. Keeps how it went; throws a
-// ModelError when the model is off or the request fails.
-async function ask(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS } = {}) {
+// A request to the model, sent by send(connection) in the queue. Keeps how it went; throws a ModelError when the model
+// is off or the request fails. One the person stopped is no failure of the model.
+async function answered(send) {
   if (!isOn()) throw new client.ModelError('off', 'the model is off');
   const now = currentSettings();
   const started = Date.now();
   try {
-    const answer = await client.complete({ url: now.url, key: now.key, model: now.model, messages, maxTokens, timeoutMs });
-    setStatus('ok', '', Date.now() - started);
-    for (const listener of answerListeners) listener();
-    return answer;
-  } catch (error) {
-    setStatus(error.kind || 'error', error.message, Date.now() - started);
-    throw error;
-  }
-}
-
-// One answer from the model, streamed, for a request that runs in the queue: onText(part) for each part as it is
-// written; resolves with { text }. signal ends it: a request ended so is no failure of the model.
-async function askStreamed(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS, signal, onText }) {
-  if (!isOn()) throw new client.ModelError('off', 'the model is off');
-  const now = currentSettings();
-  const started = Date.now();
-  try {
-    const answer = await client.stream({ url: now.url, key: now.key, model: now.model, messages, maxTokens, timeoutMs, signal }, onText);
+    const answer = await send({ url: now.url, key: now.key, model: now.model });
     setStatus('ok', '', Date.now() - started);
     for (const listener of answerListeners) listener();
     return answer;
@@ -216,6 +199,15 @@ async function askStreamed(messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS, si
     throw error;
   }
 }
+
+// one answer, for a request that runs in the queue: { text, tokens }
+const ask = (messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS } = {}) =>
+  answered(connection => client.complete({ ...connection, messages, maxTokens, timeoutMs }));
+
+// one answer, streamed, for a request that runs in the queue: onText(part) for each part as it is written; resolves with
+// { text }. signal ends it.
+const askStreamed = (messages, { maxTokens, timeoutMs = JOB_TIMEOUT_MS, signal, onText }) =>
+  answered(connection => client.stream({ ...connection, messages, maxTokens, timeoutMs, signal }, onText));
 
 // Settings' Test button: a short question, in the queue → { ok, reply, ms } or { ok: false, kind, message }
 async function testModel() {
