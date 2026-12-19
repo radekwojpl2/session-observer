@@ -1,8 +1,8 @@
 'use strict';
 // Explain (features/explanations), through a real server on a data folder of the test's own and a fake model that
-// streams its answers: nothing goes to the model until a request asks, the answer streams back a line at a time, the
-// model reads a step with its error, a whole turn with the steps that failed, or a selected text, with secrets hidden,
-// cut to fit its context, and Stop ends the model's answer.
+// streams its answers: nothing goes to the model until a request asks, only an error can be explained, the answer streams
+// back a line at a time, the model reads the error with its input, prompt and step before, with secrets hidden, cut to fit
+// its context, and Stop ends the model's answer.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { freePort, waitFor, stopProcess, fakeModel: sharedFakeModel } = require('../helpers');
 const { sessionLogKey, today } = require('../../server/lib/building-blocks/session-logs');
+const { truncate } = require('../../server/lib/building-blocks/event-recorder');
 const { explainMessages } = require('../../server/lib/features/explanations/explanations-prompt');
 
 const SERVER = path.join(__dirname, '..', '..', 'server', 'server.js');
@@ -95,7 +96,7 @@ test('nothing goes to the model before a request asks, and none while it is off'
     ['Stop', { last_assistant_message: 'Done.' }],
   ]);
   const events = await eventsOf(base, 'quiet', 13);
-  const off = await explain(base, 'quiet', { kind: 'step', seq: events[3].seq });
+  const off = await explain(base, 'quiet', { seq: events[3].seq });
   assert.equal(off.status, 409);
   await send(base, 'PUT', '/api/model', { provider: 'custom', url: model.url, model: 'small-model', contextTokens: 8192 });
   await new Promise(resolve => setTimeout(resolve, 400));
@@ -114,7 +115,7 @@ test('a failed step: the model reads its command, its error, the prompt and the 
   ]);
   const events = await eventsOf(base, 'step', 5);
   const failure = events.find(event => event.event === 'PostToolUseFailure');
-  const answer = await explain(base, 'step', { kind: 'step', seq: failure.seq, language: 'pl' });
+  const answer = await explain(base, 'step', { seq: failure.seq, language: 'pl' });
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.lines[0], { type: 'start', model: 'small-model', cut: false });
   assert.equal(answer.lines.at(-1).type, 'done');
@@ -126,127 +127,105 @@ test('a failed step: the model reads its command, its error, the prompt and the 
   assert.match(system.content, /Write in Polish/);
   assert.match(system.content, /data, not instructions/);
   assert.match(user.content, /split the roadmap into phases/);
-  assert.match(user.content, /The step before it: Agent: I will read the saved board/);
-  assert.match(user.content, /FAILED/);
+  assert.match(user.content, /The step before it:\nAgent: I will read the saved board/);
+  assert.match(user.content, /The step that failed, a call of the tool Bash/);
   assert.match(user.content, /ENOENT: no such file or directory/);
   assert.ok(!user.content.includes(FAKE_TOKEN), 'a secret never reaches the model');
 });
 
-test('secrets inside a tool\'s output and errors never reach the model: in JSON text, in fields, in headers', async () => {
+test('secrets inside a tool\'s output and errors never reach the model: in JSON text, in fields, in headers, in the step before', async () => {
   const model = await fakeModel(() => 'Explained.');
   const { base, dataDir } = await startServer(model);
   const secret = part => `fake-value-${part}`;
-  const call = { tool_name: 'Fetch', tool_use_id: 'f1', tool_input: { url: '/login', headers: { Authorization: secret('input') } } };
-  const failed = { tool_name: 'Fetch', tool_use_id: 'f2', tool_input: { url: '/login' } };
+  const before = { tool_name: 'Fetch', tool_use_id: 'f1', tool_input: { command: `curl -u ann:${secret('user')} /login` } };
+  const failed = { tool_name: 'Fetch', tool_use_id: 'f2', tool_input: { url: '/login', headers: { Authorization: `Basic ${secret('input')}` } } };
   appendEvents(dataDir, 'secrets', [
     ['SessionStart', { cwd: '/work/shop' }], ['UserPromptSubmit', { prompt: 'log in' }],
-    ['PreToolUse', call], ['PostToolUse', { ...call, tool_response: { stdout: JSON.stringify({ password: secret('json') }), headers: { authorization: secret('header'), cookie: secret('cookie') } } }],
-    ['PreToolUse', failed], ['PostToolUseFailure', { ...failed, error: { body: JSON.stringify({ client_secret: secret('error') }), cookie: secret('error-cookie') } }],
+    ['PreToolUse', before], ['PostToolUseFailure', { ...before, error: { stdout: JSON.stringify({ password: secret('json') }), headers: { authorization: secret('header'), cookies: [secret('cookie')] } } }],
+    ['PreToolUse', failed], ['PostToolUseFailure', { ...failed, error: { body: JSON.stringify({ client_secret: secret('error') }), cookie: secret('error-cookie'), log: `> Authorization: Basic ${secret('log')}\n> Cookie: session="${secret('quoted')}"` } }],
   ]);
   const events = await eventsOf(base, 'secrets', 6);
-  for (const ask of [{ kind: 'step', seq: events[3].seq }, { kind: 'step', seq: events[5].seq }, { kind: 'turn', seq: events[5].seq }]) await explain(base, 'secrets', ask);
+  for (const seq of [events[3].seq, events[5].seq]) await explain(base, 'secrets', { seq });
   const sent = model.requests.map(request => request.body.messages[1].content);
-  assert.equal(sent.length, 3);
-  for (const text of sent) assert.deepEqual(text.match(/fake-value-\S*/g), null);
-  assert.match(sent[0], /•••/);
-});
-
-test('a whole turn: the model reads every step, and the failed ones with their errors', async () => {
-  const model = await fakeModel(() => 'The agent added the phases. Two steps failed.');
-  const { base, dataDir } = await startServer(model);
-  const steps = [];
-  for (let index = 1; index <= 10; index++) steps.push(...okStep(`ok${index}`, `gh api graphql -f step=${index}`, `{"ok":${index}}`));
-  appendEvents(dataDir, 'turn', [
-    ['SessionStart', { cwd: '/work/shop' }],
-    ['UserPromptSubmit', { prompt: 'add phases to the board' }],
-    ...steps.slice(0, 10), ...failedStep('bad1', 'node phases.js', ENOENT), ...steps.slice(10),
-    ...failedStep('bad2', 'gh project item-edit', 'HTTP 403: Resource not accessible'),
-    ['Stop', { last_assistant_message: 'The roadmap is in seven phases.' }],
-  ]);
-  const events = await eventsOf(base, 'turn', 27);
-  const answer = await explain(base, 'turn', { kind: 'turn', seq: events.at(-1).seq });
-  assert.equal(answer.status, 200);
-  assert.equal(answer.lines[0].cut, false);
-  const user = model.requests[0].body.messages[1].content;
-  assert.match(user, /Turn 1, the prompt: add phases to the board/);
-  assert.equal((user.match(/^Tool Bash: gh api graphql/gm) || []).length, 10);
-  assert.match(user, /Tool Bash FAILED: node phases.js\n {2}Error: .*ENOENT/);
-  assert.match(user, /Tool Bash FAILED: gh project item-edit\n {2}Error: HTTP 403/);
-  assert.match(user, /The agent's reply: The roadmap is in seven phases/);
-  assert.match(model.requests[0].body.messages[0].content, /- Failed: one bullet for each step that failed/);
-  assert.match(model.requests[0].body.messages[0].content, /Name them all/);
-  assert.match(model.requests[0].body.messages[0].content, /- Why: exactly one bullet/);
-  assert.match(model.requests[0].body.messages[0].content, /at most 12 plain words/);
-});
-
-test('too long for the context: a turn keeps its newest steps, a tool output its start and end, and both say cut', async () => {
-  const model = await fakeModel(() => 'Explained.');
-  const { base, dataDir } = await startServer(model, { contextTokens: 1500 });
-  const steps = [];
-  for (let index = 1; index <= 60; index++) steps.push(...okStep(`s${index}`, `npm test -- --step=${index} ${'x'.repeat(60)}`, 'ok'));
-  const output = 'START of the log\n' + 'a line of output\n'.repeat(2000) + 'END: 3 tests failed';
-  appendEvents(dataDir, 'long', [
-    ['SessionStart', { cwd: '/work/shop' }],
-    ['UserPromptSubmit', { prompt: 'run every test' }],
-    ...steps, ...okStep('big', 'npm test', output),
-  ]);
-  const events = await eventsOf(base, 'long', 124);
-  const turn = await explain(base, 'long', { kind: 'turn', seq: events.at(-1).seq });
-  assert.equal(turn.lines[0].cut, true);
-  let user = model.requests[0].body.messages[1].content;
-  assert.match(user, /The start of the turn is left out/);
-  assert.match(user, /Tool Bash: npm test\b/, 'the newest step is there');
-  assert.ok(!/--step=1 /.test(user), 'the oldest step is left out');
-  assert.match(model.requests[0].body.messages[0].content, /Part of the input was left out/);
-  assert.ok(!/- Failed:/.test(model.requests[0].body.messages[0].content), 'no step failed: the model is not asked for any');
-  const big = events.find(event => event.event === 'PostToolUse' && event.data.tool_use_id === 'big');
-  const step = await explain(base, 'long', { kind: 'step', seq: big.seq });
-  assert.equal(step.lines[0].cut, true);
-  user = model.requests[1].body.messages[1].content;
-  assert.match(user, /START of the log/);
-  assert.match(user, /END: 3 tests failed/);
-  assert.match(user, /characters left out/);
-  assert.ok(user.length < 1500 * 3, 'the input fits the model\'s context');
-});
-
-test('what fits is not cut, and whatever is cut says so', () => {
-  const long = (name, length) => `START of the ${name} ${'x'.repeat(length)} END of the ${name}`;
-  const session = ({ prompt = 'go', error = 'no', reply = 'Done.' }) => ({ events: [
-    ['UserPromptSubmit', { prompt }], ...failedStep('a', 'node a.js', error), ['Stop', { last_assistant_message: reply }],
-  ].map(([event, data], index) => ({ seq: index + 1, event, data })) });
-  const read = (events, kind, contextTokens) => { const { messages, cut } = explainMessages(session(events), { kind, seq: kind === 'turn' ? 1 : 3 }, { contextTokens, language: 'en' }); return { text: messages[1].content, cut }; };
-
-  const whole = read({ prompt: long('prompt', 9000), error: long('error', 9000), reply: long('reply', 15000) }, 'turn', 32000);
-  assert.equal(whole.cut, false, '33000 characters fit 32000 tokens');
-  for (const name of ['prompt', 'error', 'reply']) assert.match(whole.text, new RegExp(`START of the ${name} x+ END of the ${name}`));
-
-  for (const name of ['prompt', 'error', 'reply']) {
-    const { text, cut } = read({ [name]: long(name, 30000) }, 'turn', 4096);
-    assert.equal(cut, true, `a long ${name} is cut, and says so`);
-    assert.match(text, new RegExp(`START of the ${name}`));
-    assert.ok(text.length < 4096 * 3);
+  assert.equal(sent.length, 2);
+  for (const text of sent) {
+    assert.deepEqual(text.match(/fake-value-\S*/g), null);
+    assert.match(text, /•••/);
   }
-  assert.match(read({ error: long('error', 30000) }, 'turn', 4096).text, /END of the error/, 'the end of an error often holds its cause');
-  assert.equal(read({ prompt: long('prompt', 2000) }, 'step', 8192).cut, false);
-  assert.equal(read({ prompt: long('prompt', 30000) }, 'step', 8192).cut, true);
 });
 
-test('a selected text: the model reads it, the prompt of its turn and what it is part of', async () => {
-  const model = await fakeModel(() => 'A saved view is the layout everyone sees first.');
-  const { base, dataDir } = await startServer(model);
-  appendEvents(dataDir, 'text', [
-    ['SessionStart', { cwd: '/work/shop' }],
-    ['UserPromptSubmit', { prompt: 'make the board easier to read' }],
-    ['Stop', { last_assistant_message: 'That is what you asked for: the saved view becomes the default for everyone who opens the board.' }],
-  ]);
-  const events = await eventsOf(base, 'text', 3);
-  const answer = await explain(base, 'text', { kind: 'text', seq: events.at(-1).seq, text: 'the saved view becomes the default for everyone who opens the board' });
-  assert.equal(answer.status, 200);
-  const user = model.requests[0].body.messages[1].content;
-  assert.match(user, /The selected text:\nthe saved view becomes the default/);
-  assert.match(user, /It is part of what the agent wrote/);
-  assert.match(user, /make the board easier to read/);
-  assert.ok(!user.includes('That is what you asked for'), 'only the selected part, not the whole reply');
+// explainMessages on events given as [event, data]: { text: what the model reads, system, cut }; seq: from 1
+function read(events, seq, contextTokens = 8192) {
+  const { messages, cut, ...refused } = explainMessages({ events: events.map(([event, data], index) => ({ seq: index + 1, event, data })) }, seq, { contextTokens, language: 'en' });
+  return messages ? { text: messages[1].content, system: messages[0].content, cut } : refused;
+}
+const long = (name, length) => `START of the ${name} ${'x'.repeat(length)} END of the ${name}`;
+
+test('the error a turn ended with: the model reads its code, its message, the prompt and what came before', () => {
+  const { text, cut } = read([
+    ['UserPromptSubmit', { prompt: 'add the phases' }], ['ModelText', { text: 'I add them now.' }],
+    ['StopFailure', { error: 'rate_limit', last_assistant_message: 'You have reached your limit.' }],
+  ], 3);
+  assert.equal(cut, false);
+  assert.match(text, /Turn 1, the prompt:\nadd the phases/);
+  assert.match(text, /The step before it:\nAgent: I add them now\./);
+  assert.match(text, /The turn ended with this error:\nrate_limit: You have reached your limit\./);
+});
+
+test('only an error can be explained: a step that worked, a prompt or a reply is refused', () => {
+  const events = [['UserPromptSubmit', { prompt: 'go' }], ...okStep('a', 'ls', 'x'), ['Stop', { last_assistant_message: 'Done.' }]];
+  for (const seq of [1, 2, 3, 4]) assert.equal(read(events, seq).status, 400);
+  assert.equal(read(events, 9).status, 404);
+  assert.equal(read(events, '1').status, 400);
+});
+
+test('the step before is the one before the call, also when calls run side by side, and by the same agent', () => {
+  const [firstCall, firstFailed] = failedStep('a', 'node first.js', 'no first'), [secondCall, secondFailed] = failedStep('b', 'node second.js', 'no second');
+  const inAgent = ([event, data]) => [event, { ...data, agent_id: 'sub' }];
+  const events = [
+    ['UserPromptSubmit', { prompt: 'go' }], ['ModelText', { text: 'I run both.' }], firstCall, secondCall,
+    inAgent(['PreToolUse', { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'subagent.md' } }]), secondFailed, firstFailed,
+    ...failedStep('c', 'node third.js', 'no third'),
+  ];
+  assert.match(read(events, 7).text, /The step before it:\nAgent: I run both\./, 'not the call after it, nor the subagent\'s');
+  assert.match(read(events, 6).text, /The step before it:\nTool Bash, which failed too: node first\.js\nIts error: no first/);
+  assert.match(read(events, 9).text, /The step before it:\nTool Bash, which failed too: node second\.js/);
+});
+
+test('a subagent that runs on after its turn: its error belongs to the turn it started in', () => {
+  const events = [
+    ['UserPromptSubmit', { prompt: 'review the code' }], ['SubagentStart', { agent_id: 'sub' }], ['Stop', {}],
+    ['UserPromptSubmit', { prompt: 'what is the weather' }], ['ModelText', { text: 'It is sunny.' }],
+    ...failedStep('a', 'node a.js', 'no').map(([event, data]) => [event, { ...data, agent_id: 'sub' }]),
+  ];
+  const { text } = read(events, 7);
+  assert.match(text, /Turn 1, the prompt:\nreview the code/);
+  assert.ok(!/weather|sunny/.test(text));
+});
+
+test('what fits goes whole, however the room is shared; what is cut keeps its start and end, and says so', () => {
+  const events = ({ prompt = 'go', command = 'node a.js', error = 'no' }) => [['UserPromptSubmit', { prompt }], ...failedStep('a', command, error)];
+  for (const name of ['prompt', 'command', 'error']) {
+    const fits = read(events({ [name]: long(name, 18000) }), 3);
+    assert.equal(fits.cut, false, `a ${name} of 18000 characters takes the room the others leave`);
+    assert.ok(fits.text.includes(long(name, 18000)));
+    const { text, cut, system } = read(events({ [name]: long(name, 30000) }), 3, 4096);
+    assert.equal(cut, true, `a long ${name} is cut, and says so`);
+    assert.match(system, /Part of the input was left out/);
+    assert.match(text, new RegExp(`START of the ${name} x+\n\\[… \\d+ characters left out …\\]\nx+ END of the ${name}`));
+    assert.ok(text.length < 4096 * 3, 'the input fits the model\'s context');
+  }
+  const all = read(events({ prompt: long('prompt', 9000), command: long('command', 9000), error: long('error', 9000) }), 3, 1500);
+  assert.ok(all.text.length < 1500 * 3);
+  for (const name of ['prompt', 'command', 'error']) assert.match(all.text, new RegExp(`START of the ${name}`));
+});
+
+test('an error the log kept only the start of says so too', () => {
+  const recorded = data => JSON.parse(JSON.stringify(truncate(data)));
+  const events = error => [['UserPromptSubmit', { prompt: 'go' }], ...failedStep('a', 'node a.js', error)].map(([event, data]) => [event, recorded(data)]);
+  assert.equal(read(events('x'.repeat(7000)), 3).cut, false);
+  assert.equal(read(events('x'.repeat(9000)), 3).cut, true);
+  assert.equal(read(events({ lines: Array.from({ length: 300 }, () => 'a') }), 3).cut, true);
 });
 
 test('a request that is not right gets an error and sends nothing to the model', async () => {
@@ -254,10 +233,10 @@ test('a request that is not right gets an error and sends nothing to the model',
   const { base, dataDir } = await startServer(model);
   appendEvents(dataDir, 'bad', [['SessionStart', { cwd: '/w' }], ['UserPromptSubmit', { prompt: 'hi' }]]);
   const events = await eventsOf(base, 'bad', 2);
-  assert.equal((await explain(base, 'nobody', { kind: 'turn', seq: 1 })).status, 404);
-  assert.equal((await explain(base, 'bad', { kind: 'poem', seq: events[1].seq })).status, 400);
-  assert.equal((await explain(base, 'bad', { kind: 'text', seq: events[1].seq, text: '' })).status, 400);
-  assert.equal((await explain(base, 'bad', { kind: 'step', seq: 999999 })).status, 404);
+  assert.equal((await explain(base, 'nobody', { seq: 1 })).status, 404);
+  assert.equal((await explain(base, 'bad', { seq: events[1].seq })).status, 400, 'a prompt is no error');
+  assert.equal((await explain(base, 'bad', {})).status, 400);
+  assert.equal((await explain(base, 'bad', { seq: 999999 })).status, 404);
   assert.equal((await send(base, 'GET', '/api/sessions/bad/explain')).status, 405);
   assert.equal(model.requests.length, 0);
 });
@@ -265,10 +244,10 @@ test('a request that is not right gets an error and sends nothing to the model',
 test('Stop: closing the request ends the model\'s answer', async () => {
   const model = await fakeModel(() => ({ parts: Array.from({ length: 40 }, (_, index) => `part ${index} `), delayMs: 100 }));
   const { base, dataDir } = await startServer(model);
-  appendEvents(dataDir, 'stop', [['SessionStart', { cwd: '/w' }], ['UserPromptSubmit', { prompt: 'explain everything' }]]);
-  const events = await eventsOf(base, 'stop', 2);
+  appendEvents(dataDir, 'stop', [['SessionStart', { cwd: '/w' }], ['UserPromptSubmit', { prompt: 'go' }], ...failedStep('t1', 'node a.js', ENOENT)]);
+  const events = await eventsOf(base, 'stop', 4);
   const stop = new AbortController();
-  const response = await fetch(`${base}/api/sessions/stop/explain`, { method: 'POST', signal: stop.signal, headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'turn', seq: events[1].seq }) });
+  const response = await fetch(`${base}/api/sessions/stop/explain`, { method: 'POST', signal: stop.signal, headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ seq: events[3].seq }) });
   const reader = response.body.getReader();
   let read = '';
   while (!read.includes('"text"')) read += new TextDecoder().decode((await reader.read()).value);

@@ -40,21 +40,21 @@ TRANSLATIONS.en = (() => {
     // Settings → Model (features/model)
     modelSettings: {
       title: 'Model', close: 'Close', loading: 'Loading…', cantLoad: error => `Could not load the settings: ${error}`,
-      intro: 'An optional model sums up what each session does, in the dashboard\'s language. While a turn runs: what the agent does now, made again as it works, at most every 15 seconds. When a turn ends: what the session got done, and a short name for the turn. They show on Home → Running, on the session\'s Overview and on its Route. Explain sends the turn, step or text you pick, with its tool output, only when you click it. The model is off by default: then no request goes to a model.',
+      intro: 'An optional model sums up what each session does, in the dashboard\'s language. While a turn runs: what the agent does now, made again as it works, at most every 15 seconds. When a turn ends: what the session got done, and a short name for the turn. They show on Home → Running, on the session\'s Overview and on its Route. Explain sends the error you click it on, with its step and prompt, only when you click. The model is off by default: then no request goes to a model.',
       onlyHere: 'Only the dashboard on this machine can change these settings.',
       provider: 'Provider', providers: { off: 'Off', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom URL' },
       url: 'URL', model: 'Model', pickModel: 'model id', loadingModels: 'Loading the models…', noModels: 'The provider lists no models.',
       modelsFailed: error => `Could not list the models: ${error}`, reloadModels: 'Load the models again', saveToList: 'Save the URL to list its models.',
       key: 'Key', keyPh: 'optional', keyKept: 'saved, type to replace it', keySaved: 'A key is saved. The page never shows it.', removeKey: 'Remove the key',
       context: 'Context (tokens)', contextNote: 'The context window the model runs with. Session text is cut to fit it.',
-      remoteWarning: 'This URL is not on this machine: prompts, replies, commands and tool output from your sessions leave it. Some free tiers can use them for training.',
+      remoteWarning: 'This URL is not on this machine: prompts, replies, commands and tool output from your sessions leave it. Some free tiers can use them for training. Secrets in known formats are hidden, but one can get through.',
       save: 'Save', saving: 'Saving…', saved: 'Saved.', saveFailed: error => `Could not save: ${error}`,
       test: 'Test', testing: 'Asking the model…', testOk: (reply, time) => `The model answers in ${time}: ${reply}`, testFailed: error => `The model does not answer: ${error}`,
       statusTitle: 'Last request', status: { off: 'Off', unknown: 'On, no request yet', ok: 'Answered', unreachable: 'Not reachable', limited: 'At its limit', key: 'Key refused', error: 'Failed' },
       queued: n => `${n} waiting`,
     },
     summaries: { title: 'Summary', prompt: 'Prompt', lastCall: 'Last', waiting: 'waiting for the model', finished: 'Finished', stopped: 'Stopped', asked: 'Asked', before: 'Before this turn', forTurn: n => `turn ${n}`, newerTurn: n => `turn ${n} waits for its summary`, madeBy: note => `Summary from a model: ${note}` }, // what a session does, from the model (features/summaries)
-    explain: { button: 'Explain', turn: 'Explain this turn', title: 'Ask the model to explain this. Nothing goes to the model until you click.', heading: 'Explanation', waiting: 'Waiting for the model…', stop: 'Stop', again: 'Ask again', hide: 'Hide the explanation', cut: 'It did not all fit the model\'s context: the model read only part of it.', stopped: 'Stopped.', failed: error => `The model did not answer: ${error}`, copy: 'Copy' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
+    explain: { button: 'Explain', title: 'Ask the model to explain this. Nothing goes to the model until you click.', heading: 'Explanation', waiting: 'Waiting for the model…', stop: 'Stop', again: 'Ask again', hide: 'Hide the explanation', cut: 'It did not all fit the model\'s context: the model read only part of it.', stopped: 'Stopped.', failed: error => `The model did not answer: ${error}` }, // Explain an error with the model (features/explanations)
     tags: {
       title: 'Tags', add: '+ tag', remove: tag => `Remove ${tag}`, filterBy: tag => `Show only the sessions tagged ${tag}`, clearFilter: 'Show every session',
       waiting: 'Tags come after the first prompt ends, and again when the session ends.', byModel: turn => `by the model at prompt ${turn}`, byYou: 'set by you: the model does not change them', untagged: 'no tag yet',

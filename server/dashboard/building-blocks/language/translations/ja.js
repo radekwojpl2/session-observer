@@ -36,21 +36,21 @@ TRANSLATIONS.ja = (() => {
     modelSub: '各セッションの作業の要約と説明',
     modelSettings: {
       title: 'モデル', close: '閉じる', loading: '読み込み中…', cantLoad: error => `設定を読み込めませんでした: ${error}`,
-      intro: 'オプションのモデルが、各セッションの作業内容をダッシュボードの言語で要約します。ターンの実行中は、エージェントが今していることを作業に合わせて作り直します（最短15秒ごと）。ターンが終わると、セッションで達成したことと、そのターンの短い名前を作ります。ホーム → 実行中、セッションの概要、ルートに表示されます。「説明」は、クリックしたときだけ、選んだターン、ステップ、テキストをツール出力とともに送ります。モデルは既定ではオフで、その間はモデルにリクエストを送りません。',
+      intro: 'オプションのモデルが、各セッションの作業内容をダッシュボードの言語で要約します。ターンの実行中は、エージェントが今していることを作業に合わせて作り直します（最短15秒ごと）。ターンが終わると、セッションで達成したことと、そのターンの短い名前を作ります。ホーム → 実行中、セッションの概要、ルートに表示されます。「説明」は、クリックしたときだけ、そのエラーをステップとプロンプトとともに送ります。モデルは既定ではオフで、その間はモデルにリクエストを送りません。',
       onlyHere: 'この設定を変更できるのは、このマシンのダッシュボードだけです。',
       provider: 'プロバイダー', providers: { off: 'オフ', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'カスタム URL' },
       url: 'URL', model: 'モデル', pickModel: 'モデル ID', loadingModels: 'モデルを読み込み中…', noModels: 'プロバイダーにモデルがありません。',
       modelsFailed: error => `モデルの一覧を取得できませんでした: ${error}`, reloadModels: 'モデルを再読み込み', saveToList: 'モデルの一覧を表示するには URL を保存してください。',
       key: 'キー', keyPh: '任意', keyKept: '保存済み。置き換えるには入力', keySaved: 'キーが保存されています。ページには表示されません。', removeKey: 'キーを削除',
       context: 'コンテキスト (トークン)', contextNote: 'モデルが使うコンテキストウィンドウ。セッションのテキストは収まるように切り詰められます。',
-      remoteWarning: 'この URL はこのマシン上にありません。セッションのプロンプト、応答、コマンド、ツール出力が外部に送られます。無料プランによっては学習に使われることがあります。',
+      remoteWarning: 'この URL はこのマシン上にありません。セッションのプロンプト、応答、コマンド、ツール出力が外部に送られます。無料プランによっては学習に使われることがあります。既知の形式の秘密情報は隠されますが、漏れることもあります。',
       save: '保存', saving: '保存中…', saved: '保存しました。', saveFailed: error => `保存できませんでした: ${error}`,
       test: 'テスト', testing: 'モデルに問い合わせ中…', testOk: (reply, time) => `モデルが ${time} で応答: ${reply}`, testFailed: error => `モデルが応答しません: ${error}`,
       statusTitle: '最後のリクエスト', status: { off: 'オフ', unknown: 'オン、リクエストはまだありません', ok: '応答あり', unreachable: '接続できません', limited: '上限に達しました', key: 'キーが拒否されました', error: '失敗' },
       queued: n => `待機中 ${n} 件`,
     },
     summaries: { title: '要約', prompt: 'プロンプト', lastCall: '直近', waiting: 'モデルを待っています', finished: '完了', stopped: '中断', asked: '依頼', before: 'このターンより前', forTurn: n => `ターン ${n}`, newerTurn: n => `ターン ${n} の要約を待っています`, madeBy: note => `モデルによる要約: ${note}` }, // what a session does, from the model (features/summaries)
-    explain: { button: '説明', turn: 'このターンを説明', title: 'モデルに説明を頼みます。クリックするまでモデルには何も送られません。', heading: '説明', waiting: 'モデルを待っています…', stop: '停止', again: 'もう一度聞く', hide: '説明を隠す', cut: 'モデルのコンテキストに収まらなかったため、モデルは一部だけを読みました。', stopped: '停止しました。', failed: error => `モデルが応答しませんでした: ${error}`, copy: 'コピー' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
+    explain: { button: '説明', title: 'モデルに説明を頼みます。クリックするまでモデルには何も送られません。', heading: '説明', waiting: 'モデルを待っています…', stop: '停止', again: 'もう一度聞く', hide: '説明を隠す', cut: 'モデルのコンテキストに収まらなかったため、モデルは一部だけを読みました。', stopped: '停止しました。', failed: error => `モデルが応答しませんでした: ${error}` }, // Explain an error with the model (features/explanations)
     tags: {
       title: 'タグ', add: '+ タグ', remove: tag => `${tag} を外す`, filterBy: tag => `タグ「${tag}」のセッションだけを表示`, clearFilter: 'すべてのセッションを表示',
       waiting: 'タグは最初のプロンプトが終わったあとと、セッションが終わったときに付きます。', byModel: turn => `プロンプト ${turn} の時点でモデルが付与`, byYou: '手動で設定: モデルは変更しません', untagged: 'タグなし',

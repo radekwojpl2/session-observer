@@ -1,6 +1,6 @@
-// Explanations endpoints (HTTP): Explain in Details and Chat (features/explanations).
-//   POST /api/sessions/<id>/explain   { kind: turn | step | text, seq, text?, language? } → the answer, as it is written:
-//                                     one JSON object a line (application/x-ndjson):
+// Explanations endpoints (HTTP): Explain on an error, in Details and Chat (features/explanations).
+//   POST /api/sessions/<id>/explain   { seq, language? }   seq: the event that holds the error
+//                                     → the answer, as it is written: one JSON object a line (application/x-ndjson):
 //                                       { type: 'start', model, cut }   cut: part of the input was left out to fit
 //                                       { type: 'text', text }          the answer so far, instead of the text before
 //                                       { type: 'done' } or { type: 'error', kind, message }
@@ -11,7 +11,7 @@ const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./explanations-service');
 
 const EXPLAIN_PATH = /^\/api\/sessions\/([^/]+)\/explain$/;
-const MAX_BODY_BYTES = 128 * 1024; // a selection of up to 20000 characters, as JSON
+const MAX_BODY_BYTES = 1024;
 
 async function postExplanation(request, response, sessionId) {
   const text = await readBody(request, MAX_BODY_BYTES);

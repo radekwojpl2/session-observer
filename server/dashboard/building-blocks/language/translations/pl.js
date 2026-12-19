@@ -40,21 +40,21 @@ TRANSLATIONS.pl = (() => {
     modelSub: 'podsumowania tego, co robi każda sesja, i wyjaśnienia',
     modelSettings: {
       title: 'Model', close: 'Zamknij', loading: 'Wczytywanie…', cantLoad: error => `Nie udało się wczytać ustawień: ${error}`,
-      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, w języku panelu. Gdy tura trwa: co agent robi teraz, tworzone na nowo w miarę jego pracy, najczęściej co 15 sekund. Gdy tura się kończy: co sesja osiągnęła i krótka nazwa tury. Widać to w Start → Działające, w Przeglądzie sesji i na jej Trasie. „Wyjaśnij” wysyła wybraną turę, krok lub tekst wraz z wynikami narzędzi, i tylko po kliknięciu. Model jest domyślnie wyłączony: wtedy żadne zapytanie nie trafia do modelu.',
+      intro: 'Opcjonalny model podsumowuje, co robi każda sesja, w języku panelu. Gdy tura trwa: co agent robi teraz, tworzone na nowo w miarę jego pracy, najczęściej co 15 sekund. Gdy tura się kończy: co sesja osiągnęła i krótka nazwa tury. Widać to w Start → Działające, w Przeglądzie sesji i na jej Trasie. „Wyjaśnij” wysyła kliknięty błąd wraz z jego krokiem i promptem, i tylko po kliknięciu. Model jest domyślnie wyłączony: wtedy żadne zapytanie nie trafia do modelu.',
       onlyHere: 'Te ustawienia można zmienić tylko w panelu na tym komputerze.',
       provider: 'Dostawca', providers: { off: 'Wyłączony', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Własny URL' },
       url: 'URL', model: 'Model', pickModel: 'id modelu', loadingModels: 'Wczytywanie modeli…', noModels: 'Dostawca nie podaje żadnych modeli.',
       modelsFailed: error => `Nie udało się pobrać listy modeli: ${error}`, reloadModels: 'Wczytaj modele ponownie', saveToList: 'Zapisz URL, aby wyświetlić jego modele.',
       key: 'Klucz', keyPh: 'opcjonalny', keyKept: 'zapisany, wpisz nowy, aby go zastąpić', keySaved: 'Klucz jest zapisany. Strona nigdy go nie pokazuje.', removeKey: 'Usuń klucz',
       context: 'Kontekst (tokeny)', contextNote: 'Okno kontekstu, z którym działa model. Tekst sesji jest przycinany, aby się zmieścił.',
-      remoteWarning: 'Ten URL nie jest na tym komputerze: prompty, odpowiedzi, polecenia i wyniki narzędzi z sesji go opuszczają. Niektóre darmowe plany mogą ich używać do trenowania.',
+      remoteWarning: 'Ten URL nie jest na tym komputerze: prompty, odpowiedzi, polecenia i wyniki narzędzi z sesji go opuszczają. Niektóre darmowe plany mogą ich używać do trenowania. Sekrety w znanych formatach są ukrywane, ale któryś może się przedostać.',
       save: 'Zapisz', saving: 'Zapisywanie…', saved: 'Zapisano.', saveFailed: error => `Nie udało się zapisać: ${error}`,
       test: 'Test', testing: 'Pytanie do modelu…', testOk: (reply, time) => `Model odpowiada w ${time}: ${reply}`, testFailed: error => `Model nie odpowiada: ${error}`,
       statusTitle: 'Ostatnie zapytanie', status: { off: 'Wyłączony', unknown: 'Włączony, jeszcze bez zapytań', ok: 'Odpowiedział', unreachable: 'Nieosiągalny', limited: 'Limit wyczerpany', key: 'Klucz odrzucony', error: 'Błąd' },
       queued: n => `oczekujące: ${n}`,
     },
     summaries: { title: 'Podsumowanie', prompt: 'Prompt', lastCall: 'Ostatnio', waiting: 'czeka na model', finished: 'Gotowe', stopped: 'Przerwane', asked: 'Prośba', before: 'Przed tą turą', forTurn: n => `tura ${n}`, newerTurn: n => `tura ${n} czeka na podsumowanie`, madeBy: note => `Podsumowanie od modelu: ${note}` }, // what a session does, from the model (features/summaries)
-    explain: { button: 'Wyjaśnij', turn: 'Wyjaśnij tę turę', title: 'Poproś model o wyjaśnienie. Do modelu nic nie trafia przed kliknięciem.', heading: 'Wyjaśnienie', waiting: 'Czekanie na model…', stop: 'Zatrzymaj', again: 'Zapytaj ponownie', hide: 'Ukryj wyjaśnienie', cut: 'Nie wszystko zmieściło się w kontekście modelu: model przeczytał tylko część.', stopped: 'Zatrzymano.', failed: error => `Model nie odpowiedział: ${error}`, copy: 'Kopiuj' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
+    explain: { button: 'Wyjaśnij', title: 'Poproś model o wyjaśnienie. Do modelu nic nie trafia przed kliknięciem.', heading: 'Wyjaśnienie', waiting: 'Czekanie na model…', stop: 'Zatrzymaj', again: 'Zapytaj ponownie', hide: 'Ukryj wyjaśnienie', cut: 'Nie wszystko zmieściło się w kontekście modelu: model przeczytał tylko część.', stopped: 'Zatrzymano.', failed: error => `Model nie odpowiedział: ${error}` }, // Explain an error with the model (features/explanations)
     tags: {
       title: 'Tagi', add: '+ tag', remove: tag => `Usuń ${tag}`, filterBy: tag => `Pokaż tylko sesje z tagiem ${tag}`, clearFilter: 'Pokaż wszystkie sesje',
       waiting: 'Tagi pojawiają się po pierwszym prompcie i jeszcze raz, gdy sesja się kończy.', byModel: turn => `od modelu po prompcie ${turn}`, byYou: 'ustawione ręcznie: model ich nie zmienia', untagged: 'jeszcze bez tagu',

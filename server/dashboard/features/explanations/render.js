@@ -1,14 +1,13 @@
 'use strict';
-// Session Observer dashboard — Explain, as drawn: the button (on a turn's heading, a step, an error; shown on hover, and
-// only while a model is on) and the answer below what it explains. The answer is the model's text, shown as text: what
-// it read in a session never runs as HTML.
-const EXPLAIN_QUOTE_MAX = 160;
+// Session Observer dashboard — Explain, as drawn: the button on an error (shown on hover, and only while a
+// model is on) and the answer below it. The answer is the model's text, shown as text: what it read in a session never
+// runs as HTML.
 
 // only while a model is on, and on the server's machine: from another one the server takes no such request
 const canExplain = () => isModelOn() && !isRemoteDashboard();
 
-const explainButtonHtml = (kind, sessionId, seq, label = TEXT.explain.button) => (canExplain() && sessionId && Number.isInteger(seq)
-  ? `<button type="button" class="xpl-btn" data-explain="${kind}" data-xsession="${escapeHtml(sessionId)}" data-xseq="${seq}" title="${escapeHtml(TEXT.explain.title)}">✦ ${escapeHtml(label)}</button>`
+const explainButtonHtml = (sessionId, seq) => (canExplain()
+  ? `<button type="button" class="xpl-btn" data-explain="${seq}" data-xsession="${escapeHtml(sessionId)}" title="${escapeHtml(TEXT.explain.title)}">✦ ${escapeHtml(TEXT.explain.button)}</button>`
   : '');
 
 const EXPLAIN_BULLET = /^\s*(?:[-*•‣·]|\d+[.)])\s+/;
@@ -57,28 +56,14 @@ function explanationHtml(entry) {
     ? `<button type="button" class="xpl-act" data-xpl-stop="${key}">${escapeHtml(TEXT.explain.stop)}</button>`
     : (entry.state === 'stopped' || entry.state === 'failed' ? `<button type="button" class="xpl-act" data-xpl-again="${key}">${escapeHtml(TEXT.explain.again)}</button>` : '')
       + `<button type="button" class="xpl-act xpl-x" data-xpl-hide="${key}" title="${escapeHtml(TEXT.explain.hide)}" aria-label="${escapeHtml(TEXT.explain.hide)}">✕</button>`;
-  const quote = entry.kind === 'text' ? `<p class="xpl-quote">${escapeHtml(shorten(entry.text, EXPLAIN_QUOTE_MAX))}</p>` : '';
-  return `<div class="xpl ${entry.state}" data-xpl="${key}" aria-live="polite"><div class="xpl-head"><b>✦ ${escapeHtml(TEXT.explain.heading)}</b>${entry.model ? `<span>${escapeHtml(entry.model)}</span>` : ''}<span class="grow"></span>${action}</div>${quote}<div class="xpl-text">${explanationTextHtml(entry)}</div>${explanationNotesHtml(entry)}</div>`;
+  return `<div class="xpl ${entry.state}" data-xpl="${key}" aria-live="polite"><div class="xpl-head"><b>✦ ${escapeHtml(TEXT.explain.heading)}</b>${entry.model ? `<span>${escapeHtml(entry.model)}</span>` : ''}<span class="grow"></span>${action}</div><div class="xpl-text">${explanationTextHtml(entry)}</div>${explanationNotesHtml(entry)}</div>`;
 }
 
-// the answers shown below an event: a step's, and those of texts selected in it
-const explanationsAtHtml = (sessionId, seq) => explanationsAt(sessionId, seq).map(explanationHtml).join('');
-
-// the answer about a turn, below its heading
-function turnExplanationHtml(turn) {
-  const entry = turn && turnExplanationOf(turn.sessionId, turn.events.map(event => event.seq));
-  return entry ? explanationHtml(entry) : '';
+// the answer shown below an error
+function explanationAtHtml(sessionId, seq) {
+  const entry = explanations.get(explanationKey(sessionId, seq));
+  return entry?.shown ? explanationHtml(entry) : '';
 }
-
-// The turn is named by its prompt, where the server counts it from: the page's turn also holds what came just before
-// (SessionStart, a slash command, a changed setting), which to the server is the turn before. No prompt: no button.
-function turnExplainButtonHtml(turn) {
-  const prompt = turn?.events.find(event => event.event === 'UserPromptSubmit' && !event.data?.agent_id);
-  return prompt ? explainButtonHtml('turn', turn.sessionId, prompt.seq, TEXT.explain.turn) : '';
-}
-
-// the selection bar: Explain and Copy, above the text selected
-const explainBarHtml = () => `<button type="button" class="xpl-btn" data-xpl-selection="explain">✦ ${escapeHtml(TEXT.explain.button)}</button><button type="button" class="xpl-copy" data-xpl-selection="copy">${escapeHtml(TEXT.explain.copy)}</button>`;
 
 // What changed is drawn again: the whole of Details and the view, after a change of state. A new part of a text is
 // written into the answer where it shows, which is cheaper.

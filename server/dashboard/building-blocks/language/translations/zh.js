@@ -36,21 +36,21 @@ TRANSLATIONS.zh = (() => {
     modelSub: '每个会话在做什么的摘要和解释',
     modelSettings: {
       title: '模型', close: '关闭', loading: '正在加载…', cantLoad: error => `无法加载设置：${error}`,
-      intro: '可选的模型会用仪表板的语言总结每个会话在做什么。一轮进行期间：代理此刻在做什么，随着它的工作重新生成，最多每 15 秒一次。一轮结束时：会话完成了什么，以及这一轮的简短名称。这些显示在“主页 → 运行中”、会话的概览和路线中。“解释”只在你点击时，发送所选的一轮、步骤或文本及其工具输出。模型默认关闭：此时不会向模型发送任何请求。',
+      intro: '可选的模型会用仪表板的语言总结每个会话在做什么。一轮进行期间：代理此刻在做什么，随着它的工作重新生成，最多每 15 秒一次。一轮结束时：会话完成了什么，以及这一轮的简短名称。这些显示在“主页 → 运行中”、会话的概览和路线中。“解释”只在你点击时，发送该错误及其步骤和提示词。模型默认关闭：此时不会向模型发送任何请求。',
       onlyHere: '只有这台机器上的仪表板可以更改这些设置。',
       provider: '提供方', providers: { off: '关闭', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '自定义 URL' },
       url: 'URL', model: '模型', pickModel: '模型 ID', loadingModels: '正在加载模型…', noModels: '提供方没有列出任何模型。',
       modelsFailed: error => `无法列出模型：${error}`, reloadModels: '重新加载模型', saveToList: '保存 URL 后即可列出其模型。',
       key: '密钥', keyPh: '可选', keyKept: '已保存，输入新密钥以替换', keySaved: '已保存一个密钥。页面从不显示它。', removeKey: '删除密钥',
       context: '上下文（token）', contextNote: '模型运行时的上下文窗口。会话文本会被截断以适应它。',
-      remoteWarning: '此 URL 不在这台机器上：会话中的提示词、回复、命令和工具输出会离开这台机器。部分免费方案可能将其用于训练。',
+      remoteWarning: '此 URL 不在这台机器上：会话中的提示词、回复、命令和工具输出会离开这台机器。部分免费方案可能将其用于训练。已知格式的机密会被隐藏，但仍可能有遗漏。',
       save: '保存', saving: '正在保存…', saved: '已保存。', saveFailed: error => `无法保存：${error}`,
       test: '测试', testing: '正在询问模型…', testOk: (reply, time) => `模型在 ${time} 内回答：${reply}`, testFailed: error => `模型没有回答：${error}`,
       statusTitle: '上一次请求', status: { off: '关闭', unknown: '已开启，尚无请求', ok: '已回答', unreachable: '无法连接', limited: '已达上限', key: '密钥被拒绝', error: '失败' },
       queued: n => `${n} 个等待中`,
     },
     summaries: { title: '摘要', prompt: '提示', lastCall: '最近', waiting: '正在等待模型', finished: '已完成', stopped: '已中止', asked: '请求', before: '本轮之前', forTurn: n => `第 ${n} 轮`, newerTurn: n => `第 ${n} 轮正在等待摘要`, madeBy: note => `模型生成的摘要：${note}` }, // what a session does, from the model (features/summaries)
-    explain: { button: '解释', turn: '解释这一轮', title: '请模型解释。点击之前不会向模型发送任何内容。', heading: '解释', waiting: '正在等待模型…', stop: '停止', again: '重新询问', hide: '隐藏解释', cut: '内容超出了模型的上下文：模型只读了一部分。', stopped: '已停止。', failed: error => `模型没有回答：${error}`, copy: '复制' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
+    explain: { button: '解释', title: '请模型解释。点击之前不会向模型发送任何内容。', heading: '解释', waiting: '正在等待模型…', stop: '停止', again: '重新询问', hide: '隐藏解释', cut: '内容超出了模型的上下文：模型只读了一部分。', stopped: '已停止。', failed: error => `模型没有回答：${error}` }, // Explain an error with the model (features/explanations)
     tags: {
       title: '标签', add: '+ 标签', remove: tag => `移除 ${tag}`, filterBy: tag => `只显示带有标签「${tag}」的会话`, clearFilter: '显示所有会话',
       waiting: '第一个提示结束后会打上标签，会话结束时会再打一次。', byModel: turn => `由模型在第 ${turn} 个提示时添加`, byYou: '手动设置：模型不会更改', untagged: '尚无标签',

@@ -44,8 +44,7 @@ function chatTurnHeader(turn, sessionTurns) {
     subagents ? escapeHtml(countOf(subagents, 'subagent')) : '',
     turn.problemCount ? `<span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '',
   ].filter(Boolean);
-  // Explain on the heading (features/explanations): on hover; its answer below it
-  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}" data-xsession="${escapeHtml(turn.sessionId)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span>${turnExplainButtonHtml(turn)}</div>${turnExplanationHtml(turn)}`;
+  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span></div>`;
 }
 
 // a chip: a white pill, its kind as a small tag (the icon and the tool's name), then what it was about and how long it took
@@ -110,7 +109,7 @@ function addChatTurn(chat, turn, sessionTurns) {
     switch (event.event) {
       case 'UserPromptSubmit':
         flushChips();
-        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts, TEXT.groups.you)}</div>${explanationsAtHtml(turn.sessionId, event.seq)}`;
+        chat.html += `<div class="bub me" data-seq="${event.seq}" data-seqs="${event.seq}">${escapeHtml(data.prompt)}${bubbleTime(event.ts, TEXT.groups.you)}</div>`;
         break;
       case 'ModelText': {
         const text = String(data.text || '').trim();
@@ -122,7 +121,7 @@ function addChatTurn(chat, turn, sessionTurns) {
           chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" title="${escapeHtml(shorten(text, TOOLTIP_PREVIEW_MAX))}" ${seqAttributes}>${escapeHtml(text)}</div>`;
         } else {
           modelSaidSomething = true;
-          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>${explanationsAtHtml(turn.sessionId, stepSeqByMessage.get(data.msg_id) ?? event.seq)}`;
+          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>`;
         }
         break;
       }
@@ -173,12 +172,9 @@ function finalReplyBubble(stopEvent, modelSaidSomething, sessionId) {
   if (!stopEvent || (modelSaidSomething && !failed)) return '';
   if (!stopEvent.data?.last_assistant_message && !failed) return '';
   const text = stopEvent.data?.last_assistant_message || errorText(stopEvent.data?.error) || TEXT.event.turnFailedLc;
-  const explainError = failed ? `<div class="bub-x">${explainButtonHtml('step', sessionId, stopEvent.seq)}</div>` : '';
-  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${explainError}${bubbleTime(stopEvent.ts)}</div>${explanationsAtHtml(sessionId, stopEvent.seq)}`;
+  const explainError = failed ? `<div class="bub-x">${explainButtonHtml(sessionId, stopEvent.seq)}</div>` : '';
+  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${explainError}${bubbleTime(stopEvent.ts)}</div>${failed ? explanationAtHtml(sessionId, stopEvent.seq) : ''}`;
 }
-
-// an error as the hook gives it: text, or an object with a message
-const errorText = error => (typeof error === 'string' ? error : error?.message || (error ? JSON.stringify(error) : ''));
 
 // the view's header, on the band: the agent, model and thinking level, how many turns, tools and problems; the session's
 // title (or All activity, for every session)

@@ -16,6 +16,10 @@ function hookEventsHtml(call, result, failed) {
   return `<div class="hevs"><div class="k">${escapeHtml(TEXT.hookEvents)}</div>${hookEvent(call, 'PreToolUse · ' + escapeHtml(TEXT.notReceived))}${hookEvent(result, failed ? '' : 'PostToolUse · ' + escapeHtml(TEXT.notYet))}</div>`;
 }
 
+// an error, with Explain on its label and the explanation below it (features/explanations)
+const errorSectionHtml = (sessionId, seq, html) =>
+  cardSectionHtml(escapeHtml(TEXT.error) + explainButtonHtml(sessionId, seq), html) + explanationAtHtml(sessionId, seq);
+
 function toolCallCardHtml(event, turn) {
   const toolUseId = event.data?.tool_use_id;
   const call = event.event === 'PreToolUse' ? event : turn.events.find(other => other.event === 'PreToolUse' && sameToolCall(toolUseId)(other));
@@ -28,9 +32,8 @@ function toolCallCardHtml(event, turn) {
   const techs = techsOfToolCall(tool, data.tool_input).map(id => `${techBadgeIcon(id)} ${escapeHtml(TECH_BADGES[id].name)}`);
   const header = cardHeaderHtml(group, toolDisplayName(tool), ...techs, outcome, askedBy && mutedHtml(TEXT.askedByModel(formatTime(askedBy.ts))));
   const input = cardSectionHtml(escapeHtml(TEXT.input), toolInputHtml(tool, data.tool_input));
-  // a failed call's Error has Explain (features/explanations): the same answer as its row's
-  const outputLabel = failed ? escapeHtml(TEXT.error) + explainButtonHtml('step', turn.sessionId, result.seq) : escapeHtml(TEXT.output);
-  const output = result ? cardSectionHtml(outputLabel, toolOutputHtml(tool, result)) : '';
+  const output = failed ? errorSectionHtml(turn.sessionId, result.seq, toolOutputHtml(tool, result))
+    : result ? cardSectionHtml(escapeHtml(TEXT.output), toolOutputHtml(tool, result)) : '';
   return eventCardHtml(event, header + input + output, hookEventsHtml(call, result, failed));
 }
 
@@ -46,8 +49,9 @@ const backgroundWorkHtml = data =>
 function stopCardHtml(event, turn) {
   const data = event.data || {}, start = turn.events[0], duration = start ? eventTime(event) - eventTime(start) : null;
   const header = cardHeaderHtml('you', event.event === 'Stop' ? TEXT.turnFinished : TEXT.turnFailed, duration != null && escapeHtml(formatDuration(duration)), data.stop_hook_active && escapeHtml(TEXT.stopHookActive));
-  return eventCardHtml(event, header + cardSectionHtml(escapeHtml(TEXT.finalReply), cardTextHtml(data.last_assistant_message)) + backgroundWorkHtml(data)
-    + fieldTableHtml(data, fieldsShownElsewhere('last_assistant_message', 'background_tasks', 'session_crons', 'stop_hook_active')));
+  const error = event.event === 'StopFailure' ? errorSectionHtml(turn.sessionId, event.seq, cardTextHtml(errorText(data.error) || TEXT.event.turnFailedLc)) : '';
+  return eventCardHtml(event, header + error + cardSectionHtml(escapeHtml(TEXT.finalReply), cardTextHtml(data.last_assistant_message)) + backgroundWorkHtml(data)
+    + fieldTableHtml(data, fieldsShownElsewhere('last_assistant_message', 'background_tasks', 'session_crons', 'stop_hook_active', ...(error ? ['error'] : []))));
 }
 
 function subagentStartCardHtml(event, turn) {

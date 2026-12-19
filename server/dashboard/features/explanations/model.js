@@ -1,35 +1,26 @@
 'use strict';
-// Session Observer dashboard — Explain, its data: the model explains a turn, a step or its error, or a text the person
-// selected, only when asked (POST /api/sessions/<id>/explain). The answer streams in: the text so far, each time there is more. Each answer stays
-// in this tab, never on disk: Explain again on the same thing shows it and sends nothing. Stop ends the request.
-//   kind     'turn' | 'step' | 'text'
-//   seq      the event it is about: any event of the turn, the step's event, or the one the text was selected in
+// Session Observer dashboard — Explain, its data: the model explains an error, only when asked
+// (POST /api/sessions/<id>/explain): what went wrong in a failed tool call, or the error a turn ended with. The answer
+// streams in: the text so far, each time there is more. Each answer stays in this tab, never on disk: Explain again on
+// the same error shows it and sends nothing. Stop ends the request.
+//   seq      the event that holds the error
 //   state    'wait' (asked, no text yet) | 'stream' | 'done' | 'stopped' | 'failed'
-const explanations = new Map(); // key → { key, kind, sessionId, seq, text, state, answer, model, cut, error, shown, controller }
-const EXPLAIN_SELECTION_MAX = 20000; // characters of a selection the server takes
+const explanations = new Map(); // key → { key, sessionId, seq, state, answer, model, cut, error, shown, controller }
 
-const explanationKey = (kind, sessionId, seq, text = '') => `${kind} ${sessionId} ${seq}${kind === 'text' ? ' ' + text : ''}`;
-
-// the answers shown at an event (a step's, and those of texts selected in it), oldest first
-const explanationsAt = (sessionId, seq) => [...explanations.values()].filter(entry => entry.shown && entry.kind !== 'turn' && entry.sessionId === sessionId && entry.seq === seq);
-// the answer about a whole turn, by any of its events' seqs
-const turnExplanationOf = (sessionId, seqs) => [...explanations.values()].find(entry => entry.shown && entry.kind === 'turn' && entry.sessionId === sessionId && seqs.includes(entry.seq)) || null;
+const explanationKey = (sessionId, seq) => `${sessionId} ${seq}`;
 
 // Explain was clicked: the answer this tab has (shown again: no request), or a new request. A failed one asks again.
-function explain(kind, sessionId, seq, text = '') {
-  const clipped = kind === 'text' ? String(text).trim().slice(0, EXPLAIN_SELECTION_MAX) : '';
-  const key = explanationKey(kind, sessionId, seq, clipped);
-  const known = explanations.get(key);
+function explain(sessionId, seq) {
+  const key = explanationKey(sessionId, seq), known = explanations.get(key);
   if (known && known.state !== 'failed') {
     known.shown = true;
     explanationsChanged();
-    return known;
+    return;
   }
-  const entry = { key, kind, sessionId, seq, text: clipped, state: 'wait', answer: '', model: '', cut: false, error: '', shown: true, controller: null };
+  const entry = { key, sessionId, seq, state: 'wait', answer: '', model: '', cut: false, error: '', shown: true, controller: null };
   explanations.set(key, entry);
   explanationsChanged();
   void requestExplanation(entry);
-  return entry;
 }
 
 // ask again: a stopped or failed answer is made anew
@@ -37,7 +28,7 @@ function explainAgain(key) {
   const entry = explanations.get(key);
   if (!entry || entry.controller) return;
   explanations.delete(key);
-  explain(entry.kind, entry.sessionId, entry.seq, entry.text);
+  explain(entry.sessionId, entry.seq);
 }
 
 const stopExplanation = key => explanations.get(key)?.controller?.abort();
@@ -85,10 +76,10 @@ async function requestExplanation(entry) {
   try {
     const response = await fetch(`/api/sessions/${encodeURIComponent(entry.sessionId)}/explain`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-      body: JSON.stringify({ kind: entry.kind, seq: entry.seq, text: entry.kind === 'text' ? entry.text : undefined, language: LANGUAGE }),
+      body: JSON.stringify({ seq: entry.seq, language: LANGUAGE }),
     });
     if (response.ok) await readExplanationLines(response, line => takeExplanationLine(entry, line));
-    else Object.assign(entry, { state: 'failed', error: (await response.json().catch(() => ({}))).error || `HTTP ${response.status}` });
+    else Object.assign(entry, { state: 'failed', error: await failureOfResponse(response) });
     if (entry.state === 'wait' || entry.state === 'stream') entry.state = controller.signal.aborted ? 'stopped' : 'done';
   } catch (error) {
     if (controller.signal.aborted) entry.state = 'stopped';

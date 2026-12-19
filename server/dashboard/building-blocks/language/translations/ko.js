@@ -36,21 +36,21 @@ TRANSLATIONS.ko = (() => {
     modelSub: '각 세션이 하는 일의 요약과 설명',
     modelSettings: {
       title: '모델', close: '닫기', loading: '불러오는 중…', cantLoad: error => `설정을 불러오지 못했습니다: ${error}`,
-      intro: '선택 사항인 모델이 각 세션이 하는 일을 대시보드 언어로 요약합니다. 턴이 진행되는 동안: 에이전트가 지금 하는 일을 일하는 대로 다시 만듭니다(최대 15초마다). 턴이 끝나면: 세션이 해낸 일과 그 턴의 짧은 이름을 만듭니다. 홈 → 실행 중, 세션의 개요와 경로에 표시됩니다. ‘설명’은 클릭할 때만 선택한 턴, 단계 또는 텍스트를 도구 출력과 함께 보냅니다. 모델의 기본값은 꺼짐이며, 그동안에는 모델로 요청을 보내지 않습니다.',
+      intro: '선택 사항인 모델이 각 세션이 하는 일을 대시보드 언어로 요약합니다. 턴이 진행되는 동안: 에이전트가 지금 하는 일을 일하는 대로 다시 만듭니다(최대 15초마다). 턴이 끝나면: 세션이 해낸 일과 그 턴의 짧은 이름을 만듭니다. 홈 → 실행 중, 세션의 개요와 경로에 표시됩니다. ‘설명’은 클릭할 때만 그 오류를 단계, 프롬프트와 함께 보냅니다. 모델의 기본값은 꺼짐이며, 그동안에는 모델로 요청을 보내지 않습니다.',
       onlyHere: '이 설정은 이 컴퓨터의 대시보드에서만 바꿀 수 있습니다.',
       provider: '제공자', providers: { off: '꺼짐', ollama: 'Ollama', lmstudio: 'LM Studio', custom: '사용자 지정 URL' },
       url: 'URL', model: '모델', pickModel: '모델 ID', loadingModels: '모델을 불러오는 중…', noModels: '제공자가 모델을 나열하지 않습니다.',
       modelsFailed: error => `모델 목록을 가져오지 못했습니다: ${error}`, reloadModels: '모델 다시 불러오기', saveToList: '모델 목록을 보려면 URL을 저장하세요.',
       key: '키', keyPh: '선택 사항', keyKept: '저장됨, 바꾸려면 입력', keySaved: '키가 저장되어 있습니다. 페이지에는 표시되지 않습니다.', removeKey: '키 삭제',
       context: '컨텍스트 (토큰)', contextNote: '모델이 사용하는 컨텍스트 창입니다. 세션 텍스트는 이에 맞게 잘립니다.',
-      remoteWarning: '이 URL은 이 컴퓨터에 있지 않습니다. 세션의 프롬프트, 응답, 명령, 도구 출력이 외부로 나갑니다. 일부 무료 요금제는 이를 학습에 쓸 수 있습니다.',
+      remoteWarning: '이 URL은 이 컴퓨터에 있지 않습니다. 세션의 프롬프트, 응답, 명령, 도구 출력이 외부로 나갑니다. 일부 무료 요금제는 이를 학습에 쓸 수 있습니다. 알려진 형식의 비밀 정보는 숨기지만, 일부는 빠져나갈 수 있습니다.',
       save: '저장', saving: '저장하는 중…', saved: '저장했습니다.', saveFailed: error => `저장하지 못했습니다: ${error}`,
       test: '테스트', testing: '모델에 묻는 중…', testOk: (reply, time) => `모델이 ${time} 만에 응답: ${reply}`, testFailed: error => `모델이 응답하지 않습니다: ${error}`,
       statusTitle: '마지막 요청', status: { off: '꺼짐', unknown: '켜짐, 아직 요청 없음', ok: '응답함', unreachable: '연결할 수 없음', limited: '한도 도달', key: '키 거부됨', error: '실패' },
       queued: n => `대기 ${n}개`,
     },
     summaries: { title: '요약', prompt: '프롬프트', lastCall: '최근', waiting: '모델을 기다리는 중', finished: '완료', stopped: '중단됨', asked: '요청', before: '이 턴 이전', forTurn: n => `턴 ${n}`, newerTurn: n => `턴 ${n}의 요약을 기다리는 중`, madeBy: note => `모델의 요약: ${note}` }, // what a session does, from the model (features/summaries)
-    explain: { button: '설명', turn: '이 턴 설명', title: '모델에게 설명을 요청합니다. 클릭하기 전에는 모델에 아무것도 보내지 않습니다.', heading: '설명', waiting: '모델을 기다리는 중…', stop: '중지', again: '다시 묻기', hide: '설명 숨기기', cut: '모델의 컨텍스트에 다 들어가지 않아 모델이 일부만 읽었습니다.', stopped: '중지됨.', failed: error => `모델이 응답하지 않았습니다: ${error}`, copy: '복사' }, // Explain a turn, a step, an error or a selected text with the model (features/explanations)
+    explain: { button: '설명', title: '모델에게 설명을 요청합니다. 클릭하기 전에는 모델에 아무것도 보내지 않습니다.', heading: '설명', waiting: '모델을 기다리는 중…', stop: '중지', again: '다시 묻기', hide: '설명 숨기기', cut: '모델의 컨텍스트에 다 들어가지 않아 모델이 일부만 읽었습니다.', stopped: '중지됨.', failed: error => `모델이 응답하지 않았습니다: ${error}` }, // Explain an error with the model (features/explanations)
     tags: {
       title: '태그', add: '+ 태그', remove: tag => `${tag} 제거`, filterBy: tag => `${tag} 태그가 있는 세션만 보기`, clearFilter: '모든 세션 보기',
       waiting: '태그는 첫 프롬프트가 끝난 뒤, 그리고 세션이 끝날 때 붙습니다.', byModel: turn => `프롬프트 ${turn}에서 모델이 붙임`, byYou: '직접 설정함: 모델이 바꾸지 않습니다', untagged: '아직 태그 없음',
