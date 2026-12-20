@@ -1,16 +1,16 @@
 'use strict';
 // Session Observer dashboard — Home, its data: every session in the range as a tree (project folder → session →
 // its subagents), and the sessions waiting on you. Home shows every session, whatever session is selected; the tree
-// follows the range, agent filter and search, and the sessions waiting on you don't.
+// follows the range, agent and project filters and search, and the sessions waiting on you don't.
 const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this deep; deeper ones stay at the top
 
 // the running agents of every loaded session: the header of Home and its Running section count these
 const runningSessions = () => [...state.sessions.values()].filter(isSessionRunning);
 
-// Search and agent filters apply to both the project tree and pinned sessions.
+// Search, agent and project filters apply to both the project tree and pinned sessions.
 function homeMatchingSessions() {
   return [...state.sessions.values()]
-    .filter(session => isAgentShown(session.agent || DEFAULT_AGENT))
+    .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) && isProjectShown(session))
     .filter(session => sessionMatchesSearch(session));
 }
 

@@ -18,6 +18,7 @@ const state = {
   category: '',
   onlyProblems: false,
   agent: storage.get(SETTING_KEYS.agent, ''), // '' = every agent, or one agent's id (agents.js)
+  project: storage.get(SETTING_KEYS.project, ''), // '' = every project, or one folder (features/filters/model.js)
   // live updates
   frozen: false,            // Freeze: new events wait in frozenEvents until resumed
   frozenEvents: [],

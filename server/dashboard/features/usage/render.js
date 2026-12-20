@@ -201,7 +201,7 @@ function usagePartialHtml(summary) {
 }
 
 function usageViewHtml() {
-  const lead = `<div class="vhead-sub ulead">${escapeHtml(TEXT.usage.lead(browserTimeZone()))}${state.agent || state.searchText ? ` <span class="muted">· ${escapeHtml(TEXT.filtered)}</span>` : ''}</div>`;
+  const lead = `<div class="vhead-sub ulead">${escapeHtml(TEXT.usage.lead(browserTimeZone()))}${state.agent || state.project || state.searchText ? ` <span class="muted">· ${escapeHtml(TEXT.filtered)}</span>` : ''}</div>`;
   const head = tiles => `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.usage)}</h2></div>${usageControlsHtml()}${lead}${tiles}</header>`;
   if (!usageView.answer) {
     usageShown = null;

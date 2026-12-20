@@ -20,7 +20,7 @@ const sessionName = session => (session.agentType && session.parent ? `${session
 // only when a session starts or is renamed.
 const byStarted = (a, b) => (b.started || b.last || '').localeCompare(a.started || a.last || '');
 const byPinned = (a, b) => Number(!!b.pinned) - Number(!!a.pinned);
-const projectOf = session => session.cwd || '';
+const projectOf = session => projectKeyOf(session.cwd);
 const SESSION_ORDERS = {
   started: byStarted,
   activity: (a, b) => (b.last || '').localeCompare(a.last || ''),
@@ -41,6 +41,7 @@ function visibleSessions() {
   return [...state.sessions.values()]
     .filter(session => session.pinned || !cutoff || (session.last || '') >= cutoff)
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) || state.scope === session.id)
+    .filter(session => isProjectShown(session) || state.scope === session.id)
     .filter(matchesSearch)
     .filter(session => sessionMatchesTag(session) || state.scope === session.id) // a topic clicked in Usage (features/tags)
     .sort((a, b) => byFolder(a, b) || byPinned(a, b) || order(a, b));
@@ -139,6 +140,7 @@ function sessionListHtml(sessions, show) {
 function renderSessions() {
   // the agent filter shows once there is more than one agent to choose from (or one is chosen)
   elementById('agentFilter').style.display = seesSeveralAgents() || state.agent ? '' : 'none';
+  renderProjectFilter();
   const sessions = visibleSessions();
   const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;

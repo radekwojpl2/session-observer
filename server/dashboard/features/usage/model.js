@@ -116,9 +116,9 @@ function addToTotals(totals, usage, sessionId, weight = 1) {
   totals.sessions.add(sessionId);
 }
 
-// the session matches the agent filter and the search (as on Home)
+// the session matches the agent and project filters and the search (as on Home)
 function usageSessionShown(session) {
-  if (!isAgentShown(session.agent || DEFAULT_AGENT)) return false;
+  if (!isAgentShown(session.agent || DEFAULT_AGENT) || !isProjectShown(session)) return false;
   return sessionMatchesSearch(session);
 }
 

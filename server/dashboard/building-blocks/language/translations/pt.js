@@ -257,7 +257,7 @@ TRANSLATIONS.pt = (() => {
     orderStarted: 'iniciadas mais recentes', orderActivity: 'última atividade', orderName: 'nome', noProject: '(sem pasta)',
     range: 'Período', range1h: 'última 1 h', range6h: 'últimas 6 h', range24h: 'últimas 24 h', range7d: 'últimos 7 dias', rangeAll: 'tudo',
     search: 'Buscar', searchPh: 'prompts, respostas, comandos, caminhos, erros…',
-    group: 'Grupo de ferramentas', groupTitle: 'Qual parte do mapa: Arquivos, Shell, Git, MCP…', allGroups: 'todos os grupos', agent: 'Agente', allAgents: 'todos os agentes', agentTitle: 'Mostrar sessões de um agente ou de todos',
+    group: 'Grupo de ferramentas', groupTitle: 'Qual parte do mapa: Arquivos, Shell, Git, MCP…', allGroups: 'todos os grupos', agent: 'Agente', allAgents: 'todos os agentes', agentTitle: 'Mostrar sessões de um agente ou de todos', project: 'Projeto', allProjects: 'todos os projetos', projectTitle: 'Mostrar as sessões de uma pasta de projeto ou de todas',
     onlyProblems: 'só problemas', filters: 'Filtros', resetFilters: 'Limpar filtros', view: 'Visualização',
 
     subagent: 'Subagente', subagentLc: 'subagente', mainAgent: 'Agente principal', mainAgentLc: 'agente principal',

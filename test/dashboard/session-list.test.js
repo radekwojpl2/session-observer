@@ -1,6 +1,7 @@
 'use strict';
 // The sessions list (server/dashboard/features/sessions/render.js), run in a sandbox: it stays still while sessions
-// come and go. Each folder has its heading, also when it is the only one, and the folders keep their places (A–Z).
+// come and go. Each folder has its heading, also when it is the only one, and the folders keep their places (A–Z). The
+// project filter (features/filters/model.js) shows one folder.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,15 +9,18 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SESSIONS_RENDER_JS = path.join(__dirname, '../../server/dashboard/features/sessions/render.js');
+const FILTERS_MODEL_JS = path.join(__dirname, '../../server/dashboard/features/filters/model.js');
 
-function listSandbox(sessions, sessionOrder = 'started') {
+function listSandbox(sessions, sessionOrder = 'started', { project = '', scope = '__all__' } = {}) {
   const context = vm.createContext({
     TEXT: { noProject: '(no folder)' },
-    state: { sessions: new Map(sessions.map(session => [session.id, session])), sessionOrder, scope: '__all__' },
+    state: { sessions: new Map(sessions.map(session => [session.id, session])), sessionOrder, scope, project },
     DEFAULT_AGENT: 'claude', ALL_SESSIONS: '__all__',
-    rangeCutoffIso: () => null, isAgentShown: () => true, sessionMatchesSearch: () => true, sessionMatchesTag: () => true,
+    rangeCutoffIso: () => null, isAgentShown: () => true, sessionMatchesTag: () => true,
     escapeHtml: text => String(text), stripTags: text => String(text ?? ''), baseName: folder => (folder ? folder.split(/[\\/]/).pop() : ''),
   });
+  vm.runInContext(fs.readFileSync(FILTERS_MODEL_JS, 'utf8'), context, { filename: 'filters/model.js' });
+  context.sessionMatchesSearch = () => true;
   vm.runInContext(fs.readFileSync(SESSIONS_RENDER_JS, 'utf8'), context, { filename: 'sessions/render.js' });
   context.sessionCardHtml = session => `[${session.id}]`; // (the card itself is not what these tests look at)
   return context;
@@ -61,4 +65,31 @@ test('"last activity" orders the sessions inside each folder only', () => {
 
 test('a saved order that no longer exists ("project") lists as "newest started"', () => {
   assert.deepEqual(order(listSandbox(older, 'project')), order(listSandbox(older, 'started')));
+});
+
+// ---- the project filter
+
+const projects = [session('s1', 'D:\\git\\shop'), session('b1', 'D:\\git\\blog'), session('s2', 'D:\\git\\shop\\'), session('w1', 'D:\\work\\shop'), session('x1', null)];
+const choices = context => Array.from(context.projectChoices([...context.state.sessions.values()], context.state.project), ({ value, label }) => `${label}=${value}`);
+
+test('a project shows only its own sessions; D:\\git\\shop and D:\\git\\shop\\ are one project', () => {
+  assert.deepEqual(order(listSandbox(projects, 'started', { project: 'D:\\git\\shop' })), ['s2', 's1']);
+  assert.equal(listOf(listSandbox(projects, 'started', { project: 'D:\\git\\shop' })), '#shop [s2][s1]', 'one heading');
+  assert.deepEqual(order(listSandbox(projects, 'started', { project: ':none' })), ['x1']);
+  assert.deepEqual(order(listSandbox(projects)), ['b1', 's2', 's1', 'w1', 'x1'], 'no project picked: all of them');
+});
+
+test('the open session stays in the list when it is from another project', () => {
+  assert.deepEqual(order(listSandbox(projects, 'started', { project: 'D:\\git\\shop', scope: 'b1' })), ['b1', 's2', 's1']);
+});
+
+test('the choices: A–Z, two folders of one name with their path, no folder last', () => {
+  assert.deepEqual(choices(listSandbox(projects)), ['blog=D:\\git\\blog', 'shop — D:\\git\\shop=D:\\git\\shop', 'shop — D:\\work\\shop=D:\\work\\shop', '(no folder)=:none']);
+  assert.equal(vm.runInContext('seesSeveralProjects()', listSandbox(projects)), true);
+  assert.equal(vm.runInContext('seesSeveralProjects()', listSandbox(projects.slice(0, 1))), false, 'one project: no filter');
+  assert.deepEqual(Array.from(vm.runInContext("[projectKeyOf('/'), projectKeyOf('C:\\\\'), projectKeyOf('/a/b//')]", listSandbox([]))), ['/', 'C:\\', '/a/b'], 'a root keeps its separator');
+});
+
+test('a project picked that no loaded session is from stays a choice', () => {
+  assert.deepEqual(choices(listSandbox(projects.slice(0, 1), 'started', { project: 'D:\\git\\gone' })), ['gone=D:\\git\\gone', 'shop=D:\\git\\shop']);
 });

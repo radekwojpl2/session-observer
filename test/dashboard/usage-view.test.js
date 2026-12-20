@@ -48,6 +48,13 @@ function usageSandbox() {
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
+test('the project filter: only the sessions of the project count', () => {
+  const { context } = usageSandbox();
+  vm.runInContext("state.project = '/shop'", context);
+  const shown = session => vm.runInContext('usageSessionShown', context)(session);
+  assert.deepEqual([shown({ id: 'a', cwd: '/shop' }), shown({ id: 'b', cwd: '/shop/' }), shown({ id: 'c', cwd: '/blog' })], [true, true, false]);
+});
+
 test('8 models: 7 get a colour of their own and the 8th folds into Other, so no series asks for a colour that does not exist', async () => {
   const { context, setAnswer } = usageSandbox();
   context.state.sessions.set('s1', { id: 's1', agent: 'claude', cwd: '/p' });
