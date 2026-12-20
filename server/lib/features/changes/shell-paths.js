@@ -1,10 +1,13 @@
-// The files a shell command can name: the words of its parts, but for the parts that only run git (`git add a.js`, a
-// commit message that names a file) or go to a folder. It says nothing about what the command does with a file.
+// The files a shell command can name: the words of its parts, but for the parts that go to a folder or only run git
+// (`git add a.js`, a commit message that names a file), other than `git mv` and `git rm`, which change files. It says nothing about what the command does with a file.
 'use strict';
 
 const HEREDOC = /<<-?[ \t]*(?<quote>['"]?)(?<word>[A-Za-z_]\w*)\k<quote>/y;
 const SEPARATORS = new Set([';', '&', '|', '\n']);
 const ONLY_GIT = /^[\s({]*(?:[A-Za-z_]\w*=\S*\s+)*(?:git(?:\.exe)?|cd|pushd|popd|Set-Location)(?:\s|$)/;
+const ASSIGNED = String.raw`^[\s({]*(?:[A-Za-z_]\w*=\S*\s+)*`;
+const GIT_MOVES = new RegExp(ASSIGNED + String.raw`git(?:\.exe)?(?:\s+-[Cc]\s+\S+)*\s+(?:mv|rm)\s`);
+const MOVES = new RegExp(ASSIGNED + String.raw`(?:sudo\s+)?(?:mv|rm|unlink|del|erase|ren|Move-Item|Remove-Item|Rename-Item)\s`, 'i');
 
 // the parts of a command between ; & | and new lines, outside quotes; a heredoc's text belongs to the part it starts in
 function partsOf(command) {
@@ -37,16 +40,18 @@ function partsOf(command) {
 const LINE_NUMBER = /:\d+(?:[:-]\d+)*$/; // a.js:12
 const NOT_IN_A_PATH = /[\s"'`;|&()<>=,[\]{}*$]+/;
 
-// the words that can be a file's path, each once
-function pathWordsOf(command) {
+// the words of these parts that can be a file's path, each once
+function wordsOf(parts) {
   const words = new Set();
-  for (const part of partsOf(String(command))) {
-    if (ONLY_GIT.test(part)) continue;
+  for (const part of parts) {
     for (const [, inDouble, inSingle] of part.matchAll(/"([^"\n]+)"|'([^'\n]+)'/g)) words.add(inDouble ?? inSingle); // a path with spaces
     for (const word of part.split(NOT_IN_A_PATH)) if (word) words.add(word.replace(LINE_NUMBER, '').replace(/[.:!?]+$/, ''));
   }
   return words;
 }
+const pathWordsOf = command => wordsOf(partsOf(String(command)).filter(part => !ONLY_GIT.test(part) || GIT_MOVES.test(part)));
+// the ones of the parts that move or delete what they name
+const movedWordsOf = command => wordsOf(partsOf(String(command)).filter(part => MOVES.test(part) || GIT_MOVES.test(part)));
 
 const GOES_TO = /(?:^|[\s({])(?:cd|pushd|Set-Location|-C)[ \t]+(?:"(?<double>[^"\n]+)"|'(?<single>[^'\n]+)'|(?<plain>[^\s;&|()"'`]+))/g;
 
@@ -55,4 +60,4 @@ function foldersGoneTo(command) {
   return partsOf(String(command)).filter(part => ONLY_GIT.test(part)).flatMap(part => [...part.matchAll(GOES_TO)].map(({ groups }) => groups.double ?? groups.single ?? groups.plain));
 }
 
-module.exports = { pathWordsOf, foldersGoneTo };
+module.exports = { pathWordsOf, movedWordsOf, foldersGoneTo };

@@ -1,6 +1,6 @@
 'use strict';
-// Session Observer dashboard — Changes view, its data: the commits a session made, the files of its folder that are not
-// committed, and the diff of the file you picked, from the server (/api/changes), which reads them from git. They are
+// Session Observer dashboard — Changes view, its data: the commits a session made, its files that are not committed, in
+// its folder and in the other worktrees it worked in, and the diff of the file you picked, from the server (/api/changes), which reads them from git. They are
 // fetched only while the view is open: again when the session goes on, and now and then, as you can change files too.
 const CHANGES_REFETCH_MS = 3000; // at most this often while the session goes on
 const CHANGES_POLL_MS = 15000;   // and this often while nothing happens in it

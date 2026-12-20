@@ -152,8 +152,8 @@ function changesViewHtml() {
 
 // ---- the view is redrawn as files change: the list keeps its scroll, and so does the diff of the same file
 function rememberChangesScroll(box) {
-  const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
-  return list && { sessionId: list.dataset.session, list: list.scrollTop, file: shownChangesFile, top: code?.scrollTop ?? 0, left: code?.scrollLeft ?? 0 };
+  const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code'), page = box.querySelector('.chg');
+  return list && { page: page?.scrollTop ?? 0, sessionId: list.dataset.session, list: list.scrollTop, file: shownChangesFile, top: code?.scrollTop ?? 0, left: code?.scrollLeft ?? 0 };
 }
 
 let shownChangesFile = null; // the file the diff on the page is of
@@ -164,6 +164,8 @@ function restoreChangesScroll(box, before) {
   list.dataset.session = sessionId;
   shownChangesFile = changesDiff.file;
   if (before?.sessionId !== sessionId) return;
+  const page = box.querySelector('.chg'); // scrolls in a narrow window, where the diff is below the list
+  if (page) page.scrollTop = before.page;
   list.scrollTop = before.list;
   if (code && before.file === shownChangesFile) Object.assign(code, { scrollTop: before.top, scrollLeft: before.left });
   const current = changesPickJustMade && list.querySelector('.chg-file.cur'); // picked with ‹ or ›: in sight

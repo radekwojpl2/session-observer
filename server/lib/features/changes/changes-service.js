@@ -1,6 +1,6 @@
 // Changes service: what a session changed. Its commits (the ones features/git found) with their files, the files not
 // committed in its folder and in the other worktrees it worked in, the turn each file comes from, and one file's diff.
-// Only a commit of the session, and only a file of that commit or of the files not committed, is ever read.
+// Only a commit of the session, and only a file of that commit or of the session's own files not committed, is ever read.
 'use strict';
 const path = require('path');
 const repository = require('./changes-repository');
@@ -9,6 +9,8 @@ const { sessions } = require('../sessions/sessions');
 
 const MAX_COMMITS = 200; // the newest ones
 const MAX_FOLDERS_TRIED = 10; // to find the repository of a session whose folder is gone
+const MAX_NEW_FILES = 500; // shown: a session can make a folder of files that git was not told to ignore
+const MAX_FILES_LOOKED_AT = 5000; // for whose they are; those that the session names come first
 const KEPT_COMMITS = 500; // whose files stay in memory: a commit never changes
 
 // files that usually hold secrets: listed, but their content is never sent
@@ -141,12 +143,12 @@ async function worktreesOfSession(session, calls, repositoryAt) {
   return [{ repo: own, calls: callsIn.get(ownKey) ?? null }, ...others.filter(({ repo }) => repo.state === 'ok')];
 }
 
-// the files not committed in a worktree: { state, error?, branch?, head?, files?, left? }
+// all the files not committed in a worktree: { state, error?, branch?, head?, files? }
 async function readUncommitted(repo) {
   if (repo.state !== 'ok') return { state: repo.state, ...(repo.error && { error: repo.error }) };
   try {
-    const [{ files, left }, branch, head] = await Promise.all([repository.uncommittedFiles(repo, holdsSecrets), repository.branchOf(repo), repository.headOf(repo)]);
-    return { state: 'ok', branch, head, files: files.sort((a, b) => (a.path < b.path ? -1 : 1)), left };
+    const [files, branch, head] = await Promise.all([repository.uncommittedFiles(repo), repository.branchOf(repo), repository.headOf(repo)]);
+    return { state: 'ok', branch, head, files };
   } catch (error) {
     return { state: 'failed', error: error.message };
   }
@@ -160,7 +162,7 @@ const shownFile = (file, turn) => ({
 });
 
 // the turn of a file, under any of its names: an edit call before a shell command, then the last one
-const turnOfFile = (callOf, file, range) => namesOf(file).map(name => callOf(name, range)).filter(Boolean).sort((a, b) => a.likely - b.likely || b.seq - a.seq)[0] || null;
+const turnOfFile = (callOf, file, range) => namesOf(file).map(name => callOf(name, { ...range, isDeleted: file.status === 'deleted' })).filter(Boolean).sort((a, b) => a.likely - b.likely || b.seq - a.seq)[0] || null;
 
 // The files of the session's commits in one repository (entries, oldest first), with their turns → Map sha → files. Only
 // calls after the session's previous commit of a file count for it. They can be in any worktree, also in a removed one.
@@ -194,82 +196,119 @@ async function insideOf(repo) {
   };
 }
 
-// Whose a file not committed is, as git does not say it. Each session can have a claim: { rank, ts, turn }. An edit call
-// that names the file is the best one, then a shell command that names it, then only to have worked in the folder last
-// before the file was written. Of two that are the same, the later one.
-const CLAIMS = { edit: 2, command: 1, worked: 0 };
+// Whose a file not committed is, as git does not say it. Each session can have a claim: { rank, ts, turn }. The best one
+// is an edit call that names the file, or for a deleted file a command that moves or deletes it; then a shell command that
+// names it, then only to have worked in the folder last before the file changed. Of two that are the same, the later one.
+const CLAIMS = { changed: 2, named: 1, worked: 0 };
 const isBetter = (claim, other) => claim.rank > other.rank || (claim.rank === other.rank && claim.ts > other.ts);
 
-// → (file, after) => the claim of the session with these calls, those that worked in the worktree, or null
-function claimsOf(calls, roots, files) {
-  const callOf = callsByFile(calls, roots, files.flatMap(namesOf));
-  return (file, after) => {
-    const turn = turnOfFile(callOf, file, { after, writtenAt: file.writtenAt });
-    if (turn) return { rank: turn.likely ? CLAIMS.command : CLAIMS.edit, ts: turn.ts, turn };
-    const last = calls.filter(({ ts }) => file.writtenAt === null || ts <= file.writtenAt).at(-1);
-    return last ? { rank: CLAIMS.worked, ts: last.ts, turn: null } : null;
-  };
+// the last of the calls (oldest first) up to a time; null: no limit
+function lastCallUpTo(calls, time) {
+  let from = 0, to = calls.length;
+  while (time !== null && from < to) {
+    const middle = (from + to) >> 1;
+    if (calls[middle].ts <= time) from = middle + 1; else to = middle;
+  }
+  return calls[to - 1];
+}
+
+// the claim of a session to a file, or null. calls: its calls that worked in the worktree; callOf: theirs (callsByFile)
+function claimTo(file, calls, callOf, after) {
+  const turn = turnOfFile(callOf, file, { after, changedAt: file.changedAt });
+  if (turn) return { rank: turn.likely && !turn.moved ? CLAIMS.named : CLAIMS.changed, ts: turn.ts, turn };
+  const last = lastCallUpTo(calls, file.changedAt);
+  return last ? { rank: CLAIMS.worked, ts: last.ts, turn: null } : null;
+}
+
+// When each file was last committed, by the session (entries, oldest first) or by anyone (inHead) → Map key → ISO time.
+// An amended commit that has the file as it was before commits nothing of it.
+function commitTimes(inHead, entries) {
+  const own = new Map(); // key → { time, parent, blob }
+  for (const { time, parent, files } of entries) {
+    for (const file of files) for (const key of namesOf(file).map(keyOf)) {
+      const before = own.get(key);
+      if (!(before?.parent === parent && before.blob === file.blob)) own.set(key, { time, parent, blob: file.blob });
+    }
+  }
+  const times = new Map(inHead);
+  for (const [key, { time }] of own) if (!(times.get(key) > time)) times.set(key, time);
+  return times;
 }
 
 // The files not committed in one worktree that are the session's, with their turns, and how many others there are →
-// { files, others }. Only calls after the last commit of a file count for it,
-// the session's (entries: those of this worktree) or anyone's: what an older call did is committed. A subagent's session
-// and the one that started it have the same claim, so both have the file.
-async function uncommittedWithTurns(session, repo, files, sessionCalls, entries) {
-  if (!files.length) return { files: [], others: 0 };
+// { own: [{ file, turn }], others }. Only calls after the last commit of a file count for it: what an older call did is
+// committed. A subagent's session and the one that started it have the same claim, so both have the file.
+async function ownUncommitted(session, repo, files, sessionCalls, entries) {
+  if (!files.length) return { own: [], others: 0 };
   const isHere = await insideOf(repo), thoseHere = list => list.filter(call => placesOf(call).some(isHere));
   const calls = thoseHere(sessionCalls);
-  if (!calls.length) return { files: [], others: files.length };
-  const rivals = [...sessions.values()].filter(other => other !== session).map(other => thoseHere(changingCallsOf(other))).filter(list => list.length);
-  const since = [calls, ...rivals].map(list => list[0].ts).sort()[0];
-  const inHead = new Map([...await repository.lastCommitTimes(repo, since)].map(([name, time]) => [keyOf(name), time]));
-  const committedAt = new Map(inHead);
-  for (const { time, files: changed } of entries) {
-    for (const name of changed.flatMap(namesOf)) if (!(committedAt.get(keyOf(name)) > time)) committedAt.set(keyOf(name), time);
-  }
+  if (!calls.length) return { own: [], others: files.length };
+  const callOf = callsByFile(calls, repo.roots, files.flatMap(namesOf));
+  const isFirst = file => !file.untracked || callOf(file.path) !== null;
+  const lookedAt = [...files.filter(isFirst), ...files.filter(file => !isFirst(file)).slice(0, MAX_FILES_LOOKED_AT)];
+
+  const rivals = [...sessions.values()].filter(other => other !== session).map(other => thoseHere(changingCallsOf(other))).filter(list => list.length)
+    .map(list => ({ calls: list, callOf: callsByFile(list, repo.roots, lookedAt.flatMap(namesOf)) }));
+  const since = [calls, ...rivals.map(rival => rival.calls)].map(list => list[0].ts).sort()[0];
+  const [committed] = await Promise.all([repository.lastCommitTimes(repo, since), repository.readTimes(repo, lookedAt)]);
+  const inHead = new Map([...committed].map(([name, time]) => [keyOf(name), time])), committedAt = commitTimes(inHead, entries);
   const lastCommit = (times, file) => namesOf(file).map(name => times.get(keyOf(name))).filter(Boolean).sort().at(-1) ?? null;
 
-  const ownClaim = claimsOf(calls, repo.roots, files);
-  const rivalClaims = rivals.map(list => claimsOf(list, repo.roots, files));
   const own = [];
-  for (const file of files) {
-    const claim = ownClaim(file, lastCommit(committedAt, file));
-    const isTaken = claim && rivalClaims.some(claimOf => { const other = claimOf(file, lastCommit(inHead, file)); return other && isBetter(other, claim); });
-    if (claim && !isTaken) own.push(shownFile(file, claim.turn));
+  for (const file of lookedAt) {
+    const claim = claimTo(file, calls, callOf, lastCommit(committedAt, file));
+    const isTaken = claim && rivals.some(rival => { const other = claimTo(file, rival.calls, rival.callOf, lastCommit(inHead, file)); return other && isBetter(other, claim); });
+    if (claim && !isTaken) own.push({ file, turn: claim.turn });
   }
-  return { files: own, others: files.length - own.length };
+  return { own, others: files.length - own.length };
+}
+
+// what the rest is found from: the session's calls, its commits, also by their repository (groups), and its worktrees
+async function workOf(session) {
+  const repositoryAt = repositoryFinder(), calls = changingCallsOf(session);
+  const [commits, worktrees] = await Promise.all([readCommits(session, repositoryAt), worktreesOfSession(session, calls, repositoryAt)]);
+  const timeOfEvent = new Map(session.events.map(event => [event.seq, event.ts]));
+  for (const entry of commits) entry.time = timeOfEvent.get(entry.commit.seq) ?? entry.commit.time; // when its call started, while that event is held
+  return { calls, commits, worktrees, groups: groupedBy(commits.filter(entry => entry.files), entry => entry.repo.gitDir) };
+}
+
+// the session's files not committed in one of its worktrees: { state, error?, folder?, branch?, head?, own?, others?, left? }.
+// left: how many new files of its own are left out, past MAX_NEW_FILES
+async function uncommittedIn(session, { repo, calls: callsThere }, { calls, groups }) {
+  const { files, ...found } = await readUncommitted(repo);
+  if (!files) return found;
+  // (a commit says its branch, not its worktree; with one worktree they are all from it)
+  const entries = (groups.get(repo.gitDir) || []).filter(({ commit }) => !callsThere || !commit.branch || commit.branch === found.branch);
+  const { own, others } = await ownUncommitted(session, repo, files, callsThere || calls, entries);
+  let newFiles = 0;
+  const shown = own.filter(({ file }) => !file.untracked || ++newFiles <= MAX_NEW_FILES).sort((a, b) => (a.file.path < b.file.path ? -1 : 1));
+  return { ...found, folder: repo.top, own: shown, others, left: own.length - shown.length };
 }
 
 // What the session changed:
 //   commits: [{ sha, parents, subject, branch, repository, time, seq, files }], newest first, each before its parents.
 //     parents: those that are commits of the session. files null: no longer in the repository
 //   notCommitted: { state: 'ok' | 'noRepository' | 'gone' | 'failed', error?, folder?, branch?, head?, repository?,
-//     files?, others?, left? }, in its folder. files: only the session's own; others: how many are not. head: the commit
-//     the folder is at
+//     files?, others?, left? }, in its folder. files: only the session's own; others: how many are not; left: how many of
+//     its own are left out. head: the commit the folder is at
 //   worktrees: [{ folder, branch, head, repository, files, others, left }], the other worktrees it worked in that have
 //     files of it not committed
 // repository: a number for each repository, as a session can work in more than one.
 // A file: { path, oldPath?, status, added, removed, binary?, secret?, turn }. turn: { seq, likely }, or null: no call of
 // the session names it.
 async function sessionChanges(session) {
-  const repositoryAt = repositoryFinder();
-  const calls = changingCallsOf(session);
-  const [commits, worktrees] = await Promise.all([readCommits(session, repositoryAt), worktreesOfSession(session, calls, repositoryAt)]);
-  const timeOfEvent = new Map(session.events.map(event => [event.seq, event.ts]));
-  for (const entry of commits) entry.time = timeOfEvent.get(entry.commit.seq) ?? entry.commit.time; // when its call started, while that event is held
-  const groups = groupedBy(commits.filter(entry => entry.files), entry => entry.repo.gitDir);
+  const work = await workOf(session), { calls, commits, worktrees, groups } = work;
   const gitDirs = [...new Set([...commits, ...worktrees].map(({ repo }) => repo.gitDir).filter(Boolean))];
   const numberOf = repo => (repo.gitDir ? gitDirs.indexOf(repo.gitDir) : null);
   const shas = new Set(commits.map(({ commit }) => commit.sha));
 
   const filesBySha = new Map();
   for (const entries of groups.values()) for (const [sha, files] of await committedWithTurns(session, calls, entries)) filesBySha.set(sha, files);
-  const [notCommitted, ...otherWorktrees] = await Promise.all(worktrees.map(async ({ repo, calls: callsThere }) => {
-    const found = await readUncommitted(repo);
-    if (!found.files) return found;
-    // (a commit says its branch, not its worktree; with one worktree they are all from it)
-    const entries = (groups.get(repo.gitDir) || []).filter(({ commit }) => !callsThere || !commit.branch || commit.branch === found.branch);
-    return { ...found, folder: repo.top, repository: numberOf(repo), ...await uncommittedWithTurns(session, repo, found.files, callsThere || calls, entries) };
+  const [notCommitted, ...otherWorktrees] = await Promise.all(worktrees.map(async worktree => {
+    const { own, ...found } = await uncommittedIn(session, worktree, work);
+    if (!own) return found;
+    await repository.countLines(worktree.repo, own.map(({ file }) => file), holdsSecrets);
+    return { ...found, repository: numberOf(worktree.repo), files: own.map(({ file, turn }) => shownFile(file, turn)) };
   }));
   return {
     commits: commits.map(({ commit: { sha, subject, branch, time, seq }, repo, parents }) => ({ sha, parents: parents.filter(parent => shas.has(parent)), subject, branch, repository: numberOf(repo), time, seq, files: filesBySha.get(sha) || null })).reverse(),
@@ -282,19 +321,27 @@ async function sessionChanges(session) {
 // committed, in the session's folder or in the other worktree it worked in whose folder is given. null when the session
 // has no such commit or worktree, or that no such file.
 async function fileDiff(session, sha, filePath, folder = null) {
-  const commit = sha === null ? null : commitsOf(session).find(each => each.sha === sha);
-  if (sha !== null && !commit) return null;
-  const repositoryAt = repositoryFinder();
-  const repo = commit ? await repositoryOfCommit(commit, session, repositoryAt)
-    : folder === null ? await repositoryAt(session.cwd)
-    : (await worktreesOfSession(session, changingCallsOf(session), repositoryAt)).find(worktree => worktree.repo.top === folder)?.repo;
-  if (repo?.state !== 'ok') return null;
-  const files = commit ? (await filesOfCommits(repo, [sha])).get(sha)?.files : (await repository.uncommittedFiles(repo, holdsSecrets)).files;
-  const file = files?.find(each => each.path === filePath);
+  const { repo, file } = (sha === null ? await ownFile(session, filePath, folder) : await committedFile(session, sha, filePath)) || {};
   if (!file) return null;
   if (isSecret(file)) return { note: 'secret' };
   if (file.binary) return { note: 'binary' };
-  return commit ? repository.commitDiff(repo, sha, file) : repository.uncommittedDiff(repo, file);
+  return sha === null ? repository.uncommittedDiff(repo, file) : repository.commitDiff(repo, sha, file);
+}
+
+async function committedFile(session, sha, filePath) {
+  const commit = commitsOf(session).find(each => each.sha === sha);
+  const repo = commit && await repositoryOfCommit(commit, session, repositoryFinder());
+  if (repo?.state !== 'ok') return null;
+  return { repo, file: (await filesOfCommits(repo, [sha])).get(sha)?.files.find(each => each.path === filePath) };
+}
+
+async function ownFile(session, filePath, folder) {
+  const work = await workOf(session);
+  const worktree = folder === null ? work.worktrees[0] : work.worktrees.find(({ repo }) => repo.top === folder);
+  const found = worktree && (await uncommittedIn(session, worktree, work)).own?.find(({ file }) => file.path === filePath);
+  if (!found) return null;
+  await repository.countLines(worktree.repo, [found.file], holdsSecrets);
+  return { repo: worktree.repo, file: found.file };
 }
 
 module.exports = { sessionChanges, fileDiff };

@@ -12,14 +12,13 @@ const MAX_DIFF_BYTES = 2 * 1024 * 1024;
 const MAX_UNTRACKED_BYTES = 1024 * 1024; // read of a file git does not track
 const MAX_DIFF_LINES = 3000;
 const MAX_LINE_CHARS = 1000;
-const MAX_UNTRACKED_FILES = 500; // a folder of generated files git was not told to ignore
 const READS_AT_ONCE = 16;
 
 const SAFE_CONFIG = ['core.fsmonitor=false', 'core.hooksPath=/dev/null', 'log.showSignature=false', 'protocol.allow=never', 'core.quotePath=false'];
 const ENVIRONMENT = { GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1', GIT_LITERAL_PATHSPECS: '1', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
 // where a git hook that started the server was: not where a session's folder is
 const OF_ANOTHER_REPOSITORY = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE'];
-const DIFF_OPTIONS = ['--no-ext-diff', '--no-textconv', '--no-color', '--ignore-submodules=dirty', '-M'];
+const DIFF_OPTIONS = ['--no-ext-diff', '--no-textconv', '--no-color', '--ignore-submodules=dirty', '--submodule=short', '-M', '--src-prefix=a/', '--dst-prefix=b/'];
 const COMMIT_START = '\x01', FIELD = '\x1f';
 
 class GitError extends Error {}
@@ -71,10 +70,11 @@ async function worktreesOf(repository) {
 // ---- the files of a diff, as `--raw --numstat -z` prints them
 
 const STATUS = { A: 'added', D: 'deleted', R: 'renamed' }; // any other one: 'modified'
-const RAW_ENTRY = /^\n?:\d+ \d+ \S+ \S+ (?<status>[A-Z])\d*$/;
+const RAW_ENTRY = /^\n?:\d+ \d+ \S+ (?<blob>\S+) (?<status>[A-Z])\d*$/;
 const COUNTS_ENTRY = /^\n?(?<added>\d+|-)\t(?<removed>\d+|-)\t(?<file>[^]*)$/;
 
-// the files from the tokens (what git put between its NULs): { path, oldPath?, status, added, removed, binary }
+// the files from the tokens (what git put between its NULs): { path, oldPath?, status, blob, added, removed, binary }.
+// blob: git's id of the content, the same for the same content
 function filesOfTokens(tokens) {
   const files = new Map();
   for (let index = 0; index < tokens.length; index++) {
@@ -83,7 +83,7 @@ function filesOfTokens(tokens) {
       const moved = raw.status === 'R' || raw.status === 'C';
       const oldPath = moved ? tokens[++index] : null;
       const file = tokens[++index];
-      if (file) files.set(file, { path: file, ...(raw.status === 'R' && { oldPath }), status: STATUS[raw.status] || 'modified', added: 0, removed: 0, binary: false });
+      if (file) files.set(file, { path: file, ...(raw.status === 'R' && { oldPath }), status: STATUS[raw.status] || 'modified', blob: raw.blob, added: 0, removed: 0, binary: false });
       continue;
     }
     const counts = COUNTS_ENTRY.exec(tokens[index])?.groups;
@@ -101,7 +101,7 @@ async function commitFiles(repository, shas) {
   const commits = new Map();
   if (!shas.length) return commits;
   const { text } = await runGit(repository.top, ['log', '--no-walk=unsorted', '--ignore-missing', '--first-parent', '-m', `--format=${COMMIT_START}%H${FIELD}%P`,
-    '--raw', '--numstat', '-z', ...DIFF_OPTIONS, ...shas, '--']);
+    '--raw', '--no-abbrev', '--numstat', '-z', ...DIFF_OPTIONS, ...shas, '--']);
   let sha = null, tokens = [];
   const take = () => { if (sha) commits.get(sha).files = filesOfTokens(tokens); tokens = []; };
   for (const token of text.split('\0')) {
@@ -116,10 +116,11 @@ async function commitFiles(repository, shas) {
   return commits;
 }
 
-// when each file was last in a commit of the branch, anyone's, since a time (ISO) → Map file → ISO time
+// when each file was last in a commit of the branch, anyone's, since a time (ISO) → Map file → ISO time. It is the time
+// the commit was first made: an amend that only changes the message does not commit what was edited in between.
 async function lastCommitTimes(repository, since) {
   const times = new Map();
-  const { text } = await runGit(repository.top, ['log', '--since=' + since, '--format=' + COMMIT_START + '%ct', '--name-only', '--no-renames', '-z', 'HEAD', '--']).catch(() => ({ text: '' })); // (no commit yet: git fails)
+  const { text } = await runGit(repository.top, ['log', '--since=' + since, '--format=' + COMMIT_START + '%at', '--name-only', '--no-renames', '-z', 'HEAD', '--']).catch(() => ({ text: '' })); // (no commit yet: git fails)
   let time = null;
   for (const token of text.split('\0')) {
     if (token.startsWith(COMMIT_START)) { time = new Date(Number(token.slice(1)) * 1000).toISOString(); continue; }
@@ -190,36 +191,42 @@ function linesOf(text) {
   return lines;
 }
 
-// a file git does not track, as filesOfTokens has the others; added null: not counted
-async function untrackedFile(repository, name, isHidden) {
-  const content = isHidden(name) ? {} : await readUntracked(repository, name);
-  const isCounted = content.text !== undefined && !content.cut;
-  return { path: name, status: 'added', untracked: true, added: isCounted ? linesOf(content.text).length : null, removed: 0, binary: !!content.binary };
-}
+const inBatches = async (list, work) => { for (let index = 0; index < list.length; index += READS_AT_ONCE) await Promise.all(list.slice(index, index + READS_AT_ONCE).map(work)); };
 
-// when a file was last written (ISO), or null: it is not there any more
-const writtenAt = (repository, file) => fs.promises.lstat(path.join(repository.top, file)).then(({ mtimeMs }) => new Date(mtimeMs).toISOString(), () => null);
-
-// The files that differ from the last commit, and those git does not track (but for the ones it ignores) → { files,
-// left }. left: how many files git does not track are left out, past MAX_UNTRACKED_FILES. Each has writtenAt, too. isHidden(path): its content
-// is not read.
-async function uncommittedFiles(repository, isHidden) {
+// The files that differ from the last commit, and those git does not track (but for the ones it ignores), whose lines are
+// not counted yet: { path, status, untracked: true }
+async function uncommittedFiles(repository) {
   const [config, base] = await Promise.all([filtersTurnedOff(repository), baseOf(repository)]);
   const [changed, untracked] = await Promise.all([
     runGit(repository.top, ['diff', '--raw', '--numstat', '-z', ...DIFF_OPTIONS, base, '--'], { config }),
     runGit(repository.top, ['ls-files', '--others', '--exclude-standard', '-z'], { config }),
   ]);
-  const files = filesOfTokens(changed.text.split('\0'));
   const names = untracked.text.split('\0').filter(name => name && !name.endsWith('/')); // (a folder: a repository of its own)
-  const shown = names.slice(0, MAX_UNTRACKED_FILES);
-  for (let index = 0; index < shown.length; index += READS_AT_ONCE) {
-    files.push(...await Promise.all(shown.slice(index, index + READS_AT_ONCE).map(name => untrackedFile(repository, name, isHidden))));
-  }
-  for (let index = 0; index < files.length; index += READS_AT_ONCE) {
-    await Promise.all(files.slice(index, index + READS_AT_ONCE).map(async file => { file.writtenAt = await writtenAt(repository, file.path); }));
-  }
-  return { files, left: names.length - shown.length };
+  return [...filesOfTokens(changed.text.split('\0')), ...names.map(name => ({ path: name, status: 'added', untracked: true }))];
 }
+
+// counts the lines of the files git does not track; added null: not counted. isHidden(path): its content is not read
+const countLines = (repository, files, isHidden) => inBatches(files.filter(file => file.untracked), async file => {
+  const content = isHidden(file.path) ? {} : await readUntracked(repository, file.path);
+  const isCounted = content.text !== undefined && !content.cut;
+  Object.assign(file, { added: isCounted ? linesOf(content.text).length : null, removed: 0, binary: !!content.binary });
+});
+
+// When a file last changed on disk (ISO): written, or also only moved, which keeps the time it was written. One that is
+// gone: when its folder, or the first one above that is still there, last had a file added or taken away: the file went
+// then, or before.
+async function changedAt(repository, file) {
+  const stats = name => fs.promises.lstat(path.join(repository.top, name)).catch(() => null);
+  const own = await stats(file);
+  if (own) return new Date(Math.max(own.mtimeMs, own.ctimeMs)).toISOString();
+  for (let folder = path.posix.dirname(file); ; folder = path.posix.dirname(folder)) {
+    const found = await stats(folder);
+    if (found) return new Date(found.mtimeMs).toISOString();
+    if (folder === '.') return null;
+  }
+}
+// sets changedAt of each file
+const readTimes = (repository, files) => inBatches(files, async file => { file.changedAt = await changedAt(repository, file.path); });
 
 // ---- one file's diff: { hunks: [{ header, lines: [{ kind: 'same' | 'added' | 'removed', old, new, text }] }], cut }
 
@@ -229,17 +236,30 @@ function shownLine(text) {
 }
 const HUNK_HEADER = /^@@ -(?<old>\d+)(?:,(?<oldCount>\d+))? \+(?<new>\d+)(?:,(?<newCount>\d+))? @@/;
 
-// the hunks of a patch. cutBefore: the patch itself ends early
-function hunksOfPatch(text, cutBefore = false) {
+// a name as a patch has it: in quotes, when it has characters that git writes as codes
+const CODED = /[\x00-\x1f\x7f"\\]/g;
+const CODES = { '\x07': '\\a', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\v': '\\v', '\f': '\\f', '\r': '\\r', '"': '\\"', '\\': '\\\\' };
+const nameInPatch = name => (name.search(CODED) < 0 ? name : `"${name.replace(CODED, char => CODES[char] ?? '\\' + char.charCodeAt(0).toString(8).padStart(3, '0'))}"`);
+
+// The hunks of one file in a patch. file null: of every file in it. Git also gives the files in a folder that now has the
+// name the file had, and those are not asked for. cutBefore: the patch itself ends early
+function hunksOfPatch(text, cutBefore = false, file = null) {
   const hunks = [], lines = text.split('\n');
+  const removed = file && `--- ${nameInPatch('a/' + file)}`, added = file && `+++ ${nameInPatch('b/' + file)}`;
   let hunk = null, oldLine = 0, newLine = 0, oldLeft = 0, newLeft = 0, count = 0, cut = cutBefore;
+  let isRemoved = false, isOwn = !file;
   if (cutBefore) lines.pop(); // half a line
   for (const line of lines) {
     if (oldLeft <= 0 && newLeft <= 0) { // between hunks: the next one's header, or the names of a file
       const start = HUNK_HEADER.exec(line)?.groups;
-      if (!start) continue;
+      if (!start) {
+        const name = line.replace(/\t?\r?$/, ''); // (a name with a space has a tab after it)
+        if (file && line.startsWith('--- ')) isRemoved = name === removed;
+        if (file && line.startsWith('+++ ')) isOwn = name === added || (isRemoved && name === '+++ /dev/null');
+        continue;
+      }
       hunk = { header: shownLine(line), lines: [] };
-      hunks.push(hunk);
+      if (isOwn) hunks.push(hunk);
       oldLine = Number(start.old);
       newLine = Number(start.new);
       oldLeft = Number(start.oldCount ?? 1);
@@ -247,7 +267,7 @@ function hunksOfPatch(text, cutBefore = false) {
       continue;
     }
     if (line.startsWith('\\')) continue; // "\ No newline at end of file"
-    if (++count > MAX_DIFF_LINES) { cut = true; break; }
+    if (isOwn && ++count > MAX_DIFF_LINES) { cut = true; break; }
     const content = shownLine(line.slice(1));
     if (line[0] === '+') { hunk.lines.push({ kind: 'added', old: null, new: newLine++, text: content }); newLeft--; }
     else if (line[0] === '-') { hunk.lines.push({ kind: 'removed', old: oldLine++, new: null, text: content }); oldLeft--; }
@@ -261,7 +281,7 @@ const LONG_DIFF = { maxBytes: MAX_DIFF_BYTES, cutLong: true };
 
 async function commitDiff(repository, sha, file) {
   const { text, cut } = await runGit(repository.top, ['log', '--no-walk=unsorted', '--first-parent', '-m', '--format=', '--patch', '-U3', ...DIFF_OPTIONS, sha, '--', ...pathsOf(file)], LONG_DIFF);
-  return hunksOfPatch(text, cut);
+  return hunksOfPatch(text, cut, file.path);
 }
 
 async function uncommittedDiff(repository, file) {
@@ -273,7 +293,7 @@ async function uncommittedDiff(repository, file) {
   }
   const [config, base] = await Promise.all([filtersTurnedOff(repository), baseOf(repository)]);
   const { text, cut } = await runGit(repository.top, ['diff', '--patch', '-U3', ...DIFF_OPTIONS, base, '--', ...pathsOf(file)], { config, ...LONG_DIFF });
-  return hunksOfPatch(text, cut);
+  return hunksOfPatch(text, cut, file.path);
 }
 
-module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, commitDiff, uncommittedDiff, hunksOfPatch, MAX_DIFF_LINES };
+module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, countLines, readTimes, commitDiff, uncommittedDiff, hunksOfPatch, MAX_DIFF_LINES };

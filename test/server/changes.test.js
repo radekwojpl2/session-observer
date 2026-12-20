@@ -16,7 +16,8 @@ const { editedFilesOf } = require('../../server/lib/agents/registry');
 
 const folders = [];
 let count = 0;
-const timeNow = () => new Date(Date.UTC(2026, 11, 20, 10, 0, count)).toISOString(); // the tests' clock: each event is a second
+let isRealClock = false; // for what the system's own file times decide
+const timeNow = () => (isRealClock ? new Date() : new Date(Date.UTC(2026, 11, 20, 10, 0, count))).toISOString(); // the tests' clock: each event is a second
 
 // a repository with one commit, and a session in it that has the calls and commits a test gives it, a second apart
 function newSession(agent = 'claude', { files = { 'app.js': 'one\ntwo\n' }, parents, repo = null } = {}) {
@@ -276,11 +277,20 @@ test('a repository with no commit yet, a folder that is none, and a folder that 
 
 // ---- whose a file not committed is
 
+// a file's own times are those of the test's run: a test with the tests' clock says when it changed a file
+const changeTimes = new Map();
+const lstat = fs.promises.lstat;
+before(() => { fs.promises.lstat = async (name, options) => {
+  const stats = await lstat(name, options), at = changeTimes.get(path.resolve(String(name)));
+  return at && !options ? Object.assign(stats, { mtimeMs: at, ctimeMs: at }) : stats;
+}; });
+after(() => { fs.promises.lstat = lstat; });
+
 const ownFiles = async session => { const { notCommitted } = await session.changes(); return [notCommitted.files.map(file => file.path).join(' '), notCommitted.others]; };
 
 test('two sessions in one folder: each has the files it changed, and only the number of the others', async () => {
   const one = newSession('claude', { files: { 'a.js': 'a\n', 'b.js': 'b\n', 'both.js': 'c\n', 'sh.js': 'd\n' } }), two = newSession('codex', { repo: one.folder });
-  const asWritten = (name, text = 'x\n') => { one.write(name, text); const at = new Date(timeNow()); fs.utimesSync(path.join(one.folder, name), at, at); };
+  const asWritten = (name, text = 'x\n') => { one.write(name, text); changeTimes.set(path.resolve(one.folder, name), Date.parse(timeNow())); };
   const edit = name => { one.call('Edit', { file_path: path.join(one.folder, name) }); asWritten(name); };
   edit('a.js');
   two.call('apply_patch', { command: PATCH('b.js') }); asWritten('b.js');
@@ -326,6 +336,66 @@ test('a command works in the folder it goes to, or else where it started, whatev
   session.write('b.js', 'x\n');
   const { notCommitted } = await session.changes();
   assert.deepEqual([notCommitted.files.map(({ path: name, turn }) => [name, turn]), notCommitted.others], [[['a.js', likely(named)]], 1], `b.js is of call ${gone}`);
+});
+
+test('a moved or deleted file is of the session whose command did it, not of one that names it later', async () => {
+  isRealClock = true;
+  const pause = () => new Promise(resolve => setTimeout(resolve, 40)); // (a system's file times can be some ms behind)
+  try {
+    const one = newSession('claude', { files: { 'a.js': 'a\n', 'b.js': 'b\n', 'c.js': 'c\n', 'd.js': 'd\n', 'lib/e.js': 'e\n', 'app.js': 'x\n' } }), two = newSession('claude', { repo: one.folder });
+    const inFolder = name => path.join(one.folder, name);
+    const run = async (command, work) => { await pause(); const call = one.call('Bash', { command }); await pause(); work(); await pause(); return call; };
+    two.call('Bash', { command: 'ls' });
+    const moved = await run('mv a.js new.js', () => fs.renameSync(inFolder('a.js'), inFolder('new.js')));
+    const staged = await run('git mv b.js staged.js', () => one.git('mv', 'b.js', 'staged.js'));
+    await run('node move.js', () => fs.renameSync(inFolder('c.js'), inFolder('by-script.js')));
+    const removed = await run('git rm d.js', () => one.git('rm', '-q', 'd.js'));
+    await run('rm -r lib', () => fs.rmSync(inFolder('lib'), { recursive: true }));
+    two.call('Bash', { command: 'cat a.js new.js staged.js by-script.js c.js; ls d.js lib/e.js; git log -- d.js' });
+    one.write('later.js', 'x\n'); // the folder changed again, after that
+    two.call('Edit', { file_path: inFolder('app.js') });
+    one.write('app.js', 'y\n');
+    const { notCommitted } = await one.changes();
+    const turns = Object.fromEntries(notCommitted.files.map(file => [file.path, file.turn]));
+    assert.deepEqual([turns['new.js'], turns['staged.js'], turns['by-script.js'], turns['a.js'], turns['d.js']], [likely(moved), likely(staged), null, likely(moved), likely(removed)]);
+    const others = (await two.changes()).notCommitted.files.map(file => file.path);
+    for (const name of ['new.js', 'staged.js', 'by-script.js', 'a.js', 'd.js']) assert.ok(!others.includes(name), name);
+    assert.ok(others.includes('app.js'));
+  } finally { isRealClock = false; }
+});
+
+test('a command that was denied changed nothing', async () => {
+  const one = newSession(), two = newSession('claude', { repo: one.folder });
+  const ran = one.call('Bash', { command: 'sed -i s/one/1/ app.js' });
+  two.call('Bash', { command: 'sed -i s/two/2/ app.js' }, { result: 'PermissionDenied' });
+  one.write('app.js', '1\ntwo\n');
+  assert.deepEqual(fileOf((await one.changes()).notCommitted.files, 'app.js').turn, likely(ran));
+  assert.deepEqual(await ownFiles(two), ['', 1]);
+});
+
+test('the diff of a file not committed: only for the session that has it', async () => {
+  const one = newSession(), two = newSession('claude', { repo: one.folder });
+  one.call('Edit', { file_path: path.join(one.folder, 'app.js') });
+  one.write('app.js', '1\ntwo\n');
+  two.call('Edit', { file_path: path.join(one.folder, 'new.js') });
+  one.write('new.js', 'x\n');
+  assert.equal((await one.diff(null, 'app.js')).hunks.length, 1);
+  assert.equal((await two.diff(null, 'new.js')).hunks.length, 1);
+  assert.deepEqual([await one.diff(null, 'new.js'), await two.diff(null, 'app.js')], [null, null]);
+});
+
+test('a session finds its file beside thousands that another one made; its own are shown up to a limit', async () => {
+  const one = newSession(), two = newSession('claude', { repo: one.folder });
+  const at = name => changeTimes.set(path.resolve(one.folder, name), Date.parse(timeNow()));
+  one.call('Bash', { command: 'node generate.js' });
+  for (let index = 0; index < 600; index++) { one.write(`made/${1000 + index}.txt`, 'x\n'); at(`made/${1000 + index}.txt`); }
+  const made = two.call('Write', { file_path: path.join(one.folder, 'z.js') });
+  one.write('z.js', 'x\ny\n'); at('z.js');
+  const { notCommitted } = await two.changes();
+  assert.deepEqual([notCommitted.files.map(({ path: name, added, turn }) => [name, added, turn]), notCommitted.others, notCommitted.left], [[['z.js', 2, sure(made)]], 600, 0]);
+  assert.equal((await two.diff(null, 'z.js')).hunks.length, 1);
+  const all = (await one.changes()).notCommitted;
+  assert.deepEqual([all.files.length, all.others, all.left], [500, 1, 100]);
 });
 
 // ---- the turn of a file
@@ -436,6 +506,23 @@ test('an amended commit: its files still come from the edits before the commit i
   assert.deepEqual(await turnIn(session, sha, 'app.js'), sure(edit));
 });
 
+test('an amend that only changes the message does not hide the turn of an edit made before it', async () => {
+  const session = newSession(), edit = () => session.call('Edit', { file_path: path.join(session.folder, 'app.js') });
+  const amend = (args = []) => {
+    const seq = Number(session.call('Bash', { command: 'git commit --amend -m b' }));
+    session.git('commit', '-q', '--amend', '-m', 'b', ...args);
+    const log = sessions.get(session.id);
+    log.git.commits.push({ sha: session.git('rev-parse', 'HEAD'), subject: 'b', branch: 'main', time: log.events.find(event => event.seq === seq).ts, folder: session.folder, seq });
+  };
+  edit(); session.write('app.js', '1\n'); session.commit('a');
+  const later = edit(); session.write('app.js', '2\n');
+  amend();
+  assert.deepEqual(fileOf((await session.changes()).notCommitted.files, 'app.js').turn, sure(later));
+  amend(['-a']); // now with the edit
+  session.write('app.js', 'by hand\n');
+  assert.equal(fileOf((await session.changes()).notCommitted.files, 'app.js').turn, null);
+});
+
 test('the files an edit call names, and calls that name none', () => {
   assert.deepEqual(editedFilesOf('NotebookEdit', { notebook_path: 'n.ipynb' }), ['n.ipynb']);
   assert.deepEqual(editedFilesOf('edit', { input: '[a.ts#B686]\nPUT 1.=1:\n+x\nMV "b c.ts"\n[d.ts#0F0F]\nREM' }), ['a.ts', 'b c.ts', 'd.ts']);
@@ -489,6 +576,40 @@ test('files that can hold secrets, and binary files, show no content', async () 
   };
   await check(null);
   await check(session.commit().sha);
+});
+
+test('a file that became a folder: its diff has nothing of the files in the folder', async () => {
+  const session = newSession('claude', { files: { config: 'old\n', 'a b.js': 'x\n' } });
+  fs.rmSync(path.join(session.folder, 'config'));
+  session.write('config/.env', 'TOKEN=secret\n');
+  session.write('config/a.js', 'inside\n');
+  session.write('a b.js', 'y\n');
+  session.git('add', '-A');
+  const read = async sha => { for (const [name, texts] of [['config', ['old']], ['a b.js', ['x', 'y']], ['config/a.js', ['inside']]]) assert.deepEqual((await session.diff(sha, name)).hunks.flatMap(hunk => hunk.lines.map(line => line.text)), texts, name); };
+  await read(null);
+  const { sha } = session.commit();
+  await read(sha);
+  const patch = ['--- "a/q\\"\\t\\001.js"', '+++ "b/q\\"\\t\\001.js"', '@@ -1 +1 @@', '-a', '+b', 'diff --git a/z b/z', '--- a/z', '+++ /dev/null', '@@ -1 +0,0 @@', '-z'].join('\n');
+  const texts = name => hunksOfPatch(patch, false, name).hunks.flatMap(hunk => hunk.lines.map(line => line.text));
+  assert.deepEqual([texts('q"\t\x01.js'), texts('z'), texts('y')], [['a', 'b'], ['z'], []]);
+});
+
+test('a submodule: its own config runs no program, and none of its files show', async () => {
+  const inner = newSession('claude', { files: { 's.js': 'x\n' } }), session = newSession();
+  session.git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', inner.folder.replace(/\\/g, '/'), 'sub');
+  session.git('commit', '-q', '-m', 'sub');
+  const sub = path.join(session.folder, 'sub'), ran = path.join(inner.folder, 'ran'), git = (...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], { cwd: sub, stdio: 'ignore' });
+  session.git('config', 'diff.submodule', 'diff');
+  git('config', 'diff.external', `sh -c 'echo ran > "${ran.replace(/\\/g, '/')}"'`);
+  fs.writeFileSync(path.join(sub, '.env'), 'TOKEN=secret\n');
+  git('add', '-A'); git('commit', '-q', '-m', 'in');
+  session.call('Bash', { command: 'node build sub' });
+  const texts = diff => diff.hunks.flatMap(hunk => hunk.lines.map(line => line.text)).join(' ');
+  assert.match(texts(await session.diff(null, 'sub')), /^Subproject commit \w+ Subproject commit \w+$/);
+  const { sha } = session.commit();
+  await session.changes();
+  assert.match(texts(await session.diff(sha, 'sub')), /^Subproject commit \w+ Subproject commit \w+$/);
+  assert.ok(!fs.existsSync(ran));
 });
 
 test('only a commit of the session, only its files, and no path outside the repository', async () => {

@@ -6,11 +6,12 @@
 const path = require('path');
 const { shellCommandOf, editedFilesOf } = require('../../agents/registry');
 const { sessions } = require('../sessions/sessions');
-const { pathWordsOf, foldersGoneTo } = require('./shell-paths');
+const { pathWordsOf, movedWordsOf, foldersGoneTo } = require('./shell-paths');
 
 const IS_WINDOWS = process.platform === 'win32';
 const IGNORES_CASE = IS_WINDOWS || process.platform === 'darwin';
-const CHANGED_NOTHING = new Set(['PostToolUseFailure', 'PermissionDenied']);
+const DENIED = 'PermissionDenied', FAILED = 'PostToolUseFailure';
+const MAX_NAMES_IN_PATTERN = 300; // with more files, looking for their names first takes longer than reading the command
 
 const slashed = file => (IS_WINDOWS ? file.replace(/\\/g, '/') : file);
 // one spelling for each file: / only, and lower case where the system does not tell cases apart
@@ -37,10 +38,11 @@ const keptCalls = new WeakMap(); // session → { version, calls }
 function ownCallsOf(session) {
   const version = `${session.events.length} ${session.events.at(-1)?.seq} ${session.eventCount}`;
   if (keptCalls.get(session)?.version === version) return keptCalls.get(session).calls;
-  const calls = [], failed = new Set();
-  for (const event of session.events) if (CHANGED_NOTHING.has(event.event) && event.data?.tool_use_id) failed.add(event.data.tool_use_id);
+  const calls = [];
+  const answeredWith = name => new Set(session.events.filter(event => event.event === name).map(event => event.data?.tool_use_id).filter(Boolean));
+  const denied = answeredWith(DENIED), failed = answeredWith(FAILED);
   for (const event of session.events) {
-    if (event.event !== 'PreToolUse') continue;
+    if (event.event !== 'PreToolUse' || denied.has(event.data?.tool_use_id)) continue;
     const { tool_name: tool, tool_input: input, tool_use_id: id, cwd } = event.data || {};
     const call = { ts: event.ts, seq: event.seq, folder: cwd || session.cwd };
     const files = editedFilesOf(tool, input), command = shellCommandOf(tool, input);
@@ -74,15 +76,16 @@ function placesOf(call) {
 }
 
 // The calls that name each of the files (paths in a repository), whose top folder can be any of the roots.
-// → callOf(file, { after, until, seq, writtenAt }): { seq, likely, ts }, or null. Only calls after `after` and up to
-// `until` count (ISO times, null: no limit), and the call `seq` itself; and only shell commands up to `writtenAt`: a
-// later one did not write the file.
+// → callOf(file, { after, until, seq, changedAt, isDeleted }): { seq, likely, ts, moved? }, or null. Only calls after
+// `after` and up to `until` count (ISO times, null: no limit), and the call `seq` itself; and only shell commands up to
+// `changedAt`: a later one did not change the file. For a deleted file, a command that moves or deletes it (moved) is
+// before one that only names it.
 function callsByFile(calls, roots, files) {
   const wanted = new Set(files.map(keyOf));
   const names = new Set([...wanted].map(lastPartOf));
-  const anyName = names.size ? new RegExp([...names].map(name => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|'), IGNORES_CASE ? 'i' : '') : /(?!)/;
+  const anyName = names.size > MAX_NAMES_IN_PATTERN ? /(?:)/ : names.size ? new RegExp([...names].map(name => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|'), IGNORES_CASE ? 'i' : '') : /(?!)/;
   const rootKeys = [...new Set(roots.map(root => keyOf(path.resolve(root)).replace(/\/$/, '') + '/'))];
-  const edits = new Map(), shells = new Map();
+  const edits = new Map(), shells = new Map(), moves = new Map();
 
   // the file, as the repository names it, that a path in the log means; null: none of these
   const fileAt = full => {
@@ -102,12 +105,17 @@ function callsByFile(calls, roots, files) {
   for (const call of calls) {
     for (const name of call.files || []) note(edits, name, [call.folder], call);
     // a command can go to another folder first: its paths are also taken from the repository's top
-    if (call.command && anyName.test(call.command)) for (const word of pathWordsOf(call.command)) note(shells, word, [call.folder, ...roots], call);
+    if (!call.command || !anyName.test(call.command)) continue;
+    for (const word of pathWordsOf(call.command)) note(shells, word, [call.folder, ...roots], call);
+    for (const word of movedWordsOf(call.command)) note(moves, word, [call.folder, ...roots], call);
   }
-  return (file, { after = null, until = null, seq = null, writtenAt = null } = {}) => {
+  return (file, { after = null, until = null, seq = null, changedAt = null, isDeleted = false } = {}) => {
     const isInRange = call => call.seq === seq || ((after === null || call.ts > after) && (until === null || call.ts <= until));
     const callsIn = found => (found.get(keyOf(file)) || []).filter(isInRange);
-    const edit = callsIn(edits).at(-1), call = edit || callsIn(shells).filter(({ ts }) => writtenAt === null || ts <= writtenAt).at(-1);
+    const commandIn = found => callsIn(found).filter(({ ts }) => changedAt === null || ts <= changedAt).at(-1);
+    const edit = callsIn(edits).at(-1), move = isDeleted ? commandIn(moves) : null;
+    if (move && !(edit?.ts > move.ts)) return { seq: move.seq, likely: true, ts: move.ts, moved: true };
+    const call = edit || commandIn(shells);
     return call ? { seq: call.seq, likely: !edit, ts: call.ts } : null;
   };
 }

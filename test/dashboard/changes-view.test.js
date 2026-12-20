@@ -181,7 +181,9 @@ test('‹ and › scroll the list only when the file is out of sight, and a clic
   const scrolled = (click, top, bottom) => {
     const list = { scrollTop: 0, getBoundingClientRect: () => ({ top: 100, bottom: 400, height: 300 }), querySelector: () => ({ getBoundingClientRect: () => ({ top, bottom }) }), dataset: {} };
     tab.click(click);
-    tab.restoreChangesScroll({ querySelector: name => (name === '.chg-list' ? list : null) }, { sessionId: 's1', list: 900 });
+    const around = { scrollTop: 0 };
+    tab.restoreChangesScroll({ querySelector: name => ({ '.chg-list': list, '.chg': around })[name] ?? null }, { sessionId: 's1', list: 900, page: 70 });
+    assert.equal(around.scrollTop, 70, 'the page, in a narrow window');
     return list.scrollTop;
   };
   assert.equal(scrolled({ chgStep: '1' }, 120, 146), 900, 'in sight: it stays where it was');
