@@ -278,11 +278,12 @@ test('a repository with no commit yet, a folder that is none, and a folder that 
 // ---- whose a file not committed is
 
 // a file's own times are those of the test's run: a test with the tests' clock says when it changed a file
-const changeTimes = new Map();
+const changeTimes = new Map(); // by the file's real path: a temporary folder can be a link, or have a short name
+const realPathOf = name => path.join(fs.realpathSync.native(path.dirname(path.resolve(name))), path.basename(name));
 const lstat = fs.promises.lstat;
 before(() => { fs.promises.lstat = async (name, options) => {
-  const stats = await lstat(name, options), at = changeTimes.get(path.resolve(String(name)));
-  return at && !options ? Object.assign(stats, { mtimeMs: at, ctimeMs: at }) : stats;
+  const stats = await lstat(name, options), at = options ? null : changeTimes.get(realPathOf(String(name)));
+  return at ? Object.assign(stats, { mtimeMs: at, ctimeMs: at }) : stats;
 }; });
 after(() => { fs.promises.lstat = lstat; });
 
@@ -290,7 +291,7 @@ const ownFiles = async session => { const { notCommitted } = await session.chang
 
 test('two sessions in one folder: each has the files it changed, and only the number of the others', async () => {
   const one = newSession('claude', { files: { 'a.js': 'a\n', 'b.js': 'b\n', 'both.js': 'c\n', 'sh.js': 'd\n' } }), two = newSession('codex', { repo: one.folder });
-  const asWritten = (name, text = 'x\n') => { one.write(name, text); changeTimes.set(path.resolve(one.folder, name), Date.parse(timeNow())); };
+  const asWritten = (name, text = 'x\n') => { one.write(name, text); changeTimes.set(realPathOf(path.join(one.folder, name)), Date.parse(timeNow())); };
   const edit = name => { one.call('Edit', { file_path: path.join(one.folder, name) }); asWritten(name); };
   edit('a.js');
   two.call('apply_patch', { command: PATCH('b.js') }); asWritten('b.js');
@@ -386,7 +387,7 @@ test('the diff of a file not committed: only for the session that has it', async
 
 test('a session finds its file beside thousands that another one made; its own are shown up to a limit', async () => {
   const one = newSession(), two = newSession('claude', { repo: one.folder });
-  const at = name => changeTimes.set(path.resolve(one.folder, name), Date.parse(timeNow()));
+  const at = name => changeTimes.set(realPathOf(path.join(one.folder, name)), Date.parse(timeNow()));
   one.call('Bash', { command: 'node generate.js' });
   for (let index = 0; index < 600; index++) { one.write(`made/${1000 + index}.txt`, 'x\n'); at(`made/${1000 + index}.txt`); }
   const made = two.call('Write', { file_path: path.join(one.folder, 'z.js') });
