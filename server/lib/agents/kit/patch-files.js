@@ -1,29 +1,23 @@
-// The files a patch changes, from its text. Codex's and OpenCode's apply_patch name each file on a line of its own
-// ("*** Update File: a.ts", "*** Move to: b.ts"); omp's hashline patch puts each file's ops under "[a.ts#B686]", and
-// "MV b.ts" moves it. The dashboard reads them the same way (server/dashboard/features/events/model/tool-groups.js).
+// The files a patch changes, from a call's input. The rules are the dashboard's own
+// (server/dashboard/building-blocks/patch-files.js), run here in a context of their own, so both name the same files.
+// They are read at the first patch: the installers load the agents too, and need no dashboard for it.
 'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
 
-const PATCH_FILE_LINE = /^(?:\*\*\* (?:(?:Add|Update|Delete) File|Move to): (?<marked>.+)|\[(?<hashline>.+)#[0-9A-Za-z]{2,8}\]|MV (?<moved>.+))$/;
-const HASHLINE_HEADER = /^\[.+#[0-9A-Za-z]{2,8}\]\r?$/m;
-
-// the patch in a call's input: Codex's command, OpenCode's patchText, omp's input
-function patchTextOf(input) {
-  const patch = input?.command ?? input?.patchText ?? input?.patch ?? input?.input ?? '';
-  return Array.isArray(patch) ? patch.join('\n') : String(patch);
-}
-
-// omp's edit takes a hashline patch; pi's edit, of the same name, takes a path
-const isHashlinePatch = input => typeof input?.input === 'string' && HASHLINE_HEADER.test(input.input);
-
-const unquoted = name => name.replace(/^"(?<inner>.*)"$/, '$<inner>');
-
-function patchedFiles(input) {
-  const files = new Set();
-  for (const line of patchTextOf(input).split(/\r?\n/)) {
-    const groups = PATCH_FILE_LINE.exec(line)?.groups;
-    if (groups) files.add(unquoted((groups.marked ?? groups.hashline ?? groups.moved).trim()));
+const RULES_FILE = path.join(__dirname, '..', '..', '..', 'dashboard', 'building-blocks', 'patch-files.js');
+let context = null;
+function rules() {
+  if (!context) {
+    const created = vm.createContext({});
+    vm.runInContext(fs.readFileSync(RULES_FILE, 'utf8'), created, { filename: RULES_FILE });
+    context = created;
   }
-  return [...files];
+  return context;
 }
+
+const patchedFiles = input => [...rules().patchedFiles(input)];
+const isHashlinePatch = input => rules().isHashlinePatch(input);
 
 module.exports = { patchedFiles, isHashlinePatch };
