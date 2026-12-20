@@ -285,6 +285,24 @@ test('it is read again when the session goes on, not while the page is frozen, a
   assert.equal(tab.requests.length, 3);
 });
 
+test('a binary file not committed is read again only when its stamp is new, a text file with each list', async () => {
+  const image = file('logo.png', { binary: true, stamp: 'one' });
+  const tab = page({ changes: changed([image, file('a.js')]), diffs: { 'logo.png': { note: 'binary', before: null, after: { size: 9, image: 'data:image/png;base64,AAAA' } }, 'a.js': diffOf(['added', 'one()']) } });
+  const diffsOf = name => tab.requests.filter(url => url.startsWith('/api/changes/diff') && url.includes(`file=${name}`)).length;
+  const listAgain = async () => { Object.assign(tab.changesView, { fetchedAt: Date.now() - 5000 }); tab.state.sessions.get('s1').eventCount++; await tab.draw(); };
+  await tab.draw();
+  assert.equal(diffsOf('logo.png'), 1);
+  await listAgain();
+  assert.equal(diffsOf('logo.png'), 1, 'the same stamp');
+  image.stamp = 'two';
+  await listAgain();
+  assert.equal(diffsOf('logo.png'), 2, 'a new stamp');
+  tab.click({ chgFile: 'a.js', chgGroup: '' }); await tab.draw();
+  const textReads = diffsOf('a.js');
+  await listAgain();
+  assert.ok(diffsOf('a.js') > textReads, 'a text file: with each list');
+});
+
 test('a comment over more lines keeps its colour on each, and each line closes its own tags', () => {
   const { highlightedLines } = page({});
   const lines = highlightedLines(['a(); /* one', 'two <b>', 'three */ b();'], 'js');

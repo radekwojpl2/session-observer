@@ -220,21 +220,21 @@ const countLines = (repository, files, isHidden) => inBatches(files.filter(file 
   Object.assign(file, { added: isCounted ? linesOf(content.text).length : null, removed: 0, binary: !!content.binary });
 });
 
-// When a file last changed on disk (ISO): written, or also only moved, which keeps the time it was written. One that is
-// gone: when its folder, or the first one above that is still there, last had a file added or taken away: the file went
-// then, or before.
-async function changedAt(repository, file) {
+// A file on disk → { changedAt, size }. changedAt (ISO): when it was written, or also only moved, which keeps the time
+// it was written. One that is gone: when its folder, or the first one above that is still there, last had a file added
+// or taken away: the file went then, or before. size: its bytes; null when it is gone.
+async function onDisk(repository, file) {
   const stats = name => fs.promises.lstat(path.join(repository.top, name)).catch(() => null);
   const own = await stats(file);
-  if (own) return new Date(Math.max(own.mtimeMs, own.ctimeMs)).toISOString();
+  if (own) return { changedAt: new Date(Math.max(own.mtimeMs, own.ctimeMs)).toISOString(), size: own.size };
   for (let folder = path.posix.dirname(file); ; folder = path.posix.dirname(folder)) {
     const found = await stats(folder);
-    if (found) return new Date(found.mtimeMs).toISOString();
-    if (folder === '.') return null;
+    if (found) return { changedAt: new Date(found.mtimeMs).toISOString(), size: null };
+    if (folder === '.') return { changedAt: null, size: null };
   }
 }
-// sets changedAt of each file
-const readTimes = (repository, files) => inBatches(files, async file => { file.changedAt = await changedAt(repository, file.path); });
+// sets changedAt and size of each file
+const readTimes = (repository, files) => inBatches(files, async file => { Object.assign(file, await onDisk(repository, file.path)); });
 
 // ---- one file's diff: { hunks: [{ header, lines: [{ kind: 'same' | 'added' | 'removed', old, new, text }] }], cut }
 

@@ -126,6 +126,7 @@ For example, branch `two` starts from the first commit of branch `one`:
 - Git runs no program that the repository's own config names: no external diff, text conversion, filter, hook or file monitor.
 - Files that usually hold secrets show their name, but not their content.
 - Only images have a preview, up to 5 MB each. The server knows an image by how its content starts, not by its name. Other binary files show only their size.
+- A preview is large, so the page reads it again only when the file changes. Each binary file not committed has a stamp in the list: its size, when it was written, and the commit it is compared with.
 
 ## Where the code is
 

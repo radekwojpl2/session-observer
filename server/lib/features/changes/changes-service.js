@@ -295,8 +295,12 @@ async function uncommittedIn(session, { repo, calls: callsThere }, { calls, grou
 //   worktrees: [{ folder, branch, head, repository, files, others, left }], the other worktrees it worked in that have
 //     files of it not committed
 // repository: a number for each repository, as a session can work in more than one.
-// A file: { path, oldPath?, status, added, removed, binary?, secret?, turn }. turn: { seq, likely }, or null: no call of
-// the session names it.
+// A file: { path, oldPath?, status, added, removed, binary?, stamp?, secret?, turn }. turn: { seq, likely }, or null: no
+// call of the session names it. stamp: of a binary file not committed (stampOf)
+// A binary file not committed, as it is now: a new stamp when it is written again, or when the commit it is compared with
+// is another. Its preview is large, so the page reads it again only then, not each time it reads the list.
+const stampOf = (head, file) => [head, file.changedAt, file.size].join(' ');
+
 async function sessionChanges(session) {
   const work = await workOf(session), { calls, commits, worktrees, groups } = work;
   const gitDirs = [...new Set([...commits, ...worktrees].map(({ repo }) => repo.gitDir).filter(Boolean))];
@@ -309,7 +313,7 @@ async function sessionChanges(session) {
     const { own, ...found } = await uncommittedIn(session, worktree, work);
     if (!own) return found;
     await repository.countLines(worktree.repo, own.map(({ file }) => file), holdsSecrets);
-    return { ...found, repository: numberOf(worktree.repo), files: own.map(({ file, turn }) => shownFile(file, turn)) };
+    return { ...found, repository: numberOf(worktree.repo), files: own.map(({ file, turn }) => ({ ...shownFile(file, turn), ...(file.binary && { stamp: stampOf(found.head, file) }) })) };
   }));
   return {
     commits: commits.map(({ commit: { sha, subject, branch, time, seq }, repo, parents }) => ({ sha, parents: parents.filter(parent => shas.has(parent)), subject, branch, repository: numberOf(repo), time, seq, files: filesBySha.get(sha) || null })).reverse(),

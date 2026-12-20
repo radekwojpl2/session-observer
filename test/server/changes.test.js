@@ -603,6 +603,25 @@ test('an image: before and after, for a changed, new, renamed and deleted one, n
   await check(sha);
 });
 
+test('a binary file not committed has a stamp: a new one when it is written again, and none for text or a commit', async () => {
+  const session = newSession('claude', { files: { 'a.png': imageOf('old'), 'app.js': 'x\n' } });
+  const write = (text, at) => { session.write('a.png', imageOf(text)); changeTimes.set(realPathOf(path.join(session.folder, 'a.png')), Date.parse(at)); };
+  write('new', '2026-12-20T11:00:00Z');
+  session.write('app.js', 'y\n');
+  const stampOf = async name => fileOf((await session.changes()).notCommitted.files, name).stamp;
+  const first = await stampOf('a.png');
+  assert.ok(first);
+  assert.equal(await stampOf('a.png'), first, 'not written again: the same');
+  assert.equal(await stampOf('app.js'), undefined, 'a text file: none');
+  write('newer', '2026-12-20T11:00:00Z');
+  assert.notEqual(await stampOf('a.png'), first, 'another size');
+  const second = await stampOf('a.png');
+  write('rewen', '2026-12-20T11:05:00Z');
+  assert.notEqual(await stampOf('a.png'), second, 'the same size, written later');
+  const { sha } = session.commit();
+  assert.equal(fileOf((await session.changes()).commits.find(commit => commit.sha === sha).files, 'a.png').stamp, undefined, 'committed: none');
+});
+
 test('a binary file over the limit: its size, on disk and in git, and no content', async () => {
   const session = newSession(), size = MAX_PREVIEW_BYTES + 1;
   session.write('big.png', Buffer.concat([imageOf(''), Buffer.alloc(size - imageOf('').length)]));
