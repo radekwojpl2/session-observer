@@ -33,7 +33,7 @@ async function loadScope() {
 
 function selectScope(id) {
   state.scope = id;
-  leaveUnavailableView(); // All activity under Context or Analyze: to Overview (views.js)
+  leaveUnavailableView(); // All activity under Changes, Context or Analyze: to Overview (views.js)
   state.selectedTurnKey = null;
   state.openEventSeqs.clear();
   try {
@@ -106,7 +106,7 @@ function connectLiveUpdates() {
     const namedTurns = state.sessions.get(session.id)?.modelSummary?.turns?.length || 0; // features/summaries: the Details panel names its turn
     state.sessions.set(session.id, session);
     forgetSessionLinks();
-    leaveUnavailableView(); // a second session: Context and Analyze need one picked (views.js)
+    leaveUnavailableView(); // a second session: Changes, Context and Analyze need one picked (views.js)
     state.lastUpdateAt = Date.now();
     checkAlerts();
     requestUsage(); // features/usage
@@ -161,6 +161,7 @@ function connectLiveUpdates() {
 // about an event by its number): they are loaded again, and what is kept by number goes.
 function takeServerRestart() {
   forgetExplanations();
+  forgetChanges();
   state.openEventSeqs.clear();
   state.selectedTurnKey = null;
   void loadSessions().then(loadScope);
@@ -171,6 +172,7 @@ function resetView() {
   state.sessions.clear();
   forgetAnalyzeReports();
   forgetExplanations();
+  forgetChanges();
   forgetSessionLinks();
   state.events = [];
   state.frozenEvents = [];

@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="topbar">
-  <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Context, Analyze) sit here; those across
+  <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Changes, Context, Analyze) sit here; those across
        sessions (Home, Usage, Compare) are places above the sessions list, copied here while that list is hidden (app/views.js) -->
   <div class="views" id="layouts" role="group" aria-label="View" data-t-aria="view"></div>
   <span class="grow"></span>
@@ -132,6 +132,7 @@
 <script src="dashboard/building-blocks/icons.js"></script>
 <script src="dashboard/building-blocks/format.js"></script>
 <script src="dashboard/building-blocks/redact.js"></script>
+<script src="dashboard/building-blocks/patch-files.js"></script>
 <script src="dashboard/building-blocks/tech-badges.js"></script>
 <script src="dashboard/building-blocks/code-highlight.js"></script>
 <script src="dashboard/building-blocks/json-view.js"></script>
@@ -182,6 +183,10 @@
 <script src="dashboard/features/context/render/view.js"></script>
 <script src="dashboard/features/context/export.js"></script>
 <script src="dashboard/features/context/controls.js"></script>
+<script src="dashboard/features/changes/model.js"></script>
+<script src="dashboard/features/changes/graph.js"></script>
+<script src="dashboard/features/changes/render.js"></script>
+<script src="dashboard/features/changes/controls.js"></script>
 <script src="dashboard/features/analyze/preferences/model.js"></script>
 <script src="dashboard/features/analyze/model.js"></script>
 <script src="dashboard/features/analyze/render.js"></script>

@@ -4,7 +4,7 @@
 
 module.exports = {
   groups: {
-    files: ['read', 'write', 'edit', 'glob', 'grep', 'list', 'patch', 'multiedit'],
+    files: ['read', 'write', 'edit', 'glob', 'grep', 'list', 'patch', 'multiedit', 'apply_patch'],
     shell: ['bash'],
   },
   roles: {
@@ -14,9 +14,9 @@ module.exports = {
     question: ['question'], // asks you, and waits for your answer
     asyncQuestion: [],
     task: ['todowrite', 'todoread'],
-    patch: [],
+    patch: ['apply_patch'], // what its GPT models edit with, in place of edit and write (input.patchText)
     read: ['read'],
-    edit: ['write', 'edit', 'patch', 'multiedit'],
+    edit: ['write', 'edit', 'patch', 'multiedit', 'apply_patch'],
   },
   pathFields: ['filePath'],
   shellOutputFields: [], // (a shell tool's result is the text it printed: translate.js takes it out)

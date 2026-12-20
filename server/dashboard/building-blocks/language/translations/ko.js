@@ -10,7 +10,7 @@ TRANSLATIONS.ko = (() => {
     nouns: {
       tool: noun('도구'), toolCall: noun('도구 호출'), call: noun('호출'), step: noun('단계'), modelStep: noun('모델 단계'),
       turn: noun('턴'), problem: noun('문제'), edit: noun('편집'), read: noun('읽기'), run: noun('실행'), program: noun('프로그램'),
-      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'), compaction: noun('압축'), commit: noun('커밋'), pullRequest: noun('PR'),
+      subagent: noun('서브에이전트'), prompt: noun('프롬프트'), skill: noun('스킬'), plugin: noun('플러그인'), mcpServer: noun('MCP 서버'), item: noun('항목'), compaction: noun('압축'), commit: noun('커밋'), file: noun('파일'), pullRequest: noun('PR'),
     },
     groups: { you: '나', model: '모델', files: '파일', shell: '셸', git: 'Git', mcp: 'MCP', network: '네트워크', browser: '브라우저', agents: '에이전트', skills: '스킬', context: '컨텍스트', other: '기타' },
     categories: {
@@ -18,7 +18,7 @@ TRANSLATIONS.ko = (() => {
       task: '작업', mcp: 'MCP', permission: '권한', error: '오류', notification: '알림',
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
-    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', changes: '변경', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '실행 중',
@@ -312,6 +312,16 @@ TRANSLATIONS.ko = (() => {
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
+    changes: {
+      reading: '변경 사항을 읽는 중…', readingDiff: '차이를 읽는 중…', cantRead: error => `변경 사항을 읽지 못했습니다: ${error}`,
+      notCommitted: '커밋 안 됨', notCommittedCount: files => `커밋 안 됨 ${files}`, branch: name => `브랜치 ${name}`,
+      noChanges: '변경 없음', noRepository: '이 폴더는 git 저장소가 아닙니다', folderGone: '폴더가 없습니다', commitGone: '저장소에 더 이상 없음',
+      added: '새 파일', deleted: '삭제됨', renamed: '이름 변경', secret: '비밀 정보 가능', secretTitle: '이런 파일에는 비밀 정보가 있을 수 있어 내용을 표시하지 않습니다.', binary: '바이너리 파일', binaryNote: '바이너리 파일이라 차이가 없습니다.',
+      turnNotKnown: '턴 알 수 없음', turnNotKnownTitle: '이 세션의 어떤 호출도 이 파일을 언급하지 않습니다. 스크립트, 다른 세션 또는 사용자가 변경했을 수 있습니다.',
+      likely: '추정', likelyTitle: '이 턴이 파일을 변경했다고 로그에 나와 있지는 않습니다. 셸 명령이 파일을 언급하거나 이 턴에서 커밋했습니다.', openTurn: '경로에서 이 턴 열기',
+      fileOf: (index, total) => `파일 ${index}/${total}`, previousFile: '이전 파일', nextFile: '다음 파일',
+      diffCut: '차이가 길어 나머지는 표시하지 않습니다.', onlyRenamed: '이름만 바뀌었습니다.', noLines: '표시할 변경된 줄이 없습니다.', filesLeft: n => `새 파일 ${n}개가 더 있습니다(표시 안 함).`, notFromHere: files => `이 세션의 것이 아닌 ${files}`, graph: 'Git 그래프',
+    },
     files: '파일', noFiles: '읽거나 편집한 파일이 없습니다.', filesSub: (n, top) => `사용 ${n} · 상위 ${top}`, openLatest: '클릭해 최근 호출 열기',
     commands: '명령', noCommands: '셸 명령이 없습니다.', topN: n => `상위 ${n}`, latestX: x => `최근: ${x}`,
     subagents: '서브에이전트', startedAt: t => `${t} 시작`, problems: '문제', latestFirst: '최신순',

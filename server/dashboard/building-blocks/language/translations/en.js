@@ -13,7 +13,7 @@ TRANSLATIONS.en = (() => {
       modelStep: noun('model step', 'model steps'), turn: noun('turn', 'turns'), problem: noun('problem', 'problems'), edit: noun('edit', 'edits'),
       read: noun('read', 'reads'), run: noun('run', 'runs'), program: noun('program', 'programs'), subagent: noun('subagent', 'subagents'),
       prompt: noun('prompt', 'prompts'), skill: noun('skill', 'skills'), plugin: noun('plugin', 'plugins'), mcpServer: noun('MCP server', 'MCP servers'),
-      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PRs'),
+      item: noun('item', 'items'), compaction: noun('compaction', 'compactions'), commit: noun('commit', 'commits'), file: noun('file', 'files'), pullRequest: noun('PR', 'PRs'),
     },
     groups: { you: 'You', model: 'Model', files: 'Files', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Network', browser: 'Browser', agents: 'Agents', skills: 'Skills', context: 'Context', other: 'Other' },
     categories: {
@@ -21,7 +21,7 @@ TRANSLATIONS.en = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Running',
@@ -322,6 +322,16 @@ TRANSLATIONS.en = (() => {
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
+    changes: { // the Changes view (features/changes)
+      reading: 'Reading the changes…', readingDiff: 'Reading the diff…', cantRead: error => `Could not read the changes: ${error}`,
+      notCommitted: 'Not committed', notCommittedCount: files => `${files} not committed`, branch: name => `branch ${name}`,
+      noChanges: 'no changes', noRepository: 'this folder is no git repository', folderGone: 'the folder is gone', commitGone: 'no longer in the repository',
+      added: 'new', deleted: 'deleted', renamed: 'renamed', secret: 'can hold secrets', secretTitle: 'This kind of file can hold secrets, so its content does not show.', binary: 'binary file', binaryNote: 'This is a binary file: it has no diff.',
+      turnNotKnown: 'turn not known', turnNotKnownTitle: 'No call of this session names this file. A script, another session or you can have changed it.',
+      likely: 'likely', likelyTitle: 'The log does not say that this turn changed the file: a shell command of it names the file, or it made the commit.', openTurn: 'Open this turn on Route',
+      fileOf: (index, total) => `File ${index} of ${total}`, previousFile: 'Previous file', nextFile: 'Next file',
+      diffCut: 'The diff is long: the rest is not shown.', onlyRenamed: 'Only the name changed.', noLines: 'No changed lines to show.', filesLeft: n => `${n} more new files are not shown.`, notFromHere: files => `${files} not from this session`, graph: 'Git graph',
+    },
     files: 'Files', noFiles: 'No files read or edited.', filesSub: (n, top) => `${n} touched · top ${top}`, openLatest: 'click to open the latest call',
     commands: 'Commands', noCommands: 'No shell commands.', topN: n => `top ${n}`, latestX: x => `latest: ${x}`,
     subagents: 'Subagents', startedAt: t => `started ${t}`, problems: 'Problems', latestFirst: 'latest first',

@@ -334,7 +334,7 @@ test('setup-codex leaves a broken hooks file alone', () => {
 const source = file => fs.readFileSync(path.join(ROOT, 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/agents/model/agents.js', 'features/events/model/tool-groups.js', 'features/events/model/tool-techs.js',
+  'building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/agents/model/agents.js', 'building-blocks/patch-files.js', 'features/events/model/tool-groups.js', 'features/events/model/tool-techs.js',
   'features/events/model/meaning.js',
 ];
 // the agents as the server lists them (/api/agents)

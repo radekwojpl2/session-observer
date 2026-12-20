@@ -8,7 +8,7 @@ The details the [README](../README.md) leaves out.
 
 ## Views
 
-The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. Home shows what needs you, then a live picture or the terminal text of each running agent's window (on Windows and macOS; click one to bring that window to the front), then every session by project. Its header counts the running agents and how many of them work. An agent that is open but had no event for 30 minutes is **idle**. Running says "2 of 3" when a filter, the search or a window that cannot be shown leaves some out. Running and the sessions group by project, A–Z. Click a project to collapse it. It then still shows how many of its agents need you, and Running asks for no pictures of its windows. **Overview**, **Route**, **Chat**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
+The header shows the views in two groups. **Home**, **Usage** and **Compare** work across sessions: the session picked on the left changes nothing in them. Home shows what needs you, then a live picture or the terminal text of each running agent's window (on Windows and macOS; click one to bring that window to the front), then every session by project. Its header counts the running agents and how many of them work. An agent that is open but had no event for 30 minutes is **idle**. Running says "2 of 3" when a filter, the search or a window that cannot be shown leaves some out. Running and the sessions group by project, A–Z. Click a project to collapse it. It then still shows how many of its agents need you, and Running asks for no pictures of its windows. **Overview**, **Route**, **Chat**, **Changes**, **Context** and **Analyze** show one session, and their group is headed by its name; with **All activity** picked, Overview, Route and Chat show every session, and Context and Analyze are greyed out until a session is picked. Picking a session on the left from Home, Usage or Compare opens the session view used last.
 
 ## How it works
 
@@ -260,6 +260,26 @@ The demo opens at http://localhost:4800.
 
 `GET /api/export?session=<session id>` returns the session as compact JSON: its summary, tokens and cost, and a timeline of its prompts, model steps, tool calls with their results, and compactions. Ask an agent to fetch it and analyse the session. For a long session, `&turns=3-5` takes some of its turns, `&compaction=1` the turns before and after its first compaction, and `&output=none` leaves the tool output out. The dashboard's **Analyze** view has the prompts ready for the selected session, with Copy: the whole session, the turns around a compaction, or one turn. Each asks the agent for checks, pointers, rules, skills, hooks and settings ready to apply, ranked by what they would save, and for what to put where: the always-loaded instruction file stays short. The agent sends its report back as an HTML page: Home lists the newest reports, the Analyze view opens one as it comes, and its links open the turns and tool calls it cites. A preference profile, picked above the prompts and kept in the browser, tells the agent who you are, what matters most to you, and the report's language, length and layout ([docs/export.md#preferences](export.md#preferences)). The same prompts are in [docs/export.md#analyze](export.md#analyze). Any recorded session exports, also one older than the loaded days or longer than `OBSERVER_MAX_EVENTS`: it is read from its log files. The format: [docs/export.md](export.md).
 
+### See what a session changed
+
+Open a session and pick **Changes**. On the left are the files that are not committed, then the session's commits, newest first. Open a commit to see its files. Click a file to see its diff. **‹** and **›** go to the previous and next file.
+
+The commits and diffs come from git, so they work the same for every agent. The turn of a file comes from the log. Click the turn to open it in Route, and go back in the browser to return to the file.
+
+- **likely**: a shell command names the file, or the turn made the commit. The log does not say that it changed the file.
+- **turn not known**: no call names the file. A script or you can have changed it.
+
+**Not committed** shows only the session's own files. When more sessions work in one folder, each file goes to the session that changed it last, and the view says how many other files there are ("3 files not from this session"). Another git worktree that the session worked in has a group of its own.
+
+The git graph at the left shows how the session's commits are connected. Each branch has a colour, and a line goes from a commit down to its parent. A dashed line goes to the next commit of the same branch when they are not connected directly. Click **Git graph** above the list to collapse the list to the graph and the start of each commit message, so the diff gets more width. Click it again to expand the list.
+
+How all of this is found, with diagrams: [changes.md](changes.md).
+
+- The view is read only, and the dashboard reads git only while it is open.
+- Files that usually hold secrets (`.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, SSH keys) show their name, but not their content. Any other file shows as it is.
+- A diff stops after 3000 lines, and says so. A binary file has no diff.
+- Git runs no program that the repository's own config names.
+
 ### Compare sessions
 
 Put up to three sessions side by side: the same task run again, or done by another agent. The first one, **A**, is the baseline; every other number shows its change from A. Click the compare button beside a session (on hover), or open **Compare** and add sessions from its menu. Compare shows each session's setup, numbers, tools, files, answers and every step, and hides secrets as •••.
@@ -341,7 +361,7 @@ Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
 - **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
-- **Views and panels:** **1**–**8** switch between Home, Usage, Compare, Overview, Route, Chat, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
+- **Views and panels:** **1**–**9** switch between Home, Usage, Compare, Overview, Route, Chat, Changes, Context and Analyze (also in the header, beside the name); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
 The same dialog has a tab with common Claude Code keys, linked to its docs.

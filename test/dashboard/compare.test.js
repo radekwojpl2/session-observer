@@ -32,7 +32,7 @@ function compareSandbox() {
     agentSends: (agent, event) => !(agent === 'codex' && ['InstructionsLoaded', 'PostToolUseFailure'].includes(event)),
     sessionActivity: session => session.activity || 'ended',
   });
-  const files = ['building-blocks/format.js', 'building-blocks/tech-badges.js', 'features/events/model/tool-groups.js', 'features/events/model/turns.js', 'features/compare/model.js'];
+  const files = ['building-blocks/format.js', 'building-blocks/tech-badges.js', 'building-blocks/patch-files.js', 'features/events/model/tool-groups.js', 'features/events/model/turns.js', 'features/compare/model.js'];
   for (const file of files) {
     vm.runInContext(fs.readFileSync(path.join(DASHBOARD, file), 'utf8'), context, { filename: file });
   }

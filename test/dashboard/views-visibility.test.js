@@ -35,7 +35,7 @@ function createSandbox(initialStore = {}) {
   const context = vm.createContext({
     TEXT: {
       allActivity: 'All activity',
-      views: { home: 'Home', usage: 'Usage', compare: 'Compare', overview: 'Overview', route: 'Route', chat: 'Chat', context: 'Context', analyze: 'Analyze' },
+      views: { home: 'Home', usage: 'Usage', compare: 'Compare', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze' },
       viewGroups: { workspace: 'Across sessions', session: n => `Views of ${n}`, scopeTitle: n => n, needsSession: 'Pick a session' },
       compare: { remove: 'Remove', full: 'Full', addThis: 'Add to Compare' },
       shortcuts: { buttonTitle: 'Shortcuts' },
@@ -66,7 +66,7 @@ function createSandbox(initialStore = {}) {
 }
 
 test('hiding any toggleable view removes its header tab and persists across reload', () => {
-  for (const viewId of ['overview', 'route', 'chat', 'context', 'analyze', 'compare']) {
+  for (const viewId of ['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare']) {
     const { context, store, elements } = createSandbox();
     context.renderViewTabs();
     assert.match(elements.get('layouts').innerHTML, new RegExp(`data-layout="${viewId}"`));
@@ -94,9 +94,9 @@ test('number keys 1-9 follow the visible tabs order', () => {
   const { context, elements } = createSandbox();
   context.setViewVisible('chat', false);
   context.renderViewTabs();
-  assert.match(elements.get('layouts').innerHTML, /data-layout="context"[^>]*aria-keyshortcuts="6"/);
+  assert.match(elements.get('layouts').innerHTML, /data-layout="context"[^>]*aria-keyshortcuts="7"/);
   let prevented = false;
-  context.handleShortcutKey({ key: '6', ctrlKey: false, metaKey: false, altKey: false, isComposing: false, target: { closest: () => null }, preventDefault: () => { prevented = true; } });
+  context.handleShortcutKey({ key: '7', ctrlKey: false, metaKey: false, altKey: false, isComposing: false, target: { closest: () => null }, preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(context.state.view, 'context');
 });
@@ -115,7 +115,7 @@ test('selecting a session when lastSessionView is hidden opens the first visible
 });
 
 test('hiding all session views keeps current view on session select and hides session name/tabs in header', () => {
-  const allSessionViews = ['overview', 'route', 'chat', 'context', 'analyze'];
+  const allSessionViews = ['overview', 'route', 'chat', 'changes', 'context', 'analyze'];
   const { context, elements } = createSandbox({ 'so.hiddenViews': JSON.stringify(allSessionViews) });
   context.setView('usage', 'replace');
   context.renderViewTabs();

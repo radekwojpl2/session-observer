@@ -10,7 +10,7 @@ TRANSLATIONS.ja = (() => {
     nouns: {
       tool: noun('ツール'), toolCall: noun('ツール呼び出し'), call: noun('呼び出し'), step: noun('ステップ'), modelStep: noun('モデルステップ'),
       turn: noun('ターン'), problem: noun('問題'), edit: noun('編集'), read: noun('読み取り'), run: noun('実行'), program: noun('プログラム'),
-      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'), commit: noun('コミット'), pullRequest: noun('PR'),
+      subagent: noun('サブエージェント'), prompt: noun('プロンプト'), skill: noun('スキル'), plugin: noun('プラグイン'), mcpServer: noun('MCP サーバー'), item: noun('項目'), compaction: noun('圧縮'), commit: noun('コミット'), file: noun('ファイル'), pullRequest: noun('PR'),
     },
     groups: { you: 'あなた', model: 'モデル', files: 'ファイル', shell: 'シェル', git: 'Git', mcp: 'MCP', network: 'ネットワーク', browser: 'ブラウザ', agents: 'エージェント', skills: 'スキル', context: 'コンテキスト', other: 'その他' },
     categories: {
@@ -18,7 +18,7 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', changes: '変更', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '実行中',
@@ -312,6 +312,16 @@ TRANSLATIONS.ja = (() => {
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
+    changes: {
+      reading: '変更を読み込み中…', readingDiff: '差分を読み込み中…', cantRead: error => `変更を読み込めませんでした: ${error}`,
+      notCommitted: '未コミット', notCommittedCount: files => `未コミット ${files}`, branch: name => `ブランチ ${name}`,
+      noChanges: '変更なし', noRepository: 'このフォルダーは git リポジトリではありません', folderGone: 'フォルダーがありません', commitGone: 'リポジトリにもうありません',
+      added: '新規', deleted: '削除', renamed: '名前変更', secret: '秘密情報の可能性', secretTitle: 'この種類のファイルは秘密情報を含む可能性があるため、内容は表示しません。', binary: 'バイナリファイル', binaryNote: 'バイナリファイルのため、差分はありません。',
+      turnNotKnown: 'ターン不明', turnNotKnownTitle: 'このセッションの呼び出しにこのファイルの名前はありません。スクリプト、別のセッション、またはあなたが変更した可能性があります。',
+      likely: '推定', likelyTitle: 'このターンがファイルを変更したとはログに記録されていません。シェルコマンドがファイル名を含むか、このターンでコミットされました。', openTurn: 'このターンをルートで開く',
+      fileOf: (index, total) => `ファイル ${index} / ${total}`, previousFile: '前のファイル', nextFile: '次のファイル',
+      diffCut: '差分が長いため、残りは表示していません。', onlyRenamed: '名前だけが変わりました。', noLines: '表示する変更行はありません。', filesLeft: n => `ほかに新規ファイルが ${n} 件あります(非表示)。`, notFromHere: files => `このセッション以外の${files}`, graph: 'Gitグラフ',
+    },
     files: 'ファイル', noFiles: '読み取りも編集もされたファイルはありません。', filesSub: (n, top) => `使用 ${n} · 上位 ${top}`, openLatest: 'クリックで最新の呼び出しを開く',
     commands: 'コマンド', noCommands: 'シェルコマンドはありません。', topN: n => `上位 ${n}`, latestX: x => `最新: ${x}`,
     subagents: 'サブエージェント', startedAt: t => `${t} に開始`, problems: '問題', latestFirst: '新しい順',

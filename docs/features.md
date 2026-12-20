@@ -10,6 +10,7 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | [Overview](#overview) | Totals, turns, context, activity, files | One session or all |
 | [Route](#route) | A turn as a line of stops | One session or all |
 | [Chat](#chat) | The conversation | One session or all |
+| [Changes](#changes) | What the agent changed: commits, uncommitted files, diffs | One session |
 | [Context](#context) | What fills the context window | One session |
 | [Analyze](#analyze) | An agent reviews the session | One session |
 
@@ -67,6 +68,19 @@ reflogs (`git reflog`), so `git commit -q` works too. It only reads the reposito
 | 4 | Thinking | The thinking text, if the agent records it. |
 | 5 | Subagents | The subagents that the turn started. |
 | 6 | Events | Each event of the turn. |
+
+## Changes
+
+| Feature | Does |
+| --- | --- |
+| Not committed | The session's changes that are not in a commit, new files included. A file that another session changed last shows there. Each other git worktree that the session worked in has its own group. |
+| Commits | The commits of the session, newest first. Open one to see its files, each with its added and removed lines. |
+| Git graph | Shows how the commits are connected: each branch has a colour, and a line goes from a commit to its parent. **Git graph** collapses the list to the left, and expands it again. |
+| Diff | The diff of the file you click, with line numbers and code colours. |
+| Turn | The turn that changed the file. Click it to open the turn in Route. |
+| Secrets | A file that can hold secrets shows its name, but not its content. |
+
+How it works, with diagrams: [changes.md](changes.md).
 
 ## Context
 

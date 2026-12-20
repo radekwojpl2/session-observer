@@ -10,7 +10,7 @@ TRANSLATIONS.zh = (() => {
     nouns: {
       tool: noun('个工具'), toolCall: noun('次工具调用'), call: noun('次调用'), step: noun('步'), modelStep: noun('个模型步骤'),
       turn: noun('轮'), problem: noun('个问题'), edit: noun('次编辑'), read: noun('次读取'), run: noun('次运行'), program: noun('个程序'),
-      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'), commit: noun('个提交'), pullRequest: noun('个 PR'),
+      subagent: noun('个子代理'), prompt: noun('条提示词'), skill: noun('个技能'), plugin: noun('个插件'), mcpServer: noun('个 MCP 服务器'), item: noun('项'), compaction: noun('次压缩'), commit: noun('个提交'), file: noun('个文件'), pullRequest: noun('个 PR'),
     },
     groups: { you: '你', model: '模型', files: '文件', shell: 'Shell', git: 'Git', mcp: 'MCP', network: '网络', browser: '浏览器', agents: '代理', skills: '技能', context: '上下文', other: '其他' },
     categories: {
@@ -18,7 +18,7 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', changes: '更改', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '运行中',
@@ -312,6 +312,16 @@ TRANSLATIONS.zh = (() => {
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
+    changes: {
+      reading: '正在读取更改…', readingDiff: '正在读取差异…', cantRead: error => `无法读取更改：${error}`,
+      notCommitted: '未提交', notCommittedCount: files => `${files}未提交`, branch: name => `分支 ${name}`,
+      noChanges: '没有更改', noRepository: '此文件夹不是 git 仓库', folderGone: '文件夹已不存在', commitGone: '已不在仓库中',
+      added: '新增', deleted: '已删除', renamed: '已重命名', secret: '可能含有机密', secretTitle: '这类文件可能含有机密，因此不显示内容。', binary: '二进制文件', binaryNote: '这是二进制文件，没有差异可显示。',
+      turnNotKnown: '轮次未知', turnNotKnownTitle: '此会话中没有调用提到这个文件。可能是脚本、其他会话或你更改了它。',
+      likely: '可能', likelyTitle: '日志没有说明这一轮更改了该文件：它的某条 shell 命令提到了该文件，或者这一轮做了提交。', openTurn: '在路线中打开这一轮',
+      fileOf: (index, total) => `第 ${index} 个文件，共 ${total} 个`, previousFile: '上一个文件', nextFile: '下一个文件',
+      diffCut: '差异太长：其余部分未显示。', onlyRenamed: '只更改了名称。', noLines: '没有可显示的更改行。', filesLeft: n => `还有 ${n} 个新文件未显示。`, notFromHere: files => `${files}不属于此会话`, graph: 'Git 图',
+    },
     files: '文件', noFiles: '没有读取或编辑任何文件。', filesSub: (n, top) => `涉及 ${n} 个 · 前 ${top} 个`, openLatest: '点击打开最近一次调用',
     commands: '命令', noCommands: '没有 Shell 命令。', topN: n => `前 ${n} 个`, latestX: x => `最近：${x}`,
     subagents: '子代理', startedAt: t => `开始于 ${t}`, problems: '问题', latestFirst: '最新在前',

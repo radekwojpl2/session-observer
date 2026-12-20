@@ -2333,6 +2333,86 @@ a.vchip:hover { text-decoration: underline; }
 .anframe-tile { flex: 1; min-height: 0; padding: 0; overflow: hidden; margin: 0 4px 4px; }
 .anframe-tile .anframe { display: block; height: 100%; }
 
+/* ─ Changes (features/changes): its header on the band, then the commits with their files, and the diff of one ─ */
+.chg { --chg-ins: color-mix(in srgb, var(--ok) 16%, var(--panel)); --chg-del: color-mix(in srgb, var(--err) 14%, var(--panel)); padding: 0 4px 4px; }
+.chg > .vhead { flex: none; padding: 2px 0 20px; }
+.chg .ins { color: var(--ok); } .chg .del { color: var(--err); }
+.chg-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; } /* (both as high as the page, whatever is in them: nothing moves) */
+.chg-cols > .vtile { margin: 0; min-width: 0; max-height: 100%; }
+.chg-list { position: relative; overflow: hidden auto; padding: 10px; }
+.chg-group { position: relative; }
+.chg-group + .chg-group { border-top: 1px solid var(--line-2); }
+/* the git graph (graph.js): each group has its part of it at its left, over the line between two groups */
+.chg-graph { position: absolute; left: 0; top: -1px; height: calc(100% + 1px); overflow: hidden; }
+.chg-graph line, .chg-graph path { fill: none; stroke-width: 2; }
+.chg-graph .dashed { stroke-dasharray: 3 4; }
+.chg-graph circle { stroke-width: 2; }
+.chg-group.open { padding-bottom: 8px; }
+.chg-head, .chg-file { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; }
+.chg-head { height: 38px; padding: 0 8px; } /* (GRAPH_HEAD in graph.js) */
+.chg-file { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; padding: 4px 8px 4px 24px; min-height: 26px; font-size: 12px; }
+.chg-file .chg-path { flex-basis: 170px; } /* with less room, the labels go below the name */
+.chg-head:hover:not(:disabled), .chg-file:hover { background: var(--row-alt); }
+.chg-head:disabled { cursor: default; opacity: 1; color: var(--text); }
+.chg-file.cur { background: var(--lg-sel); }
+.chg-chev { flex: none; width: 12px; height: 12px; background: var(--muted); -webkit-mask: var(--chev) center / 16px no-repeat; mask: var(--chev) center / 16px no-repeat; transition: transform .12s; }
+.chg-group.open .chg-chev { transform: rotate(90deg); }
+.chg-list-toggle { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 3px 10px 3px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; }
+.chg-list-toggle:hover { background: var(--row-alt); color: var(--text); }
+.chg-cols:not(.list-shut) .chg-list-toggle .chg-chev { transform: rotate(180deg); }
+.chg-head:disabled .chg-chev { visibility: hidden; }
+.chg-sha { flex: none; font-size: 12px; color: var(--muted); }
+.chg-subject { flex: 1 1 30%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chg-group.open .chg-subject { font-weight: 600; }
+.chg-when { flex: 0 1 auto; color: var(--muted); font-size: 12px; text-align: right; }
+/* a path that does not fit loses its start: the folder is laid out right to left, its text (bdi) stays as it is */
+.chg-path { flex: 1; min-width: 0; display: flex; font-family: var(--mono); font-size: 12px; }
+.chg-path b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.chg-dir { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; color: var(--muted); }
+.chg-counts { flex: none; font-family: var(--mono); font-size: 11.5px; }
+.chg-tag { flex: none; padding: 0 7px; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 7px; color: var(--muted); font-size: 11.5px; line-height: 17px; }
+.chg-branch { flex: 0 1 auto; min-width: 30px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chg-tag.new { color: var(--ok); } .chg-tag.gone { color: var(--err); } .chg-tag.warn { color: var(--warn); }
+.chg-diff { display: flex; flex-direction: column; gap: 10px; }
+.chg-diff.busy > * { animation: chg-busy .2s .4s both; } /* only when git takes long */
+@keyframes chg-busy { from { opacity: 1; } to { opacity: .45; } }
+.chg-fhead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.chg-fhead .chg-path { flex: 0 1 auto; font-size: 13px; }
+.chg-turn button, .chg-step { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; }
+.chg-turn button:hover { text-decoration: underline; }
+.chg-steps { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.chg-step { width: 24px; height: 24px; border-radius: 50%; color: var(--text); }
+.chg-step:hover:not(:disabled) { background: var(--panel-2); }
+.chg-step:disabled { opacity: .35; cursor: default; }
+.chg-code { min-height: 0; overflow: auto; border-radius: 14px; background: var(--row-alt); font: 12px/1.75 var(--mono); }
+.chg-lines { width: max-content; min-width: 100%; padding: 6px 0; }
+.chg-hunk { padding: 2px 12px; color: var(--muted); }
+.chg-hunk:not(:first-child) { margin-top: 8px; }
+.chg-line { display: flex; white-space: pre; tab-size: 4; }
+.chg-line code { flex: 1; padding-right: 16px; font: inherit; color: var(--text); }
+.chg-line .n { flex: none; width: 44px; padding-right: 8px; color: var(--muted); text-align: right; user-select: none; }
+.chg-line .m { flex: none; width: 18px; text-align: center; user-select: none; }
+.chg-line.ins { background: var(--chg-ins); } .chg-line.del { background: var(--chg-del); }
+.chg-empty { margin: 0; padding: 24px 12px; text-align: center; }
+.chg-note { flex: none; margin: 0; padding: 4px 12px; font-size: 12px; }
+@media (max-width: 1000px) {
+  .chg { overflow-y: auto; }
+  .chg-cols { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .chg-cols > .chg-list { max-height: 45vh; }
+  .chg-cols.list-shut > .chg-list { max-height: 210px; } /* over the diff: the first few commits */
+  .chg-list-toggle .chg-chev { transform: rotate(90deg); }
+  .chg-cols:not(.list-shut) .chg-list-toggle .chg-chev { transform: rotate(-90deg); }
+  .chg-cols > .chg-diff { height: 75vh; }
+}
+
+/* the list collapsed to the left: the graph, the start of each commit's message, and the names of the open one's files */
+@media (min-width: 1001px) {
+  .chg-cols.list-shut { grid-template-columns: calc(var(--graph-width) + 168px) minmax(0, 1fr); }
+  .list-shut .chg-head { padding: 0 4px; }
+  .list-shut :is(.chg-head .chg-chev, .chg-sha, .chg-when, .chg-list .chg-tag, .chg-list .chg-dir, .chg-list .chg-counts, .chg-list .chg-note) { display: none; }
+  .list-shut .chg-file { flex-wrap: nowrap; padding: 4px 4px 4px 12px; }
+}
+
 /* ── The event types in Details, and the sidebar's filter row (review fixes) ── */
 /* the event types sit at the foot of Details, under its events: the Details column is the floating panel, with the
    panel (#detail) scrolling above them; a chip filters every view's events to one type (features/filters) */

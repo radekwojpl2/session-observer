@@ -10,6 +10,7 @@ const sessions = require('../sessions/sessions-endpoints');
 const events = require('../events/events-endpoints');
 const eventLog = require('../event-log/event-log-endpoints');
 const context = require('../context/context-endpoints');
+const changes = require('../changes/changes-endpoints');
 const exportEndpoints = require('../export/export-endpoints');
 const analyses = require('../analyses/analyses-endpoints');
 const usage = require('../usage/usage-endpoints');
@@ -31,6 +32,8 @@ const ROUTES = {
   '/api/events': events.getEvents,
   '/api/history': eventLog.getHistory,
   '/api/context': context.getContext,
+  '/api/changes': changes.getChanges, // what a session changed, from git
+  '/api/changes/diff': changes.getDiff, // one file of it
   '/api/export': exportEndpoints.getExport,
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
   '/api/usage': usage.getUsage,

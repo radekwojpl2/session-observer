@@ -12,7 +12,7 @@ TRANSLATIONS.de = (() => {
       modelStep: noun('Modellschritt', 'Modellschritte'), turn: noun('Runde', 'Runden'), problem: noun('Problem', 'Probleme'), edit: noun('Änderung', 'Änderungen'),
       read: noun('Lesevorgang', 'Lesevorgänge'), run: noun('Ausführung', 'Ausführungen'), program: noun('Programm', 'Programme'), subagent: noun('Subagent', 'Subagenten'),
       prompt: noun('Prompt', 'Prompts'), skill: noun('Skill', 'Skills'), plugin: noun('Plugin', 'Plugins'), mcpServer: noun('MCP-Server', 'MCP-Server'),
-      item: noun('Eintrag', 'Einträge'), compaction: noun('Komprimierung', 'Komprimierungen'), commit: noun('Commit', 'Commits'), pullRequest: noun('PR', 'PRs'),
+      item: noun('Eintrag', 'Einträge'), compaction: noun('Komprimierung', 'Komprimierungen'), commit: noun('Commit', 'Commits'), file: noun('Datei', 'Dateien'), pullRequest: noun('PR', 'PRs'),
     },
     groups: { you: 'Du', model: 'Modell', files: 'Dateien', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Netzwerk', browser: 'Browser', agents: 'Agenten', skills: 'Skills', context: 'Kontext', other: 'Sonstiges' },
     categories: {
@@ -20,7 +20,7 @@ TRANSLATIONS.de = (() => {
       task: 'Aufgabe', mcp: 'MCP', permission: 'Berechtigung', error: 'Fehler', notification: 'Hinweis',
       compact: 'Komprimierung', context: 'Kontext', lifecycle: 'Lebenszyklus', env: 'Umgebung',
     },
-    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
+    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', changes: 'Änderungen', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Laufend',
@@ -314,6 +314,16 @@ TRANSLATIONS.de = (() => {
     groupSub: (a, idle) => `${a} aktiv${idle ? ` · ${idle} im Leerlauf ausgeblendet` : ''} · Balken = letzte 15 min · zum Filtern klicken`,
     lastX: x => `zuletzt: ${x}`, barsHint: l => `Balken: letzte 15 min · klicken, um auf ${l} zu filtern`,
     gitWork: { noBranch: 'kein Branch', openTurn: 'klicken, um die Runde zu öffnen, in der es entstand' },
+    changes: {
+      reading: 'Änderungen werden gelesen…', readingDiff: 'Diff wird gelesen…', cantRead: error => `Die Änderungen konnten nicht gelesen werden: ${error}`,
+      notCommitted: 'Nicht committet', notCommittedCount: files => `${files} nicht committet`, branch: name => `Branch ${name}`,
+      noChanges: 'keine Änderungen', noRepository: 'dieser Ordner ist kein Git-Repository', folderGone: 'der Ordner ist nicht mehr da', commitGone: 'nicht mehr im Repository',
+      added: 'neu', deleted: 'gelöscht', renamed: 'umbenannt', secret: 'kann Geheimnisse enthalten', secretTitle: 'Solche Dateien können Geheimnisse enthalten, daher wird ihr Inhalt nicht gezeigt.', binary: 'Binärdatei', binaryNote: 'Das ist eine Binärdatei: Sie hat keinen Diff.',
+      turnNotKnown: 'Runde unbekannt', turnNotKnownTitle: 'Kein Aufruf dieser Sitzung nennt diese Datei. Ein Skript, eine andere Sitzung oder du kannst sie geändert haben.',
+      likely: 'wahrscheinlich', likelyTitle: 'Das Log sagt nicht, dass diese Runde die Datei geändert hat: Ein Shell-Befehl darin nennt sie, oder die Runde hat den Commit gemacht.', openTurn: 'Diese Runde in der Route öffnen',
+      fileOf: (index, total) => `Datei ${index} von ${total}`, previousFile: 'Vorherige Datei', nextFile: 'Nächste Datei',
+      diffCut: 'Der Diff ist lang: Der Rest wird nicht gezeigt.', onlyRenamed: 'Nur der Name hat sich geändert.', noLines: 'Keine geänderten Zeilen zu zeigen.', filesLeft: n => `${n} weitere neue Dateien werden nicht gezeigt.`, notFromHere: files => `${files} nicht aus dieser Sitzung`, graph: 'Git-Graph',
+    },
     files: 'Dateien', noFiles: 'Keine Dateien gelesen oder geändert.', filesSub: (n, top) => `${n} genutzt · Top ${top}`, openLatest: 'klicken, um den letzten Aufruf zu öffnen',
     commands: 'Befehle', noCommands: 'Keine Shell-Befehle.', topN: n => `Top ${n}`, latestX: x => `zuletzt: ${x}`,
     subagents: 'Subagenten', startedAt: t => `gestartet ${t}`, problems: 'Probleme', latestFirst: 'neueste zuerst',

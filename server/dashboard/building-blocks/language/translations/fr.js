@@ -12,7 +12,7 @@ TRANSLATIONS.fr = (() => {
       modelStep: noun('étape du modèle', 'étapes du modèle'), turn: noun('tour', 'tours'), problem: noun('problème', 'problèmes'), edit: noun('modification', 'modifications'),
       read: noun('lecture', 'lectures'), run: noun('exécution', 'exécutions'), program: noun('programme', 'programmes'), subagent: noun('sous-agent', 'sous-agents'),
       prompt: noun('prompt', 'prompts'), skill: noun('compétence', 'compétences'), plugin: noun('plugin', 'plugins'), mcpServer: noun('serveur MCP', 'serveurs MCP'),
-      item: noun('élément', 'éléments'), compaction: noun('compactage', 'compactages'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PR'),
+      item: noun('élément', 'éléments'), compaction: noun('compactage', 'compactages'), commit: noun('commit', 'commits'), file: noun('fichier', 'fichiers'), pullRequest: noun('PR', 'PR'),
     },
     groups: { you: 'Vous', model: 'Modèle', files: 'Fichiers', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Réseau', browser: 'Navigateur', agents: 'Agents', skills: 'Compétences', context: 'Contexte', other: 'Autre' },
     categories: {
@@ -20,7 +20,7 @@ TRANSLATIONS.fr = (() => {
       task: 'Tâche', mcp: 'MCP', permission: 'Autorisation', error: 'Erreur', notification: 'Avis',
       compact: 'Compactage', context: 'Contexte', lifecycle: 'Cycle de vie', env: 'Environnement',
     },
-    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
+    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', changes: 'Modifications', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'En cours',
@@ -314,6 +314,16 @@ TRANSLATIONS.fr = (() => {
     groupSub: (a, idle) => `${a} actifs${idle ? ` · ${idle} inactifs masqués` : ''} · barres = 15 dernières min · cliquez pour filtrer`,
     lastX: x => `dernier : ${x}`, barsHint: l => `barres : 15 dernières min · cliquez pour filtrer sur ${l}`,
     gitWork: { noBranch: 'aucune branche', openTurn: 'cliquez pour ouvrir le tour d\'origine' },
+    changes: {
+      reading: 'Lecture des modifications…', readingDiff: 'Lecture du diff…', cantRead: error => `Impossible de lire les modifications : ${error}`,
+      notCommitted: 'Sans commit', notCommittedCount: files => `${files} sans commit`, branch: name => `branche ${name}`,
+      noChanges: 'aucune modification', noRepository: 'ce dossier n’est pas un dépôt git', folderGone: 'le dossier n’existe plus', commitGone: 'n’est plus dans le dépôt',
+      added: 'nouveau', deleted: 'supprimé', renamed: 'renommé', secret: 'peut contenir des secrets', secretTitle: 'Ce type de fichier peut contenir des secrets : son contenu n’est pas affiché.', binary: 'fichier binaire', binaryNote: 'C’est un fichier binaire : il n’a pas de diff.',
+      turnNotKnown: 'tour inconnu', turnNotKnownTitle: 'Aucun appel de cette session ne nomme ce fichier. Un script, une autre session ou vous avez pu le modifier.',
+      likely: 'probable', likelyTitle: 'Le journal ne dit pas que ce tour a modifié le fichier : une de ses commandes shell le nomme, ou le tour a fait le commit.', openTurn: 'Ouvrir ce tour dans Parcours',
+      fileOf: (index, total) => `Fichier ${index} sur ${total}`, previousFile: 'Fichier précédent', nextFile: 'Fichier suivant',
+      diffCut: 'Le diff est long : le reste n’est pas affiché.', onlyRenamed: 'Seul le nom a changé.', noLines: 'Aucune ligne modifiée à afficher.', filesLeft: n => `${n} autres nouveaux fichiers ne sont pas affichés.`, notFromHere: files => `${files} hors de cette session`, graph: 'Graphe Git',
+    },
     files: 'Fichiers', noFiles: 'Aucun fichier lu ni modifié.', filesSub: (n, top) => `${n} utilisés · top ${top}`, openLatest: 'cliquez pour ouvrir le dernier appel',
     commands: 'Commandes', noCommands: 'Aucune commande shell.', topN: n => `top ${n}`, latestX: x => `dernier : ${x}`,
     subagents: 'Sous-agents', startedAt: t => `démarré à ${t}`, problems: 'Problèmes', latestFirst: 'les plus récents d’abord',

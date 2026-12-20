@@ -9,14 +9,15 @@
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
 //   chat     — the conversation as a messenger: prompts, the agent's replies, tool calls as chips
+//   changes  — what one session changed: its commits and the files not committed, as diffs (one session only)
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
 // The keys 1–9 follow this order (features/shortcuts).
 const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
-const SESSION_VIEWS = ['overview', 'route', 'chat', 'context', 'analyze'];
+const SESSION_VIEWS = ['overview', 'route', 'chat', 'changes', 'context', 'analyze'];
 const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
-const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'context', 'analyze', 'compare']);
-const ONE_SESSION_VIEWS = new Set(['context', 'analyze']); // with All activity they have nothing to show
+const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare']);
+const ONE_SESSION_VIEWS = new Set(['changes', 'context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
 function loadHiddenViews() {
@@ -33,7 +34,7 @@ function firstVisibleSessionView(sessionId = state.scope) {
 const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
 return SESSION_VIEWS.find(id => !hiddenViews.has(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession)) || null;
 }
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
@@ -42,9 +43,9 @@ let contextTurnShown = null; // the selected turn the Context view last scrolled
 let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView)) ? storage.get(SETTING_KEYS.sessionView) : DEFAULT_SESSION_VIEW;
 
 const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
-// the session the session views show, if one: the selected one, or the only one there is (Context and Analyze)
+// the session the session views show, if one: the selected one, or the only one there is (Changes, Context and Analyze)
 const hasOneSession = () => state.scope !== ALL_SESSIONS || state.sessions.size === 1;
-// a view the header offers now: Context and Analyze only with one session
+// a view the header offers now: Changes, Context and Analyze only with one session
 const isViewAvailable = id => !ONE_SESSION_VIEWS.has(id) || hasOneSession();
 
 // what the session views show: the selected session's name, or All activity
@@ -145,7 +146,7 @@ function openSessionViews(sessionId) {
   if (next) setView(next);
 }
 
-// the selection changed to All activity under Context or Analyze, or the open view was hidden
+// the selection changed to All activity under Changes, Context or Analyze, or the open view was hidden
 function leaveUnavailableView() {
   if (!isViewShown(state.view)) return setView('home', 'replace');
   if (!isViewAvailable(state.view)) setView(firstVisibleSessionView(state.scope) || 'home', 'replace');
@@ -181,6 +182,7 @@ function setView(id, historyMode = 'push') {
 function viewHtml() {
   if (state.view === 'home') return homeViewHtml(runningTilesHtml());
   if (state.view === 'chat') return chatViewHtml();
+  if (state.view === 'changes') return changesViewHtml();
   if (state.view === 'context') return contextViewHtml();
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
@@ -301,7 +303,7 @@ function drawView(now) {
   const wasInPins = focusedPin && document.activeElement.closest('.hpins');
   const focusedControl = focusedPin ? null : focusedControlSelector(box);
   rememberContextScroll(box);
-  const analyzeScroll = rememberAnalyzeScroll(box);
+  const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box);
   const focusedBefore = document.activeElement;
   if (state.view === 'home' && box.querySelector('.home')) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
   else {
@@ -318,6 +320,7 @@ function drawView(now) {
   if (focusGone && focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
+  restoreChangesScroll(box, changesScroll);
   applyHoverHighlights();
   restoreChatScroll(box);
   restoreRouteScroll(box, routeScroll);

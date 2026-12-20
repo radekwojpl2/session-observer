@@ -16,6 +16,6 @@ module.exports = {
     task: ['todo'],
     edit: [...pi.roles.edit, 'ast_edit'],
   },
-  pathFields: pi.pathFields,
+  pathFields: [...pi.pathFields, 'paths'], // ast_edit's: a list of files, folders and patterns
   shellOutputFields: pi.shellOutputFields,
 };
