@@ -57,8 +57,8 @@ function refreshChanges(sessionId) {
 }
 
 // ---- the groups: the files not committed, in the session's folder and in each other worktree, then each commit, newest
-// first. newBranch: the branch to name in a group: at its newest commit, and at another worktree, but not when it is the
-// one of the group above (the first one's is in the header); the graph shows the rest
+// first. newBranch: the branch to name in a group: at its newest commit, also when it is the branch of the files not
+// committed, and at another worktree; but not when it is the one of the other worktree above. The graph shows the rest
 
 const branchKeyOf = group => `${group.repository ?? ''}\n${group.branch}`; // two repositories can have the same names
 const isUncommittedGroup = id => id === NOT_COMMITTED || id.startsWith(IN_WORKTREE);
@@ -74,7 +74,8 @@ function changesGroups({ notCommitted, worktrees = [], commits }) {
   return groups.map((group, index) => {
     const key = branchKeyOf(group), isNamed = named.has(key);
     if (group.commit) named.add(key);
-    return { ...group, newBranch: index && group.branch && !isNamed && key !== branchKeyOf(groups[index - 1]) ? group.branch : null };
+    const above = groups[index - 1], isAbove = !!above && above.id !== NOT_COMMITTED && key === branchKeyOf(above);
+    return { ...group, newBranch: index && group.branch && !isNamed && !isAbove ? group.branch : null };
   });
 }
 
