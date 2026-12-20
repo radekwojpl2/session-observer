@@ -1,18 +1,22 @@
 'use strict';
 // Session Observer dashboard — Changes view, the controls: collapsing the list, opening and closing a commit, picking a file, going to the
 // next one, and opening the turn a file comes from.
-let changesPickJustMade = false; // the next draw brings the file picked into sight (render.js)
+let changesPickJustMade = false; // with ‹ or ›: the next draw brings the file into sight (render.js); one you click is in sight
 
 function pickChange(sessionId, group, path) {
+  // the group of the file shown until now was open because of that file: it stays open, so the list does not move
+  const shown = shownChange(sessionId, changesGroups(changesView.data));
+  if (shown && isChangesGroupOpen(sessionId, shown.group, shown)) setChangesGroupOpen(sessionId, shown.group.id, true);
   changesPicked = { sessionId, group, path };
-  changesPickJustMade = true;
 }
 
 // ‹ and ›: the file before or after the one shown, in its group
 function stepChange(sessionId, by) {
   const shown = shownChange(sessionId, changesGroups(changesView.data));
   const next = shown?.group.files[shown.index + by];
-  if (next) pickChange(sessionId, shown.group.id, next.path);
+  if (!next) return;
+  pickChange(sessionId, shown.group.id, next.path);
+  changesPickJustMade = true;
 }
 
 // the turn on Route, with the call that changed the file open in Details; Back in the browser returns to the file

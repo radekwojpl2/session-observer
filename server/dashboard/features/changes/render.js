@@ -101,13 +101,24 @@ function changesTurnHtml(file) {
   return `<span class="chg-turn"><button type="button" data-chg-turn="${file.turn.seq}" title="${escapeHtml(text.openTurn)}">${escapeHtml(turn.label)} ↗</button>${file.turn.likely ? ` <span class="muted" title="${escapeHtml(text.likelyTitle)}">${escapeHtml(text.likely)}</span>` : ''}</span>`;
 }
 
+// the panel as it was last drawn with its diff: it stays until the next file's diff is read, so the page does not flicker
+let lastFilePanel = { sessionId: null, html: '' };
 function changesFilePanelHtml(sessionId, shown) {
   if (!shown) return '';
+  const { file, group } = shown;
+  const isReading = !file.secret && !file.binary && changesDiff.file !== changesFileKey(sessionId, group.id, file.path);
+  if (isReading && lastFilePanel.sessionId === sessionId) return `<section class="vtile chg-diff busy" aria-busy="true">${lastFilePanel.html}</section>`;
+  const html = changesFileHeadAndDiffHtml(sessionId, shown);
+  if (!isReading) lastFilePanel = { sessionId, html };
+  return `<section class="vtile chg-diff">${html}</section>`;
+}
+
+function changesFileHeadAndDiffHtml(sessionId, shown) {
   const { file, group, index } = shown, text = TEXT.changes;
   const step = (by, label, mark) => `<button type="button" class="chg-step" data-chg-step="${by}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"${group.files[index + by] ? '' : ' disabled'}>${mark}</button>`;
-  return `<section class="vtile chg-diff"><div class="chg-fhead">${changesPathHtml(file.path)}${changesTagsHtml(file)}${changesCountsHtml(file)}<span class="grow"></span>`
+  return `<div class="chg-fhead">${changesPathHtml(file.path)}${changesTagsHtml(file)}${changesCountsHtml(file)}<span class="grow"></span>`
     + `${changesTurnHtml(file)}<span class="chg-steps">${escapeHtml(text.fileOf(index + 1, group.files.length))} ${step(-1, text.previousFile, '‹')}${step(1, text.nextFile, '›')}</span></div>`
-    + `${changesDiffHtml(sessionId, shown)}</section>`;
+    + changesDiffHtml(sessionId, shown);
 }
 
 // the button that collapses the list to the left and expands it again; with no diff beside it there is no reason to
@@ -155,7 +166,10 @@ function restoreChangesScroll(box, before) {
   if (before?.sessionId !== sessionId) return;
   list.scrollTop = before.list;
   if (code && before.file === shownChangesFile) Object.assign(code, { scrollTop: before.top, scrollLeft: before.left });
-  const current = list.querySelector('.chg-file.cur'); // picked with ‹ or ›: in sight
-  if (current && (current.offsetTop < list.scrollTop || current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight) && changesPickJustMade) list.scrollTop = current.offsetTop - list.clientHeight / 3;
+  const current = changesPickJustMade && list.querySelector('.chg-file.cur'); // picked with ‹ or ›: in sight
+  if (current) {
+    const view = list.getBoundingClientRect(), row = current.getBoundingClientRect();
+    if (row.top < view.top || row.bottom > view.bottom) list.scrollTop += row.top - view.top - view.height / 3;
+  }
   changesPickJustMade = false;
 }

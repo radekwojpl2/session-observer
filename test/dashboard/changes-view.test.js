@@ -15,7 +15,7 @@ const SCRIPTS = [
   'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/code-highlight.js',
   'features/changes/model.js', 'features/changes/graph.js', 'features/changes/render.js', 'features/changes/controls.js',
 ];
-const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines', 'changesGroups', 'changesGraph', 'graphRowHtml'];
+const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines', 'changesGroups', 'changesGraph', 'graphRowHtml', 'restoreChangesScroll'];
 
 const file = (name, more = {}) => ({ path: name, status: 'modified', added: 1, removed: 1, turn: { seq: 10, likely: false }, ...more });
 const commit = (letter, files, more = {}) => ({ sha: letter.repeat(40), subject: `feat: ${letter}`, branch: 'main', time: '2026-12-20T10:00:00.000Z', seq: 12, files, ...more });
@@ -159,6 +159,35 @@ test('graph: the same branch name in two repositories is two branches; no reposi
   assert.deepEqual(rows.map(row => row.lines.length), [0, 0, 0]);
   assert.notEqual(rows[1].color, rows[2].color);
   assert.ok(!tab.graphRowHtml(rows[0], 1, '').includes('<circle'));
+});
+
+test('a file picked in another commit: the first one stays open, and its diff stays until the next one is read', async () => {
+  const tab = page({ changes: changed([file('a.js')], [commit('b', [file('b.js')])]), diffs: { 'a.js': diffOf(['added', 'one()']), 'b.js': diffOf(['added', 'two()']) } });
+  assert.match(await tab.draw(), /one\(\)/);
+  tab.click({ chgToggle: 'b'.repeat(40) });
+  tab.click({ chgFile: 'b.js', chgGroup: 'b'.repeat(40) });
+  const reading = tab.changesViewHtml();
+  assert.match(reading, /chg-file cur" data-chg-file="b\.js"/);
+  assert.match(reading, /chg-diff busy".*one\(\)/s);
+  const read = await tab.draw();
+  assert.match(read, /two\(\)/);
+  assert.ok(!/one\(\)|busy/.test(read));
+  assert.match(read, /data-chg-file="a\.js"/, 'the group it was in is still open');
+});
+
+test('‹ and › scroll the list only when the file is out of sight, and a click on a file never does', async () => {
+  const tab = page({ changes: changed([file('a.js'), file('b.js')]), diffs: { 'a.js': diffOf(['added', 'one()']) } });
+  await tab.draw();
+  const scrolled = (click, top, bottom) => {
+    const list = { scrollTop: 0, getBoundingClientRect: () => ({ top: 100, bottom: 400, height: 300 }), querySelector: () => ({ getBoundingClientRect: () => ({ top, bottom }) }), dataset: {} };
+    tab.click(click);
+    tab.restoreChangesScroll({ querySelector: name => (name === '.chg-list' ? list : null) }, { sessionId: 's1', list: 900 });
+    return list.scrollTop;
+  };
+  assert.equal(scrolled({ chgStep: '1' }, 120, 146), 900, 'in sight: it stays where it was');
+  assert.equal(scrolled({ chgStep: '-1' }, 500, 526), 900 + 400 - 100, 'below');
+  assert.equal(scrolled({ chgStep: '1' }, 40, 66), 900 - 60 - 100, 'above');
+  assert.equal(scrolled({ chgFile: 'a.js', chgGroup: '' }, 380, 406), 900, 'a click on a row that is cut at the edge');
 });
 
 test('the list collapses to the left and expands again; the graph, the commits and the files are still in it', async () => {

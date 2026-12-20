@@ -2337,7 +2337,7 @@ a.vchip:hover { text-decoration: underline; }
 .chg { --chg-ins: color-mix(in srgb, var(--ok) 16%, var(--panel)); --chg-del: color-mix(in srgb, var(--err) 14%, var(--panel)); padding: 0 4px 4px; }
 .chg > .vhead { flex: none; padding: 2px 0 20px; }
 .chg .ins { color: var(--ok); } .chg .del { color: var(--err); }
-.chg-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: start; gap: 12px; }
+.chg-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; } /* (both as high as the page, whatever is in them: nothing moves) */
 .chg-cols > .vtile { margin: 0; min-width: 0; max-height: 100%; }
 .chg-list { position: relative; overflow: hidden auto; padding: 10px; }
 .chg-group { position: relative; }
@@ -2374,6 +2374,8 @@ a.vchip:hover { text-decoration: underline; }
 .chg-branch { flex: 0 1 auto; min-width: 30px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chg-tag.new { color: var(--ok); } .chg-tag.gone { color: var(--err); } .chg-tag.warn { color: var(--warn); }
 .chg-diff { display: flex; flex-direction: column; gap: 10px; }
+.chg-diff.busy > * { animation: chg-busy .2s .4s both; } /* only when git takes long */
+@keyframes chg-busy { from { opacity: 1; } to { opacity: .45; } }
 .chg-fhead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .chg-fhead .chg-path { flex: 0 1 auto; font-size: 13px; }
 .chg-turn button, .chg-step { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; }
@@ -2400,7 +2402,7 @@ a.vchip:hover { text-decoration: underline; }
   .chg-cols.list-shut > .chg-list { max-height: 210px; } /* over the diff: the first few commits */
   .chg-list-toggle .chg-chev { transform: rotate(90deg); }
   .chg-cols:not(.list-shut) .chg-list-toggle .chg-chev { transform: rotate(-90deg); }
-  .chg-cols > .chg-diff { max-height: 75vh; }
+  .chg-cols > .chg-diff { height: 75vh; }
 }
 
 /* the list collapsed to the left: the graph, the start of each commit's message, and the names of the open one's files */
