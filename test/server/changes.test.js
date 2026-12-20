@@ -190,6 +190,25 @@ test('files not committed in another worktree the session worked in, each from t
   assert.deepEqual(removed.worktrees.map(worktree => worktree.branch).sort(), ['main', 'shell']);
 });
 
+test('worktrees of a repository whose folder is written in another way in the log: through a link', async () => {
+  const real = newSession(), links = fs.mkdtempSync(path.join(os.tmpdir(), 'so-links-'));
+  folders.push(links);
+  fs.symlinkSync(path.dirname(real.folder), path.join(links, 'l'), 'junction'); // the folder that holds the repository
+  const linked = path.join(links, 'l', path.basename(real.folder));
+  const beside = `${path.basename(real.folder)}-wt`;
+  real.git('worktree', 'add', '-q', '-b', 'beside', path.join('..', beside));
+  real.git('worktree', 'add', '-q', '-b', 'inside', path.join('.wt'));
+  folders.push(path.join(path.dirname(real.folder), beside));
+  const session = newSession('claude', { repo: linked });
+  const turns = {};
+  for (const [branch, worktree] of [['beside', path.join(links, 'l', beside)], ['inside', path.join(linked, '.wt')]]) {
+    turns[branch] = sure(session.call('Edit', { file_path: path.join(worktree, 'app.js') }));
+    fs.writeFileSync(path.join(worktree, 'app.js'), 'x\n');
+  }
+  const { worktrees } = await session.changes();
+  assert.deepEqual(Object.fromEntries(worktrees.map(({ branch, files }) => [branch, files[0].turn])), turns);
+});
+
 test('a commit on the branch of one worktree does not hide the turn of the same file in another', async () => {
   const session = newSession(), other = path.join(session.folder, '.wt');
   session.git('worktree', 'add', '-q', '-b', 'feat', other);

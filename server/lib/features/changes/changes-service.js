@@ -74,6 +74,16 @@ async function readCommits(session, repositoryAt) {
   return commits;
 }
 
+// A folder can be written in two ways: as the log has it, and as git has it, with its links and short names resolved.
+// From both spellings of one folder, what makes them differ also does for the folders beside it.
+// → { toGit, toLogged }, for keys of paths
+function spellingsOf(loggedFolder, gitFolder) {
+  const logged = keyOf(loggedFolder).split('/'), git = keyOf(gitFolder).split('/');
+  while (logged.length > 1 && git.length > 1 && logged.at(-1) === git.at(-1)) { logged.pop(); git.pop(); }
+  const change = (from, to) => key => (key === from || key.startsWith(from + '/') ? to + key.slice(from.length) : key);
+  return { toGit: change(logged.join('/'), git.join('/')), toLogged: change(git.join('/'), logged.join('/')) };
+}
+
 // The worktrees the session has files in: the one of its folder first (whatever its state), then the repository's others
 // that its calls worked in → [{ repo, calls }]. calls: those that worked there; null: all, as there is no other one.
 async function worktreesOfSession(session, calls, repositoryAt) {
@@ -91,13 +101,13 @@ async function worktreesOfSession(session, calls, repositoryAt) {
   // The worktree a place is in: the innermost one, as one can be in a folder of another. Only the folder a call ran in
   // is looked up on disk. A path that a command names is compared as text: it can be anything, also part of a URL
   // (//host/…), which Windows would look for on the network.
-  const [asLogged, asGit] = [known.roots[0], known.roots.at(-1)].map(keyOf);
-  const asGitHas = key => (key === asLogged || key.startsWith(asLogged + '/') ? asGit + key.slice(asLogged.length) : key);
+  const { toGit, toLogged } = spellingsOf(known.roots[0], known.roots.at(-1));
+  const innermost = key => tops.filter(each => key === each.key || key.startsWith(each.key + '/')).sort((a, b) => b.key.length - a.key.length)[0]?.key;
   const topByPlace = new Map();
   const topOf = (place, isCallFolder) => {
     if (!topByPlace.has(place)) {
-      const key = isCallFolder ? keyOf(repository.realPath(place)) : asGitHas(keyOf(place));
-      topByPlace.set(place, tops.filter(each => key === each.key || key.startsWith(each.key + '/')).sort((a, b) => b.key.length - a.key.length)[0]?.key);
+      const key = keyOf(isCallFolder ? repository.realPath(place) : place);
+      topByPlace.set(place, innermost(key) ?? innermost(toGit(key)));
     }
     return topByPlace.get(place);
   };
@@ -108,10 +118,11 @@ async function worktreesOfSession(session, calls, repositoryAt) {
     for (const key of new Set(tops)) callsIn.get(key)?.push(call);
   }
   const ownKey = own.state === 'ok' ? keyOf(path.resolve(own.top)) : null;
-  // (found by a folder its calls ran in, when there is one: so the paths in the log are known as they are written there)
+  // (found by a folder its calls ran in, when there is one, and known by both spellings: the log can have either)
   const others = await Promise.all(tops.filter(({ key }) => key !== ownKey && callsIn.get(key).length).map(async ({ top, key }) => {
     const folder = callsIn.get(key).map(call => call.folder).find(each => each && repository.isFolder(each) && topOf(each, true) === key);
-    return { repo: await repositoryAt(folder || top), calls: callsIn.get(key) };
+    const repo = await repositoryAt(folder || top);
+    return { repo: repo.state === 'ok' ? { ...repo, roots: [...new Set([...repo.roots, toLogged(key)])] } : repo, calls: callsIn.get(key) };
   }));
   return [{ repo: own, calls: callsIn.get(ownKey) ?? null }, ...others.filter(({ repo }) => repo.state === 'ok')];
 }

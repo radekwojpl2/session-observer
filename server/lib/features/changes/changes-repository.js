@@ -158,16 +158,18 @@ async function baseOf(repository) {
 const branchOf = repository => runGit(repository.folder, ['symbolic-ref', '--short', '-q', 'HEAD']).then(({ text }) => text.trim() || null, () => null);
 
 // the text of a file git does not track → { text, cut }, { binary: true } or { unreadable: true }. Only a plain file
-// in the repository's folder is read: not a link, and not a file behind a linked folder.
+// in the repository's folder is read: not a link, and not a file behind a linked folder. It is opened first, and what is
+// open is then checked, so it cannot be changed for another file in between. (Opening a pipe does not wait.)
+const READ_NO_LINK = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
 async function readUntracked(repository, file) {
   const full = path.join(repository.top, file);
   let handle = null;
   try {
+    handle = await fs.promises.open(full, READ_NO_LINK);
+    const opened = await handle.stat({ bigint: true }), named = await fs.promises.lstat(full, { bigint: true });
     const inside = path.relative(await fs.promises.realpath(repository.top), await fs.promises.realpath(full));
-    if (inside.startsWith('..') || path.isAbsolute(inside) || !(await fs.promises.lstat(full)).isFile()) return { unreadable: true };
-    handle = await fs.promises.open(full, 'r');
-    const { size } = await handle.stat();
-    const length = Math.min(size, MAX_UNTRACKED_BYTES);
+    if (!opened.isFile() || !named.isFile() || opened.ino !== named.ino || inside.startsWith('..') || path.isAbsolute(inside)) return { unreadable: true };
+    const size = Number(opened.size), length = Math.min(size, MAX_UNTRACKED_BYTES);
     const { bytesRead, buffer } = await handle.read(Buffer.alloc(length), 0, length, 0);
     const content = buffer.subarray(0, bytesRead);
     return content.includes(0) ? { binary: true } : { text: content.toString('utf8'), cut: size > bytesRead };
