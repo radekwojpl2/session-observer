@@ -95,7 +95,7 @@ function filesOfTokens(tokens) {
   return [...files.values()];
 }
 
-// The files of each commit, against its first parent → Map sha → { parent, files }. A commit the repository no longer
+// The files of each commit, against its first parent → Map sha → { parent, parents, files }. A commit the repository no longer
 // has is left out.
 async function commitFiles(repository, shas) {
   const commits = new Map();
@@ -109,7 +109,8 @@ async function commitFiles(repository, shas) {
     take();
     const [own, parents] = token.slice(1).split(FIELD);
     sha = own;
-    commits.set(sha, { parent: parents.trim().split(' ')[0] || null, files: [] });
+    const all = parents.trim().split(' ').filter(Boolean);
+    commits.set(sha, { parent: all[0] || null, parents: all, files: [] });
   }
   take();
   return commits;
@@ -145,11 +146,14 @@ async function filtersTurnedOff(repository) {
   return [...names].flatMap(name => [`filter.${name}.clean=`, `filter.${name}.smudge=`, `filter.${name}.process=`, `filter.${name}.required=false`]);
 }
 
+// the commit the folder is at, or null: none yet
+const headOf = repository => runGit(repository.folder, ['rev-parse', '--quiet', '--verify', 'HEAD']).then(({ text }) => text.trim(), () => null);
+
 // what the files on disk are compared with: the last commit, or an empty tree in a repository with no commit yet
 const EMPTY_TREE = { sha1: '4b825dc642cb6eb9a060e54bf8d69288fbee4904', sha256: '6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321' };
 async function baseOf(repository) {
-  const head = await runGit(repository.folder, ['rev-parse', '--quiet', '--verify', 'HEAD']).catch(() => null);
-  if (head) return head.text.trim();
+  const head = await headOf(repository);
+  if (head) return head;
   const format = await runGit(repository.folder, ['rev-parse', '--show-object-format']).catch(() => ({ text: 'sha1' }));
   return EMPTY_TREE[format.text.trim()] || EMPTY_TREE.sha1;
 }
@@ -193,8 +197,11 @@ async function untrackedFile(repository, name, isHidden) {
   return { path: name, status: 'added', untracked: true, added: isCounted ? linesOf(content.text).length : null, removed: 0, binary: !!content.binary };
 }
 
+// when a file was last written (ISO), or null: it is not there any more
+const writtenAt = (repository, file) => fs.promises.lstat(path.join(repository.top, file)).then(({ mtimeMs }) => new Date(mtimeMs).toISOString(), () => null);
+
 // The files that differ from the last commit, and those git does not track (but for the ones it ignores) → { files,
-// left }. left: how many files git does not track are left out, past MAX_UNTRACKED_FILES. isHidden(path): its content
+// left }. left: how many files git does not track are left out, past MAX_UNTRACKED_FILES. Each has writtenAt, too. isHidden(path): its content
 // is not read.
 async function uncommittedFiles(repository, isHidden) {
   const [config, base] = await Promise.all([filtersTurnedOff(repository), baseOf(repository)]);
@@ -207,6 +214,9 @@ async function uncommittedFiles(repository, isHidden) {
   const shown = names.slice(0, MAX_UNTRACKED_FILES);
   for (let index = 0; index < shown.length; index += READS_AT_ONCE) {
     files.push(...await Promise.all(shown.slice(index, index + READS_AT_ONCE).map(name => untrackedFile(repository, name, isHidden))));
+  }
+  for (let index = 0; index < files.length; index += READS_AT_ONCE) {
+    await Promise.all(files.slice(index, index + READS_AT_ONCE).map(async file => { file.writtenAt = await writtenAt(repository, file.path); }));
   }
   return { files, left: names.length - shown.length };
 }
@@ -266,4 +276,4 @@ async function uncommittedDiff(repository, file) {
   return hunksOfPatch(text, cut);
 }
 
-module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, commitFiles, lastCommitTimes, uncommittedFiles, commitDiff, uncommittedDiff, hunksOfPatch, MAX_DIFF_LINES };
+module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, commitDiff, uncommittedDiff, hunksOfPatch, MAX_DIFF_LINES };

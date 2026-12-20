@@ -330,7 +330,7 @@ TRANSLATIONS.en = (() => {
       turnNotKnown: 'turn not known', turnNotKnownTitle: 'No call of this session names this file. A script, another session or you can have changed it.',
       likely: 'likely', likelyTitle: 'The log does not say that this turn changed the file: a shell command of it names the file, or it made the commit.', openTurn: 'Open this turn on Route',
       fileOf: (index, total) => `File ${index} of ${total}`, previousFile: 'Previous file', nextFile: 'Next file',
-      diffCut: 'The diff is long: the rest is not shown.', onlyRenamed: 'Only the name changed.', noLines: 'No changed lines to show.', filesLeft: n => `${n} more new files are not shown.`,
+      diffCut: 'The diff is long: the rest is not shown.', onlyRenamed: 'Only the name changed.', noLines: 'No changed lines to show.', filesLeft: n => `${n} more new files are not shown.`, notFromHere: files => `${files} not from this session`, graph: 'Git graph',
     },
     files: 'Files', noFiles: 'No files read or edited.', filesSub: (n, top) => `${n} touched · top ${top}`, openLatest: 'click to open the latest call',
     commands: 'Commands', noCommands: 'No shell commands.', topN: n => `top ${n}`, latestX: x => `latest: ${x}`,

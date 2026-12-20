@@ -320,7 +320,7 @@ TRANSLATIONS.zh = (() => {
       turnNotKnown: '轮次未知', turnNotKnownTitle: '此会话中没有调用提到这个文件。可能是脚本、其他会话或你更改了它。',
       likely: '可能', likelyTitle: '日志没有说明这一轮更改了该文件：它的某条 shell 命令提到了该文件，或者这一轮做了提交。', openTurn: '在路线中打开这一轮',
       fileOf: (index, total) => `第 ${index} 个文件，共 ${total} 个`, previousFile: '上一个文件', nextFile: '下一个文件',
-      diffCut: '差异太长：其余部分未显示。', onlyRenamed: '只更改了名称。', noLines: '没有可显示的更改行。', filesLeft: n => `还有 ${n} 个新文件未显示。`,
+      diffCut: '差异太长：其余部分未显示。', onlyRenamed: '只更改了名称。', noLines: '没有可显示的更改行。', filesLeft: n => `还有 ${n} 个新文件未显示。`, notFromHere: files => `${files}不属于此会话`, graph: 'Git 图',
     },
     files: '文件', noFiles: '没有读取或编辑任何文件。', filesSub: (n, top) => `涉及 ${n} 个 · 前 ${top} 个`, openLatest: '点击打开最近一次调用',
     commands: '命令', noCommands: '没有 Shell 命令。', topN: n => `前 ${n} 个`, latestX: x => `最近：${x}`,

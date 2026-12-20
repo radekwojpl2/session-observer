@@ -13,9 +13,9 @@ const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server'
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
   'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/code-highlight.js',
-  'features/changes/model.js', 'features/changes/render.js', 'features/changes/controls.js',
+  'features/changes/model.js', 'features/changes/graph.js', 'features/changes/render.js', 'features/changes/controls.js',
 ];
-const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines'];
+const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines', 'changesGroups', 'changesGraph', 'graphRowHtml'];
 
 const file = (name, more = {}) => ({ path: name, status: 'modified', added: 1, removed: 1, turn: { seq: 10, likely: false }, ...more });
 const commit = (letter, files, more = {}) => ({ sha: letter.repeat(40), subject: `feat: ${letter}`, branch: 'main', time: '2026-12-20T10:00:00.000Z', seq: 12, files, ...more });
@@ -108,19 +108,84 @@ test('the file you looked at is committed: the view stays on it, in its commit',
   assert.match(html, new RegExp(`chg-file cur" data-chg-file="b\\.js" data-chg-group="${'c'.repeat(40)}"`));
 });
 
-test('another worktree: its files not committed, with its branch; a branch shows only where it changes', async () => {
+test('another worktree: its files not committed, with its branch; a branch is named at its newest commit', async () => {
   const worktree = { folder: 'D:/repo/wt', branch: 'feat/x', files: [file('a.js')], left: 0 };
-  const commits = [commit('b', [file('b.js')], { branch: 'feat/x' }), commit('c', [file('c.js')], { branch: 'feat/x' }), commit('d', [file('d.js')])];
+  const commits = [commit('b', [file('b.js')], { branch: 'feat/x' }), commit('c', [file('c.js')], { branch: 'feat/x' }), commit('d', [file('d.js')]), commit('e', [file('e.js')], { branch: 'feat/x' })];
   const tab = page({ changes: { ...changed([file('a.js')], commits), worktrees: [worktree] }, diffs: {} });
   let html = await tab.draw();
   assert.match(html, /2 files not committed/);
   const heads = html.match(/<button type="button" class="chg-head"[^]*?<\/button>/g);
-  assert.deepEqual(heads.map(head => /chg-branch"[^>]*>([^<]*)/.exec(head)?.[1] ?? null), [null, 'feat/x', null, null, 'main']);
+  assert.deepEqual(heads.map(head => /chg-branch"[^>]*>([^<]*)/.exec(head)?.[1] ?? null), [null, 'feat/x', null, null, 'main', null]);
   assert.match(heads[1], /title="D:\/repo\/wt"/);
   tab.click({ chgFile: 'a.js', chgGroup: 'worktree:D:/repo/wt' });
   html = await tab.draw();
   assert.equal(tab.requests.at(-1), '/api/changes/diff?session=s1&file=a.js&worktree=D%3A%2Frepo%2Fwt');
   assert.match(html, /chg-file cur" data-chg-file="a\.js" data-chg-group="worktree:/);
+});
+
+// the graph of commits given as 'sha branch parent,parent', newest first: for each row its lane, and its lines as
+// '<part> <from>><to>', with ~ for a dashed one
+function graphOf(commits, { head = null, branch = 'main' } = {}) {
+  const tab = page({});
+  const data = { commits: commits.map(text => { const [sha, name, parents] = text.split(' '); return commit(sha, [], { sha, branch: name, parents: parents ? parents.split(',') : [] }); }), notCommitted: { state: 'ok', branch, head, files: [], left: 0 } };
+  const { rows, laneCount } = tab.changesGraph(tab.changesGroups(data));
+  return { laneCount, colors: rows.map(row => row.color), rows: rows.map(row => [row.lane, ...row.lines.map(({ part, from, to, dashed }) => `${part} ${from}>${to}${dashed ? '~' : ''}`)].join(' ')) };
+}
+
+test('graph: one branch is one line, from the folder\'s commit down; dashed past commits that are not the session\'s', () => {
+  const { laneCount, rows } = graphOf(['c main b', 'b main x', 'a main'], { head: 'c' });
+  assert.equal(laneCount, 1);
+  assert.deepEqual(rows, ['0 out 0>0', '0 in 0>0 out 0>0', '0 in 0>0 out 0>0~', '0 in 0>0~']);
+  assert.deepEqual(graphOf(['b feat a', 'a feat'], { head: 'zz' }).rows, ['0', '0 out 0>0', '0 in 0>0'], 'the folder is at a commit of someone else');
+});
+
+test('graph: two branches from one commit, a branch on top of another, and a merge', () => {
+  const fork = graphOf(['d two a', 'c one b', 'b one a', 'a main'], { head: 'zz', branch: 'other' });
+  assert.equal(fork.laneCount, 2);
+  assert.deepEqual(fork.rows, ['0', '0 out 0>0', '1 pass 0>0 out 1>1', '1 pass 0>0 in 1>1 out 1>1', '0 in 0>0 in 1>0']);
+  assert.equal(fork.colors[2], fork.colors[3]);
+  assert.equal(new Set(fork.colors).size, 4, 'each branch has its colour');
+
+  assert.deepEqual(graphOf(['b two a', 'a one'], { head: 'b', branch: 'two' }).rows, ['0 out 0>0', '0 in 0>0 out 0>0', '0 in 0>0'], 'stacked: one line');
+
+  const merge = graphOf(['m main b,c', 'c side a', 'b main a', 'a main'], { head: 'm' });
+  assert.deepEqual(merge.rows, ['0 out 0>0', '0 in 0>0 out 0>0 out 0>1', '1 pass 0>0 in 1>1 out 1>1', '0 in 0>0 pass 1>1 out 0>0', '0 in 0>0 in 1>0']);
+});
+
+test('graph: the same branch name in two repositories is two branches; no repository, no dot', () => {
+  const tab = page({});
+  const commits = [commit('b', [], { repository: 1 }), commit('a', [], { repository: 0 })];
+  const { rows } = tab.changesGraph(tab.changesGroups({ commits, notCommitted: { state: 'gone' } }));
+  assert.deepEqual(rows.map(row => row.lines.length), [0, 0, 0]);
+  assert.notEqual(rows[1].color, rows[2].color);
+  assert.ok(!tab.graphRowHtml(rows[0], 1, '').includes('<circle'));
+});
+
+test('graph: collapsed it is a dot for each commit, and it expands again; one lane has nothing to collapse', async () => {
+  const commits = [commit('c', [], { branch: 'two', parents: [] }), commit('b', [], { branch: 'one', parents: ['a'.repeat(40)] }), commit('a', [], { branch: 'one', parents: [] })];
+  commits[0].parents = ['a'.repeat(40)];
+  const tab = page({ changes: changed([], commits) });
+  const open = await tab.draw();
+  assert.match(open, /data-chg-graph aria-expanded="true"/);
+  assert.match(open, /<(line|path) /);
+  tab.click({ chgGraph: '' });
+  const shut = await tab.draw();
+  assert.match(shut, /data-chg-graph aria-expanded="false"/);
+  assert.ok(!/<(line|path) /.test(shut));
+  assert.equal(shut.match(/<circle/g).length, open.match(/<circle/g).length);
+  tab.click({ chgGraph: '' });
+  assert.equal(await tab.draw(), open);
+  assert.ok(!(await page({ changes: changed([], [commit('b', [])]) }).draw()).includes('data-chg-graph'));
+});
+
+test('graph: 200 branches stay in the width there is, and it draws fast', () => {
+  const tab = page({}), started = Date.now();
+  const commits = Array.from({ length: 200 }, (_, index) => commit('x', [], { sha: `s${index}`, branch: `b${index}`, parents: index < 199 ? ['s199'] : [] }));
+  const { rows, laneCount } = tab.changesGraph(tab.changesGroups({ commits, notCommitted: { state: 'gone' } }));
+  const html = rows.map(row => tab.graphRowHtml(row, laneCount, 'a "b" <i>')).join('');
+  assert.ok(Date.now() - started < 1000);
+  assert.ok(Number(/width="(\d+)"/.exec(html)[1]) <= 110, /width="(\d+)"/.exec(html)[1]);
+  assert.ok(!html.includes('<i>'));
 });
 
 test('a secret or binary file: its name and why, and its diff is never asked for', async () => {
@@ -146,6 +211,13 @@ test('nothing to show: the view says why', async () => {
   assert.match(html, /the folder is gone/);
   assert.match(html, /no longer in the repository/);
   assert.match(html, /data-chg-file="c\.js"/);
+});
+
+test('files of other sessions: only their number, in the group, and when there is nothing else', async () => {
+  const some = changed([file('a.js')]); some.notCommitted.others = 2;
+  assert.match(await page({ changes: some, diffs: {} }).draw(), /2 files not from this session/);
+  const none = changed([], [commit('b', [])]); none.notCommitted.others = 1;
+  assert.match(await page({ changes: none }).draw(), /no changes · 1 file not from this session/);
 });
 
 test('it is read again when the session goes on, not while the page is frozen, and after the server started again', async () => {

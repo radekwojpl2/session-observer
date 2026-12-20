@@ -322,7 +322,7 @@ TRANSLATIONS.de = (() => {
       turnNotKnown: 'Runde unbekannt', turnNotKnownTitle: 'Kein Aufruf dieser Sitzung nennt diese Datei. Ein Skript, eine andere Sitzung oder du kannst sie geändert haben.',
       likely: 'wahrscheinlich', likelyTitle: 'Das Log sagt nicht, dass diese Runde die Datei geändert hat: Ein Shell-Befehl darin nennt sie, oder die Runde hat den Commit gemacht.', openTurn: 'Diese Runde in der Route öffnen',
       fileOf: (index, total) => `Datei ${index} von ${total}`, previousFile: 'Vorherige Datei', nextFile: 'Nächste Datei',
-      diffCut: 'Der Diff ist lang: Der Rest wird nicht gezeigt.', onlyRenamed: 'Nur der Name hat sich geändert.', noLines: 'Keine geänderten Zeilen zu zeigen.', filesLeft: n => `${n} weitere neue Dateien werden nicht gezeigt.`,
+      diffCut: 'Der Diff ist lang: Der Rest wird nicht gezeigt.', onlyRenamed: 'Nur der Name hat sich geändert.', noLines: 'Keine geänderten Zeilen zu zeigen.', filesLeft: n => `${n} weitere neue Dateien werden nicht gezeigt.`, notFromHere: files => `${files} nicht aus dieser Sitzung`, graph: 'Git-Graph',
     },
     files: 'Dateien', noFiles: 'Keine Dateien gelesen oder geändert.', filesSub: (n, top) => `${n} genutzt · Top ${top}`, openLatest: 'klicken, um den letzten Aufruf zu öffnen',
     commands: 'Befehle', noCommands: 'Keine Shell-Befehle.', topN: n => `Top ${n}`, latestX: x => `zuletzt: ${x}`,

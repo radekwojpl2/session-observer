@@ -320,7 +320,7 @@ TRANSLATIONS.ja = (() => {
       turnNotKnown: 'ターン不明', turnNotKnownTitle: 'このセッションの呼び出しにこのファイルの名前はありません。スクリプト、別のセッション、またはあなたが変更した可能性があります。',
       likely: '推定', likelyTitle: 'このターンがファイルを変更したとはログに記録されていません。シェルコマンドがファイル名を含むか、このターンでコミットされました。', openTurn: 'このターンをルートで開く',
       fileOf: (index, total) => `ファイル ${index} / ${total}`, previousFile: '前のファイル', nextFile: '次のファイル',
-      diffCut: '差分が長いため、残りは表示していません。', onlyRenamed: '名前だけが変わりました。', noLines: '表示する変更行はありません。', filesLeft: n => `ほかに新規ファイルが ${n} 件あります(非表示)。`,
+      diffCut: '差分が長いため、残りは表示していません。', onlyRenamed: '名前だけが変わりました。', noLines: '表示する変更行はありません。', filesLeft: n => `ほかに新規ファイルが ${n} 件あります(非表示)。`, notFromHere: files => `このセッション以外の${files}`, graph: 'Gitグラフ',
     },
     files: 'ファイル', noFiles: '読み取りも編集もされたファイルはありません。', filesSub: (n, top) => `使用 ${n} · 上位 ${top}`, openLatest: 'クリックで最新の呼び出しを開く',
     commands: 'コマンド', noCommands: 'シェルコマンドはありません。', topN: n => `上位 ${n}`, latestX: x => `最新: ${x}`,

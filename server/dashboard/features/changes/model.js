@@ -50,17 +50,25 @@ function refreshChanges(sessionId) {
 }
 
 // ---- the groups: the files not committed, in the session's folder and in each other worktree, then each commit, newest
-// first. newBranch: the branch of a group, when it is not the one of the group above (the first one's is in the header)
+// first. newBranch: the branch to name in a group: at its newest commit, and at another worktree, but not when it is the
+// one of the group above (the first one's is in the header); the graph shows the rest
 
+const branchKeyOf = group => `${group.repository ?? ''}\n${group.branch}`; // two repositories can have the same names
 const isUncommittedGroup = id => id === NOT_COMMITTED || id.startsWith(IN_WORKTREE);
 
 function changesGroups({ notCommitted, worktrees = [], commits }) {
+  const uncommitted = ({ folder, branch, head, repository, files, others, left }, id) => ({ id, commit: null, folder, branch, head, repository, files: files || [], others: others || 0, left: left || 0 });
   const groups = [
-    { id: NOT_COMMITTED, commit: null, folder: notCommitted.folder, branch: notCommitted.branch, files: notCommitted.files || [], left: notCommitted.left || 0 },
-    ...worktrees.map(({ folder, branch, files, left }) => ({ id: IN_WORKTREE + folder, commit: null, folder, branch, files, left })),
-    ...commits.map(commit => ({ id: commit.sha, commit, branch: commit.branch, files: commit.files || [], left: 0 })),
+    uncommitted(notCommitted, NOT_COMMITTED),
+    ...worktrees.map(worktree => uncommitted(worktree, IN_WORKTREE + worktree.folder)),
+    ...commits.map(commit => ({ id: commit.sha, commit, branch: commit.branch, repository: commit.repository, parents: commit.parents || [], files: commit.files || [], others: 0, left: 0 })),
   ];
-  return groups.map((group, index) => ({ ...group, newBranch: index && group.branch && group.branch !== groups[index - 1].branch ? group.branch : null }));
+  const named = new Set();
+  return groups.map((group, index) => {
+    const key = branchKeyOf(group), isNamed = named.has(key);
+    if (group.commit) named.add(key);
+    return { ...group, newBranch: index && group.branch && !isNamed && key !== branchKeyOf(groups[index - 1]) ? group.branch : null };
+  });
 }
 
 // The file shown: the one you picked; once it is committed, as the newest commit that has it; or else the first file of

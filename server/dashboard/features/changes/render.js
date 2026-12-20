@@ -5,13 +5,15 @@ const SHORT_SHA = 7;
 const changesMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
 const changesTag = (text, className = '', title = '') => `<span class="chg-tag ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
 
-// why nothing not committed can be read, or that there is none
+const othersNote = others => TEXT.changes.notFromHere(countOf(others, 'file'));
+
+// why nothing not committed can be read, or that there is none of this session
 function notCommittedNote(notCommitted) {
   const text = TEXT.changes;
   if (notCommitted.state === 'noRepository') return text.noRepository;
   if (notCommitted.state === 'gone') return text.folderGone;
   if (notCommitted.state === 'failed') return text.cantRead(notCommitted.error);
-  return text.noChanges;
+  return notCommitted.others ? `${text.noChanges} · ${othersNote(notCommitted.others)}` : text.noChanges;
 }
 
 // a path with its folder quiet; a long one loses its start (dashboard.css)
@@ -36,17 +38,19 @@ function changesFileHtml(group, file, isShown) {
     + `${changesPathHtml(file.path)}${file.turn ? '' : turnNotKnownHtml()}${changesTagsHtml(file)}${changesCountsHtml(file)}</button>`;
 }
 
-function changesGroupHtml(sessionId, group, shown, data) {
+// graph: what graph.js draws beside the group → { row, laneCount }
+function changesGroupHtml(sessionId, group, shown, data, { row, laneCount }) {
   const { commit, files, left: leftOut } = group;
   const isOpen = files.length > 0 && isChangesGroupOpen(sessionId, group, shown);
   const note = commit ? (commit.files ? formatTime(commit.time) : TEXT.changes.commitGone) : files.length ? countOf(files.length + leftOut, 'file') : notCommittedNote(data.notCommitted);
   const title = commit ? [commit.sha, commit.subject, commit.branch].filter(Boolean).join('\n') : group.folder || '';
   const name = commit ? `<span class="mono chg-sha">${escapeHtml(commit.sha.slice(0, SHORT_SHA))}</span><span class="chg-subject">${escapeHtml(commit.subject)}</span>` : `<b class="chg-subject">${escapeHtml(TEXT.changes.notCommitted)}</b>`;
-  const branch = group.newBranch ? `<span class="chg-tag chg-branch" title="${escapeHtml(TEXT.changes.branch(group.newBranch))}">${escapeHtml(group.newBranch)}</span>` : '';
-  const left = leftOut ? `<p class="chg-note muted">${escapeHtml(TEXT.changes.filesLeft(leftOut))}</p>` : '';
-  return `<section class="chg-group${isOpen ? ' open' : ''}"><button type="button" class="chg-head" data-chg-toggle="${escapeHtml(group.id)}" aria-expanded="${isOpen}"${files.length ? '' : ' disabled'}${title ? ` title="${escapeHtml(title)}"` : ''}>`
+  const branch = group.newBranch ? `<span class="chg-tag chg-branch" style="border-color:${row.color}" title="${escapeHtml(TEXT.changes.branch(group.newBranch))}">${escapeHtml(group.newBranch)}</span>` : '';
+  const notes = [group.others ? othersNote(group.others) : '', leftOut ? TEXT.changes.filesLeft(leftOut) : ''].filter(Boolean).map(note => `<p class="chg-note muted">${escapeHtml(note)}</p>`).join('');
+  const graph = graphRowHtml(row, laneCount, group.branch ? TEXT.changes.branch(group.branch) : '');
+  return `<section class="chg-group${isOpen ? ' open' : ''}" style="padding-left:${graphWidth(laneCount)}px">${graph}<button type="button" class="chg-head" data-chg-toggle="${escapeHtml(group.id)}" aria-expanded="${isOpen}"${files.length ? '' : ' disabled'}${title ? ` title="${escapeHtml(title)}"` : ''}>`
     + `<span class="chg-chev" aria-hidden="true"></span>${name}${branch}<span class="chg-when">${escapeHtml(note)}</span></button>`
-    + `${isOpen ? files.map(file => changesFileHtml(group, file, file === shown?.file)).join('') + left : ''}</section>`;
+    + `${isOpen ? files.map(file => changesFileHtml(group, file, file === shown?.file)).join('') + notes : ''}</section>`;
 }
 
 // ---- the diff
@@ -106,8 +110,12 @@ function changesFilePanelHtml(sessionId, shown) {
     + `${changesDiffHtml(sessionId, shown)}</section>`;
 }
 
+// the button that collapses the graph; one lane takes no more room than the dots alone, so it has none
+const graphToggleHtml = laneCount => (laneCount < 2 ? '' : `<button type="button" class="chg-graph-toggle${isGraphCollapsed ? '' : ' open'}" data-chg-graph aria-expanded="${!isGraphCollapsed}"><span class="chg-chev" aria-hidden="true"></span>${escapeHtml(TEXT.changes.graph)}</button>`);
+
 function changesBodyHtml(sessionId, data) {
   const groups = changesGroups(data), shown = shownChange(sessionId, groups), { notCommitted, commits } = data;
+  const graph = changesGraph(groups), { rows, laneCount } = isGraphCollapsed ? collapsedGraph(graph) : graph;
   const uncommitted = groups.filter(group => !group.commit).reduce((sum, group) => sum + group.files.length + group.left, 0);
   if (!commits.length && !shown) return changesMessage(notCommittedNote(notCommitted));
   const session = state.sessions.get(sessionId);
@@ -115,7 +123,7 @@ function changesBodyHtml(sessionId, data) {
     commits.length ? countOf(commits.length, 'commit') : '', notCommitted.branch ? TEXT.changes.branch(notCommitted.branch) : ''].filter(Boolean);
   return `<div class="ctxv chg"><header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(facts.join(' · '))}</div>
       <h2 class="vhead-title">${escapeHtml(session ? sessionName(session) : sessionId)}</h2></div></header>
-    <div class="chg-cols"><div class="vtile chg-list">${groups.map(group => changesGroupHtml(sessionId, group, shown, data)).join('')}</div>${changesFilePanelHtml(sessionId, shown)}</div></div>`;
+    <div class="chg-cols"><div class="vtile chg-list">${graphToggleHtml(graph.laneCount)}${groups.map((group, index) => changesGroupHtml(sessionId, group, shown, data, { row: rows[index], laneCount })).join('')}</div>${changesFilePanelHtml(sessionId, shown)}</div></div>`;
 }
 
 function changesViewHtml() {
@@ -126,7 +134,7 @@ function changesViewHtml() {
   if (!changesView.data) return changesMessage(TEXT.changes.cantRead(changesView.error));
   refreshChangesDiff(sessionId, shownChange(sessionId, changesGroups(changesView.data)));
   const session = state.sessions.get(sessionId);
-  const renderKey = [changesView.fetchedAt, changesDiff.readCount, changesPicked?.group, changesPicked?.path, [...changesGroupsOpen].join(' '), allTurns.length, session && sessionName(session)].join('|');
+  const renderKey = [isGraphCollapsed, changesView.fetchedAt, changesDiff.readCount, changesPicked?.group, changesPicked?.path, [...changesGroupsOpen].join(' '), allTurns.length, session && sessionName(session)].join('|');
   if (renderKey !== changesView.renderKey) Object.assign(changesView, { renderKey, html: changesBodyHtml(sessionId, changesView.data) });
   return changesView.html;
 }

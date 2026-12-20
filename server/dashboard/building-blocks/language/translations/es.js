@@ -322,7 +322,7 @@ TRANSLATIONS.es = (() => {
       turnNotKnown: 'turno desconocido', turnNotKnownTitle: 'Ninguna llamada de esta sesión nombra este archivo. Pudo cambiarlo un script, otra sesión o tú.',
       likely: 'probable', likelyTitle: 'El registro no dice que este turno cambió el archivo: un comando de shell suyo lo nombra, o el turno hizo el commit.', openTurn: 'Abrir este turno en Ruta',
       fileOf: (index, total) => `Archivo ${index} de ${total}`, previousFile: 'Archivo anterior', nextFile: 'Archivo siguiente',
-      diffCut: 'El diff es largo: el resto no se muestra.', onlyRenamed: 'Solo cambió el nombre.', noLines: 'No hay líneas cambiadas que mostrar.', filesLeft: n => `No se muestran ${n} archivos nuevos más.`,
+      diffCut: 'El diff es largo: el resto no se muestra.', onlyRenamed: 'Solo cambió el nombre.', noLines: 'No hay líneas cambiadas que mostrar.', filesLeft: n => `No se muestran ${n} archivos nuevos más.`, notFromHere: files => `${files} que no son de esta sesión`, graph: 'Grafo de Git',
     },
     files: 'Archivos', noFiles: 'No se leyó ni editó ningún archivo.', filesSub: (n, top) => `${n} usados · top ${top}`, openLatest: 'clic para abrir la última llamada',
     commands: 'Comandos', noCommands: 'No hay comandos de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,

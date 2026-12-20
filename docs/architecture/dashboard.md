@@ -49,7 +49,7 @@ flowchart LR
 | `/api/sessions`, `/api/sessions/<id>/…` (pin, delete, focus, picture, text) | `sessions/` |
 | `/api/events` | `events/` |
 | `/api/history`, `POST /api/clear` | `event-log/` |
-| `/api/changes`, `/api/changes/diff` | `changes/` |
+| `/api/changes`, `/api/changes/diff` | `changes/` ([how it works](../changes.md)) |
 | `/api/context` | `context/` |
 | `/api/export` | `export/` |
 | `/api/analyses`, `/api/sessions/<id>/analyses` | `analyses/` |

@@ -31,42 +31,56 @@ function subagentSessionsOf(session) {
   return found;
 }
 
-// The calls that can have changed a file, oldest first: { ts, seq, folder, files } of an edit call, { ts, seq, folder,
-// command } of a shell call. seq: the call they all stand for (a subagent's session), or null: each its own.
-function changingCallsOf(session, seq = null, visited = new Set()) {
-  if (visited.has(session)) return [];
-  visited.add(session);
+// the calls of one session that can have changed a file, kept until it has another event: who changed the files of a
+// folder is asked of every session
+const keptCalls = new WeakMap(); // session → { version, calls }
+function ownCallsOf(session) {
+  const version = `${session.events.length} ${session.events.at(-1)?.seq} ${session.eventCount}`;
+  if (keptCalls.get(session)?.version === version) return keptCalls.get(session).calls;
   const calls = [], failed = new Set();
   for (const event of session.events) if (CHANGED_NOTHING.has(event.event) && event.data?.tool_use_id) failed.add(event.data.tool_use_id);
   for (const event of session.events) {
     if (event.event !== 'PreToolUse') continue;
     const { tool_name: tool, tool_input: input, tool_use_id: id, cwd } = event.data || {};
-    const call = { ts: event.ts, seq: seq ?? event.seq, folder: cwd || session.cwd };
+    const call = { ts: event.ts, seq: event.seq, folder: cwd || session.cwd };
     const files = editedFilesOf(tool, input), command = shellCommandOf(tool, input);
     if (files.length && !failed.has(id)) calls.push({ ...call, files });
     else if (command) calls.push({ ...call, command }); // (one that failed can have changed files before it did)
   }
+  keptCalls.set(session, { version, calls });
+  return calls;
+}
+
+// The calls that can have changed a file, oldest first: { ts, seq, folder, files } of an edit call, { ts, seq, folder,
+// command } of a shell call. seq: the call they all stand for (a subagent's session), or null: each its own.
+function changingCallsOf(session, seq = null, visited = new Set()) {
+  if (visited.has(session)) return [];
+  visited.add(session);
+  const calls = ownCallsOf(session).map(call => (seq === null ? call : { ...call, seq }));
   for (const child of subagentSessionsOf(session)) calls.push(...changingCallsOf(child.session, seq ?? child.seq, visited));
   return calls.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
 }
 
 const isElsewhere = name => path.isAbsolute(name) || name.startsWith('..');
 
-// The places on disk a call is about: the files it edits; the folders a command goes to and the paths it names outside
-// its folder; or else the folder it ran in.
+// The places on disk a call is about: the files it edits; or the folder a command ran in, or those it goes to, and the
+// paths it names outside its folder. Kept with the call, as every session's are asked for.
 function placesOf(call) {
   const at = name => path.resolve(call.folder || '.', nativePath(name));
   if (call.files) return call.files.map(at);
-  const named = [...foldersGoneTo(call.command), ...[...pathWordsOf(call.command)].filter(word => isElsewhere(nativePath(word)))];
-  return named.length ? named.map(at) : [call.folder].filter(Boolean);
+  if (call.places) return call.places;
+  const goneTo = foldersGoneTo(call.command), named = [...pathWordsOf(call.command)].filter(word => isElsewhere(nativePath(word)));
+  return call.places = [...(goneTo.length ? goneTo.map(at) : [call.folder].filter(Boolean)), ...named.map(at)];
 }
 
 // The calls that name each of the files (paths in a repository), whose top folder can be any of the roots.
-// → callOf(file, { after, until, seq }): { seq, likely }, or null. Only calls after `after` and up to `until` count (ISO
-// times, null: no limit), and the call `seq` itself.
+// → callOf(file, { after, until, seq, writtenAt }): { seq, likely, ts }, or null. Only calls after `after` and up to
+// `until` count (ISO times, null: no limit), and the call `seq` itself; and only shell commands up to `writtenAt`: a
+// later one did not write the file.
 function callsByFile(calls, roots, files) {
   const wanted = new Set(files.map(keyOf));
   const names = new Set([...wanted].map(lastPartOf));
+  const anyName = names.size ? new RegExp([...names].map(name => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|'), IGNORES_CASE ? 'i' : '') : /(?!)/;
   const rootKeys = [...new Set(roots.map(root => keyOf(path.resolve(root)).replace(/\/$/, '') + '/'))];
   const edits = new Map(), shells = new Map();
 
@@ -88,13 +102,13 @@ function callsByFile(calls, roots, files) {
   for (const call of calls) {
     for (const name of call.files || []) note(edits, name, [call.folder], call);
     // a command can go to another folder first: its paths are also taken from the repository's top
-    if (call.command) for (const word of pathWordsOf(call.command)) note(shells, word, [call.folder, ...roots], call);
+    if (call.command && anyName.test(call.command)) for (const word of pathWordsOf(call.command)) note(shells, word, [call.folder, ...roots], call);
   }
-  return (file, { after = null, until = null, seq = null } = {}) => {
+  return (file, { after = null, until = null, seq = null, writtenAt = null } = {}) => {
     const isInRange = call => call.seq === seq || ((after === null || call.ts > after) && (until === null || call.ts <= until));
-    const lastIn = found => (found.get(keyOf(file)) || []).filter(isInRange).at(-1);
-    const edit = lastIn(edits), call = edit || lastIn(shells);
-    return call ? { seq: call.seq, likely: !edit } : null;
+    const callsIn = found => (found.get(keyOf(file)) || []).filter(isInRange);
+    const edit = callsIn(edits).at(-1), call = edit || callsIn(shells).filter(({ ts }) => writtenAt === null || ts <= writtenAt).at(-1);
+    return call ? { seq: call.seq, likely: !edit, ts: call.ts } : null;
   };
 }
 

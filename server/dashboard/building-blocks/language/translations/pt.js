@@ -322,7 +322,7 @@ TRANSLATIONS.pt = (() => {
       turnNotKnown: 'turno desconhecido', turnNotKnownTitle: 'Nenhuma chamada desta sessão cita este arquivo. Um script, outra sessão ou você pode ter feito a mudança.',
       likely: 'provável', likelyTitle: 'O log não diz que este turno mudou o arquivo: um comando de shell dele cita o arquivo, ou o turno fez o commit.', openTurn: 'Abrir este turno na Rota',
       fileOf: (index, total) => `Arquivo ${index} de ${total}`, previousFile: 'Arquivo anterior', nextFile: 'Próximo arquivo',
-      diffCut: 'O diff é longo: o resto não é mostrado.', onlyRenamed: 'Só o nome mudou.', noLines: 'Nenhuma linha alterada para mostrar.', filesLeft: n => `Mais ${n} arquivos novos não são mostrados.`,
+      diffCut: 'O diff é longo: o resto não é mostrado.', onlyRenamed: 'Só o nome mudou.', noLines: 'Nenhuma linha alterada para mostrar.', filesLeft: n => `Mais ${n} arquivos novos não são mostrados.`, notFromHere: files => `${files} que não são desta sessão`, graph: 'Grafo do Git',
     },
     files: 'Arquivos', noFiles: 'Nenhum arquivo lido ou editado.', filesSub: (n, top) => `${n} usados · top ${top}`, openLatest: 'clique para abrir a última chamada',
     commands: 'Comandos', noCommands: 'Nenhum comando de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,

@@ -324,7 +324,7 @@ TRANSLATIONS.pl = (() => {
       turnNotKnown: 'tura nieznana', turnNotKnownTitle: 'Żadne wywołanie w tej sesji nie wymienia tego pliku. Zmienić go mógł skrypt, inna sesja albo Ty.',
       likely: 'prawdopodobnie', likelyTitle: 'Log nie mówi, że ta tura zmieniła plik: jej polecenie powłoki wymienia plik albo powstał w niej commit.', openTurn: 'Otwórz tę turę na Trasie',
       fileOf: (index, total) => `Plik ${index} z ${total}`, previousFile: 'Poprzedni plik', nextFile: 'Następny plik',
-      diffCut: 'Różnice są długie: reszty nie widać.', onlyRenamed: 'Zmieniła się tylko nazwa.', noLines: 'Brak zmienionych wierszy do pokazania.', filesLeft: n => `Nie pokazano kolejnych nowych plików: ${n}.`,
+      diffCut: 'Różnice są długie: reszty nie widać.', onlyRenamed: 'Zmieniła się tylko nazwa.', noLines: 'Brak zmienionych wierszy do pokazania.', filesLeft: n => `Nie pokazano kolejnych nowych plików: ${n}.`, notFromHere: files => `${files} spoza tej sesji`, graph: 'Graf gita',
     },
     files: 'Pliki', noFiles: 'Nie odczytano ani nie edytowano plików.', filesSub: (n, top) => `użyte: ${n} · top ${top}`, openLatest: 'kliknij, aby otworzyć ostatnie wywołanie',
     commands: 'Polecenia', noCommands: 'Brak poleceń powłoki.', topN: n => `top ${n}`, latestX: x => `ostatnie: ${x}`,

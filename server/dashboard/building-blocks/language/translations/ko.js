@@ -320,7 +320,7 @@ TRANSLATIONS.ko = (() => {
       turnNotKnown: '턴 알 수 없음', turnNotKnownTitle: '이 세션의 어떤 호출도 이 파일을 언급하지 않습니다. 스크립트, 다른 세션 또는 사용자가 변경했을 수 있습니다.',
       likely: '추정', likelyTitle: '이 턴이 파일을 변경했다고 로그에 나와 있지는 않습니다. 셸 명령이 파일을 언급하거나 이 턴에서 커밋했습니다.', openTurn: '경로에서 이 턴 열기',
       fileOf: (index, total) => `파일 ${index}/${total}`, previousFile: '이전 파일', nextFile: '다음 파일',
-      diffCut: '차이가 길어 나머지는 표시하지 않습니다.', onlyRenamed: '이름만 바뀌었습니다.', noLines: '표시할 변경된 줄이 없습니다.', filesLeft: n => `새 파일 ${n}개가 더 있습니다(표시 안 함).`,
+      diffCut: '차이가 길어 나머지는 표시하지 않습니다.', onlyRenamed: '이름만 바뀌었습니다.', noLines: '표시할 변경된 줄이 없습니다.', filesLeft: n => `새 파일 ${n}개가 더 있습니다(표시 안 함).`, notFromHere: files => `이 세션의 것이 아닌 ${files}`, graph: 'Git 그래프',
     },
     files: '파일', noFiles: '읽거나 편집한 파일이 없습니다.', filesSub: (n, top) => `사용 ${n} · 상위 ${top}`, openLatest: '클릭해 최근 호출 열기',
     commands: '명령', noCommands: '셸 명령이 없습니다.', topN: n => `상위 ${n}`, latestX: x => `최근: ${x}`,

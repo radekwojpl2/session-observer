@@ -19,6 +19,7 @@ const PAGES = [
   ['docs/features.md', 'Features', 'Use', 'Features'],
   ['docs/use-cases.md', 'Use-cases', 'Use', 'Use cases'],
   ['docs/guide.md', 'Guide', 'Use', 'Guide'],
+  ['docs/changes.md', 'Changes', 'Use', 'How Changes works'],
   ['docs/export.md', 'Export', 'Use', 'Export'],
   ['docs/architecture/README.md', 'Architecture', 'Architecture', 'Architecture (arc42)'],
   ['docs/architecture/dashboard.md', 'Dashboard-architecture', 'Architecture', 'Dashboard'],

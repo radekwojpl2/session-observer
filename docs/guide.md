@@ -264,15 +264,16 @@ The demo opens at http://localhost:4800.
 
 Open a session and pick **Changes**. On the left are the files that are not committed, then the session's commits, newest first. Open a commit to see its files. Click a file to see its diff. **‹** and **›** go to the previous and next file.
 
-The commits and diffs come from git, so they work the same for every agent. The log gives only the turn of each file. Click the turn to open it in Route, and go back in the browser to return to the file. The turn comes from the first of these that the log has:
+The commits and diffs come from git, so they work the same for every agent. The turn of a file comes from the log. Click the turn to open it in Route, and go back in the browser to return to the file.
 
-1. The last edit call that names the file.
-2. The last shell command that names the file. The view says **likely**, because the command can also only have read it.
-3. For a file in a commit: the turn that made the commit, also with **likely**.
+- **likely**: a shell command names the file, or the turn made the commit. The log does not say that it changed the file.
+- **turn not known**: no call names the file. A script or you can have changed it.
 
-When the log has none of these, the view says **turn not known**. A script, another session or you can have changed the file. **Not committed** shows every change in the session's folder, so two sessions in one folder show the same files.
+**Not committed** shows only the session's own files. When more sessions work in one folder, each file goes to the session that changed it last, and the view says how many other files there are ("3 files not from this session"). Another git worktree that the session worked in has a group of its own.
 
-Git worktrees: when the session also worked in another worktree of the repository, its uncommitted files are in a **Not committed** group of their own, with its branch. Commits made in a worktree stay in the list after the worktree is removed. A branch name shows where the branch changes from one row to the next.
+The git graph at the left shows how the session's commits are connected. Each branch has a colour, and a line goes from a commit down to its parent. A dashed line goes to the next commit of the same branch when they are not connected directly. Click **Git graph** above the list to collapse the graph, or to expand it again.
+
+How all of this is found, with diagrams: [changes.md](changes.md).
 
 - The view is read only, and the dashboard reads git only while it is open.
 - Files that usually hold secrets (`.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, SSH keys) show their name, but not their content. Any other file shows as it is.

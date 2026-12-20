@@ -322,7 +322,7 @@ TRANSLATIONS.fr = (() => {
       turnNotKnown: 'tour inconnu', turnNotKnownTitle: 'Aucun appel de cette session ne nomme ce fichier. Un script, une autre session ou vous avez pu le modifier.',
       likely: 'probable', likelyTitle: 'Le journal ne dit pas que ce tour a modifié le fichier : une de ses commandes shell le nomme, ou le tour a fait le commit.', openTurn: 'Ouvrir ce tour dans Parcours',
       fileOf: (index, total) => `Fichier ${index} sur ${total}`, previousFile: 'Fichier précédent', nextFile: 'Fichier suivant',
-      diffCut: 'Le diff est long : le reste n’est pas affiché.', onlyRenamed: 'Seul le nom a changé.', noLines: 'Aucune ligne modifiée à afficher.', filesLeft: n => `${n} autres nouveaux fichiers ne sont pas affichés.`,
+      diffCut: 'Le diff est long : le reste n’est pas affiché.', onlyRenamed: 'Seul le nom a changé.', noLines: 'Aucune ligne modifiée à afficher.', filesLeft: n => `${n} autres nouveaux fichiers ne sont pas affichés.`, notFromHere: files => `${files} hors de cette session`, graph: 'Graphe Git',
     },
     files: 'Fichiers', noFiles: 'Aucun fichier lu ni modifié.', filesSub: (n, top) => `${n} utilisés · top ${top}`, openLatest: 'cliquez pour ouvrir le dernier appel',
     commands: 'Commandes', noCommands: 'Aucune commande shell.', topN: n => `top ${n}`, latestX: x => `dernier : ${x}`,

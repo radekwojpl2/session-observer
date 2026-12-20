@@ -41,6 +41,7 @@ function newSession(agent = 'claude', { files = { 'app.js': 'one\ntwo\n' }, pare
     return ingest({ ts, event, session_id: id, agent, data, ...(event === 'SessionStart' && parents && { parents }) }).events.at(-1);
   };
   send('SessionStart', { cwd: folder });
+  if (!repo) send('PreToolUse', { tool_name: agent === 'claude' || agent === 'codex' ? 'Bash' : 'bash', tool_use_id: `work_${count}`, tool_input: { command: 'node build' } }); // it worked here
   const self = {
     id, folder, git, write, send,
     prompt: () => send('UserPromptSubmit', { prompt: 'go' }),
@@ -223,6 +224,27 @@ test('a commit on the branch of one worktree does not hide the turn of the same 
   assert.deepEqual(worktrees.map(({ branch, files }) => [branch, files[0].turn]), [['feat', sure(edit)]]);
 });
 
+test('the parents of a commit that are the session\'s, each commit before its parents, and the commit the folder is at', async () => {
+  const session = newSession();
+  session.write('app.js', '1\n');
+  const first = session.commit('first');
+  session.write('app.js', '2\n');
+  const second = session.commit('second');
+  session.git('switch', '-q', '-c', 'side', first.sha);
+  session.write('b.js', 'b\n');
+  const side = session.commit('side');
+  session.git('merge', '-q', '--no-edit', second.sha);
+  const merged = session.commit('merged', 'Bash', ['--allow-empty', '--amend']);
+  const { commits } = sessions.get(session.id).git;
+  commits.unshift(commits.splice(1, 1)[0]); // the second one came first, as two of one second can
+  const changes = await session.changes();
+  const found = changes.commits.map(({ subject, parents }) => [subject, parents]);
+  assert.deepEqual(Object.fromEntries(found), { merged: [side.sha, second.sha], side: [first.sha], second: [first.sha], first: [] });
+  const order = changes.commits.map(commit => commit.sha);
+  for (const { sha, parents } of changes.commits) for (const parent of parents) assert.ok(order.indexOf(sha) < order.indexOf(parent));
+  assert.equal(changes.notCommitted.head, merged.sha);
+});
+
 // ---- the files not committed
 
 test('not committed: changed, staged and new files, but not ignored ones, also from a folder below the top', async () => {
@@ -250,6 +272,60 @@ test('a repository with no commit yet, a folder that is none, and a folder that 
   assert.equal((await session.diff(null, 'app.js')).hunks[0].lines.length, 2);
   sessions.get(session.id).cwd = path.join(session.folder, 'no-such-folder');
   assert.deepEqual((await session.changes()).notCommitted, { state: 'gone' });
+});
+
+// ---- whose a file not committed is
+
+const ownFiles = async session => { const { notCommitted } = await session.changes(); return [notCommitted.files.map(file => file.path).join(' '), notCommitted.others]; };
+
+test('two sessions in one folder: each has the files it changed, and only the number of the others', async () => {
+  const one = newSession('claude', { files: { 'a.js': 'a\n', 'b.js': 'b\n', 'both.js': 'c\n', 'sh.js': 'd\n' } }), two = newSession('codex', { repo: one.folder });
+  const asWritten = (name, text = 'x\n') => { one.write(name, text); const at = new Date(timeNow()); fs.utimesSync(path.join(one.folder, name), at, at); };
+  const edit = name => { one.call('Edit', { file_path: path.join(one.folder, name) }); asWritten(name); };
+  edit('a.js');
+  two.call('apply_patch', { command: PATCH('b.js') }); asWritten('b.js');
+  edit('both.js');
+  two.call('apply_patch', { command: PATCH('both.js') }); asWritten('both.js'); // the last one to edit it has it
+  const sed = one.call('Bash', { command: 'sed -i s/d/x/ sh.js' }); asWritten('sh.js');
+  one.call('Bash', { command: 'node script.js' }); asWritten('by-script.md');
+  // only read, after they were written
+  two.call('Bash', { command: 'cat a.js sh.js by-script.md' });
+  assert.deepEqual(await ownFiles(one), ['a.js by-script.md sh.js', 2]);
+  assert.deepEqual(await ownFiles(two), ['b.js both.js', 3]);
+  const { notCommitted } = await one.changes();
+  assert.deepEqual([fileOf(notCommitted.files, 'sh.js').turn, fileOf(notCommitted.files, 'by-script.md').turn], [likely(sed), null]);
+
+  const three = newSession('claude', { repo: one.folder });
+  assert.deepEqual(await ownFiles(three), ['', 5], 'it did nothing');
+  three.call('Bash', { command: 'ls' });
+  assert.deepEqual(await ownFiles(three), ['', 5], 'it came after');
+  fs.rmSync(path.join(one.folder, 'a.js')); // deleted by its own call: no time to go by
+  one.call('Bash', { command: 'rm a.js' });
+  assert.equal(fileOf((await one.changes()).notCommitted.files, 'a.js').status, 'deleted');
+});
+
+test('a session in another worktree inside the folder, or in another repository, takes no file', async () => {
+  const session = newSession(), inner = path.join(session.folder, '.wt');
+  session.git('worktree', 'add', '-q', '-b', 'feat', inner);
+  session.write('made.md', 'x\n');
+  const other = newSession('claude', { repo: inner }), elsewhere = newSession();
+  for (const each of [other, elsewhere]) each.call('Bash', { command: 'sed -i s/a/b/ app.js made.md' });
+  assert.equal(fileOf((await session.changes()).notCommitted.files, 'made.md').turn, null);
+});
+
+test('a command works in the folder it goes to, or else where it started, whatever else it names', async () => {
+  const session = newSession('claude', { files: { 'a.js': 'a\n', 'b.js': 'b\n' } }), elsewhere = newSession();
+  session.git('worktree', 'add', '-q', '-b', 'feat', path.join(path.dirname(session.folder), path.basename(session.folder) + '-wt')); // more than one: each call has its worktree
+  const named = session.call('Bash', { command: `S=${elsewhere.folder.replace(/\\/g, '/')} && sed -i s/a/x/ a.js && node $S/app.js` });
+  session.write('a.js', 'x\n');
+  const other = newSession('claude', { repo: session.folder });
+  other.call('Bash', { command: `cd "${elsewhere.folder}" && sed -i s/a/b/ a.js` }); // its a.js is another one
+  session.write('a.js', 'x\n');
+  const guest = newSession();
+  const gone = guest.call('Bash', { command: `cd "${session.folder}" && sed -i s/b/x/ b.js` });
+  session.write('b.js', 'x\n');
+  const { notCommitted } = await session.changes();
+  assert.deepEqual([notCommitted.files.map(({ path: name, turn }) => [name, turn]), notCommitted.others], [[['a.js', likely(named)]], 1], `b.js is of call ${gone}`);
 });
 
 // ---- the turn of a file
