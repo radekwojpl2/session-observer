@@ -23,9 +23,9 @@ flowchart LR
   calls --> owner{{"Session of each<br/>file not committed"}}
   work --> owner
   owner --> turn
-  commits --> graph["Git graph"]
+  commits --> lanes["Git graph"]
   turn --> view["Changes view"]
-  graph --> view
+  lanes --> view
 ~~~
 
 The page asks for the list when you open the view, again while the session works, and every 15 seconds. It asks for a diff only when you pick a file. The server reads git only then.
@@ -36,11 +36,11 @@ Only calls after the previous commit of the file count. An older call did what i
 
 ~~~mermaid
 flowchart TD
-  start(["A changed file"]) --> edit{"Does an edit call<br/>name the file?"}
+  start(["A changed file"]) --> edit{{"Does an edit call<br/>name the file?"}}
   edit -->|yes| sure["Turn of the last one"]
-  edit -->|no| shell{"Does a shell command<br/>name the file?"}
+  edit -->|no| shell{{"Does a shell command<br/>name the file?"}}
   shell -->|yes| likely["Turn of the last one, <b>likely</b>"]
-  shell -->|no| committed{"Is the file<br/>in a commit?"}
+  shell -->|no| committed{{"Is the file<br/>in a commit?"}}
   committed -->|yes| bycommit["Turn that made the commit, <b>likely</b>"]
   committed -->|no| unknown["<b>turn not known</b>"]
 ~~~
@@ -53,11 +53,11 @@ Many sessions can work in one folder. Git has one list of files that are not com
 
 ~~~mermaid
 flowchart TD
-  start(["A file that is not committed"]) --> edit{"Did an edit call of<br/>any session name it?"}
+  start(["A file that is not committed"]) --> edit{{"Did an edit call of<br/>any session name it?"}}
   edit -->|yes| lastedit["The session with<br/>the last edit call"]
-  edit -->|no| shell{"Did a shell command name it,<br/>before it was written?"}
+  edit -->|no| shell{{"Did a shell command name it,<br/>before it was written?"}}
   shell -->|yes| lastshell["The session with<br/>the last of these commands"]
-  shell -->|no| worked{"Did a session work in the folder,<br/>before it was written?"}
+  shell -->|no| worked{{"Did a session work in the folder,<br/>before it was written?"}}
   worked -->|yes| lastworked["The session that worked there last<br/><b>turn not known</b>"]
   worked -->|no| nobody["No session"]
 ~~~
