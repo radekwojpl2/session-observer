@@ -161,18 +161,17 @@ test('graph: the same branch name in two repositories is two branches; no reposi
   assert.ok(!tab.graphRowHtml(rows[0], 1, '').includes('<circle'));
 });
 
-test('the list collapses to a rail at the left, with the diff beside it, and expands again', async () => {
+test('the list collapses to the left and expands again; the graph, the commits and the files are still in it', async () => {
   const tab = page({ changes: changed([file('a.js'), file('b.js')], [commit('b', [])]), diffs: { 'a.js': diffOf(['added', 'one()']), 'b.js': diffOf(['added', 'two()']) } });
   const open = await tab.draw();
-  assert.match(open, /class="chg-cols">.*chg-list-toggle" data-chg-list aria-expanded="true"/s);
+  assert.match(open, /class="chg-cols" .*chg-list-toggle" data-chg-list aria-expanded="true"/s);
   tab.click({ chgList: '' });
   const shut = await tab.draw();
-  assert.match(shut, /class="chg-cols list-shut"><button type="button" class="vtile chg-rail" data-chg-list aria-expanded="false"/);
-  assert.ok(!/chg-group|chg-graph/.test(shut));
-  assert.match(shut, /one\(\)/);
-  tab.click({ chgStep: '1' });
-  assert.match(await tab.draw(), /two\(\)/, 'the next file, with the list collapsed');
-  tab.click({ chgStep: '-1' });
+  assert.match(shut, /class="chg-cols list-shut" .*chg-list-toggle" data-chg-list aria-expanded="false"/s);
+  for (const html of [open, shut]) assert.match(html, /chg-graph.*feat: b.*one\(\)/s);
+  tab.click({ chgFile: 'b.js', chgGroup: '' });
+  assert.match(await tab.draw(), /list-shut.*two\(\)/s, 'a file picked with the list collapsed');
+  tab.click({ chgFile: 'a.js', chgGroup: '' });
   tab.click({ chgList: '' });
   assert.equal(await tab.draw(), open);
 });
@@ -182,7 +181,7 @@ test('with no diff to show, the list stays open', async () => {
   tab.click({ chgList: '' });
   const html = await tab.draw();
   assert.match(html, /chg-group/);
-  assert.ok(!html.includes('data-chg-list'));
+  assert.ok(!html.includes('data-chg-list') && !html.includes('list-shut'));
 });
 
 test('graph: 200 branches stay in the width there is, and it draws fast', () => {

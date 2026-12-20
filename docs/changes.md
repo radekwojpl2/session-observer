@@ -98,7 +98,7 @@ Commits are shared by all worktrees, so a commit stays in the list after its wor
 
 The graph has only the commits of the session, newest at the top. Each branch has a colour, and its name is at its newest commit.
 
-**Git graph** above the list collapses the list, with its graph, to a narrow bar at the left, so the diff gets the full width. **‹** and **›** still go to the previous and next file. Click the bar to expand the list again. The dashboard remembers your choice.
+**Git graph** above the list collapses the list to the left, so the diff gets more width. The graph, the start of each commit message and the names of the open commit's files stay, and you can still click them. Point at a commit or a file to see its full name. Click **Git graph** again to expand the list. In a narrow window the list is above the diff, and collapses to the first few commits. The dashboard remembers your choice.
 
 | In the graph | Means |
 | --- | --- |

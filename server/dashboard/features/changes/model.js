@@ -13,7 +13,7 @@ const changesDiff = { file: null, listAt: 0, loading: false, data: null, error: 
 let changesPicked = null;              // the file you picked: { sessionId, group, path }; null: the first one
 const changesGroupsOpen = new Map();   // "<session id> <group>" → open or closed, once you said so
 
-// the list with its graph, collapsed to a rail at the left: the diff has the width
+// the list collapsed to the left: the graph and the start of each commit's message, so the diff has more width
 let isChangesListCollapsed = storage.get(SETTING_KEYS.changesList, '') === 'collapsed';
 function setChangesListCollapsed(isCollapsed) {
   isChangesListCollapsed = isCollapsed;

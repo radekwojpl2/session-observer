@@ -110,9 +110,8 @@ function changesFilePanelHtml(sessionId, shown) {
     + `${changesDiffHtml(sessionId, shown)}</section>`;
 }
 
-// the button that collapses the list to the left, and the rail that is left of it, which expands it again; with no diff
-// beside it there is no reason to collapse it
-const listToggleHtml = (className, isOpen) => `<button type="button" class="${className}" data-chg-list aria-expanded="${isOpen}"><span class="chg-chev" aria-hidden="true"></span><span class="rail-name">${escapeHtml(TEXT.changes.graph)}</span></button>`;
+// the button that collapses the list to the left and expands it again; with no diff beside it there is no reason to
+const listToggleHtml = isOpen => `<button type="button" class="chg-list-toggle" data-chg-list aria-expanded="${isOpen}"><span class="chg-chev" aria-hidden="true"></span>${escapeHtml(TEXT.changes.graph)}</button>`;
 
 function changesBodyHtml(sessionId, data) {
   const groups = changesGroups(data), shown = shownChange(sessionId, groups), { notCommitted, commits } = data;
@@ -124,7 +123,7 @@ function changesBodyHtml(sessionId, data) {
     commits.length ? countOf(commits.length, 'commit') : '', notCommitted.branch ? TEXT.changes.branch(notCommitted.branch) : ''].filter(Boolean);
   return `<div class="ctxv chg"><header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(facts.join(' · '))}</div>
       <h2 class="vhead-title">${escapeHtml(session ? sessionName(session) : sessionId)}</h2></div></header>
-    <div class="chg-cols${isCollapsed ? ' list-shut' : ''}">${isCollapsed ? listToggleHtml('vtile chg-rail', false) : `<div class="vtile chg-list">${shown ? listToggleHtml('chg-list-toggle', true) : ''}${groups.map((group, index) => changesGroupHtml(sessionId, group, shown, data, { row: rows[index], laneCount })).join('')}</div>`}${changesFilePanelHtml(sessionId, shown)}</div></div>`;
+    <div class="chg-cols${isCollapsed ? ' list-shut' : ''}" style="--graph-width:${graphWidth(laneCount)}px"><div class="vtile chg-list">${shown ? listToggleHtml(!isCollapsed) : ''}${groups.map((group, index) => changesGroupHtml(sessionId, group, shown, data, { row: rows[index], laneCount })).join('')}</div>${changesFilePanelHtml(sessionId, shown)}</div></div>`;
 }
 
 function changesViewHtml() {
@@ -141,24 +140,21 @@ function changesViewHtml() {
 }
 
 // ---- the view is redrawn as files change: the list keeps its scroll, and so does the diff of the same file
-let changesListTop = 0; // where the list is scrolled to, also while it is collapsed
 function rememberChangesScroll(box) {
-  const columns = box.querySelector('.chg-cols'), list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
-  if (list) changesListTop = list.scrollTop;
-  return columns && { sessionId: columns.dataset.session, file: shownChangesFile, top: code?.scrollTop ?? 0, left: code?.scrollLeft ?? 0 };
+  const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
+  return list && { sessionId: list.dataset.session, list: list.scrollTop, file: shownChangesFile, top: code?.scrollTop ?? 0, left: code?.scrollLeft ?? 0 };
 }
 
 let shownChangesFile = null; // the file the diff on the page is of
 function restoreChangesScroll(box, before) {
-  const columns = box.querySelector('.chg-cols'), list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
-  if (!columns) return;
+  const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
+  if (!list) return;
   const sessionId = changesView.sessionId;
-  columns.dataset.session = sessionId;
+  list.dataset.session = sessionId;
   shownChangesFile = changesDiff.file;
-  if (before?.sessionId !== sessionId) { changesListTop = 0; return; }
+  if (before?.sessionId !== sessionId) return;
+  list.scrollTop = before.list;
   if (code && before.file === shownChangesFile) Object.assign(code, { scrollTop: before.top, scrollLeft: before.left });
-  if (!list) return; // (a file picked while it is collapsed comes into sight when it expands)
-  list.scrollTop = changesListTop;
   const current = list.querySelector('.chg-file.cur'); // picked with ‹ or ›: in sight
   if (current && (current.offsetTop < list.scrollTop || current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight) && changesPickJustMade) list.scrollTop = current.offsetTop - list.clientHeight / 3;
   changesPickJustMade = false;
