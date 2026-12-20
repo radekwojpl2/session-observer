@@ -90,6 +90,16 @@ test('the choices: A–Z, two folders of one name with their path, no folder las
   assert.deepEqual(Array.from(vm.runInContext("[projectKeyOf('/'), projectKeyOf('C:\\\\'), projectKeyOf('/a/b//')]", listSandbox([]))), ['/', 'C:\\', '/a/b'], 'a root keeps its separator');
 });
 
+test('an event of a session the page does not have yet is in the project of its own folder', () => {
+  const context = listSandbox(projects, 'started', { project: 'D:\\git\\shop' });
+  const shown = event => vm.runInContext('isEventProjectShown', context)(event);
+  assert.equal(shown({ session_id: 's1', data: {} }), true, 'a loaded session: its project');
+  assert.equal(shown({ session_id: 'b1', data: { cwd: 'D:\\git\\shop' } }), false, 'a loaded session: not the folder of the event');
+  assert.equal(shown({ session_id: 'new', data: { cwd: 'D:\\git\\shop\\' } }), true, 'a new session in the project');
+  assert.equal(shown({ session_id: 'new', data: { cwd: 'D:\\git\\blog' } }), false, 'a new session in another project');
+  assert.equal(shown({ session_id: 'new', data: {} }), false, 'a new session with no folder said: in none');
+});
+
 test('a project picked that no loaded session is from stays a choice', () => {
   assert.deepEqual(choices(listSandbox(projects.slice(0, 1), 'started', { project: 'D:\\git\\gone' })), ['gone=D:\\git\\gone', 'shop=D:\\git\\shop']);
 });

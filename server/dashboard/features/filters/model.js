@@ -19,6 +19,11 @@ const projectChoiceOf = session => projectKeyOf(session.cwd) || NO_PROJECT;
 // the project filter: an empty choice shows every project. A session that is not loaded is in none
 const isProjectShown = session => !state.project || (!!session && projectChoiceOf(session) === state.project);
 
+// the project filter, for an event: its session's project. A new session's first events come before the session
+// itself, so until the page has it, the event's own folder says
+const isEventProjectShown = event =>
+  isProjectShown(state.sessions.get(event.session_id) || (event.data?.cwd ? { cwd: event.data.cwd } : null));
+
 // The project filter's choices, from the loaded sessions: [{ value, label, title }], A–Z by name, no folder last. Two
 // folders with the same name show their path too. selected stays a choice when no loaded session is from it.
 function projectChoices(sessions, selected = '') {

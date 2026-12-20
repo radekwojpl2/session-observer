@@ -6,7 +6,7 @@ const RESENT_STEP_SEARCH_MAX = 4000; // how far back a re-sent model step is loo
 let latestLoad = 0; // a newer load makes an older one's answer stale
 
 // All activity shows the events of the sessions that the agent and project filters show
-const isEventShown = event => isAgentShown(agentOfEvent(event)) && isProjectShown(state.sessions.get(event.session_id));
+const isEventShown = event => isAgentShown(agentOfEvent(event)) && isEventProjectShown(event);
 
 function eventsUrl() {
   if (state.scope !== ALL_SESSIONS) return `/api/events?session=${encodeURIComponent(state.scope)}`;
