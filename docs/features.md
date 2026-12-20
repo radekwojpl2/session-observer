@@ -75,7 +75,7 @@ reflogs (`git reflog`), so `git commit -q` works too. It only reads the reposito
 | --- | --- |
 | Not committed | The session's changes that are not in a commit, new files included. A file that another session changed last shows there. Each other git worktree that the session worked in has its own group. |
 | Commits | The commits of the session, newest first. Open one to see its files, each with its added and removed lines. |
-| Git graph | Shows how the commits are connected: each branch has a colour, and a line goes from a commit to its parent. **Git graph** collapses and expands it. |
+| Git graph | Shows how the commits are connected: each branch has a colour, and a line goes from a commit to its parent. **Git graph** collapses the list to the left, and expands it again. |
 | Diff | The diff of the file you click, with line numbers and code colours. |
 | Turn | The turn that changed the file. Click it to open the turn in Route. |
 | Secrets | A file that can hold secrets shows its name, but not its content. |

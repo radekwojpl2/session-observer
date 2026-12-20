@@ -271,7 +271,7 @@ The commits and diffs come from git, so they work the same for every agent. The 
 
 **Not committed** shows only the session's own files. When more sessions work in one folder, each file goes to the session that changed it last, and the view says how many other files there are ("3 files not from this session"). Another git worktree that the session worked in has a group of its own.
 
-The git graph at the left shows how the session's commits are connected. Each branch has a colour, and a line goes from a commit down to its parent. A dashed line goes to the next commit of the same branch when they are not connected directly. Click **Git graph** above the list to collapse the graph, or to expand it again.
+The git graph at the left shows how the session's commits are connected. Each branch has a colour, and a line goes from a commit down to its parent. A dashed line goes to the next commit of the same branch when they are not connected directly. Click **Git graph** above the list to collapse the list to the left and give the diff the full width. Click it again to expand the list.
 
 How all of this is found, with diagrams: [changes.md](changes.md).
 

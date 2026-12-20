@@ -2356,9 +2356,15 @@ a.vchip:hover { text-decoration: underline; }
 .chg-head:disabled { cursor: default; opacity: 1; color: var(--text); }
 .chg-file.cur { background: var(--lg-sel); }
 .chg-chev { flex: none; width: 12px; height: 12px; background: var(--muted); -webkit-mask: var(--chev) center / 16px no-repeat; mask: var(--chev) center / 16px no-repeat; transition: transform .12s; }
-.chg-group.open .chg-chev, .chg-graph-toggle.open .chg-chev { transform: rotate(90deg); }
-.chg-graph-toggle { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 3px 10px 3px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; }
-.chg-graph-toggle:hover { background: var(--row-alt); color: var(--text); }
+.chg-group.open .chg-chev { transform: rotate(90deg); }
+.chg-list-toggle { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 3px 10px 3px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; }
+.chg-list-toggle:hover { background: var(--row-alt); color: var(--text); }
+.chg-list-toggle .chg-chev { transform: rotate(180deg); }
+/* the list collapsed to the left: a rail, as Sessions has */
+.chg-cols.list-shut { grid-template-columns: 44px minmax(0, 1fr); }
+.chg-rail { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 44px; padding: 14px 0; border-radius: 22px; color: var(--text); font: inherit; }
+.chg-rail .rail-name { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 600; font-size: 12.5px; line-height: 1; }
+.chg-rail:hover { background: var(--lens); }
 .chg-head:disabled .chg-chev { visibility: hidden; }
 .chg-sha { flex: none; font-size: 12px; color: var(--muted); }
 .chg-subject { flex: 1 1 30%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2394,7 +2400,9 @@ a.vchip:hover { text-decoration: underline; }
 .chg-note { flex: none; margin: 0; padding: 4px 12px; font-size: 12px; }
 @media (max-width: 1000px) {
   .chg { overflow-y: auto; }
-  .chg-cols { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .chg-cols, .chg-cols.list-shut { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .chg-rail { flex-direction: row; justify-self: start; width: auto; height: 40px; padding: 0 14px; }
+  .chg-rail .rail-name { writing-mode: horizontal-tb; transform: none; }
   .chg-cols > .chg-list { max-height: 45vh; }
   .chg-cols > .chg-diff { max-height: 75vh; }
 }

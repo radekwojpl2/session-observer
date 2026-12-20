@@ -52,14 +52,6 @@ function changesGraph(groups) {
   return { laneCount: lanes.length, rows };
 }
 
-// ---- collapsed: no lanes and no lines, only each commit's dot in the colour of its branch
-let isGraphCollapsed = storage.get(SETTING_KEYS.changesGraph, '') === 'collapsed';
-function setGraphCollapsed(isCollapsed) {
-  isGraphCollapsed = isCollapsed;
-  storage.set(SETTING_KEYS.changesGraph, isCollapsed ? 'collapsed' : '');
-}
-const collapsedGraph = ({ rows }) => ({ laneCount: 1, rows: rows.map(row => ({ ...row, lane: 0, lines: [] })) });
-
 // ---- the drawing: each row has its own part, as high as the row with its files
 
 const graphGap = laneCount => Math.max(GRAPH_MIN_GAP, Math.min(GRAPH_GAP, Math.floor(GRAPH_LANES_WIDTH / laneCount)));

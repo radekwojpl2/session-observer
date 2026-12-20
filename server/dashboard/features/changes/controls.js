@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Changes view, the controls: collapsing the graph, opening and closing a commit, picking a file, going to the
+// Session Observer dashboard — Changes view, the controls: collapsing the list, opening and closing a commit, picking a file, going to the
 // next one, and opening the turn a file comes from.
 let changesPickJustMade = false; // the next draw brings the file picked into sight (render.js)
 
@@ -26,11 +26,11 @@ function openTurnOfChange(seq) {
 
 function initChangesControls() {
   viewBox().addEventListener('click', event => {
-    const target = state.view === 'changes' && event.target.closest('[data-chg-graph], [data-chg-toggle], [data-chg-file], [data-chg-step], [data-chg-turn]');
+    const target = state.view === 'changes' && event.target.closest('[data-chg-list], [data-chg-toggle], [data-chg-file], [data-chg-step], [data-chg-turn]');
     const { sessionId, data } = changesView;
     if (!target || !data) return;
     if (target.dataset.chgTurn) return openTurnOfChange(Number(target.dataset.chgTurn));
-    if (target.dataset.chgGraph !== undefined) setGraphCollapsed(!isGraphCollapsed);
+    if (target.dataset.chgList !== undefined) setChangesListCollapsed(!isChangesListCollapsed);
     else if (target.dataset.chgFile !== undefined) pickChange(sessionId, target.dataset.chgGroup, target.dataset.chgFile);
     else if (target.dataset.chgStep) stepChange(sessionId, Number(target.dataset.chgStep));
     else setChangesGroupOpen(sessionId, target.dataset.chgToggle, target.getAttribute('aria-expanded') !== 'true');

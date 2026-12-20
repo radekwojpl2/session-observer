@@ -161,21 +161,28 @@ test('graph: the same branch name in two repositories is two branches; no reposi
   assert.ok(!tab.graphRowHtml(rows[0], 1, '').includes('<circle'));
 });
 
-test('graph: collapsed it is a dot for each commit, and it expands again; one lane has nothing to collapse', async () => {
-  const commits = [commit('c', [], { branch: 'two', parents: [] }), commit('b', [], { branch: 'one', parents: ['a'.repeat(40)] }), commit('a', [], { branch: 'one', parents: [] })];
-  commits[0].parents = ['a'.repeat(40)];
-  const tab = page({ changes: changed([], commits) });
+test('the list collapses to a rail at the left, with the diff beside it, and expands again', async () => {
+  const tab = page({ changes: changed([file('a.js'), file('b.js')], [commit('b', [])]), diffs: { 'a.js': diffOf(['added', 'one()']), 'b.js': diffOf(['added', 'two()']) } });
   const open = await tab.draw();
-  assert.match(open, /data-chg-graph aria-expanded="true"/);
-  assert.match(open, /<(line|path) /);
-  tab.click({ chgGraph: '' });
+  assert.match(open, /class="chg-cols">.*chg-list-toggle" data-chg-list aria-expanded="true"/s);
+  tab.click({ chgList: '' });
   const shut = await tab.draw();
-  assert.match(shut, /data-chg-graph aria-expanded="false"/);
-  assert.ok(!/<(line|path) /.test(shut));
-  assert.equal(shut.match(/<circle/g).length, open.match(/<circle/g).length);
-  tab.click({ chgGraph: '' });
+  assert.match(shut, /class="chg-cols list-shut"><button type="button" class="vtile chg-rail" data-chg-list aria-expanded="false"/);
+  assert.ok(!/chg-group|chg-graph/.test(shut));
+  assert.match(shut, /one\(\)/);
+  tab.click({ chgStep: '1' });
+  assert.match(await tab.draw(), /two\(\)/, 'the next file, with the list collapsed');
+  tab.click({ chgStep: '-1' });
+  tab.click({ chgList: '' });
   assert.equal(await tab.draw(), open);
-  assert.ok(!(await page({ changes: changed([], [commit('b', [])]) }).draw()).includes('data-chg-graph'));
+});
+
+test('with no diff to show, the list stays open', async () => {
+  const tab = page({ changes: changed([], [commit('b', [])]) });
+  tab.click({ chgList: '' });
+  const html = await tab.draw();
+  assert.match(html, /chg-group/);
+  assert.ok(!html.includes('data-chg-list'));
 });
 
 test('graph: 200 branches stay in the width there is, and it draws fast', () => {
