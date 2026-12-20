@@ -14,7 +14,7 @@ TRANSLATIONS.pl = (() => {
       edit: noun('edycja', 'edycje', 'edycji'), read: noun('odczyt', 'odczyty', 'odczytów'), run: noun('uruchomienie', 'uruchomienia', 'uruchomień'),
       program: noun('program', 'programy', 'programów'), subagent: noun('subagent', 'subagenci', 'subagentów'), prompt: noun('prompt', 'prompty', 'promptów'),
       skill: noun('umiejętność', 'umiejętności', 'umiejętności'), plugin: noun('wtyczka', 'wtyczki', 'wtyczek'),
-      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'), compaction: noun('kompaktowanie', 'kompaktowania', 'kompaktowań'), commit: noun('commit', 'commity', 'commitów'), pullRequest: noun('PR', 'PR-y', 'PR-ów'),
+      mcpServer: noun('serwer MCP', 'serwery MCP', 'serwerów MCP'), item: noun('element', 'elementy', 'elementów'), compaction: noun('kompaktowanie', 'kompaktowania', 'kompaktowań'), commit: noun('commit', 'commity', 'commitów'), file: noun('plik', 'pliki', 'plików'), pullRequest: noun('PR', 'PR-y', 'PR-ów'),
     },
     groups: { you: 'Ty', model: 'Model', files: 'Pliki', shell: 'Powłoka', git: 'Git', mcp: 'MCP', network: 'Sieć', browser: 'Przeglądarka', agents: 'Agenci', skills: 'Umiejętności', context: 'Kontekst', other: 'Inne' },
     categories: {
@@ -22,7 +22,7 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', changes: 'Zmiany', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Działające',
@@ -316,6 +316,16 @@ TRANSLATIONS.pl = (() => {
     groupSub: (a, idle) => `aktywne: ${a}${idle ? ` · ukryte bezczynne: ${idle}` : ''} · słupki = ostatnie 15 min · kliknij, aby filtrować`,
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
+    changes: {
+      reading: 'Wczytywanie zmian…', readingDiff: 'Wczytywanie różnic…', cantRead: error => `Nie udało się wczytać zmian: ${error}`,
+      notCommitted: 'Bez commita', notCommittedCount: files => `${files} bez commita`, branch: name => `gałąź ${name}`,
+      noChanges: 'brak zmian', noRepository: 'ten folder nie jest repozytorium git', folderGone: 'folderu już nie ma', commitGone: 'nie ma go już w repozytorium',
+      added: 'nowy', deleted: 'usunięty', renamed: 'zmieniona nazwa', secret: 'może zawierać sekrety', secretTitle: 'Taki plik może zawierać sekrety, więc jego treść nie jest pokazywana.', binary: 'plik binarny', binaryNote: 'To plik binarny: nie ma różnic do pokazania.',
+      turnNotKnown: 'tura nieznana', turnNotKnownTitle: 'Żadne wywołanie w tej sesji nie wymienia tego pliku. Zmienić go mógł skrypt, inna sesja albo Ty.',
+      likely: 'prawdopodobnie', likelyTitle: 'Log nie mówi, że ta tura zmieniła plik: jej polecenie powłoki wymienia plik albo powstał w niej commit.', openTurn: 'Otwórz tę turę na Trasie',
+      fileOf: (index, total) => `Plik ${index} z ${total}`, previousFile: 'Poprzedni plik', nextFile: 'Następny plik',
+      diffCut: 'Różnice są długie: reszty nie widać.', onlyRenamed: 'Zmieniła się tylko nazwa.', noLines: 'Brak zmienionych wierszy do pokazania.', filesLeft: n => `Nie pokazano kolejnych nowych plików: ${n}.`,
+    },
     files: 'Pliki', noFiles: 'Nie odczytano ani nie edytowano plików.', filesSub: (n, top) => `użyte: ${n} · top ${top}`, openLatest: 'kliknij, aby otworzyć ostatnie wywołanie',
     commands: 'Polecenia', noCommands: 'Brak poleceń powłoki.', topN: n => `top ${n}`, latestX: x => `ostatnie: ${x}`,
     subagents: 'Subagenci', startedAt: t => `start ${t}`, problems: 'Problemy', latestFirst: 'najnowsze najpierw',

@@ -3,6 +3,7 @@
 // through /api/agents. Adding an agent: its folder, and one line in AGENT_IDS.
 'use strict';
 const { EVENTS } = require('../building-blocks/event-contract');
+const { patchedFiles, isHashlinePatch } = require('./kit/patch-files');
 
 const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp']; // in the order the dashboard lists them
 const DEFAULT_AGENT = 'claude'; // events logged before the hook named its agent came from Claude Code
@@ -49,6 +50,18 @@ function shellOutputOf(response) {
   return SHELL_OUTPUT_FIELDS.map(field => response[field]).filter(part => typeof part === 'string').join('\n');
 }
 
+// the files a tool call changes, as its input names them: the ones its patch lists, or the ones its path fields hold. []
+// for a call that changes no file, names none, or names them by a pattern (omp's ast_edit takes "src/**/*.ts" too).
+const EDIT_TOOLS = toolsWithRole('edit');
+const PATCH_TOOLS = toolsWithRole('patch');
+const PATH_FIELDS = [...new Set(AGENTS.flatMap(agent => agent.tools.pathFields))];
+const isFileName = value => typeof value === 'string' && value.trim() !== '' && !/[*?{]/.test(value);
+function editedFilesOf(toolName, input) {
+  if (!EDIT_TOOLS.has(toolName) || !input || typeof input !== 'object') return [];
+  if (PATCH_TOOLS.has(toolName) || isHashlinePatch(input)) return patchedFiles(input);
+  return PATH_FIELDS.flatMap(field => input[field] ?? []).filter(isFileName);
+}
+
 // the contract's events an agent's sessions can have: its own, and those the server makes for every agent
 const eventsOf = id => Object.keys(EVENTS).filter(name => EVENTS[name].agents.includes(id) || EVENTS[name].agents.includes('server'));
 
@@ -68,4 +81,4 @@ function agentInstaller(id) {
   }
 }
 
-module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, publicAgents, agentServer, allAgentServers, agentInstaller };
+module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, editedFilesOf, publicAgents, agentServer, allAgentServers, agentInstaller };

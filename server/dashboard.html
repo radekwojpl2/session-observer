@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="topbar">
-  <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Context, Analyze) sit here; those across
+  <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Changes, Context, Analyze) sit here; those across
        sessions (Home, Usage, Compare) are places above the sessions list, copied here while that list is hidden (app/views.js) -->
   <div class="views" id="layouts" role="group" aria-label="View" data-t-aria="view"></div>
   <span class="grow"></span>
@@ -182,6 +182,9 @@
 <script src="dashboard/features/context/render/view.js"></script>
 <script src="dashboard/features/context/export.js"></script>
 <script src="dashboard/features/context/controls.js"></script>
+<script src="dashboard/features/changes/model.js"></script>
+<script src="dashboard/features/changes/render.js"></script>
+<script src="dashboard/features/changes/controls.js"></script>
 <script src="dashboard/features/analyze/preferences/model.js"></script>
 <script src="dashboard/features/analyze/model.js"></script>
 <script src="dashboard/features/analyze/render.js"></script>

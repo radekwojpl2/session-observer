@@ -49,6 +49,7 @@ flowchart LR
 | `/api/sessions`, `/api/sessions/<id>/…` (pin, delete, focus, picture, text) | `sessions/` |
 | `/api/events` | `events/` |
 | `/api/history`, `POST /api/clear` | `event-log/` |
+| `/api/changes`, `/api/changes/diff` | `changes/` |
 | `/api/context` | `context/` |
 | `/api/export` | `export/` |
 | `/api/analyses`, `/api/sessions/<id>/analyses` | `analyses/` |
@@ -147,6 +148,7 @@ A view is drawn again as one HTML string when something in it changed (`drawView
 | `overview` | Overview view |
 | `route` | Route view |
 | `chat` | Chat view |
+| `changes` | Changes view |
 | `context` | Context view |
 | `analyze` | Analyze view |
 | `sessions`, `filters`, `agents` | Left column |

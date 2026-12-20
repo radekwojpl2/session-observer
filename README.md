@@ -91,6 +91,7 @@ npx session-observer@latest update
 - **Overview**: totals, cost, turns and context use of a session
 - **Route**: a turn through its tool calls and parallel subagents
 - **Chat**: prompts, thinking, tool calls and replies
+- **Changes**: the commits and the uncommitted files of a session, as diffs, each file with its turn
 - **Context**: what fills the context window
 - **Compare**: up to three sessions side by side
 - **Usage**: cost and tokens per day, by agent, model and project
@@ -133,7 +134,7 @@ Press **?** for the full list.
 | **j** / **k** | Next / previous turn |
 | **Shift+J** / **Shift+K** | Next / previous session |
 | **u** | Next session that needs you |
-| **1**–**8** | Home, Usage, Compare, Overview, Route, Chat, Context, Analyze |
+| **1**–**9** | Home, Usage, Compare, Overview, Route, Chat, Changes, Context, Analyze |
 | **\*** | Pin or unpin the session |
 | **c** | Add the session to Compare, or take it out |
 | **/** | Search |

@@ -12,7 +12,7 @@ TRANSLATIONS.pt = (() => {
       step: noun('passo', 'passos'), modelStep: noun('passo do modelo', 'passos do modelo'), turn: noun('turno', 'turnos'), problem: noun('problema', 'problemas'),
       edit: noun('edição', 'edições'), read: noun('leitura', 'leituras'), run: noun('execução', 'execuções'), program: noun('programa', 'programas'),
       subagent: noun('subagente', 'subagentes'), prompt: noun('prompt', 'prompts'), skill: noun('habilidade', 'habilidades'), plugin: noun('plugin', 'plugins'),
-      mcpServer: noun('servidor MCP', 'servidores MCP'), item: noun('item', 'itens'), compaction: noun('compactação', 'compactações'), commit: noun('commit', 'commits'), pullRequest: noun('PR', 'PRs'),
+      mcpServer: noun('servidor MCP', 'servidores MCP'), item: noun('item', 'itens'), compaction: noun('compactação', 'compactações'), commit: noun('commit', 'commits'), file: noun('arquivo', 'arquivos'), pullRequest: noun('PR', 'PRs'),
     },
     groups: { you: 'Você', model: 'Modelo', files: 'Arquivos', shell: 'Shell', git: 'Git', mcp: 'MCP', network: 'Rede', browser: 'Navegador', agents: 'Agentes', skills: 'Habilidades', context: 'Contexto', other: 'Outros' },
     categories: {
@@ -20,7 +20,7 @@ TRANSLATIONS.pt = (() => {
       task: 'Tarefa', mcp: 'MCP', permission: 'Permissão', error: 'Erro', notification: 'Aviso',
       compact: 'Compactação', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Ambiente',
     },
-    views: { home: 'Início', overview: 'Visão geral', route: 'Rota', chat: 'Chat', context: 'Contexto', analyze: 'Analisar', compare: 'Comparar', usage: 'Uso' },
+    views: { home: 'Início', overview: 'Visão geral', route: 'Rota', chat: 'Chat', changes: 'Mudanças', context: 'Contexto', analyze: 'Analisar', compare: 'Comparar', usage: 'Uso' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Em execução',
@@ -314,6 +314,16 @@ TRANSLATIONS.pt = (() => {
     groupSub: (a, idle) => `${a} ativos${idle ? ` · ${idle} ociosos ocultos` : ''} · barras = últimos 15 min · clique para filtrar`,
     lastX: x => `último: ${x}`, barsHint: l => `barras: últimos 15 min · clique para filtrar por ${l}`,
     gitWork: { noBranch: 'sem branch', openTurn: 'clique para abrir o turno de origem' },
+    changes: {
+      reading: 'Lendo as mudanças…', readingDiff: 'Lendo o diff…', cantRead: error => `Não foi possível ler as mudanças: ${error}`,
+      notCommitted: 'Sem commit', notCommittedCount: files => `${files} sem commit`, branch: name => `branch ${name}`,
+      noChanges: 'sem mudanças', noRepository: 'esta pasta não é um repositório git', folderGone: 'a pasta não existe mais', commitGone: 'não está mais no repositório',
+      added: 'novo', deleted: 'excluído', renamed: 'renomeado', secret: 'pode conter segredos', secretTitle: 'Este tipo de arquivo pode conter segredos, por isso o conteúdo não é mostrado.', binary: 'arquivo binário', binaryNote: 'É um arquivo binário: não tem diff.',
+      turnNotKnown: 'turno desconhecido', turnNotKnownTitle: 'Nenhuma chamada desta sessão cita este arquivo. Um script, outra sessão ou você pode ter feito a mudança.',
+      likely: 'provável', likelyTitle: 'O log não diz que este turno mudou o arquivo: um comando de shell dele cita o arquivo, ou o turno fez o commit.', openTurn: 'Abrir este turno na Rota',
+      fileOf: (index, total) => `Arquivo ${index} de ${total}`, previousFile: 'Arquivo anterior', nextFile: 'Próximo arquivo',
+      diffCut: 'O diff é longo: o resto não é mostrado.', onlyRenamed: 'Só o nome mudou.', noLines: 'Nenhuma linha alterada para mostrar.', filesLeft: n => `Mais ${n} arquivos novos não são mostrados.`,
+    },
     files: 'Arquivos', noFiles: 'Nenhum arquivo lido ou editado.', filesSub: (n, top) => `${n} usados · top ${top}`, openLatest: 'clique para abrir a última chamada',
     commands: 'Comandos', noCommands: 'Nenhum comando de shell.', topN: n => `top ${n}`, latestX: x => `último: ${x}`,
     subagents: 'Subagentes', startedAt: t => `iniciado ${t}`, problems: 'Problemas', latestFirst: 'mais recentes primeiro',

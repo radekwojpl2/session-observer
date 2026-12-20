@@ -18,9 +18,9 @@ const HIDDEN_IN_EVENT_LIST = new Set(['MessageDisplay', 'PostToolBatch']);
 // SUBAGENT_CALL_TOOLS, PATCH_TOOLS and PATH_FIELDS in features/agents/model/agents.js).
 const isPatchTool = tool => PATCH_TOOLS.has(tool);
 
-// a patch call's patch text (Codex's apply_patch, omp's hashline edit), and the files it adds, changes, deletes or moves to
+// a patch call's patch text (Codex's and OpenCode's apply_patch, omp's hashline edit), and the files it adds, changes, deletes or moves to
 const patchTextOf = input => {
-  const patch = input?.command ?? input?.patch ?? input?.input ?? '';
+  const patch = input?.command ?? input?.patchText ?? input?.patch ?? input?.input ?? '';
   return Array.isArray(patch) ? patch.join('\n') : String(patch);
 };
 // Codex names each file it patches on a line of its own ("*** Update File: a.ts"); omp's hashline patches put each
@@ -34,7 +34,7 @@ const isHashlinePatch = input => typeof input?.input === 'string' && HASHLINE_HE
 const isPatchCall = (tool, input) => isPatchTool(tool) || isHashlinePatch(input);
 // the files a file tool call works on: the ones its patch names, or the first path field its input fills
 const filesOfToolCall = (tool, input) => (isPatchCall(tool, input) ? patchedFiles(input)
-  : [PATH_FIELDS.map(field => input?.[field]).find(Boolean)].filter(Boolean));
+  : [PATH_FIELDS.map(field => input?.[field]).find(Boolean)].flat().filter(Boolean)); // (omp's ast_edit names a list)
 // the text replacements a call makes, as [{ before, after }], or null: Claude Code's Edit (old_string / new_string) and
 // MultiEdit (edits), pi's edit (edits of oldText / newText), OpenCode's edit (oldString / newString)
 function textEditsOf(input) {
