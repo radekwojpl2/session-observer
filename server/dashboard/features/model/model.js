@@ -23,11 +23,14 @@ function isLoopbackModelUrl(url) {
 }
 
 // the server's model state, from any answer: tags show only while the model is on (features/tags), so turning it on or
-// off draws them again, whichever answer comes first (the save's own, or the server's message)
+// off draws them again, whichever answer comes first (the save's own, or the server's message); Details too, for its
+// Explain buttons (features/explanations)
 function setModelAnswer(answer) {
   const wasOn = !!modelConnectionView.answer?.on;
   modelConnectionView.answer = answer;
-  if (wasOn !== !!answer.on) tagsShownChanged();
+  if (wasOn === !!answer.on) return;
+  tagsShownChanged();
+  scheduleRender('detail');
 }
 
 const draftFromAnswer = answer => ({ provider: answer.provider, url: answer.url, model: answer.model, key: '', removeKey: false, contextTokens: answer.contextTokens });

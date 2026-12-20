@@ -35,11 +35,24 @@ async function stopProcess(child) {
   if (exited) await exited;
 }
 
-// A model that serves GET /v1/models and POST /v1/chat/completions (features/model). answer(body) → { status, body } or
-// the text of a reply; each request it got is in .requests ({ body, headers }). Close it when the test ends.
+// A model that serves GET /v1/models and POST /v1/chat/completions (features/model). answer(body) → { status, body },
+// { parts, delayMs } (a streamed reply written slowly) or the text of a reply; a request with stream: true gets the
+// text as server-sent events, a word at a time. Each request it got is in .requests ({ body, headers }); .closed counts
+// the streams the client ended before their end. Close it when the test ends.
 async function fakeModel(answer) {
   const requests = [];
-  const listed = { count: 0 };
+  const listed = { count: 0 }, closed = { count: 0 };
+  const streamed = async (response, parts, delayMs) => {
+    response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    let gone = false;
+    response.on('close', () => { if (!response.writableFinished) { gone = true; closed.count++; } });
+    for (const part of parts) {
+      if (gone) return;
+      response.write(`data: ${JSON.stringify({ choices: [{ delta: { content: part } }] })}\n\n`);
+      if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+    if (!gone) response.end('data: [DONE]\n\n');
+  };
   const server = http.createServer((request, response) => {
     let text = '';
     request.on('data', chunk => { text += chunk; });
@@ -52,6 +65,8 @@ async function fakeModel(answer) {
       const body = JSON.parse(text || '{}');
       requests.push({ body, headers: request.headers });
       const reply = await answer(body);
+      if (body.stream && typeof reply === 'string') return streamed(response, reply.split(/(?<= )/), 0);
+      if (reply?.parts) return streamed(response, reply.parts, reply.delayMs || 0);
       const { status = 200, payload } = typeof reply === 'string'
         ? { payload: { choices: [{ message: { role: 'assistant', content: reply } }], usage: { prompt_tokens: 10, completion_tokens: 5 } } }
         : { status: reply.status, payload: reply.body };
@@ -60,7 +75,7 @@ async function fakeModel(answer) {
     });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, get listed() { return listed.count; }, close: () => server.close() };
+  return { url: `http://127.0.0.1:${server.address().port}/v1`, requests, get listed() { return listed.count; }, get closed() { return closed.count; }, close: () => { server.closeAllConnections?.(); server.close(); } };
 }
 
 module.exports = { freePort, waitFor, stopProcess, fakeModel };

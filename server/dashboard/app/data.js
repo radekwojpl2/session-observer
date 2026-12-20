@@ -92,7 +92,9 @@ function connectLiveUpdates() {
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
   stream.addEventListener('hello', message => {
-    const { version, canPictureWindows } = JSON.parse(message.data);
+    const { version, canPictureWindows, startedAt } = JSON.parse(message.data);
+    if (state.serverStartedAt && startedAt !== state.serverStartedAt) takeServerRestart();
+    state.serverStartedAt = startedAt;
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
     scheduleRender('mid');
@@ -155,10 +157,20 @@ function connectLiveUpdates() {
   stream.addEventListener('reset', () => resetView());
 }
 
+// Another server process answers now. It numbers the events anew, so the ones here would name other events (Explain asks
+// about an event by its number): they are loaded again, and what is kept by number goes.
+function takeServerRestart() {
+  forgetExplanations();
+  state.openEventSeqs.clear();
+  state.selectedTurnKey = null;
+  void loadSessions().then(loadScope);
+}
+
 // the whole log changed (it was cleared, or the session in view is gone): back to every session
 function resetView() {
   state.sessions.clear();
   forgetAnalyzeReports();
+  forgetExplanations();
   forgetSessionLinks();
   state.events = [];
   state.frozenEvents = [];

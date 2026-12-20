@@ -157,7 +157,7 @@ function addChatTurn(chat, turn, sessionTurns) {
   }
   flushChips();
   if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null, isCompactionRunning(turn));
-  chat.html += finalReplyBubble(stopEvent, modelSaidSomething);
+  chat.html += finalReplyBubble(stopEvent, modelSaidSomething, turn.sessionId);
   if (!stopEvent && isTurnRunning(turn)) {
     chat.html += `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;
   }
@@ -166,13 +166,14 @@ function addChatTurn(chat, turn, sessionTurns) {
   for (const toolUseId of runningToolIds) chat.html = chat.html.replace(chipStatePlaceholder(toolUseId), 'run');
 }
 
-// the hook's final message, when the transcript text never arrived
-function finalReplyBubble(stopEvent, modelSaidSomething) {
-  if (!stopEvent || modelSaidSomething) return '';
-  const failed = stopEvent.event === 'StopFailure';
+// the hook's final message, when the transcript text never arrived; the error a turn ended with, always (with Explain)
+function finalReplyBubble(stopEvent, modelSaidSomething, sessionId) {
+  const failed = stopEvent?.event === 'StopFailure';
+  if (!stopEvent || (modelSaidSomething && !failed)) return '';
   if (!stopEvent.data?.last_assistant_message && !failed) return '';
-  const text = stopEvent.data?.last_assistant_message || stopEvent.data?.error || TEXT.event.turnFailedLc;
-  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${bubbleTime(stopEvent.ts)}</div>`;
+  const text = stopEvent.data?.last_assistant_message || errorText(stopEvent.data?.error) || TEXT.event.turnFailedLc;
+  const explainError = failed ? `<div class="bub-x">${explainButtonHtml(sessionId, stopEvent.seq)}</div>` : '';
+  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${explainError}${bubbleTime(stopEvent.ts)}</div>${failed ? explanationAtHtml(sessionId, stopEvent.seq) : ''}`;
 }
 
 // the view's header, on the band: the agent, model and thinking level, how many turns, tools and problems; the session's

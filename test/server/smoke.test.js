@@ -306,6 +306,7 @@ test('the server reports its version: in the health check and first on the live 
   assert.match(text, /event: hello\ndata: (.+)\n/);
   const hello = JSON.parse(/event: hello\ndata: (.+)\n/.exec(text)[1]);
   assert.equal(hello.version, version);
+  assert.ok(hello.startedAt > 0);
   assert.equal(hello.canPictureWindows, process.platform !== 'linux');
 });
 
@@ -803,8 +804,8 @@ async function remoteServer(extraEnv) {
   const proc = spawn(process.execPath, [SERVER], { env: { ...env(), OBSERVER_PORT: String(port), OBSERVER_HOST: '0.0.0.0', ...extraEnv }, stdio: 'ignore' });
   await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/api/health`)).ok);
   // the forged Host passes the Host check, so only the peer check stands in the way
-  const call = (p, headers = {}) => new Promise((resolve, reject) => {
-    const r = require('node:http').request({ host: LAN_IP, port, path: p, headers: { Host: `localhost:${port}`, ...headers } }, res => {
+  const call = (p, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+    const r = require('node:http').request({ host: LAN_IP, port, path: p, method, headers: { Host: `localhost:${port}`, ...headers } }, res => {
       let body = ''; res.on('data', c => body += c); res.on('end', () => resolve({ status: res.statusCode, body, headers: res.headers }));
     });
     r.on('error', reject); r.end();
@@ -821,7 +822,7 @@ test('another machine is refused without OBSERVER_TOKEN, even with a forged Host
 });
 
 test('another machine gets in with OBSERVER_TOKEN, by header or by the cookie /?token= sets', { skip: !LAN_IP && 'no network address' }, async () => {
-  const { proc, call } = await remoteServer({ OBSERVER_TOKEN: 's3cret-token' });
+  const { port, proc, call } = await remoteServer({ OBSERVER_TOKEN: 's3cret-token' });
   try {
     assert.equal((await call('/api/sessions')).status, 401, 'no token');
     assert.equal((await call('/api/sessions', { Authorization: 'Bearer wrong' })).status, 401, 'wrong token');
@@ -831,6 +832,8 @@ test('another machine gets in with OBSERVER_TOKEN, by header or by the cookie /?
     const cookie = String(login.headers['set-cookie']).split(';')[0];
     assert.match(String(login.headers['set-cookie']), /HttpOnly; SameSite=Strict/);
     assert.equal((await call('/api/sessions', { Cookie: cookie })).status, 200);
+    const explain = await call('/api/sessions/any/explain', { Cookie: cookie, Origin: `http://localhost:${port}` }, 'POST');
+    assert.equal(explain.status, 403, 'Explain sends session text to the model: only from this machine');
   } finally { proc.kill(); }
 });
 

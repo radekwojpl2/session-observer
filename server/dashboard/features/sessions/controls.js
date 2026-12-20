@@ -2,9 +2,6 @@
 // Session Observer dashboard — Sessions panel, the controls: a click picks the scope, hovering shows the hover card.
 const pendingSessionPins = new Set();
 
-// why a request failed: the server's error message, or the HTTP status when the reply is not JSON
-const failureOfResponse = async response => (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
-
 // a pin button's click, or * for the selected session (features/shortcuts), which has no button to press
 const toggleSessionPin = button => setSessionPin(button.dataset.pinSession, button.getAttribute('aria-pressed') !== 'true', button);
 

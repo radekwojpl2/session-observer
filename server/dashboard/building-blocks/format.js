@@ -117,3 +117,9 @@ function formatAgo(ts) {
   if (ms < DAY) return TEXT.ago(`${Math.floor(ms / HOUR)}${UNITS.h} ${Math.floor(ms % HOUR / MINUTE)}${UNITS.m}`);
   return TEXT.ago(formatAge(ms));
 }
+
+// an error as a hook gives it: text, or an object with a message
+const errorText = error => (typeof error === 'string' ? error : error?.message || (error ? JSON.stringify(error) : ''));
+
+// why a request failed: the server's error message, or the HTTP status when the reply is not JSON
+const failureOfResponse = async response => (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
