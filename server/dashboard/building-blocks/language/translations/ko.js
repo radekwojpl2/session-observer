@@ -316,7 +316,7 @@ TRANSLATIONS.ko = (() => {
       reading: '변경 사항을 읽는 중…', readingDiff: '차이를 읽는 중…', cantRead: error => `변경 사항을 읽지 못했습니다: ${error}`,
       notCommitted: '커밋 안 됨', notCommittedCount: files => `커밋 안 됨 ${files}`, branch: name => `브랜치 ${name}`,
       noChanges: '변경 없음', noRepository: '이 폴더는 git 저장소가 아닙니다', folderGone: '폴더가 없습니다', commitGone: '저장소에 더 이상 없음',
-      added: '새 파일', deleted: '삭제됨', renamed: '이름 변경', secret: '비밀 정보 가능', secretTitle: '이런 파일에는 비밀 정보가 있을 수 있어 내용을 표시하지 않습니다.', binary: '바이너리 파일', binaryNote: '바이너리 파일이라 차이가 없습니다.',
+      added: '새 파일', deleted: '삭제됨', renamed: '이름 변경', secret: '비밀 정보 가능', secretTitle: '이런 파일에는 비밀 정보가 있을 수 있어 내용을 표시하지 않습니다.', binary: '바이너리 파일', before: '변경 전', after: '변경 후', noPreview: '이 종류의 파일은 미리 볼 수 없습니다.', tooLarge: '너무 커서 미리 볼 수 없습니다.', cantReadFile: '이 파일을 읽을 수 없습니다.',
       turnNotKnown: '턴 알 수 없음', turnNotKnownTitle: '이 세션의 어떤 호출도 이 파일을 언급하지 않습니다. 스크립트, 다른 세션 또는 사용자가 변경했을 수 있습니다.',
       likely: '추정', likelyTitle: '이 턴이 파일을 변경했다고 로그에 나와 있지는 않습니다. 셸 명령이 파일을 언급하거나 이 턴에서 커밋했습니다.', openTurn: '경로에서 이 턴 열기',
       fileOf: (index, total) => `파일 ${index}/${total}`, previousFile: '이전 파일', nextFile: '다음 파일',

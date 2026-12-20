@@ -10,6 +10,7 @@ const GIT_TIMEOUT_MS = 10000;
 const MAX_LIST_BYTES = 32 * 1024 * 1024;
 const MAX_DIFF_BYTES = 2 * 1024 * 1024;
 const MAX_UNTRACKED_BYTES = 1024 * 1024; // read of a file git does not track
+const MAX_PREVIEW_BYTES = 5 * 1024 * 1024; // of one side of a binary file
 const MAX_DIFF_LINES = 3000;
 const MAX_LINE_CHARS = 1000;
 const READS_AT_ONCE = 16;
@@ -23,13 +24,14 @@ const COMMIT_START = '\x01', FIELD = '\x1f';
 
 class GitError extends Error {}
 
-// what git prints → { text, cut }. cut: more than maxBytes came, and the rest is left out (only with cutLong)
-function runGit(folder, args, { config = [], maxBytes = MAX_LIST_BYTES, cutLong = false } = {}) {
+// what git prints → { text, cut }. cut: more than maxBytes came, and the rest is left out (only with cutLong). text is a
+// Buffer with encoding 'buffer'
+function runGit(folder, args, { config = [], maxBytes = MAX_LIST_BYTES, cutLong = false, encoding = 'utf8' } = {}) {
   return new Promise((resolve, reject) => {
     const settings = [...SAFE_CONFIG, ...config].flatMap(setting => ['-c', setting]);
     const env = { ...process.env, ...ENVIRONMENT };
     for (const name of OF_ANOTHER_REPOSITORY) delete env[name];
-    const options = { cwd: folder, timeout: GIT_TIMEOUT_MS, maxBuffer: maxBytes, windowsHide: true, env };
+    const options = { cwd: folder, timeout: GIT_TIMEOUT_MS, maxBuffer: maxBytes, windowsHide: true, env, encoding };
     execFile('git', ['--no-pager', ...settings, ...args], options, (error, stdout, stderr) => {
       if (!error) return resolve({ text: stdout, cut: false });
       if (cutLong && error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return resolve({ text: stdout, cut: true });
@@ -70,11 +72,11 @@ async function worktreesOf(repository) {
 // ---- the files of a diff, as `--raw --numstat -z` prints them
 
 const STATUS = { A: 'added', D: 'deleted', R: 'renamed' }; // any other one: 'modified'
-const RAW_ENTRY = /^\n?:\d+ \d+ \S+ (?<blob>\S+) (?<status>[A-Z])\d*$/;
+const RAW_ENTRY = /^\n?:\d+ \d+ (?<oldBlob>\S+) (?<blob>\S+) (?<status>[A-Z])\d*$/;
 const COUNTS_ENTRY = /^\n?(?<added>\d+|-)\t(?<removed>\d+|-)\t(?<file>[^]*)$/;
 
-// the files from the tokens (what git put between its NULs): { path, oldPath?, status, blob, added, removed, binary }.
-// blob: git's id of the content, the same for the same content
+// the files from the tokens (what git put between its NULs): { path, oldPath?, status, oldBlob, blob, added, removed, binary }.
+// oldBlob, blob: git's ids of the content before and after, the same for the same content; all zeros: none, or not known
 function filesOfTokens(tokens) {
   const files = new Map();
   for (let index = 0; index < tokens.length; index++) {
@@ -83,7 +85,7 @@ function filesOfTokens(tokens) {
       const moved = raw.status === 'R' || raw.status === 'C';
       const oldPath = moved ? tokens[++index] : null;
       const file = tokens[++index];
-      if (file) files.set(file, { path: file, ...(raw.status === 'R' && { oldPath }), status: STATUS[raw.status] || 'modified', blob: raw.blob, added: 0, removed: 0, binary: false });
+      if (file) files.set(file, { path: file, ...(raw.status === 'R' && { oldPath }), status: STATUS[raw.status] || 'modified', oldBlob: raw.oldBlob, blob: raw.blob, added: 0, removed: 0, binary: false });
       continue;
     }
     const counts = COUNTS_ENTRY.exec(tokens[index])?.groups;
@@ -162,27 +164,33 @@ async function baseOf(repository) {
 // the branch the folder is on, or null: none
 const branchOf = repository => runGit(repository.folder, ['symbolic-ref', '--short', '-q', 'HEAD']).then(({ text }) => text.trim() || null, () => null);
 
-// the text of a file git does not track → { text, cut }, { binary: true } or { unreadable: true }. Only a plain file
-// in the repository's folder is read: not a link, and not a file behind a linked folder. It is opened first, and what is
+// the start of a file on disk → { content, size }, or null when it cannot be read. Only a plain file in the repository's
+// folder is read: not a link, and not a file behind a linked folder. It is opened first, and what is
 // open is then checked, so it cannot be changed for another file in between. (Opening a pipe does not wait.)
 const READ_NO_LINK = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
-async function readUntracked(repository, file) {
+async function readOnDisk(repository, file, maxBytes) {
   const full = path.join(repository.top, file);
   let handle = null;
   try {
     handle = await fs.promises.open(full, READ_NO_LINK);
     const opened = await handle.stat({ bigint: true }), named = await fs.promises.lstat(full, { bigint: true });
     const inside = path.relative(await fs.promises.realpath(repository.top), await fs.promises.realpath(full));
-    if (!opened.isFile() || !named.isFile() || opened.ino !== named.ino || inside.startsWith('..') || path.isAbsolute(inside)) return { unreadable: true };
-    const size = Number(opened.size), length = Math.min(size, MAX_UNTRACKED_BYTES);
+    if (!opened.isFile() || !named.isFile() || opened.ino !== named.ino || inside.startsWith('..') || path.isAbsolute(inside)) return null;
+    const size = Number(opened.size), length = Math.min(size, maxBytes);
     const { bytesRead, buffer } = await handle.read(Buffer.alloc(length), 0, length, 0);
-    const content = buffer.subarray(0, bytesRead);
-    return content.includes(0) ? { binary: true } : { text: content.toString('utf8'), cut: size > bytesRead };
+    return { content: buffer.subarray(0, bytesRead), size };
   } catch {
-    return { unreadable: true };
+    return null;
   } finally {
     await handle?.close();
   }
+}
+
+// the text of a file git does not track → { text, cut }, { binary: true } or { unreadable: true }
+async function readUntracked(repository, file) {
+  const read = await readOnDisk(repository, file, MAX_UNTRACKED_BYTES);
+  if (!read) return { unreadable: true };
+  return read.content.includes(0) ? { binary: true } : { text: read.content.toString('utf8'), cut: read.size > read.content.length };
 }
 
 function linesOf(text) {
@@ -296,4 +304,33 @@ async function uncommittedDiff(repository, file) {
   return hunksOfPatch(text, cut, file.path);
 }
 
-module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, countLines, readTimes, commitDiff, uncommittedDiff, hunksOfPatch, MAX_DIFF_LINES };
+// ---- a binary file, before and after: each { content, size }, with content null when it is over MAX_PREVIEW_BYTES; or
+// { unreadable: true }; or null: the file was not there
+
+// a content git holds, as it is stored: no filter or text conversion runs
+async function readBlob(repository, blob) {
+  try {
+    const size = Number((await runGit(repository.top, ['cat-file', '-s', blob])).text);
+    if (size > MAX_PREVIEW_BYTES) return { content: null, size };
+    return { content: (await runGit(repository.top, ['cat-file', 'blob', blob], { maxBytes: MAX_PREVIEW_BYTES + 1, encoding: 'buffer' })).text, size };
+  } catch {
+    return { unreadable: true };
+  }
+}
+
+async function readWhole(repository, file) {
+  const read = await readOnDisk(repository, file, MAX_PREVIEW_BYTES);
+  if (!read) return { unreadable: true };
+  return { content: read.size > MAX_PREVIEW_BYTES ? null : read.content, size: read.size };
+}
+
+// isCommitted: the file after is the one of the commit; or else the one on disk
+async function binarySides(repository, file, isCommitted) {
+  const [before, after] = await Promise.all([
+    file.status === 'added' ? null : readBlob(repository, file.oldBlob),
+    file.status === 'deleted' ? null : isCommitted ? readBlob(repository, file.blob) : readWhole(repository, file.path),
+  ]);
+  return { before, after };
+}
+
+module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, countLines, readTimes, commitDiff, uncommittedDiff, binarySides, hunksOfPatch, MAX_DIFF_LINES, MAX_PREVIEW_BYTES };

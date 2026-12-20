@@ -10,7 +10,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { ingest, sessions } = require('../../server/lib/features/sessions/sessions');
 const { sessionChanges, fileDiff } = require('../../server/lib/features/changes/changes-service');
-const { hunksOfPatch, MAX_DIFF_LINES } = require('../../server/lib/features/changes/changes-repository');
+const { hunksOfPatch, MAX_DIFF_LINES, MAX_PREVIEW_BYTES } = require('../../server/lib/features/changes/changes-repository');
+const { imageTypeOf } = require('../../server/lib/features/changes/image-type');
 const { pathWordsOf, foldersGoneTo } = require('../../server/lib/features/changes/shell-paths');
 const { editedFilesOf } = require('../../server/lib/agents/registry');
 
@@ -559,7 +560,7 @@ test('a path in a command is never looked up on disk: it can name another machin
 
 // ---- what is not shown, and not run
 
-test('files that can hold secrets, and binary files, show no content', async () => {
+test('files that can hold secrets show no content, and a binary file that is no image only its size', async () => {
   const session = newSession('claude', { files: { 'key.pem': 'old secret\n', 'app.js': 'x\n' } });
   session.write('.env', 'TOKEN=secret\n');
   session.write('.env.example', 'TOKEN=\n');
@@ -571,12 +572,49 @@ test('files that can hold secrets, and binary files, show no content', async () 
     const files = sha ? changes.commits[0].files : changes.notCommitted.files;
     assert.deepEqual(files.filter(file => file.secret).map(file => file.path).sort(), ['.env', 'deploy/server.KEY', 'renamed.txt']);
     for (const name of ['.env', 'deploy/server.KEY', 'renamed.txt']) assert.deepEqual(await session.diff(sha, name), { note: 'secret' });
-    assert.deepEqual(await session.diff(sha, 'logo.png'), { note: 'binary' });
+    assert.deepEqual(await session.diff(sha, 'logo.png'), { note: 'binary', before: null, after: { size: 3 } });
     assert.equal(fileOf(files, 'logo.png').binary, true);
     assert.equal((await session.diff(sha, '.env.example')).hunks[0].lines[0].text, 'TOKEN=');
   };
   await check(null);
   await check(session.commit().sha);
+});
+
+const PNG = '\x89PNG\r\n\x1a\n\0\0', imageOf = text => Buffer.from(PNG + text, 'latin1');
+const dataUrl = text => `data:image/png;base64,${imageOf(text).toString('base64')}`;
+
+test('an image: before and after, for a changed, new, renamed and deleted one, not committed and committed', async () => {
+  const session = newSession('claude', { files: { 'a.png': imageOf('old'), 'gone.png': imageOf('gone'), 'from.png': imageOf('moved') } });
+  session.write('a.png', imageOf('new!'));
+  session.write('new.txt', imageOf('named as text'));
+  fs.rmSync(path.join(session.folder, 'gone.png'));
+  session.git('mv', 'from.png', 'to.png');
+  const side = text => ({ size: imageOf(text).length, image: dataUrl(text) });
+  const check = async sha => {
+    const sides = async name => { const { note, before, after } = await session.diff(sha, name); assert.equal(note, 'binary', name); return [before, after]; };
+    assert.deepEqual(await sides('a.png'), [side('old'), side('new!')]);
+    assert.deepEqual(await sides('new.txt'), [null, side('named as text')]);
+    assert.deepEqual(await sides('gone.png'), [side('gone'), null]);
+    assert.deepEqual(await sides('to.png'), [side('moved'), side('moved')]);
+  };
+  await check(null);
+  const { sha } = session.commit();
+  session.write('a.png', imageOf('later'));
+  await check(sha);
+});
+
+test('a binary file over the limit: its size, on disk and in git, and no content', async () => {
+  const session = newSession(), size = MAX_PREVIEW_BYTES + 1;
+  session.write('big.png', Buffer.concat([imageOf(''), Buffer.alloc(size - imageOf('').length)]));
+  const big = { note: 'binary', before: null, after: { size, tooLarge: true } };
+  assert.deepEqual(await session.diff(null, 'big.png'), big);
+  assert.deepEqual(await session.diff(session.commit().sha, 'big.png'), big);
+});
+
+test('an image is known by how its content starts; SVG and HTML are none', () => {
+  const type = text => imageTypeOf(Buffer.from(text, 'latin1'));
+  assert.deepEqual([PNG, '\xff\xd8\xff\xe0', 'GIF89a', 'RIFF\x01\x02\x03\x04WEBP', '\0\0\0\x20ftypavif'].map(type), ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
+  for (const text of ['', 'BM', '<svg xmlns="http://www.w3.org/2000/svg">', '<!doctype html>\0', 'RIFF\x01\x02\x03\x04WAVE', '\0\0\0\x20ftypisom']) assert.equal(type(text), null, text);
 });
 
 test('a file that became a folder: its diff has nothing of the files in the folder', async () => {

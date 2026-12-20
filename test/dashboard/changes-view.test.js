@@ -225,15 +225,28 @@ test('graph: 200 branches stay in the width there is, and it draws fast', () => 
   assert.ok(!html.includes('<i>'));
 });
 
-test('a secret or binary file: its name and why, and its diff is never asked for', async () => {
-  const tab = page({ changes: changed([file('.env', { secret: true, status: 'added' }), file('logo.png', { binary: true })]) });
-  let html = await tab.draw();
+test('a secret file: its name and why, and its diff is never asked for', async () => {
+  const tab = page({ changes: changed([file('.env', { secret: true, status: 'added' })]) });
+  const html = await tab.draw();
   assert.match(html, /can hold secrets<\/span>/);
   assert.match(html, /so its content does not show/);
-  tab.click({ chgStep: '1' });
-  html = await tab.draw();
-  assert.match(html, /This is a binary file/);
   assert.equal(tab.requests.length, 1);
+});
+
+test('a binary file: an image before and after, or the size and why there is no preview', async () => {
+  const image = 'data:image/png;base64,AAAA', binary = (before, after) => ({ note: 'binary', before, after });
+  const names = ['logo.png', 'new.png', 'a.zip', 'big.png', 'lost.png'];
+  const tab = page({ changes: changed(names.map(name => file(name, { binary: true }))), diffs: {
+    'logo.png': binary({ size: 2048, image }, { size: 512, image }), 'new.png': binary(null, { size: 9, image }), 'a.zip': binary({ size: 1 }, { size: 2 }),
+    'big.png': binary(null, { size: 6 * 1024 ** 2, tooLarge: true }), 'lost.png': binary({ unreadable: true }, null),
+  } });
+  const shows = async (name, ...expected) => { tab.click({ chgFile: name, chgGroup: '' }); const html = await tab.draw(); for (const each of expected) assert.match(html, each, name); return html; };
+  const html = await shows('logo.png', /<b>Before<\/b> <span class="muted">2\.0 KB/, /<b>After<\/b> <span class="muted">512 B/);
+  assert.equal(html.match(/<img src="data:image\/png;base64,AAAA"/g).length, 2);
+  assert.ok(!(await shows('new.png', /<img /)).includes('<b>Before</b>'));
+  assert.ok(!(await shows('a.zip', /No preview for this kind of file/)).includes('<img'));
+  await shows('big.png', /6\.0 MB/, /Too large to preview/);
+  await shows('lost.png', /Could not read this file/);
 });
 
 test('nothing to show: the view says why', async () => {

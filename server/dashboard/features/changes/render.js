@@ -81,13 +81,24 @@ function hunkHtml(hunk, language) {
   return `<div class="chg-hunk">${escapeHtml(hunk.header)}</div>${rows.join('')}`;
 }
 
+// ---- a binary file: the image before and after, or only its size
+
+function previewSideHtml(label, side) {
+  const text = TEXT.changes;
+  const why = side.unreadable ? text.cantReadFile : side.tooLarge ? text.tooLarge : text.noPreview;
+  const content = side.image ? `<span class="chg-image"><img src="${escapeHtml(side.image)}" alt="${escapeHtml(label)}"></span>` : `<p class="chg-empty muted">${escapeHtml(why)}</p>`;
+  return `<figure class="chg-side"><figcaption><b>${escapeHtml(label)}</b>${side.unreadable ? '' : ` <span class="muted">${escapeHtml(formatBytes(side.size))}</span>`}</figcaption>${content}</figure>`;
+}
+
+const binaryHtml = ({ before, after }) => `<div class="chg-preview" tabindex="0">${before ? previewSideHtml(TEXT.changes.before, before) : ''}${after ? previewSideHtml(TEXT.changes.after, after) : ''}</div>`;
+
 function changesDiffHtml(sessionId, shown) {
   const text = TEXT.changes, { file, group } = shown;
   const note = message => `<p class="chg-empty muted">${escapeHtml(message)}</p>`;
   if (file.secret) return note(text.secretTitle);
-  if (file.binary) return note(text.binaryNote);
   if (changesDiff.file !== changesFileKey(sessionId, group.id, file.path)) return note(text.readingDiff);
   if (!changesDiff.data) return note(text.cantRead(changesDiff.error));
+  if (changesDiff.data.note === 'binary') return binaryHtml(changesDiff.data);
   const { hunks = [], cut } = changesDiff.data;
   if (!hunks.length) return note(file.status === 'renamed' ? text.onlyRenamed : text.noLines);
   const extension = codeLanguageOfFile(file.path), language = extension === 'json' ? 'js' : extension;
@@ -106,7 +117,7 @@ let lastFilePanel = { sessionId: null, html: '' };
 function changesFilePanelHtml(sessionId, shown) {
   if (!shown) return '';
   const { file, group } = shown;
-  const isReading = !file.secret && !file.binary && changesDiff.file !== changesFileKey(sessionId, group.id, file.path);
+  const isReading = !file.secret && changesDiff.file !== changesFileKey(sessionId, group.id, file.path);
   if (isReading && lastFilePanel.sessionId === sessionId) return `<section class="vtile chg-diff busy" aria-busy="true">${lastFilePanel.html}</section>`;
   const html = changesFileHeadAndDiffHtml(sessionId, shown);
   if (!isReading) lastFilePanel = { sessionId, html };

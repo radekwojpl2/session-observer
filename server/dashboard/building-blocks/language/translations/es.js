@@ -318,7 +318,7 @@ TRANSLATIONS.es = (() => {
       reading: 'Leyendo los cambios…', readingDiff: 'Leyendo el diff…', cantRead: error => `No se pudieron leer los cambios: ${error}`,
       notCommitted: 'Sin commit', notCommittedCount: files => `${files} sin commit`, branch: name => `rama ${name}`,
       noChanges: 'sin cambios', noRepository: 'esta carpeta no es un repositorio git', folderGone: 'la carpeta ya no existe', commitGone: 'ya no está en el repositorio',
-      added: 'nuevo', deleted: 'eliminado', renamed: 'renombrado', secret: 'puede contener secretos', secretTitle: 'Este tipo de archivo puede contener secretos, por eso no se muestra su contenido.', binary: 'archivo binario', binaryNote: 'Es un archivo binario: no tiene diff.',
+      added: 'nuevo', deleted: 'eliminado', renamed: 'renombrado', secret: 'puede contener secretos', secretTitle: 'Este tipo de archivo puede contener secretos, por eso no se muestra su contenido.', binary: 'archivo binario', before: 'Antes', after: 'Después', noPreview: 'No hay vista previa para este tipo de archivo.', tooLarge: 'Demasiado grande para la vista previa.', cantReadFile: 'No se pudo leer este archivo.',
       turnNotKnown: 'turno desconocido', turnNotKnownTitle: 'Ninguna llamada de esta sesión nombra este archivo. Pudo cambiarlo un script, otra sesión o tú.',
       likely: 'probable', likelyTitle: 'El registro no dice que este turno cambió el archivo: un comando de shell suyo lo nombra, o el turno hizo el commit.', openTurn: 'Abrir este turno en Ruta',
       fileOf: (index, total) => `Archivo ${index} de ${total}`, previousFile: 'Archivo anterior', nextFile: 'Archivo siguiente',

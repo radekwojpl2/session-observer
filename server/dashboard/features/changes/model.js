@@ -101,7 +101,7 @@ const setChangesGroupOpen = (sessionId, groupId, open) => changesGroupsOpen.set(
 
 // reads the diff of the file shown, when it is another one, or one not committed whose list was read again
 function refreshChangesDiff(sessionId, shown) {
-  if (!shown || changesDiff.loading || shown.file.secret || shown.file.binary) return;
+  if (!shown || changesDiff.loading || shown.file.secret) return;
   const file = changesFileKey(sessionId, shown.group.id, shown.file.path);
   const isRead = changesDiff.file === file && (shown.group.commit || changesDiff.listAt === changesView.fetchedAt);
   if (isRead) return;

@@ -4,6 +4,7 @@
 'use strict';
 const path = require('path');
 const repository = require('./changes-repository');
+const { imageTypeOf } = require('./image-type');
 const { changingCallsOf, placesOf, callsByFile, keyOf } = require('./file-turns');
 const { sessions } = require('../sessions/sessions');
 
@@ -317,14 +318,27 @@ async function sessionChanges(session) {
   };
 }
 
-// One file's diff: { hunks, cut }, or { note: 'secret' | 'binary' } when its content does not show. sha null: a file not
-// committed, in the session's folder or in the other worktree it worked in whose folder is given. null when the session
+// one side of a binary file, as the page shows it: { size, image?, tooLarge? }, { unreadable: true }, or null: no file.
+// image: a data: URL, so no address of the server answers with a file of the repository
+function shownSide(side) {
+  if (!side || side.unreadable) return side;
+  const { content, size } = side, type = content && imageTypeOf(content);
+  return { size, ...(type && { image: `data:${type};base64,${content.toString('base64')}` }), ...(!content && { tooLarge: true }) };
+}
+
+async function binaryDiff(repo, file, isCommitted) {
+  const { before, after } = await repository.binarySides(repo, file, isCommitted);
+  return { note: 'binary', before: shownSide(before), after: shownSide(after) };
+}
+
+// One file's diff: { hunks, cut }, { note: 'binary', before, after } (shownSide), or { note: 'secret' } when its content
+// does not show. sha null: a file not committed, in the session's folder or in the other worktree it worked in whose folder is given. null when the session
 // has no such commit or worktree, or that no such file.
 async function fileDiff(session, sha, filePath, folder = null) {
   const { repo, file } = (sha === null ? await ownFile(session, filePath, folder) : await committedFile(session, sha, filePath)) || {};
   if (!file) return null;
   if (isSecret(file)) return { note: 'secret' };
-  if (file.binary) return { note: 'binary' };
+  if (file.binary) return binaryDiff(repo, file, sha !== null);
   return sha === null ? repository.uncommittedDiff(repo, file) : repository.commitDiff(repo, sha, file);
 }
 
