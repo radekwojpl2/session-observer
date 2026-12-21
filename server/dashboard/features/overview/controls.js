@@ -3,7 +3,8 @@
 // context chart's crosshair.
 function initOverviewClicks() {
   elementById('mid').onclick = event => {
-    if (event.target.closest('a[href]')) return; // a link (a PR on the Git card) opens itself, not the turn of its row
+    // a link (a PR on the Git card) opens itself, not the turn of its row; a link to a turn opens the turn here
+    if (event.target.closest('a[href]:not([data-address-turn])')) return;
     // the Overview shows no turn: the one a bar or a row opens shows in Details, brought back if it was hidden
     const turnLink = event.target.closest('[data-key]');
     if (turnLink) {

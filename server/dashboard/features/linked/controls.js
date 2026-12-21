@@ -37,10 +37,11 @@ function initLinkedControls() {
     linkedChannel = new BroadcastChannel(LINKED_CHANNEL);
     linkedChannel.onmessage = event => { if (receiveLinkedMessage(event.data)) renderLinkedButton(); };
   }
-  // a tab opened from a link in a linked tab starts linked (&linked=1); otherwise this tab's own choice
+  // this tab's own choice; without one yet, a tab opened from a link in a linked tab starts linked. The address keeps
+  // &linked=1 after that, so it must not win over Linked turned off, at a reload
   let saved = null;
   try { saved = sessionStorage.getItem(LINKED_KEY); } catch { /* storage blocked */ }
-  if (linkedChannel && (isOpenedLinked() || saved === 'on')) setLinked(true);
+  if (linkedChannel && (saved ? saved === 'on' : isOpenedLinked())) setLinked(true);
   renderLinkedButton();
   elementById('linked').onclick = () => setLinked(!isLinked);
   setInterval(() => {

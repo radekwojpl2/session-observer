@@ -27,8 +27,8 @@ const turns = [
 
 // a tab: the linked scripts with the page around them; channel: the BroadcastChannel the tabs share; hash: the
 // address it opened at
-function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '' } = {}) {
-  const stored = new Map(linked ? [['so.linked', 'on']] : []);
+// stored: the tab's sessionStorage, which a reload keeps
+function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
   const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} }, linkedTxt: { textContent: '' } };
   const picked = [];
   const context = vm.createContext({
@@ -157,4 +157,13 @@ test('a link from a linked tab opens a linked tab', () => {
   assert.equal(opened.label(), 'Linked · 2 tabs', 'with the tab it came from; the tab not linked does not count');
   linked.context.announceLinkedTurn('s1:4');
   assert.deepEqual(opened.picked, [['s1:4', null]]);
+});
+
+test('Linked turned off in a tab opened from a link stays off at a reload, though the address still says linked', () => {
+  const stored = new Map(), hash = '#session=s1&linked=1';
+  const opened = tab(sharedChannel(), { hash, stored });
+  assert.equal(vm.runInContext('isLinked', opened.context), true);
+  opened.context.setLinked(false);
+  const reloaded = tab(sharedChannel(), { hash, stored });
+  assert.equal(vm.runInContext('isLinked', reloaded.context), false);
 });

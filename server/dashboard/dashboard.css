@@ -2485,7 +2485,8 @@ button.utopic:hover, button.utopic.cur { background: var(--panel-2); }
 
 /* ── Linked tabs (features/linked) ── */
 /* a session, a turn header or a turn of a file is a link, for a new tab or the browser's split view; it looks as before */
-.card a.name, .chat a.cthp, .chg-turn a { text-decoration: none; }
+.card a.name, .chat a.cthp, .chg-turn a, a.vrow, .vrow a.d { text-decoration: none; }
+a.vrow { color: inherit; }
 .chat a.cthp { color: var(--muted); }
 .tools #linked { display: inline-flex; align-items: center; gap: 6px; }
 .tools #linked[hidden] { display: none; }
