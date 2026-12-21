@@ -31,18 +31,28 @@ const turns = [
 function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
   const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} }, linkedTxt: { textContent: '' } };
   const picked = [];
+  const scopes = []; // the sessions selectScope opened in this tab
   const context = vm.createContext({
     state: { scope, view, events, sessions: new Map([['s1', { turns: sessionTurns }], ['s2', { turns: 1 }]]), selectedTurnKey: null, openEventSeqs: new Set() },
-    SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route',
+    SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route', ALL_SESSIONS: 'all',
     location: { pathname: '/', hash }, viewNeedsDrawing: false,
     TEXT: { linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs` },
     setInterval: () => 0, addEventListener() {}, requestAnimationFrame() {},
     findTurn: key => turns.find(turn => turn.key === key),
     escapeHtml: text => String(text), elementById: id => buttons[id],
     sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
-    document: { addEventListener() {} },
+    document: {
+      addEventListener() {},
+      createElement: () => ({ textContent: '' }),
+      head: { append: style => { buttons[style.id] = style; } },
+    },
     BroadcastChannel: function BroadcastChannel() { return channel.join(); },
   });
+  context.selectScope = id => {
+    scopes.push(id);
+    context.state.scope = id;
+    context.announceLinkedPlace(); // as the header does when it draws again
+  };
   context.selectTurn = (key, seq) => {
     picked.push([key, seq ?? null]);
     context.state.selectedTurnKey = key;
@@ -51,7 +61,9 @@ function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = 
   vm.runInContext(read('model.js'), context, { filename: 'linked/model.js' });
   vm.runInContext(read('controls.js'), context, { filename: 'linked/controls.js' });
   context.initLinkedControls();
-  return { context, picked, label: () => buttons.linkedTxt.textContent };
+  // setView(): a view change, as setView makes it (app/views.js)
+  const setView = next => { context.state.view = next; context.announceLinkedPlace(); };
+  return { context, picked, scopes, setView, label: () => buttons.linkedTxt.textContent, outline: () => buttons.linkedBeside?.textContent ?? '' };
 }
 
 // a BroadcastChannel: what one member posts, every other member gets
@@ -166,4 +178,67 @@ test('Linked turned off in a tab opened from a link stays off at a reload, thoug
   opened.context.setLinked(false);
   const reloaded = tab(sharedChannel(), { hash, stored });
   assert.equal(vm.runInContext('isLinked', reloaded.context), false);
+});
+
+// #299: a session picked on Home or Usage opens in the linked tabs beside it
+test('a session picked on Home or Usage opens in the linked tab beside it, and the picking tab stays', () => {
+  for (const view of ['home', 'usage']) {
+    const channel = sharedChannel();
+    const list = tab(channel, { view }), chat = tab(channel, { view: 'chat' });
+    assert.equal(list.context.sendLinkedSession('s2'), true, view);
+    assert.deepEqual(chat.scopes, ['s2'], 'the tab beside opens it, in the view it shows');
+    assert.equal(chat.context.state.view, 'chat');
+    assert.deepEqual(list.scopes, [], 'the picking tab does not change');
+    assert.match(list.outline(), /data-home-session="s2"/, 'it marks the session the tab beside shows');
+    assert.doesNotMatch(list.outline(), /"s1"/);
+  }
+});
+
+test('two session tabs keep their own sessions: a session view sends no session', () => {
+  const channel = sharedChannel();
+  const changes = tab(channel, { view: 'changes' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(changes.context.sendLinkedSession('s2'), false, 'the session opens in its own tab, as without Linked');
+  assert.deepEqual(chat.scopes, []);
+});
+
+test('no tab follows, or Linked is off: the session opens in the picking tab, as today', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' });
+  tab(channel, { view: 'home' });
+  tab(channel, { view: 'compare' });
+  const off = tab(channel, { view: 'chat', linked: false });
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'a Home, a Compare and a tab not linked do not follow');
+  assert.deepEqual(off.scopes, []);
+  home.context.setLinked(false);
+  tab(channel, { view: 'chat' });
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'Linked is off in the picking tab');
+});
+
+test('two tabs follow: both open the session, each in its own view', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), chat = tab(channel, { view: 'chat' }), changes = tab(channel, { view: 'changes', scope: 's2' });
+  home.context.sendLinkedSession('s1');
+  assert.deepEqual(chat.scopes, [], 'it shows s1 already');
+  assert.deepEqual(changes.scopes, ['s1']);
+  assert.equal(changes.context.state.view, 'changes');
+});
+
+test('a tab that leaves its session view stops following, and loses its mark', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), other = tab(channel, { view: 'chat' });
+  assert.match(home.outline(), /"s1"/);
+  other.setView('home');
+  assert.equal(home.outline(), '', 'the mark goes as soon as the tab says where it is');
+  assert.equal(home.context.sendLinkedSession('s2'), false);
+  other.setView('route');
+  assert.equal(home.context.sendLinkedSession('s2'), true);
+  assert.deepEqual(other.scopes, ['s2']);
+});
+
+test('All activity, or a session the tab beside does not know, is not sent or not opened', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(home.context.sendLinkedSession('all'), false);
+  home.context.sendLinkedSession('s9');
+  assert.deepEqual(chat.scopes, []);
 });

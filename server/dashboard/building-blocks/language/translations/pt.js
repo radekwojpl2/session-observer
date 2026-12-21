@@ -202,7 +202,7 @@ TRANSLATIONS.pt = (() => {
     busyTitle: 'Sessões que estão agora no meio de um turno', working: n => `${n} trabalhando`,
     freezeTitle: 'Congela a tela; novos eventos ficam guardados e são aplicados ao retomar',
     freeze: 'Congelar', unfreeze: n => `Retomar${n ? ` (${n} novos)` : ''}`,
-    linked: 'Vinculado', linkedTabs: n => `Vinculado · ${n} abas`, linkedTitle: 'Escolher o mesmo turno nas outras abas vinculadas que mostram esta sessão, como uma aba ao lado na visualização dividida do navegador',
+    linked: 'Vinculado', linkedTabs: n => `Vinculado · ${n} abas`, linkedTitle: 'Escolher o mesmo turno nas outras abas vinculadas que mostram esta sessão, como uma aba ao lado na visualização dividida do navegador. Em Início ou Uso, a sessão escolhida abre nessas abas, e esta aba fica como está.',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Vidro', settingsViewsSub: 'na barra lateral e na de ferramentas · suas teclas', alwaysShown: 'sempre visível', storageSub: 'o que está no disco, dias antigos, Limpar log',
     needYouCount: n => `${n} espera${n === 1 ? '' : 'm'} por você`,

@@ -40,6 +40,7 @@ function initUsageControls() {
     if (older) return void loadOlderSessions(older);
     const row = event.target.closest('[data-usage-session]');
     if (!row) return;
+    if (sendLinkedSession(row.dataset.usageSession)) return; // a linked tab beside this one opens it (features/linked)
     openSessionView('overview', row.dataset.usageSession);
     void selectScope(row.dataset.usageSession);
   });

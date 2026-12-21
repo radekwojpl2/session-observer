@@ -42,6 +42,7 @@ function renderHeader() {
   elementById('pauseMenu').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
   elementById('keysHelpMenu').textContent = TEXT.shortcuts.buttonTitle;
   renderLinkedButton(); // its label, in the language picked (features/linked)
+  announceLinkedPlace(); // the session changed: the linked tabs learn it
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
 }
 

@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — linked tabs, the controls: the Linked switch in the header, and the links to a session
-// or a turn (a plain click stays in this tab; a middle click, Ctrl+click or the browser's menu opens a new tab).
+// or a turn (a plain click stays in this tab; a middle click, Ctrl+click or the browser's menu opens a new tab), and
+// the outline on Home and Usage of the sessions the tabs beside this one show.
 
 // "Linked", or "Linked · 2 tabs" with the tabs linked with this one
 function renderLinkedButton() {
@@ -12,6 +13,26 @@ function renderLinkedButton() {
   elementById('linkedTxt').textContent = isLinked && linkedPeers.size ? TEXT.linkedTabs(linkedPeers.size + 1) : TEXT.linked;
 }
 
+// On Home and Usage, the sessions the tabs beside this one show get an outline: in the sessions list, in Running and in
+// Usage's list. A style of its own, so it lasts through every redraw of those lists.
+let lastLinkedBeside = '';
+function renderLinkedBeside() {
+  const ids = [...linkedBesideSessions()];
+  const key = ids.join('\n');
+  if (key === lastLinkedBeside) return;
+  lastLinkedBeside = key;
+  let style = elementById('linkedBeside');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'linkedBeside';
+    document.head.append(style);
+  }
+  const quoted = id => '"' + id.replace(/["\\]/g, '\\$&') + '"';
+  // a Running tile is outlined whole, not only its name
+  const selectors = ids.map(id => `#panels:is([data-layout="home"], [data-layout="usage"]) :is(#sessions .card[data-id=${quoted(id)}], .mc-tile:has(.mc-name[data-home-session=${quoted(id)}]), [data-home-session=${quoted(id)}]:not(.mc-name), [data-usage-session=${quoted(id)}])`);
+  style.textContent = selectors.length ? `${selectors.join(',\n')} { outline: 2px solid var(--accent); outline-offset: -2px; }` : '';
+}
+
 function setLinked(on) {
   isLinked = on;
   try { sessionStorage.setItem(LINKED_KEY, on ? 'on' : 'off'); } catch { /* storage blocked */ }
@@ -21,6 +42,7 @@ function setLinked(on) {
     linkedPeers.clear();
   }
   renderLinkedButton();
+  renderLinkedBeside();
   if (on && state.selectedTurnKey) announceLinkedTurn(state.selectedTurnKey); // the other tabs catch up at once
 }
 
@@ -35,7 +57,10 @@ const addressLinkOf = target => target.closest?.('a[data-address-session], a[dat
 function initLinkedControls() {
   if (typeof BroadcastChannel === 'function') {
     linkedChannel = new BroadcastChannel(LINKED_CHANNEL);
-    linkedChannel.onmessage = event => { if (receiveLinkedMessage(event.data)) renderLinkedButton(); };
+    linkedChannel.onmessage = event => {
+      if (receiveLinkedMessage(event.data)) renderLinkedButton();
+      renderLinkedBeside();
+    };
   }
   // this tab's own choice; without one yet, a tab opened from a link in a linked tab starts linked. The address keeps
   // &linked=1 after that, so it must not win over Linked turned off, at a reload
@@ -47,6 +72,7 @@ function initLinkedControls() {
   setInterval(() => {
     announceLinkedPresence('here');
     if (forgetGoneLinkedPeers()) renderLinkedButton();
+    renderLinkedBeside();
   }, LINKED_BEAT_MS);
   addEventListener('pagehide', () => announceLinkedPresence('bye'));
   // the turn another tab picked lights up once the view has drawn it

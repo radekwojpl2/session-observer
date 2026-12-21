@@ -48,6 +48,7 @@ function initHomeControls() {
     }
     const row = event.target.closest('[data-home-session]');
     if (!row) return;
+    if (sendLinkedSession(row.dataset.homeSession)) return; // a linked tab beside this one opens it (features/linked)
     // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
     openSessionView('route', row.dataset.homeSession);
     void selectScope(row.dataset.homeSession);

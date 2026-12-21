@@ -1,16 +1,21 @@
 'use strict';
 // Session Observer dashboard — linked tabs, the model: the address of a session or a turn (so a link opens it in a new
-// tab or the browser's split view), and the turn picked here, sent to the other tabs of this dashboard.
+// tab or the browser's split view), and the turn picked here, sent to the other tabs of this dashboard. A session picked
+// in a Home or Usage tab opens in the linked tabs that show a session view, and the Home or Usage tab stays as it is.
 const LINKED_CHANNEL = 'session-observer-linked'; // a BroadcastChannel is per origin: each dashboard port has its own
 const LINKED_KEY = 'so.linked'; // in sessionStorage: each tab keeps its own choice until it closes
 const linkedTabId = Math.random().toString(36).slice(2);
 let linkedChannel = null; // null where the browser has no BroadcastChannel
 let isLinked = false;
 let applyingLinkedTurn = false; // a turn another tab picked: it is not sent back
-// the other linked tabs: tab id → when it last said so. Each linked tab says "here" every LINKED_BEAT_MS; one that has
-// not for LINKED_GONE_MS is closed or no longer linked.
+// the other linked tabs: tab id → { seen: when it last said so, follows: it shows a session view, session: the session
+// it shows then }. Each linked tab says "here" every LINKED_BEAT_MS, and when its view or session changes; one that
+// has not for LINKED_GONE_MS is closed or no longer linked.
 const LINKED_BEAT_MS = 10000, LINKED_GONE_MS = 25000;
 const linkedPeers = new Map();
+// the views that send a picked session to the tabs beside them; the session views follow (Compare does neither)
+const LINKED_SENDING_VIEWS = ['home', 'usage'];
+let lastLinkedPlace = ''; // what this tab last said it shows
 const LINKED_FLASH_MS = 1400; // how long a turn another tab picked lights up
 
 // a click the browser handles itself: a new tab, a new window, the split view
@@ -65,10 +70,24 @@ function announceLinkedTurn(key, seq) {
   linkedChannel.postMessage({ type: 'turn', from: linkedTabId, session: sessionIdOfTurnKey(key), key, seq: seq ?? null });
 }
 
+const followsLinkedSessions = () => SESSION_VIEWS.includes(state.view);
+
+// what this tab says about itself in "hello" and "here": whether it follows, and the session it shows then
+const linkedPlace = () => (followsLinkedSessions() ? { follows: true, session: state.scope } : { follows: false, session: null });
+
 // "hello" asks the linked tabs to answer; "here" answers, and repeats every LINKED_BEAT_MS; "bye" when a tab unlinks
 // or closes. Only a linked tab says these, and counts the others.
 function announceLinkedPresence(type) {
-  if (linkedChannel && (isLinked || type === 'bye')) linkedChannel.postMessage({ type, from: linkedTabId });
+  if (!linkedChannel || !(isLinked || type === 'bye')) return;
+  if (type === 'bye') return void linkedChannel.postMessage({ type, from: linkedTabId });
+  const place = linkedPlace();
+  lastLinkedPlace = JSON.stringify(place);
+  linkedChannel.postMessage({ type, from: linkedTabId, ...place });
+}
+
+// the view or the session of this tab changed: the linked tabs learn it at once, not at the next "here"
+function announceLinkedPlace() {
+  if (isLinked && JSON.stringify(linkedPlace()) !== lastLinkedPlace) announceLinkedPresence('here');
 }
 
 // true when the number of the other linked tabs changed
@@ -76,7 +95,7 @@ function receiveLinkedPresence(message, now = Date.now()) {
   const before = linkedPeers.size;
   if (message.type === 'bye' || !isLinked) linkedPeers.delete(message.from);
   else {
-    linkedPeers.set(message.from, now);
+    linkedPeers.set(message.from, { seen: now, follows: message.follows === true, session: message.session ?? null });
     if (message.type === 'hello') announceLinkedPresence('here');
   }
   return linkedPeers.size !== before;
@@ -85,14 +104,38 @@ function receiveLinkedPresence(message, now = Date.now()) {
 // the tabs that stopped saying "here"; true when the number changed
 function forgetGoneLinkedPeers(now = Date.now()) {
   const before = linkedPeers.size;
-  for (const [id, seen] of linkedPeers) if (now - seen > LINKED_GONE_MS) linkedPeers.delete(id);
+  for (const [id, peer] of linkedPeers) if (now - peer.seen > LINKED_GONE_MS) linkedPeers.delete(id);
   return linkedPeers.size !== before;
 }
 
 function receiveLinkedMessage(message) {
   if (!message || message.from === linkedTabId) return false;
   if (message.type === 'turn') return void receiveLinkedTurn(message);
+  if (message.type === 'session') return void receiveLinkedSession(message);
   return receiveLinkedPresence(message);
+}
+
+// the sessions the linked tabs that follow show: a Home or Usage tab marks them
+function linkedBesideSessions() {
+  const sessions = new Set();
+  if (isLinked) for (const peer of linkedPeers.values()) if (peer.follows && peer.session && peer.session !== ALL_SESSIONS) sessions.add(peer.session);
+  return sessions;
+}
+
+// A session picked in a Home or Usage tab goes to the linked tabs that show a session view. True when one takes it:
+// then this tab stays as it is. False when no linked tab follows: the session opens in this tab, as without Linked.
+function sendLinkedSession(sessionId) {
+  if (!isLinked || !linkedChannel || !LINKED_SENDING_VIEWS.includes(state.view) || !sessionId || sessionId === ALL_SESSIONS) return false;
+  if (![...linkedPeers.values()].some(peer => peer.follows)) return false;
+  linkedChannel.postMessage({ type: 'session', from: linkedTabId, session: sessionId }); // their "here" marks it
+  return true;
+}
+
+// a session another tab picked on Home or Usage: a tab that shows a session view opens it, in the view it shows
+function receiveLinkedSession(message) {
+  if (!isLinked || !followsLinkedSessions() || message.session === state.scope || !state.sessions.has(message.session)) return;
+  void selectScope(message.session);
+  announceLinkedPlace();
 }
 
 function receiveLinkedTurn(message) {
