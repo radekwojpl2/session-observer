@@ -19,8 +19,8 @@ async function requestUpdateStatus() {
 
 // a release's [major, minor], or null for a dev build (0.36.0-dev.4) and for text that is no version
 function featureNumbers(version) {
-  const match = /^(\d+)\.(\d+)\.\d+$/.exec(version || '');
-  return match && [Number(match[1]), Number(match[2])];
+  const match = /^(?<major>\d+)\.(?<minor>\d+)\.\d+$/.exec(version || '');
+  return match && [Number(match.groups.major), Number(match.groups.minor)];
 }
 
 // The feature release (x.y.0) to mark as new when the server runs this version, or null. Its notes have the highlights,
