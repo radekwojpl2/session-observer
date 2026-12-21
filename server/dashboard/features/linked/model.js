@@ -1,7 +1,8 @@
 'use strict';
 // Session Observer dashboard — linked tabs, the model: the address of a session or a turn (so a link opens it in a new
-// tab or the browser's split view), and the turn picked here, sent to the other tabs of this dashboard. A session picked
-// in a Home or Usage tab opens in the linked tabs that show a session view, and the Home or Usage tab stays as it is.
+// tab or the browser's split view), and the turn picked here, sent to the linked tab beside this one in the split view.
+// A session picked in a Home or Usage tab opens in the tab beside, when it shows a session view, and the Home or Usage
+// tab stays as it is.
 const LINKED_CHANNEL = 'session-observer-linked'; // a BroadcastChannel is per origin: each dashboard port has its own
 const LINKED_KEY = 'so.linked'; // in sessionStorage: each tab keeps its own choice until it closes
 const linkedTabId = Math.random().toString(36).slice(2);
@@ -64,16 +65,29 @@ const turnLinkAttributes = (key, view, seq) =>
 const sessionLinkAttributes = sessionId =>
   `href="${escapeHtml(sessionAddress(sessionId))}" data-address-session="${escapeHtml(sessionId)}"`;
 
-// a turn picked in this tab goes to the linked tabs; a tab that shows another session does nothing with it
+// Linked works only between the two tabs of one split view. No browser tells a page that it is in a split view, but
+// only there do two tabs show at the same time in the same window: both are visible, and both give the same window
+// position and size. A tab in another window, or behind another tab, is not linked with this one.
+const linkedWindow = () => ({ x: screenX, y: screenY, width: outerWidth, height: outerHeight, shown: document.visibilityState === 'visible' });
+
+function isInThisSplitView(frame) {
+  const own = linkedWindow();
+  return !!frame && own.shown && frame.shown === true && ['x', 'y', 'width', 'height'].every(side => frame[side] === own[side]);
+}
+
+// the other linked tabs in this tab's split view (one, or none)
+const besideLinkedPeers = () => [...linkedPeers.values()].filter(peer => isInThisSplitView(peer.window));
+
+// a turn picked in this tab goes to the linked tab beside it; one that shows another session does nothing with it
 function announceLinkedTurn(key, seq) {
   if (!isLinked || applyingLinkedTurn || !linkedChannel || !key) return;
-  linkedChannel.postMessage({ type: 'turn', from: linkedTabId, session: sessionIdOfTurnKey(key), key, seq: seq ?? null });
+  linkedChannel.postMessage({ type: 'turn', from: linkedTabId, window: linkedWindow(), session: sessionIdOfTurnKey(key), key, seq: seq ?? null });
 }
 
 const followsLinkedSessions = () => SESSION_VIEWS.includes(state.view);
 
-// what this tab says about itself in "hello" and "here": whether it follows, and the session it shows then
-const linkedPlace = () => (followsLinkedSessions() ? { follows: true, session: state.scope } : { follows: false, session: null });
+// what this tab says about itself in "hello" and "here": its window, whether it follows, and the session it shows then
+const linkedPlace = () => ({ window: linkedWindow(), ...(followsLinkedSessions() ? { follows: true, session: state.scope } : { follows: false, session: null }) });
 
 // "hello" asks the linked tabs to answer; "here" answers, and repeats every LINKED_BEAT_MS; "bye" when a tab unlinks
 // or closes. Only a linked tab says these, and counts the others.
@@ -85,7 +99,8 @@ function announceLinkedPresence(type) {
   linkedChannel.postMessage({ type, from: linkedTabId, ...place });
 }
 
-// the view or the session of this tab changed: the linked tabs learn it at once, not at the next "here"
+// the view, the session or the window of this tab changed, or it was shown or hidden: the linked tabs learn it at
+// once, not at the next "here"
 function announceLinkedPlace() {
   if (isLinked && JSON.stringify(linkedPlace()) !== lastLinkedPlace) announceLinkedPresence('here');
 }
@@ -95,7 +110,7 @@ function receiveLinkedPresence(message, now = Date.now()) {
   const before = linkedPeers.size;
   if (message.type === 'bye' || !isLinked) linkedPeers.delete(message.from);
   else {
-    linkedPeers.set(message.from, { seen: now, follows: message.follows === true, session: message.session ?? null });
+    linkedPeers.set(message.from, { seen: now, window: message.window ?? null, follows: message.follows === true, session: message.session ?? null });
     if (message.type === 'hello') announceLinkedPresence('here');
   }
   return linkedPeers.size !== before;
@@ -115,31 +130,32 @@ function receiveLinkedMessage(message) {
   return receiveLinkedPresence(message);
 }
 
-// the sessions the linked tabs that follow show: a Home or Usage tab marks them
+// the session the linked tab beside this one shows, when it follows: a Home or Usage tab marks it
 function linkedBesideSessions() {
   const sessions = new Set();
-  if (isLinked) for (const peer of linkedPeers.values()) if (peer.follows && peer.session && peer.session !== ALL_SESSIONS) sessions.add(peer.session);
+  if (isLinked) for (const peer of besideLinkedPeers()) if (peer.follows && peer.session && peer.session !== ALL_SESSIONS) sessions.add(peer.session);
   return sessions;
 }
 
-// A session picked in a Home or Usage tab goes to the linked tabs that show a session view. True when one takes it:
-// then this tab stays as it is. False when no linked tab follows: the session opens in this tab, as without Linked.
+// A session picked in a Home or Usage tab goes to the linked tab beside it, when that one shows a session view. True
+// when it takes it: then this tab stays as it is. False otherwise: the session opens in this tab, as without Linked.
 function sendLinkedSession(sessionId) {
   if (!isLinked || !linkedChannel || !LINKED_SENDING_VIEWS.includes(state.view) || !sessionId || sessionId === ALL_SESSIONS) return false;
-  if (![...linkedPeers.values()].some(peer => peer.follows)) return false;
-  linkedChannel.postMessage({ type: 'session', from: linkedTabId, session: sessionId }); // their "here" marks it
+  if (!besideLinkedPeers().some(peer => peer.follows)) return false;
+  linkedChannel.postMessage({ type: 'session', from: linkedTabId, window: linkedWindow(), session: sessionId }); // its "here" marks it
   return true;
 }
 
-// a session another tab picked on Home or Usage: a tab that shows a session view opens it, in the view it shows
+// a session the tab beside picked on Home or Usage: a tab that shows a session view opens it, in the view it shows
 function receiveLinkedSession(message) {
-  if (!isLinked || !followsLinkedSessions() || message.session === state.scope || !state.sessions.has(message.session)) return;
+  if (!isLinked || !isInThisSplitView(message.window) || !followsLinkedSessions()) return;
+  if (message.session === state.scope || !state.sessions.has(message.session)) return;
   void selectScope(message.session);
   announceLinkedPlace();
 }
 
 function receiveLinkedTurn(message) {
-  if (!isLinked || !message || message.from === linkedTabId) return;
+  if (!isLinked || !message || message.from === linkedTabId || !isInThisSplitView(message.window)) return;
   if (message.session !== state.scope || !findTurn(message.key)) return;
   if (state.selectedTurnKey === message.key && (message.seq === null || state.openEventSeqs.has(message.seq))) return;
   applyingLinkedTurn = true;

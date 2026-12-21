@@ -26,22 +26,23 @@ const turns = [
 ];
 
 // a tab: the linked scripts with the surrounding page; channel: the BroadcastChannel the tabs share; hash: the
-// address it opened at
+// address it opened at; x: where its window is (tabs of one split view share the window); shown: false behind another tab
 // stored: the tab's sessionStorage, which a reload keeps
-function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
+function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', x = 0, shown = true, stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
   const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} }, linkedTxt: { textContent: '' } };
   const picked = [];
   const scopes = []; // the sessions selectScope opened in this tab
   const context = vm.createContext({
     state: { scope, view, events, sessions: new Map([['s1', { turns: sessionTurns }], ['s2', { turns: 1 }]]), selectedTurnKey: null, openEventSeqs: new Set() },
     SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route', ALL_SESSIONS: 'all',
-    location: { pathname: '/', hash }, viewNeedsDrawing: false,
+    location: { pathname: '/', hash }, viewNeedsDrawing: false, screenX: x, screenY: 0, outerWidth: 1600, outerHeight: 900,
     TEXT: { linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs` },
     setInterval: () => 0, addEventListener() {}, requestAnimationFrame() {},
     findTurn: key => turns.find(turn => turn.key === key),
     escapeHtml: text => String(text), elementById: id => buttons[id],
     sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
     document: {
+      visibilityState: shown ? 'visible' : 'hidden',
       addEventListener() {},
       createElement: () => ({ textContent: '' }),
       head: { append: style => { buttons[style.id] = style; } },
@@ -63,7 +64,13 @@ function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = 
   context.initLinkedControls();
   // setView(): a view change, as setView makes it (app/views.js)
   const setView = next => { context.state.view = next; context.announceLinkedPlace(); };
-  return { context, picked, scopes, setView, label: () => buttons.linkedTxt.textContent, outline: () => buttons.linkedBeside?.textContent ?? '' };
+  // moveTo(): the tab goes to the window at x, or is shown or hidden, and says so (controls.js checks every second)
+  const moveTo = ({ x: nextX = context.screenX, shown: nextShown = context.document.visibilityState === 'visible' }) => {
+    context.screenX = nextX;
+    context.document.visibilityState = nextShown ? 'visible' : 'hidden';
+    context.announceLinkedPlace();
+  };
+  return { context, picked, scopes, setView, moveTo, label: () => buttons.linkedTxt.textContent, outline: () => buttons.linkedBeside?.textContent ?? '' };
 }
 
 // a BroadcastChannel: what one member posts, every other member gets
@@ -241,4 +248,32 @@ test('All activity, or a session the tab beside does not know, is not sent or no
   assert.equal(home.context.sendLinkedSession('all'), false);
   home.context.sendLinkedSession('s9');
   assert.deepEqual(chat.scopes, []);
+});
+
+// Linked works only between the two tabs of one split view: both shown, in the same window
+test('a linked tab in another window, or behind another tab, is not linked with this one', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), elsewhere = tab(channel, { view: 'chat', x: 1600 }), behind = tab(channel, { view: 'chat', shown: false });
+  assert.equal(home.label(), 'Linked', 'it counts neither');
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'the session opens in this tab, as without Linked');
+  assert.deepEqual(elsewhere.scopes, []);
+  assert.deepEqual(behind.scopes, []);
+  const chat = tab(channel, { view: 'chat' });
+  chat.context.announceLinkedTurn('s1:4');
+  assert.deepEqual(elsewhere.picked, [], 'a turn does not go to another window');
+  assert.deepEqual(behind.picked, [], 'or to a tab behind another');
+});
+
+test('a tab put into the split view links; one taken out of it, or hidden, unlinks', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), other = tab(channel, { view: 'chat', x: 1600 });
+  assert.equal(home.label(), 'Linked');
+  other.moveTo({ x: 0 });
+  assert.equal(home.label(), 'Linked · 2 tabs');
+  assert.equal(home.context.sendLinkedSession('s2'), true);
+  assert.deepEqual(other.scopes, ['s2']);
+  other.moveTo({ shown: false });
+  assert.equal(home.label(), 'Linked');
+  assert.equal(home.context.sendLinkedSession('s1'), false);
+  assert.equal(home.outline(), '', 'the mark goes too');
 });
