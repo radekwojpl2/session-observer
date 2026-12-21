@@ -5,13 +5,19 @@
 const PAGE_TITLE = document.title;
 const REPO_URL = 'https://github.com/radekwojpl2/session-observer';
 
-// the server's version, linked to its release notes (release-please tags each release v<version>)
+// the server's version, linked to its release notes (release-please tags each release v<version>). After an update with
+// new features it has a dot, and links to the notes of the release that brought them, until it is clicked
+// (features/updates)
 function renderVersion(version) {
   const label = elementById('ver');
   label.textContent = version || '';
-  if (version) label.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(version)}`;
+  const newRelease = newFeatureRelease(version);
+  label.classList.toggle('is-new', !!newRelease);
+  if (version) label.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(newRelease || version)}`;
   else label.removeAttribute('href');
-  label.title = TEXT.verTitle + (version ? ' ' + TEXT.releaseNotes : '');
+  label.title = newRelease ? TEXT.whatsNew(newRelease) : TEXT.verTitle + (version ? ' ' + TEXT.releaseNotes : '');
+  if (newRelease) label.setAttribute('aria-label', label.title);
+  else label.removeAttribute('aria-label');
 }
 
 let lastPauseHtml = '';

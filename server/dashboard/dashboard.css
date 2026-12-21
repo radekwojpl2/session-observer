@@ -2031,6 +2031,10 @@ h1.brand { font-size: 13px; font-weight: 700; letter-spacing: 0; gap: 8px; paddi
 h1.brand .logo { width: 22px; height: 22px; box-shadow: none; }
 h1.brand .ver { font-family: inherit; color: var(--accent); align-self: center; margin: 0; }
 h1.brand .ver-dev, h1.brand .ver-new { align-self: center; margin-bottom: 0; }
+/* a dot on the version after an update with new features, until its release notes are opened */
+h1.brand .ver.is-new { position: relative; }
+h1.brand .ver.is-new::after { content: ''; position: absolute; top: -2px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 30%, transparent); }
 h1.brand .shide { width: 30px; height: 30px; }
 h1.brand .shide svg { width: 17px; height: 17px; }
 h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }

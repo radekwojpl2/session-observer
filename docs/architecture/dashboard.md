@@ -155,7 +155,7 @@ A view is drawn again as one HTML string when something in it changed (`drawView
 | `details` | Details panel |
 | `events` | Turns, activity, tool groups (shared model) |
 | `explanations` | Explain on an error, in Details and Chat |
-| `alerts`, `shortcuts`, `storage`, `updates` | Notifications, keys, settings dialogs, dev builds |
+| `alerts`, `shortcuts`, `storage`, `updates` | Notifications, keys, settings dialogs, dev builds and the dot on a new version |
 
 ### Page state
 

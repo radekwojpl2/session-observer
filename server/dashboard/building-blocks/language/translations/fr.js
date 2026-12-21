@@ -196,6 +196,7 @@ TRANSLATIONS.fr = (() => {
     githubTitle: 'Session Observer sur GitHub', reportIssue: 'Signaler un problème', releaseNotes: 'Cliquez pour voir ce qui a changé dans cette version.',
     devTitle: 'Une version de développement : main et les pull requests avec le label « dev », avant leur publication. Pour revenir aux versions publiées, exécutez : npx session-observer@latest install --stable',
     devUpdate: v => `${v} disponible`, devUpdateTitle: command => `Une version de développement plus récente est disponible. Pour mettre à jour, exécutez : ${command}. Cliquez pour voir ce qui a changé.`,
+    whatsNew: v => `Nouveautés de la version ${v}`,
     verTitle: 'Version du serveur en cours d’exécution. Il continue de tourner après une mise à jour du plugin jusqu’à son redémarrage : un numéro plus ancien ici signifie un ancien serveur.',
     connTitle: 'Connexion en direct au serveur local', connecting: 'connexion…', live: 'en direct', disconnected: 'déconnecté',
     lastUpdate: t => ` · dernière mise à jour ${t}`,

@@ -200,6 +200,7 @@ TRANSLATIONS.en = (() => {
     githubTitle: 'Session Observer on GitHub', reportIssue: 'Report an issue', releaseNotes: 'Click to see what changed in this version.',
     devTitle: 'A dev build: main and the pull requests with the label "dev", before their release. To go back to the releases, run: npx session-observer@latest install --stable',
     devUpdate: v => `${v} available`, devUpdateTitle: command => `A newer dev build is available. To update, run: ${command}. Click to see what changed.`,
+    whatsNew: v => `What’s new in ${v}`,
     verTitle: 'Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server.',
     connTitle: 'Live connection to the local server', connecting: 'connecting…', live: 'live', disconnected: 'disconnected',
     lastUpdate: t => ` · last update ${t}`,

@@ -148,6 +148,18 @@ get code to them:
   out a pull request that changes `.github/workflows`, because GitHub refuses that token such a push.
 - Nobody pushes to `dev` or `dev-release`: each build makes them again.
 
+## After a release
+
+After an update to a version with new features (`x.y.0`), the dashboard puts a dot on its version number. A click opens the
+release notes on GitHub. release-please writes only the list of commits there, so the maintainer adds the highlights:
+
+1. Open the [release](https://github.com/radekwojpl2/session-observer/releases) and select **Edit**.
+2. Above the list, add a `## Highlights` section with 1 to 5 features. Give each a `###` title, one sentence and, if it
+   helps, a picture: drag the image into the editor. Name the features as the dashboard does.
+3. Do it soon after the release: until then, the dot opens the list of commits only.
+
+A release with only fixes (`x.y.1`) gets no dot and needs no highlights.
+
 ## Review
 
 A maintainer reviews the pull request and may ask for changes. It is merged once CI passes and the review is
