@@ -148,6 +148,7 @@ function initSessionsControls() {
     if (!link) return;
     event.preventDefault();
     event.stopPropagation();
+    if (sendLinkedSession(link.dataset.openSession)) return; // a linked tab beside this one opens it (features/linked)
     openSessionView('route', link.dataset.openSession);
     void selectScope(link.dataset.openSession);
   }, true);

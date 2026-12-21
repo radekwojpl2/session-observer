@@ -289,3 +289,22 @@ test('a tab put into the split view links; one taken out of it, or hidden, unlin
   assert.equal(home.context.sendLinkedSession('s1'), false);
   assert.equal(home.outline(), '', 'the mark goes too');
 });
+
+// "started by" and "started" in a session's header (sessions/links.js): a pick like one in the sessions list
+test('a link to the session that started this one, or that it started, opens in the tab beside too', () => {
+  const channel = sharedChannel();
+  const route = tab(channel, { view: 'route' }), chat = tab(channel, { view: 'chat' });
+  const { context } = route, clicks = [];
+  const pageElement = context.elementById;
+  context.elementById = id => (id === 'sessions' ? { addEventListener() {} } : pageElement(id));
+  context.document.addEventListener = (name, listener) => { if (name === 'click') clicks.push(listener); };
+  context.initSessionsSizeControls = () => {};
+  context.openSessionView = view => { context.state.view = view; };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../server/dashboard/features/sessions/controls.js'), 'utf8'), context, { filename: 'sessions/controls.js' });
+  context.initSessionsControls();
+  const link = { dataset: { openSession: 's2' } };
+  for (const click of clicks) click({ target: { closest: selector => (selector === '[data-open-session]' ? link : null) }, preventDefault() {}, stopPropagation() {} });
+  assert.deepEqual(route.scopes, ['s2']);
+  assert.deepEqual(chat.scopes, ['s2']);
+  assert.equal(chat.context.state.view, 'chat', 'in the view it shows');
+});
