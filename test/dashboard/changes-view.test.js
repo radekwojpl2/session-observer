@@ -108,6 +108,13 @@ test('the file you looked at is committed: the view stays on it, in its commit',
   assert.match(html, new RegExp(`chg-file cur" data-chg-file="b\\.js" data-chg-group="${'c'.repeat(40)}"`));
 });
 
+test('the branch of the files not committed is named at its newest commit too', async () => {
+  const commits = [commit('b', [file('b.js')], { branch: 'feat/two' }), commit('c', [file('c.js')], { branch: 'feat/two' }), commit('d', [file('d.js')], { branch: 'feat/one' }), commit('e', [file('e.js')], { branch: 'feat/one' })];
+  const html = await page({ changes: { ...changed([], commits), notCommitted: { state: 'ok', branch: 'feat/two', files: [], left: 0 } }, diffs: {} }).draw();
+  const heads = html.match(/<button type="button" class="chg-head"[^]*?<\/button>/g);
+  assert.deepEqual(heads.map(head => /chg-branch"[^>]*>([^<]*)/.exec(head)?.[1] ?? null), [null, 'feat/two', null, 'feat/one', null]);
+});
+
 test('another worktree: its files not committed, with its branch; a branch is named at its newest commit', async () => {
   const worktree = { folder: 'D:/repo/wt', branch: 'feat/x', files: [file('a.js')], left: 0 };
   const commits = [commit('b', [file('b.js')], { branch: 'feat/x' }), commit('c', [file('c.js')], { branch: 'feat/x' }), commit('d', [file('d.js')]), commit('e', [file('e.js')], { branch: 'feat/x' })];
