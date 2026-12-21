@@ -21,12 +21,13 @@
 5. [Languages](#languages)
 6. [Desktop notifications](#desktop-notifications)
 7. [Keyboard shortcuts](#keyboard-shortcuts)
-8. [Config](#config)
-9. [Cost estimates](#cost-estimates)
-10. [Privacy and stored data](#privacy-and-stored-data)
-11. [Documentation (wiki)](#documentation-wiki)
-12. [Roadmap](#roadmap)
-13. [Contribute](#contribute)
+8. [Split view](#split-view)
+9. [Config](#config)
+10. [Cost estimates](#cost-estimates)
+11. [Privacy and stored data](#privacy-and-stored-data)
+12. [Documentation (wiki)](#documentation-wiki)
+13. [Roadmap](#roadmap)
+14. [Contribute](#contribute)
 
 ## Prerequisites
 
@@ -111,7 +112,7 @@ Real sessions, with numbered labels. What each number is: [docs/features.md](doc
 - **Usage**: cost and tokens per day, by agent, model, project or topic
 - **Analyze**: an agent reviews a session and sends back a report
 - **Model** (optional, off by default): a local or cloud model sums up each session, tags the kind of work, and explains an error you click
-- Pinned sessions, [desktop notifications](#desktop-notifications), [keyboard shortcuts](#keyboard-shortcuts)
+- Pinned sessions, [desktop notifications](#desktop-notifications), [keyboard shortcuts](#keyboard-shortcuts), [linked tabs in a split view](#split-view)
 - Local: data stays in `~/.claude/session-observer`, with the exceptions in [Privacy](#privacy-and-stored-data)
 
 ## Uninstall
@@ -155,6 +156,25 @@ Press **?** for the full list.
 | **/** | Search |
 | **p** | Freeze live updates |
 | **Esc** | Close the turn |
+
+## Split view
+
+Put two dashboard tabs side by side in the browser's split view, then click **Linked** in the header of both. The button
+says **Linked · 2 tabs** when the tabs find each other.
+
+- A turn picked in one tab is picked in the other, when both show the same session.
+- A session picked in one tab opens in the other, in the view that tab shows. A tab on Home or Usage stays where it is,
+  and outlines the session that the tab beside it shows.
+- Linked connects only the two tabs of one split view: not a tab in another window, and not a tab behind another tab.
+- A narrow tab uses a compact layout: Details at the right, and Freeze, the shortcuts and the GitHub link in **⚙ Settings**.
+
+To open a split view:
+
+- **Chrome** (145 or later): right-click a tab and add it to a split view, or use the split view button in the toolbar.
+- **Microsoft Edge**: split screen is not on by default. Turn on the **Split screen** button in **Settings → Appearance**
+  (the toolbar buttons), then click it in the toolbar.
+
+Both tabs need the same address (`localhost` and `127.0.0.1` are two different sites to the browser).
 
 ## Config
 
