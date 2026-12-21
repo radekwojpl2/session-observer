@@ -25,7 +25,7 @@ const turns = [
   { key: 's2:5', events: [events[4]] },
 ];
 
-// a tab: the linked scripts with the page around them; channel: the BroadcastChannel the tabs share; hash: the
+// a tab: the linked scripts with the surrounding page; channel: the BroadcastChannel the tabs share; hash: the
 // address it opened at
 // stored: the tab's sessionStorage, which a reload keeps
 function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {

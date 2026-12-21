@@ -28,7 +28,7 @@ function sessionAddress(sessionId, { view = linkView(), turn = null, tool = null
   return `${location.pathname}?layout=${encodeURIComponent(view)}#session=${encodeURIComponent(sessionId)}${target}${isLinked ? '&linked=1' : ''}`;
 }
 
-const isOpenedLinked = () => /[#&]linked=1(&|$)/.test(location.hash);
+const isOpenedLinked = () => /[#&]linked=1(?:&|$)/.test(location.hash);
 
 // a turn's number in the address, as targetEvent (app/data.js) counts it: prompts from 1, 0 before the first. When the
 // dashboard holds only the session's newest events, the prompts it lacks are the first ones. Null: no number fits.
@@ -66,7 +66,7 @@ function announceLinkedTurn(key, seq) {
 }
 
 // "hello" asks the linked tabs to answer; "here" answers, and repeats every LINKED_BEAT_MS; "bye" when a tab unlinks
-// or closes. A tab that is not linked says nothing, and counts no one.
+// or closes. Only a linked tab says these, and counts the others.
 function announceLinkedPresence(type) {
   if (linkedChannel && (isLinked || type === 'bye')) linkedChannel.postMessage({ type, from: linkedTabId });
 }

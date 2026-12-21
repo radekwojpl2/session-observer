@@ -14,7 +14,7 @@ const SCRIPTS = [
   'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js', 'building-blocks/tech-badges.js',
   'features/overview/render/page.js', 'features/overview/render/lists.js', 'features/linked/model.js', 'features/git/render.js',
 ];
-// the page around them: the dashboard holds the turn of the events 11 and 20, not that of 15
+// the surrounding page: the dashboard holds the turn of the events 11 and 20, not that of 15
 const PAGE = "const location = { pathname: '/' }, turnBySeq = new Map([[11, { key: 's1:9' }], [20, { key: 's1:9' }]]);\n";
 const { gitCardHtml } = new Function(PAGE + SCRIPTS.map(source).join('\n') + '\nreturn { gitCardHtml };')();
 
@@ -46,6 +46,6 @@ test('a PR: its number links to it, and the row opens the turn that first named 
 test('a row is a link to its turn in the Overview; one whose turn the dashboard does not hold is not', () => {
   const html = gitCardHtml({ git: { commits: [commit('a'.repeat(40), 'fix: x', 'main', 11), commit('b'.repeat(40), 'fix: y', 'main', 15)], prs: [{ number: 208, repo: 'o/r', url: 'https://github.com/o/r/pull/208', seq: 20 }] } });
   assert.match(html, /<a class="vrow" href="[^"]*layout=overview#session=s1" data-address-turn="s1:9" data-address-view="overview" data-address-seq="11" data-seq="11"/);
-  assert.match(html, /<div class="vrow"  data-seq="15"/);
+  assert.match(html, /<div class="vrow" data-seq="15"/);
   assert.match(html, /<a class="d" href="[^"]*" data-address-turn="s1:9"[^>]*>o\/r<\/a>/);
 });
