@@ -39,6 +39,9 @@ function renderHeader() {
   if (pauseHtml !== lastPauseHtml) pause.innerHTML = lastPauseHtml = pauseHtml;
   pause.classList.toggle('on', state.frozen);
   pause.setAttribute('aria-pressed', String(state.frozen));
+  elementById('pauseMenu').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
+  elementById('keysHelpMenu').textContent = TEXT.shortcuts.buttonTitle;
+  renderLinkedButton(); // its label, in the language picked (features/linked)
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
 }
 
@@ -114,6 +117,10 @@ function initHeaderButtons() {
     applyGlass();
   };
   elementById('pause').onclick = toggleFrozen;
+  // the same in Settings, for a compact window (dashboard.html)
+  elementById('pauseMenu').onclick = toggleFrozen;
+  elementById('keysHelpMenu').onclick = () => elementById('keysHelp').click();
+  elementById('repoLinkMenu').href = REPO_URL;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)
   const menus = [...document.querySelectorAll('details.hmenu')];

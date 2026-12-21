@@ -206,7 +206,7 @@ TRANSLATIONS.en = (() => {
     busyTitle: 'Sessions currently in the middle of a turn', working: n => `${n} working`,
     freezeTitle: 'Freeze the screen; new events are buffered and applied when you resume',
     freeze: 'Freeze', unfreeze: n => `Unfreeze${n ? ` (${n} new)` : ''}`,
-    linked: 'Linked', linkedTitle: 'Pick the same turn in the other linked tabs that show this session, such as a tab beside this one in the browser\'s split view',
+    linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs`, linkedTitle: 'Pick the same turn in the other linked tabs that show this session, such as a tab beside this one in the browser\'s split view',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Theme', glassLabel: 'Glass', settingsViewsSub: 'in the sidebar and toolbar · their keys', alwaysShown: 'always shown', storageSub: 'what is on disk, old days, Clear log',
     needYouCount: n => `${n} need${n === 1 ? 's' : ''} you`,

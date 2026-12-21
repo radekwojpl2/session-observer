@@ -25,15 +25,18 @@ const turns = [
   { key: 's2:5', events: [events[4]] },
 ];
 
-// a tab: the linked scripts with the page around them; channel: the BroadcastChannel the tabs share
-function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true } = {}) {
+// a tab: the linked scripts with the page around them; channel: the BroadcastChannel the tabs share; hash: the
+// address it opened at
+function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '' } = {}) {
   const stored = new Map(linked ? [['so.linked', 'on']] : []);
-  const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} } };
+  const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} }, linkedTxt: { textContent: '' } };
   const picked = [];
   const context = vm.createContext({
     state: { scope, view, events, sessions: new Map([['s1', { turns: sessionTurns }], ['s2', { turns: 1 }]]), selectedTurnKey: null, openEventSeqs: new Set() },
     SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route',
-    location: { pathname: '/' }, viewNeedsDrawing: false,
+    location: { pathname: '/', hash }, viewNeedsDrawing: false,
+    TEXT: { linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs` },
+    setInterval: () => 0, addEventListener() {}, requestAnimationFrame() {},
     findTurn: key => turns.find(turn => turn.key === key),
     escapeHtml: text => String(text), elementById: id => buttons[id],
     sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
@@ -48,7 +51,7 @@ function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = 
   vm.runInContext(read('model.js'), context, { filename: 'linked/model.js' });
   vm.runInContext(read('controls.js'), context, { filename: 'linked/controls.js' });
   context.initLinkedControls();
-  return { context, picked, button: buttons.linked };
+  return { context, picked, label: () => buttons.linkedTxt.textContent };
 }
 
 // a BroadcastChannel: what one member posts, every other member gets
@@ -56,7 +59,17 @@ function sharedChannel() {
   const members = [];
   return {
     join() {
-      const member = { onmessage: null, postMessage: data => { for (const other of members) if (other !== member) other.onmessage?.({ data: structuredClone(data) }); } };
+      const member = {
+        onmessage: null, listeners: [],
+        addEventListener: (name, listener) => member.listeners.push(listener),
+        postMessage: data => {
+          for (const other of members) {
+            if (other === member) continue;
+            other.onmessage?.({ data: structuredClone(data) });
+            for (const listener of other.listeners) listener({ data: structuredClone(data) });
+          }
+        },
+      };
       members.push(member);
       return member;
     },
@@ -65,22 +78,22 @@ function sharedChannel() {
 
 test('the address of a session opens the view the tab shows, or the last session view from Home', () => {
   const { context } = tab(sharedChannel());
-  assert.equal(context.sessionAddress('s1'), '/?layout=chat#session=s1');
+  assert.equal(context.sessionAddress('s1'), '/?layout=chat#session=s1&linked=1');
   context.state.view = 'home';
-  assert.equal(context.sessionAddress('s1'), '/?layout=route#session=s1');
+  assert.equal(context.sessionAddress('s1'), '/?layout=route#session=s1&linked=1');
 });
 
 test('the address of a turn counts prompts as an inspect link does; a tool call is named by its id', () => {
   const { context } = tab(sharedChannel());
-  assert.equal(context.turnAddress('s1:1', 'chat'), '/?layout=chat#session=s1&turn=0', 'before the first prompt');
-  assert.equal(context.turnAddress('s1:4', 'chat'), '/?layout=chat#session=s1&turn=2');
-  assert.equal(context.turnAddress('s1:2', 'route', 3), '/?layout=route#session=s1&tool=toolu_a');
+  assert.equal(context.turnAddress('s1:1', 'chat'), '/?layout=chat#session=s1&turn=0&linked=1', 'before the first prompt');
+  assert.equal(context.turnAddress('s1:4', 'chat'), '/?layout=chat#session=s1&turn=2&linked=1');
+  assert.equal(context.turnAddress('s1:2', 'route', 3), '/?layout=route#session=s1&tool=toolu_a&linked=1');
 });
 
 test('a session whose first prompts the dashboard lacks: the numbers start after them', () => {
   const { context } = tab(sharedChannel(), { sessionTurns: 5 });
-  assert.equal(context.turnAddress('s1:4', 'chat'), '/?layout=chat#session=s1&turn=5');
-  assert.equal(context.turnAddress('s1:1', 'chat'), '/?layout=chat#session=s1', 'no number fits a turn before the first held prompt');
+  assert.equal(context.turnAddress('s1:4', 'chat'), '/?layout=chat#session=s1&turn=5&linked=1');
+  assert.equal(context.turnAddress('s1:1', 'chat'), '/?layout=chat#session=s1&linked=1', 'no number fits a turn before the first held prompt');
 });
 
 test('a middle click, Ctrl+click or Shift+click is for the browser; a plain click is for the dashboard', () => {
@@ -120,4 +133,28 @@ test('a tab not linked sends nothing; linking it sends its picked turn at once',
   assert.deepEqual(receiver.picked, []);
   sender.context.setLinked(true);
   assert.deepEqual(receiver.picked, [['s1:4', null]]);
+});
+
+test('linked tabs count each other, and a tab that unlinks or goes quiet leaves the count', () => {
+  const channel = sharedChannel();
+  const first = tab(channel), second = tab(channel), other = tab(channel, { linked: false });
+  assert.equal(first.label(), 'Linked · 2 tabs');
+  assert.equal(second.label(), 'Linked · 2 tabs');
+  assert.equal(other.label(), 'Linked', 'a tab not linked counts no one');
+  second.context.setLinked(false);
+  assert.equal(first.label(), 'Linked');
+  second.context.setLinked(true);
+  assert.equal(first.label(), 'Linked · 2 tabs');
+  assert.equal(first.context.forgetGoneLinkedPeers(Date.now() + 26000), true, 'no "here" for 25 s: gone');
+});
+
+test('a link from a linked tab opens a linked tab', () => {
+  const channel = sharedChannel();
+  const linked = tab(channel), unlinked = tab(channel, { linked: false });
+  assert.equal(linked.context.sessionAddress('s1'), '/?layout=chat#session=s1&linked=1');
+  assert.equal(unlinked.context.sessionAddress('s1'), '/?layout=chat#session=s1');
+  const opened = tab(channel, { linked: false, hash: '#session=s1&turn=2&linked=1' });
+  assert.equal(opened.label(), 'Linked · 2 tabs', 'with the tab it came from; the tab not linked does not count');
+  linked.context.announceLinkedTurn('s1:4');
+  assert.deepEqual(opened.picked, [['s1:4', null]]);
 });

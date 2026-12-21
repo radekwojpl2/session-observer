@@ -96,6 +96,7 @@ function reopenCardBoxes(panel, keys) {
 function renderDetails() {
   const panel = elementById('detail'), scrollTop = panel.scrollTop, openBoxes = openCardBoxes(panel);
   const turn = selectedTurn();
+  elementById('panels').toggleAttribute('data-no-turn', !turn); // a compact window shows Details only with a turn
   if (!turn) {
     panel.innerHTML = `${detailsHeadingHtml(null)}<p class="muted dpick">${TEXT.pickTurn}</p>${colourKeyHtml(turn)}`;
     return;

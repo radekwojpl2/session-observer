@@ -200,7 +200,7 @@ TRANSLATIONS.ko = (() => {
     busyTitle: '지금 턴을 진행 중인 세션', working: n => `작업 중 ${n}`,
     freezeTitle: '화면을 고정합니다. 새 이벤트는 보관했다가 재개할 때 반영합니다',
     freeze: '고정', unfreeze: n => `재개${n ? ` (새 이벤트 ${n})` : ''}`,
-    linked: '연동', linkedTitle: '이 세션을 보여 주는 다른 연동 탭에서도 같은 턴을 선택합니다(브라우저 분할 보기에서 옆에 있는 탭 등)',
+    linked: '연동', linkedTabs: n => `연동 · 탭 ${n}개`, linkedTitle: '이 세션을 보여 주는 다른 연동 탭에서도 같은 턴을 선택합니다(브라우저 분할 보기에서 옆에 있는 탭 등)',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '테마', glassLabel: '유리', settingsViewsSub: '사이드바와 도구 막대 · 단축키', alwaysShown: '항상 표시', storageSub: '디스크에 있는 것, 지난 날짜, 로그 지우기',
     needYouCount: n => `응답 필요 ${n}`,
