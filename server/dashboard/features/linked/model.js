@@ -1,8 +1,8 @@
 'use strict';
 // Session Observer dashboard — linked tabs, the model: the address of a session or a turn (so a link opens it in a new
 // tab or the browser's split view), and the turn picked here, sent to the linked tab beside this one in the split view.
-// A session picked in a Home or Usage tab opens in the tab beside, when it shows a session view, and the Home or Usage
-// tab stays as it is.
+// A session picked in one tab opens in the tab beside too, when that one shows a session view; a Home or Usage tab
+// stays as it is.
 const LINKED_CHANNEL = 'session-observer-linked'; // a BroadcastChannel is per origin: each dashboard port has its own
 const LINKED_KEY = 'so.linked'; // in sessionStorage: each tab keeps its own choice until it closes
 const linkedTabId = Math.random().toString(36).slice(2);
@@ -14,7 +14,8 @@ let applyingLinkedTurn = false; // a turn another tab picked: it is not sent bac
 // has not for LINKED_GONE_MS is closed or no longer linked.
 const LINKED_BEAT_MS = 10000, LINKED_GONE_MS = 25000;
 const linkedPeers = new Map();
-// the views that send a picked session to the tabs beside them; the session views follow (Compare does neither)
+// the views that stay as they are when they send a picked session to the tab beside; the session views send and
+// follow (Compare does neither)
 const LINKED_SENDING_VIEWS = ['home', 'usage'];
 let lastLinkedPlace = ''; // what this tab last said it shows
 const LINKED_FLASH_MS = 1400; // how long a turn another tab picked lights up
@@ -137,16 +138,19 @@ function linkedBesideSessions() {
   return sessions;
 }
 
-// A session picked in a Home or Usage tab goes to the linked tab beside it, when that one shows a session view. True
-// when it takes it: then this tab stays as it is. False otherwise: the session opens in this tab, as without Linked.
+// A session picked in this tab goes to the linked tab beside it, when that one shows a session view. True when this
+// tab must stay as it is: it shows Home or Usage, and the tab beside opens the session in its place. False: the
+// session opens in this tab, as without Linked (a session view tab opens it too, beside the other).
 function sendLinkedSession(sessionId) {
-  if (!isLinked || !linkedChannel || !LINKED_SENDING_VIEWS.includes(state.view) || !sessionId || sessionId === ALL_SESSIONS) return false;
+  if (!isLinked || !linkedChannel || !sessionId || sessionId === ALL_SESSIONS) return false;
+  const stays = LINKED_SENDING_VIEWS.includes(state.view);
+  if (!stays && !followsLinkedSessions()) return false; // Compare picks for its own slots
   if (!besideLinkedPeers().some(peer => peer.follows)) return false;
   linkedChannel.postMessage({ type: 'session', from: linkedTabId, window: linkedWindow(), session: sessionId }); // its "here" marks it
-  return true;
+  return stays;
 }
 
-// a session the tab beside picked on Home or Usage: a tab that shows a session view opens it, in the view it shows
+// a session the tab beside picked: a tab that shows a session view opens it, in the view it shows
 function receiveLinkedSession(message) {
   if (!isLinked || !isInThisSplitView(message.window) || !followsLinkedSessions()) return;
   if (message.session === state.scope || !state.sessions.has(message.session)) return;

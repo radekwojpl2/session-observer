@@ -131,7 +131,7 @@ function initSessionsControls() {
     if (olderButton) return loadOlderSessions(olderButton);
     const card = event.target.closest('.card');
     if (!card) return;
-    // from Home or Usage, with Linked on: a linked tab beside this one opens it, and this tab stays (features/linked)
+    // with Linked on, the linked tab beside this one opens it too; from Home or Usage, this tab then stays (features/linked)
     if (!sendLinkedSession(card.dataset.id)) {
       openSessionViews(card.dataset.id); // from Home, Usage or Compare, on to the session's views (app/views.js)
       void selectScope(card.dataset.id);

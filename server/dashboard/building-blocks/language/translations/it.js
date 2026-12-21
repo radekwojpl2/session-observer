@@ -202,7 +202,7 @@ TRANSLATIONS.it = (() => {
     busyTitle: 'Sessioni attualmente a metà di un turno', working: n => `${n} al lavoro`,
     freezeTitle: 'Blocca lo schermo; i nuovi eventi vengono messi da parte e applicati quando riprendi',
     freeze: 'Blocca', unfreeze: n => `Riprendi${n ? ` (${n} nuovi)` : ''}`,
-    linked: 'Collegato', linkedTabs: n => `Collegato · ${n} schede`, linkedTitle: 'Collega questa scheda con quella accanto nella vista divisa del browser: un turno scelto in una viene scelto nell’altra, e una sessione scelta in Home o Utilizzo si apre nell’altra',
+    linked: 'Collegato', linkedTabs: n => `Collegato · ${n} schede`, linkedTitle: 'Collega questa scheda con quella accanto nella vista divisa del browser: una sessione o un turno scelto in una si apre anche nell’altra',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Tema', glassLabel: 'Vetro', settingsViewsSub: 'nella barra laterale e degli strumenti · i loro tasti', alwaysShown: 'sempre visibile', storageSub: 'cosa c’è sul disco, giorni vecchi, Svuota log',
     needYouCount: n => `${n} ti aspett${n === 1 ? 'a' : 'ano'}`,

@@ -201,10 +201,22 @@ test('a session picked on Home or Usage opens in the linked tab beside it, and t
   }
 });
 
-test('two session tabs keep their own sessions: a session view sends no session', () => {
+// a new split view: both tabs show a session, and the first pick is in the sessions list of one of them
+test('a session picked in a session view tab opens in that tab and in the tab beside', () => {
   const channel = sharedChannel();
   const changes = tab(channel, { view: 'changes' }), chat = tab(channel, { view: 'chat' });
-  assert.equal(changes.context.sendLinkedSession('s2'), false, 'the session opens in its own tab, as without Linked');
+  assert.equal(changes.context.sendLinkedSession('s2'), false, 'the session opens in its own tab too');
+  changes.context.selectScope('s2'); // as the click does (sessions/controls.js)
+  assert.deepEqual(chat.scopes, ['s2'], 'and in the tab beside, in its own view');
+  assert.equal(chat.context.state.view, 'chat');
+  assert.equal(chat.context.sendLinkedSession('s1'), false);
+  assert.deepEqual(changes.scopes, ['s2', 's1'], 'either tab can pick');
+});
+
+test('Compare sends no session: its picks fill its own slots', () => {
+  const channel = sharedChannel();
+  const compare = tab(channel, { view: 'compare' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(compare.context.sendLinkedSession('s2'), false);
   assert.deepEqual(chat.scopes, []);
 });
 
