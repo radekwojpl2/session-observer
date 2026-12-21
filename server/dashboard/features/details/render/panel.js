@@ -124,6 +124,7 @@ function selectTurn(key, seq) {
   const row = seq && detailRowForSeq(seq);
   // scroll only the panel (scrollIntoView would also scroll the page)
   panel.scrollTop = row ? panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 3 : 0;
+  announceLinkedTurn(key, seq); // the linked tabs that show this session pick it too (features/linked)
 }
 
 function closeSelectedTurn() {

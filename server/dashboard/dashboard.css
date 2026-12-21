@@ -643,7 +643,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .ccomp { display: flex; align-items: center; gap: 8px; align-self: stretch; padding: 6px 12px; margin: 6px 0; border: 1px dashed var(--s-context); border-radius: 8px; color: var(--s-context); font-weight: 600; font-size: 12.5px; cursor: pointer; }
 .ccomp .bt { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 400; }
 
-@media (min-width: 1201px) {
+@media (min-width: 901px) {
   #detail { padding-inline: 12px; overflow-wrap: anywhere; }
   #detail .dh { flex-wrap: wrap; }
   #detail .keygrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -654,7 +654,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
   #detail .frow .what { grid-area: summary; white-space: normal; }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
   .panels { grid-template-columns: var(--sessions-col) minmax(0, 1fr); grid-template-rows: max(560px, 78vh) auto; height: auto; }
   .panels[data-no-details] { grid-template-columns: var(--sessions-col) minmax(0, 1fr); grid-template-rows: max(560px, 78vh); }
   .panels[data-detail="hidden"], .panels[data-detail="wide"]:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr); }
@@ -1714,7 +1714,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .srail .rail-name { transform: rotate(180deg); }
 .srail kbd, .drail kbd { font: 600 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 5px; border: 0; color: var(--muted); background: var(--key); }
 .drail:hover, .srail:hover { color: var(--text); background: var(--lens); }
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
   .panels[data-detail="hidden"] .drail { flex-direction: row; width: auto; height: 40px; padding: 0 14px; align-self: stretch; }
   .panels[data-detail="hidden"] .drail .rail-name { writing-mode: horizontal-tb; }
 }
@@ -2378,8 +2378,8 @@ a.vchip:hover { text-decoration: underline; }
 @keyframes chg-busy { from { opacity: 1; } to { opacity: .45; } }
 .chg-fhead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .chg-fhead .chg-path { flex: 0 1 auto; font-size: 13px; }
-.chg-turn button, .chg-step { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; }
-.chg-turn button:hover { text-decoration: underline; }
+.chg-turn :is(button, a), .chg-step { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; }
+.chg-turn :is(button, a):hover { text-decoration: underline; }
 .chg-steps { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .chg-step { width: 24px; height: 24px; border-radius: 50%; color: var(--text); }
 .chg-step:hover:not(:disabled) { background: var(--panel-2); }
@@ -2482,3 +2482,18 @@ button.utopic:hover, button.utopic.cur { background: var(--panel-2); }
 .tchange.up { color: var(--ok); }
 .tchange.down { color: var(--err); }
 .utopic-note { margin: 8px 0 0; font-size: 12px; }
+
+/* ── Linked tabs (features/linked) ── */
+/* a session, a turn header or a turn of a file is a link, for a new tab or the browser's split view; it looks as before */
+.card a.name, .chat a.cthp, .chg-turn a { text-decoration: none; }
+.chat a.cthp { color: var(--muted); }
+.tools #linked { display: inline-flex; align-items: center; gap: 6px; }
+.tools #linked[hidden] { display: none; }
+.tools #linked .ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tools #linked.on { border: 0; background: var(--accent-fill); color: #ffffff; }
+/* half a screen, as in the browser's split view (901–1200 px): Details stays at the right of the view, and the
+   sessions list and Details give the view more room */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .panels { --sessions-col: min(var(--sessions-w, 290px), 24vw); }
+  .panels:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr) min(var(--detail-w, 380px), 30vw); }
+}

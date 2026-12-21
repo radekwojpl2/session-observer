@@ -13,7 +13,7 @@ const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server'
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
   'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/code-highlight.js',
-  'features/changes/model.js', 'features/changes/graph.js', 'features/changes/render.js', 'features/changes/controls.js',
+  'features/changes/model.js', 'features/changes/graph.js', 'features/changes/render.js', 'features/changes/controls.js', 'features/linked/model.js',
 ];
 const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines', 'changesGroups', 'changesGraph', 'graphRowHtml', 'restoreChangesScroll'];
 
@@ -75,10 +75,12 @@ test('a file, a subject and a line of code never run as HTML', async () => {
 test('the turn of a file: its number, "likely", or not known', async () => {
   const tab = page({ changes: changed([file('a.js'), file('b.js', { turn: { seq: 12, likely: true } }), file('c.js', { turn: null }), file('d.js', { turn: { seq: 99, likely: false } })]), diffs: {} });
   let html = await tab.draw();
-  assert.match(html, /data-chg-turn="10"[^>]*>Turn 1 ↗<\/button><\/span>/);
+  assert.match(html, /data-chg-turn="10"[^>]*>Turn 1 ↗<\/a><\/span>/);
+  // a link too, for a new tab: Route, at the call (its address is made when the link is used: features/linked)
+  assert.match(html, /<a data-chg-turn="10" href="[^"]*\?layout=route#session=s1" data-address-turn="s1:1" data-address-view="route" data-address-seq="10"/);
   assert.equal(html.match(/turn not known/g).length, 1, 'in the list: only the file no call names');
   tab.click({ chgFile: 'b.js', chgGroup: '' });
-  assert.match(await tab.draw(), /data-chg-turn="12"[^>]*>Turn 2 ↗<\/button> <span[^>]*>likely<\/span>/);
+  assert.match(await tab.draw(), /data-chg-turn="12"[^>]*>Turn 2 ↗<\/a> <span[^>]*>likely<\/span>/);
   for (const name of ['c.js', 'd.js']) { // d.js: a call the page does not hold
     tab.click({ chgFile: name, chgGroup: '' });
     html = await tab.draw();
