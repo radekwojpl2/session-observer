@@ -316,7 +316,7 @@ TRANSLATIONS.ja = (() => {
       reading: '変更を読み込み中…', readingDiff: '差分を読み込み中…', cantRead: error => `変更を読み込めませんでした: ${error}`,
       notCommitted: '未コミット', notCommittedCount: files => `未コミット ${files}`, branch: name => `ブランチ ${name}`,
       noChanges: '変更なし', noRepository: 'このフォルダーは git リポジトリではありません', folderGone: 'フォルダーがありません', commitGone: 'リポジトリにもうありません',
-      added: '新規', deleted: '削除', renamed: '名前変更', secret: '秘密情報の可能性', secretTitle: 'この種類のファイルは秘密情報を含む可能性があるため、内容は表示しません。', binary: 'バイナリファイル', binaryNote: 'バイナリファイルのため、差分はありません。',
+      added: '新規', deleted: '削除', renamed: '名前変更', secret: '秘密情報の可能性', secretTitle: 'この種類のファイルは秘密情報を含む可能性があるため、内容は表示しません。', binary: 'バイナリファイル', before: '変更前', after: '変更後', noPreview: 'この種類のファイルはプレビューできません。', tooLarge: '大きすぎるためプレビューできません。', cantReadFile: 'このファイルを読み取れませんでした。',
       turnNotKnown: 'ターン不明', turnNotKnownTitle: 'このセッションの呼び出しにこのファイルの名前はありません。スクリプト、別のセッション、またはあなたが変更した可能性があります。',
       likely: '推定', likelyTitle: 'このターンがファイルを変更したとはログに記録されていません。シェルコマンドがファイル名を含むか、このターンでコミットされました。', openTurn: 'このターンをルートで開く',
       fileOf: (index, total) => `ファイル ${index} / ${total}`, previousFile: '前のファイル', nextFile: '次のファイル',

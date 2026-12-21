@@ -326,7 +326,7 @@ TRANSLATIONS.en = (() => {
       reading: 'Reading the changes…', readingDiff: 'Reading the diff…', cantRead: error => `Could not read the changes: ${error}`,
       notCommitted: 'Not committed', notCommittedCount: files => `${files} not committed`, branch: name => `branch ${name}`,
       noChanges: 'no changes', noRepository: 'this folder is no git repository', folderGone: 'the folder is gone', commitGone: 'no longer in the repository',
-      added: 'new', deleted: 'deleted', renamed: 'renamed', secret: 'can hold secrets', secretTitle: 'This kind of file can hold secrets, so its content does not show.', binary: 'binary file', binaryNote: 'This is a binary file: it has no diff.',
+      added: 'new', deleted: 'deleted', renamed: 'renamed', secret: 'can hold secrets', secretTitle: 'This kind of file can hold secrets, so its content does not show.', binary: 'binary file', before: 'Before', after: 'After', noPreview: 'No preview for this kind of file.', tooLarge: 'Too large to preview.', cantReadFile: 'Could not read this file.',
       turnNotKnown: 'turn not known', turnNotKnownTitle: 'No call of this session names this file. A script, another session or you can have changed it.',
       likely: 'likely', likelyTitle: 'The log does not say that this turn changed the file: a shell command of it names the file, or it made the commit.', openTurn: 'Open this turn on Route',
       fileOf: (index, total) => `File ${index} of ${total}`, previousFile: 'Previous file', nextFile: 'Next file',

@@ -125,6 +125,8 @@ For example, branch `two` starts from the first commit of branch `one`:
 - The server answers only for the commits of the session, the files in them, and the files that are not committed in the worktrees where the session worked.
 - Git runs no program that the repository's own config names: no external diff, text conversion, filter, hook or file monitor.
 - Files that usually hold secrets show their name, but not their content.
+- Only images have a preview, up to 5 MB each. The server knows an image by how its content starts, not by its name. Other binary files show only their size.
+- A preview is large, so the page reads it again only when the file changes. Each binary file not committed has a stamp in the list: its size, when it was written, and the commit it is compared with.
 
 ## Where the code is
 
@@ -133,6 +135,7 @@ For example, branch `two` starts from the first commit of branch `one`:
 | Requests | `server/lib/features/changes/changes-endpoints.js` |
 | Commits, the owner of a file, worktrees | `server/lib/features/changes/changes-service.js` |
 | Git commands | `server/lib/features/changes/changes-repository.js` |
+| Which binary files are images | `server/lib/features/changes/image-type.js` |
 | The call that changed a file | `server/lib/features/changes/file-turns.js`, `shell-paths.js` |
 | The files an edit call names, for each agent | `editedFilesOf` in `server/lib/agents/registry.js` |
 | Page | `server/dashboard/features/changes/` (`graph.js` draws the graph) |

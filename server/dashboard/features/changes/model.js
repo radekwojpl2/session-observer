@@ -9,7 +9,7 @@ const IN_WORKTREE = 'worktree:'; // and, before its folder, the group of those i
 
 const changesView = { sessionId: null, version: null, fetchedAt: 0, loading: false, data: null, error: null, html: '', renderKey: '' };
 // the diff shown: of the file `file` (changesFileKey), as it was when the list was read at `listAt`
-const changesDiff = { file: null, listAt: 0, loading: false, data: null, error: null, readCount: 0 };
+const changesDiff = { file: null, listAt: 0, stamp: null, loading: false, data: null, error: null, readCount: 0 };
 let changesPicked = null;              // the file you picked: { sessionId, group, path }; null: the first one
 const changesGroupsOpen = new Map();   // "<session id> <group>" → open or closed, once you said so
 
@@ -25,7 +25,7 @@ const changesFileKey = (sessionId, group, path) => [sessionId, group, path].join
 // what is kept of the server's answers: gone when the server started again (its calls have new numbers) or the log did
 function forgetChanges() {
   Object.assign(changesView, { sessionId: null, version: null, fetchedAt: 0, data: null, error: null, html: '', renderKey: '' });
-  Object.assign(changesDiff, { file: null, listAt: 0, data: null, error: null });
+  Object.assign(changesDiff, { file: null, listAt: 0, stamp: null, data: null, error: null });
 }
 
 async function readJson(path) {
@@ -101,12 +101,15 @@ const setChangesGroupOpen = (sessionId, groupId, open) => changesGroupsOpen.set(
 
 // reads the diff of the file shown, when it is another one, or one not committed whose list was read again
 function refreshChangesDiff(sessionId, shown) {
-  if (!shown || changesDiff.loading || shown.file.secret || shown.file.binary) return;
+  if (!shown || changesDiff.loading || shown.file.secret) return;
   const file = changesFileKey(sessionId, shown.group.id, shown.file.path);
-  const isRead = changesDiff.file === file && (shown.group.commit || changesDiff.listAt === changesView.fetchedAt);
-  if (isRead) return;
+  // a file not committed is read again with each new list; a binary one, once read, only when its stamp is new (its
+  // preview is large)
+  const { stamp = null } = shown.file;
+  const isCurrent = shown.group.commit || changesDiff.listAt === changesView.fetchedAt || (!!stamp && changesDiff.stamp === stamp && !changesDiff.error);
+  if (changesDiff.file === file && isCurrent) return;
   const listAt = changesView.fetchedAt;
-  const loaded = fields => Object.assign(changesDiff, { file, listAt, readCount: changesDiff.readCount + 1, ...fields });
+  const loaded = fields => Object.assign(changesDiff, { file, listAt, stamp, readCount: changesDiff.readCount + 1, ...fields });
   changesDiff.loading = true;
   const { id, commit, folder } = shown.group;
   const from = commit ? `&commit=${encodeURIComponent(id)}` : id === NOT_COMMITTED ? '' : `&worktree=${encodeURIComponent(folder)}`;

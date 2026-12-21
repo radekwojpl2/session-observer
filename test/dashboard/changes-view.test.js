@@ -225,15 +225,28 @@ test('graph: 200 branches stay in the width there is, and it draws fast', () => 
   assert.ok(!html.includes('<i>'));
 });
 
-test('a secret or binary file: its name and why, and its diff is never asked for', async () => {
-  const tab = page({ changes: changed([file('.env', { secret: true, status: 'added' }), file('logo.png', { binary: true })]) });
-  let html = await tab.draw();
+test('a secret file: its name and why, and its diff is never asked for', async () => {
+  const tab = page({ changes: changed([file('.env', { secret: true, status: 'added' })]) });
+  const html = await tab.draw();
   assert.match(html, /can hold secrets<\/span>/);
   assert.match(html, /so its content does not show/);
-  tab.click({ chgStep: '1' });
-  html = await tab.draw();
-  assert.match(html, /This is a binary file/);
   assert.equal(tab.requests.length, 1);
+});
+
+test('a binary file: an image before and after, or the size and why there is no preview', async () => {
+  const image = 'data:image/png;base64,AAAA', binary = (before, after) => ({ note: 'binary', before, after });
+  const names = ['logo.png', 'new.png', 'a.zip', 'big.png', 'lost.png'];
+  const tab = page({ changes: changed(names.map(name => file(name, { binary: true }))), diffs: {
+    'logo.png': binary({ size: 2048, image }, { size: 512, image }), 'new.png': binary(null, { size: 9, image }), 'a.zip': binary({ size: 1 }, { size: 2 }),
+    'big.png': binary(null, { size: 6 * 1024 ** 2, tooLarge: true }), 'lost.png': binary({ unreadable: true }, null),
+  } });
+  const shows = async (name, ...expected) => { tab.click({ chgFile: name, chgGroup: '' }); const html = await tab.draw(); for (const each of expected) assert.match(html, each, name); return html; };
+  const html = await shows('logo.png', /<b>Before<\/b> <span class="muted">2\.0 KB/, /<b>After<\/b> <span class="muted">512 B/);
+  assert.equal(html.match(/<img src="data:image\/png;base64,AAAA"/g).length, 2);
+  assert.ok(!(await shows('new.png', /<img /)).includes('<b>Before</b>'));
+  assert.ok(!(await shows('a.zip', /No preview for this kind of file/)).includes('<img'));
+  await shows('big.png', /6\.0 MB/, /Too large to preview/);
+  await shows('lost.png', /Could not read this file/);
 });
 
 test('nothing to show: the view says why', async () => {
@@ -270,6 +283,24 @@ test('it is read again when the session goes on, not while the page is frozen, a
   assert.equal(tab.requests.length, 2);
   tab.forgetChanges(); await tab.draw();
   assert.equal(tab.requests.length, 3);
+});
+
+test('a binary file not committed is read again only when its stamp is new, a text file with each list', async () => {
+  const image = file('logo.png', { binary: true, stamp: 'one' });
+  const tab = page({ changes: changed([image, file('a.js')]), diffs: { 'logo.png': { note: 'binary', before: null, after: { size: 9, image: 'data:image/png;base64,AAAA' } }, 'a.js': diffOf(['added', 'one()']) } });
+  const diffsOf = name => tab.requests.filter(url => url.startsWith('/api/changes/diff') && url.includes(`file=${name}`)).length;
+  const listAgain = async () => { Object.assign(tab.changesView, { fetchedAt: Date.now() - 5000 }); tab.state.sessions.get('s1').eventCount++; await tab.draw(); };
+  await tab.draw();
+  assert.equal(diffsOf('logo.png'), 1);
+  await listAgain();
+  assert.equal(diffsOf('logo.png'), 1, 'the same stamp');
+  image.stamp = 'two';
+  await listAgain();
+  assert.equal(diffsOf('logo.png'), 2, 'a new stamp');
+  tab.click({ chgFile: 'a.js', chgGroup: '' }); await tab.draw();
+  const textReads = diffsOf('a.js');
+  await listAgain();
+  assert.ok(diffsOf('a.js') > textReads, 'a text file: with each list');
 });
 
 test('a comment over more lines keeps its colour on each, and each line closes its own tags', () => {

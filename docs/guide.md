@@ -277,7 +277,7 @@ How all of this is found, with diagrams: [changes.md](changes.md).
 
 - The view is read only, and the dashboard reads git only while it is open.
 - Files that usually hold secrets (`.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, SSH keys) show their name, but not their content. Any other file shows as it is.
-- A diff stops after 3000 lines, and says so. A binary file has no diff.
+- A diff stops after 3000 lines, and says so. An image (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO) shows before and after, up to 5 MB each. Any other binary file shows its size before and after.
 - Git runs no program that the repository's own config names.
 
 ### Compare sessions

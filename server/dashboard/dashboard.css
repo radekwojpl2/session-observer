@@ -2393,6 +2393,10 @@ a.vchip:hover { text-decoration: underline; }
 .chg-line .n { flex: none; width: 44px; padding-right: 8px; color: var(--muted); text-align: right; user-select: none; }
 .chg-line .m { flex: none; width: 18px; text-align: center; user-select: none; }
 .chg-line.ins { background: var(--chg-ins); } .chg-line.del { background: var(--chg-del); }
+.chg-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; min-height: 0; overflow: auto; }
+.chg-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; font-size: 12px; }
+.chg-image { display: flex; justify-content: center; padding: 12px; border-radius: 14px; background: repeating-conic-gradient(var(--row-alt) 0 25%, var(--panel) 0 50%) 0 0 / 16px 16px; } /* (squares: where the image is transparent) */
+.chg-image img { max-width: 100%; max-height: 65vh; object-fit: contain; }
 .chg-empty { margin: 0; padding: 24px 12px; text-align: center; }
 .chg-note { flex: none; margin: 0; padding: 4px 12px; font-size: 12px; }
 @media (max-width: 1000px) {
