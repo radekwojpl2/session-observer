@@ -4,10 +4,10 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 
 | View | Shows | Scope |
 | --- | --- | --- |
-| [Home](#home) | What needs you, live agent windows, reports | All sessions |
+| [Home](#home) | What needs you, running agents, reports, when each session ran | All sessions |
 | [Usage](#usage) | Cost and tokens for each day, by agent, model and project | All sessions |
 | [Compare](#compare) | Up to 3 sessions side by side | Sessions you pick |
-| [Overview](#overview) | Totals, turns, context, activity, files | One session or all |
+| [Overview](#overview) | Totals, turns, context, activity, git, files | One session or all |
 | [Route](#route) | A turn as a line of stops | One session or all |
 | [Chat](#chat) | The conversation | One session or all |
 | [Changes](#changes) | What the agent changed: commits, uncommitted files, diffs | One session |
@@ -25,6 +25,7 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | 3 | Picture, Text or Summary | Shows the window picture, or the text in its terminal. With a model on, Summary shows a card: the task, the steps and the result. |
 | 4 | Reports from agents | Lists the reports that agents sent back from Analyze. |
 | 5 | Sessions | Shows when the sessions of all agents ran, by project. Click a project to collapse it. |
+| 6 | Sidebar | Search, range, order and **Filters** (agent, project, tool group, problems only), then the sessions by project. Click a session to open it. |
 
 ## Overview
 
@@ -36,13 +37,16 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | 2 | Turns | One bar for each turn. The height is the duration. ✕ marks a turn with problems. Click a bar to open the turn. |
 | 3 | Context | Context use over time, with the window size and the compaction limit. |
 | 4 | Activity by group | Model, shell, files, you, browser, context, git and more. Click a group to filter. |
-| 5 | Files | The files that the agent read and changed most. |
+| 5 | Git | The commits and pull requests of the session (see below). Only a session that made commits or worked on pull requests has it. |
 | 6 | Details panel | The open turn: prompt, reply, and each event. |
 
-A session that made commits or worked on pull requests also has a **Git** card: each commit that its `git commit` calls made
-(short sha, subject, branch, time) and each PR that `gh pr create`, `gh pr view` or `gh pr merge` printed. Click a
-row to open the turn that made it; click a PR number to open the PR. The server finds the commits in the repository's
-reflogs (`git reflog`), so `git commit -q` works too. It only reads the repository.
+Below the Git card: **Files** (the files that the agent read and changed most), **Commands** (the programs it ran most)
+and **Subagents**.
+
+The **Git** card lists each commit that the session's `git commit` calls made (short sha, subject, branch, time) and
+each PR that `gh pr create`, `gh pr view` or `gh pr merge` printed. Click a row to open the turn that made it; click a
+PR number to open the PR. The server finds the commits in the repository's reflogs (`git reflog`), so `git commit -q`
+works too. It only reads the repository.
 
 ## Route
 
@@ -50,11 +54,12 @@ reflogs (`git reflog`), so `git commit -q` works too. It only reads the reposito
 
 | # | Feature | Does |
 | --- | --- | --- |
-| 1 | Prompt | Your prompt starts the turn. |
-| 2 | Parallel subagents | Each subagent gets a branch of the line. |
-| 3 | Subagent tool calls | The tool calls of each subagent are on its own branch. |
-| 4 | Turn steps | Go to the previous or next turn, or back to the latest. |
-| 5 | Stop details | Click a stop to see its input and output. |
+| 1 | Compaction | A compaction is a stop of its own, before the turn that comes after it. |
+| 2 | Prompt | Your prompt starts the turn. |
+| 3 | Parallel subagents | Each subagent gets a branch of the line. |
+| 4 | Subagent tool calls | The tool calls of each subagent are on its own branch. |
+| 5 | Turn steps | Go to the previous or next turn, or back to the latest. |
+| 6 | Stop details | Click a stop to see its input and output. |
 
 ## Chat
 
@@ -62,23 +67,28 @@ reflogs (`git reflog`), so `git commit -q` works too. It only reads the reposito
 
 | # | Feature | Does |
 | --- | --- | --- |
-| 1 | Prompt | Your message. |
-| 2 | Reply | The agent's reply. |
+| 1 | Compaction | Where the context was compacted, and how (manual or automatic). |
+| 2 | Prompt | Your message. |
 | 3 | Tool calls | One chip for each call. Click a chip for its input and output. |
-| 4 | Thinking | The thinking text, if the agent records it. |
-| 5 | Subagents | The subagents that the turn started. |
+| 4 | Subagents | The subagents that the turn started. |
+| 5 | Reply | The agent's reply. |
 | 6 | Events | Each event of the turn. |
+
+The thinking text shows between the replies, if the agent records it.
 
 ## Changes
 
-| Feature | Does |
-| --- | --- |
-| Not committed | The session's changes that are not in a commit, new files included. A file that another session changed last shows there. Each other git worktree that the session worked in has its own group. |
-| Commits | The commits of the session, newest first. Open one to see its files, each with its added and removed lines. |
-| Git graph | Shows how the commits are connected: each branch has a colour, and a line goes from a commit to its parent. **Git graph** collapses the list to the left, and expands it again. |
-| Diff | The diff of the file you click, with line numbers and code colours. |
-| Turn | The turn that changed the file. Click it to open the turn in Route. |
-| Secrets | A file that can hold secrets shows its name, but not its content. |
+![Changes](changes.jpg)
+
+| # | Feature | Does |
+| --- | --- | --- |
+| 1 | Not committed | The session's changes that are not in a commit, new files included. A file that another session changed last shows there. Each other git worktree that the session worked in has its own group. |
+| 2 | Commits | The commits of the session, newest first. Open one to see its files, each with its added and removed lines. |
+| 3 | Git graph | Shows how the commits are connected: each branch has a colour, and a line goes from a commit to its parent. **Git graph** collapses the list to the left, and expands it again. |
+| 4 | Diff | The diff of the file you click, with line numbers and code colours. An image shows before and after. |
+| 5 | Turn | The turn that changed the file. Click it to open the turn in Route. |
+
+A file that can hold secrets shows its name, but not its content.
 
 How it works, with diagrams: [changes.md](changes.md).
 
@@ -88,11 +98,12 @@ How it works, with diagrams: [changes.md](changes.md).
 
 | # | Feature | Does |
 | --- | --- | --- |
-| 1 | Context window | One cell for each part of the window. The colour is the category. |
-| 2 | Tokens by category | System prompt, tools, MCP, memory, skills, messages, free space. Click a category to see it. |
-| 3 | What fills it | System prompt, tool definitions, instructions, skills, subagent types. |
-| 4 | Range | The whole session, or only since the last compaction. |
-| 5 | Context now | The current size and the change from the last step. |
+| 1 | Context now | The current size and the change from the last step. |
+| 2 | Context window | One cell for each part of the window. The colour is the category. |
+| 3 | Tokens by category | System prompt, tools, MCP, memory, skills, messages, free space. Click a category to see it. |
+| 4 | What fills it | System prompt, tool definitions, instructions, skills, subagent types, MCP server instructions, deferred tools. |
+| 5 | Turns | Each turn and the records it added to the context. |
+| 6 | Range | The whole session, or only since the last compaction. Newest or oldest first. |
 
 ## Compare
 
@@ -112,20 +123,28 @@ How it works, with diagrams: [changes.md](changes.md).
 
 | # | Feature | Does |
 | --- | --- | --- |
-| 1 | Controls | Period: 7, 14, 30 or 90 days. Group by agent, model or project. Measure cost or tokens. |
+| 1 | Controls | Period: 7, 14, 30 or 90 days. Group by agent, model, project or (with a model on) topic. Measure cost or tokens. |
 | 2 | Totals | Estimated cost, cost per active day, tokens, model steps, prompts, sessions, busiest day. |
 | 3 | Cost per day | One stacked bar for each day, one colour for each agent. Hover a day to see its numbers. |
 | 4 | By agent | The cost of each agent and its share. |
 | 5 | By model | The cost of each model and its share. |
 | 6 | By project | The cost of each project and its share. |
-
-Below the lists: the sessions that cost the most. Click one to open its Overview.
+| 7 | Sessions that cost the most | Click one to open its Overview. |
 
 Cost is an estimate at API prices. Rules and your own prices: [guide.md](guide.md#cost-estimates).
 
 ## Analyze
 
 Gives one session to an agent you choose. The agent reads the session as JSON ([export.md](export.md)) and sends a report back. The report shows in Analyze and on Home.
+
+![Analyze](analyze.jpg)
+
+| # | Feature | Does |
+| --- | --- | --- |
+| 1 | Report | The HTML page that the agent sent back: what happened, and what it costs. |
+| 2 | Changes | Checks, pointers, rules, skills, hooks and settings, ready to apply, ranked by what they would save. |
+| 3 | Evidence | Links to the turns and tool calls that show the need. Click one to open it. |
+| 4 | Prompts, New tab, Remove | Back to the prompts (the whole session, a compaction, one turn), the report in its own tab, or delete it. |
 
 ## Other features
 
@@ -136,7 +155,9 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Freeze | Stops live updates. New events wait. | — |
 | Filters | Range, order, search, agent, project, tool group, problems only. | — |
 | Desktop notifications | Tells you when a session needs you. Optional: when a turn ends. | [README.md](../README.md#desktop-notifications) |
-| Keyboard shortcuts | Keys 1–8 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
+| Keyboard shortcuts | Keys 1–9 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
+| Views | **⚙ Settings → Views** shows or hides each view in the sidebar and toolbar, and its key. Home and Usage are always shown. | — |
+| Session names | The name that the agent gives a session (Claude Code's title) shows in the lists and on each view. | — |
 | Languages | 10 languages. | [README.md](../README.md#languages) |
 | Storage | Deletes the days before a date. | [guide.md](guide.md#storage) |
 | Summaries from a model | Optional. A local or cloud model says what each session does: what the agent does now while a turn runs, what it got done (or why it stopped) once the turn ends, and a short name for each turn on the Route and the Overview. | [guide.md](guide.md#summaries-from-a-model) |

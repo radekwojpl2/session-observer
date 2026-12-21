@@ -62,9 +62,19 @@ npx session-observer@latest update
 
 ## Screenshots and features
 
+Real sessions, with numbered labels. What each number is: [docs/features.md](docs/features.md).
+
 **Home**
 
 ![Home](docs/home.jpg)
+
+**Usage**
+
+![Usage](docs/usage.jpg)
+
+**Compare**
+
+![Compare](docs/compare.jpg)
 
 **Overview**
 
@@ -78,26 +88,31 @@ npx session-observer@latest update
 
 ![Chat](docs/chat.jpg)
 
+**Changes**
+
+![Changes](docs/changes.jpg)
+
 **Context**
 
 ![Context](docs/context.jpg)
 
-**Compare**
+**Analyze**
 
-![Compare](docs/compare.jpg)
+![Analyze](docs/analyze.jpg)
 
-- **Home**: what needs you, live windows of running agents, every session by project
+- **Home**: what needs you, live windows of running agents, reports from agents, every session by project
 - **Focus**: bring an agent's window to the front
-- **Overview**: totals, cost, turns and context use of a session
+- **Overview**: totals, cost, turns, context use, and the commits and PRs of a session
 - **Route**: a turn through its tool calls and parallel subagents
 - **Chat**: prompts, thinking, tool calls and replies
 - **Changes**: the commits and the uncommitted files of a session, as diffs, each file with its turn
 - **Context**: what fills the context window
 - **Compare**: up to three sessions side by side
-- **Usage**: cost and tokens per day, by agent, model and project
+- **Usage**: cost and tokens per day, by agent, model, project or topic
 - **Analyze**: an agent reviews a session and sends back a report
+- **Model** (optional, off by default): a local or cloud model sums up each session, tags the kind of work, and explains an error you click
 - Pinned sessions, [desktop notifications](#desktop-notifications), [keyboard shortcuts](#keyboard-shortcuts)
-- Local only: data stays in `~/.claude/session-observer`
+- Local: data stays in `~/.claude/session-observer`, with the exceptions in [Privacy](#privacy-and-stored-data)
 
 ## Uninstall
 
