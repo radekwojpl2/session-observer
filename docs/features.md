@@ -134,7 +134,7 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Focus | Brings the window of an agent to the front. | [Windows, macOS, Linux](architecture/platforms.md) |
 | Pin | Keeps a session when old days are deleted. | [guide.md](guide.md#storage) |
 | Freeze | Stops live updates. New events wait. | — |
-| Filters | Range, order, search, agent, tool group, problems only. | — |
+| Filters | Range, order, search, agent, project, tool group, problems only. | — |
 | Desktop notifications | Tells you when a session needs you. Optional: when a turn ends. | [README.md](../README.md#desktop-notifications) |
 | Keyboard shortcuts | Keys 1–8 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
 | Languages | 10 languages. | [README.md](../README.md#languages) |

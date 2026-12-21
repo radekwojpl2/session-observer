@@ -36,7 +36,8 @@ function costTileHtml(sessions) {
 
 function allActivityHtml(filterNote) {
   const cutoff = rangeCutoffIso();
-  const sessions = [...state.sessions.values()].filter(session => !cutoff || (session.last || '') >= cutoff);
+  // the sessions in the range that the agent and project filters show, as the events below are
+  const sessions = [...state.sessions.values()].filter(session => (!cutoff || (session.last || '') >= cutoff) && isAgentShown(session.agent || DEFAULT_AGENT) && isProjectShown(session));
   const outputTokens = sessions.reduce((total, session) => total + (session.usage?.output || 0), 0);
   const labels = TEXT.tiles, failures = sumOf(sessions, 'failures');
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(TEXT.allLead(selectedRangeLabel()))}</div>

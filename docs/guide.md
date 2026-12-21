@@ -256,6 +256,10 @@ node scripts/demo.js
 
 The demo opens at http://localhost:4800.
 
+### Filter the sessions
+
+**Filters** above the sessions list narrows what the views show. **Agent** and **Project** show the sessions of one agent or one project folder, in the sessions list, Home, Usage and All activity. Each shows only when the loaded sessions have more than one to choose from. A project is the session's folder, as in the headings of the sessions list. Two folders with the same name show their path. The session that is open stays in the list. The page keeps both choices when you reload it. **Reset filters** clears them.
+
 ### Export a session for an agent to analyse
 
 `GET /api/export?session=<session id>` returns the session as compact JSON: its summary, tokens and cost, and a timeline of its prompts, model steps, tool calls with their results, and compactions. Ask an agent to fetch it and analyse the session. For a long session, `&turns=3-5` takes some of its turns, `&compaction=1` the turns before and after its first compaction, and `&output=none` leaves the tool output out. The dashboard's **Analyze** view has the prompts ready for the selected session, with Copy: the whole session, the turns around a compaction, or one turn. Each asks the agent for checks, pointers, rules, skills, hooks and settings ready to apply, ranked by what they would save, and for what to put where: the always-loaded instruction file stays short. The agent sends its report back as an HTML page: Home lists the newest reports, the Analyze view opens one as it comes, and its links open the turns and tool calls it cites. A preference profile, picked above the prompts and kept in the browser, tells the agent who you are, what matters most to you, and the report's language, length and layout ([docs/export.md#preferences](export.md#preferences)). The same prompts are in [docs/export.md#analyze](export.md#analyze). Any recorded session exports, also one older than the loaded days or longer than `OBSERVER_MAX_EVENTS`: it is read from its log files. The format: [docs/export.md](export.md).
@@ -286,7 +290,7 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 
 ### Usage over time
 
-**Usage** shows what your sessions cost and used, day by day in your time zone: over the last 7, 14, 30 or 90 days, as cost (estimated at API prices, see [Cost estimates](#cost-estimates)) or as tokens. A stacked bar per day splits each day by agent, model or project, and lists below give the same numbers by agent, by model and by project, with the sessions that cost the most (click one to open it). It follows the agent filter and the search. Only loaded sessions count: when the period starts before the oldest loaded day, the view says so and offers **Load sessions before …**. The same numbers come from `GET /api/usage?from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&tz=<time zone>`: each session's cost and tokens per day and model, and its prompts.
+**Usage** shows what your sessions cost and used, day by day in your time zone: over the last 7, 14, 30 or 90 days, as cost (estimated at API prices, see [Cost estimates](#cost-estimates)) or as tokens. A stacked bar per day splits each day by agent, model or project, and lists below give the same numbers by agent, by model and by project, with the sessions that cost the most (click one to open it). It follows the agent and project filters and the search. Only loaded sessions count: when the period starts before the oldest loaded day, the view says so and offers **Load sessions before …**. The same numbers come from `GET /api/usage?from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&tz=<time zone>`: each session's cost and tokens per day and model, and its prompts.
 
 ### Storage
 

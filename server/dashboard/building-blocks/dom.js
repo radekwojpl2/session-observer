@@ -13,7 +13,7 @@ const storage = {
 // is LANGUAGE_STORAGE_KEY in i18n.js, which loads before this file.)
 const SETTING_KEYS = {
   theme: 'so.theme', glass: 'so.glass', layout: 'so.layout', range: 'so.range', detailSections: 'so.dsec',
-  agent: 'so.agent', contextRange: 'so.ctxMode', contextOrder: 'so.ctxOrder', contextBookkeeping: 'so.ctxMeta',
+  agent: 'so.agent', project: 'so.project', contextRange: 'so.ctxMode', contextOrder: 'so.ctxOrder', contextBookkeeping: 'so.ctxMeta',
   alerts: 'so.notify', sessionOrder: 'so.sessOrder', detailWidth: 'so.detailW', detailSize: 'so.detailSize',
   sessionsWidth: 'so.sessionsW', sessionsHidden: 'so.sessionsHidden',
   compare: 'so.compare', compareWide: 'so.compareWide', compareTab: 'so.compareTab', compareDiffOnly: 'so.compareDiffOnly',

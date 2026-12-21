@@ -14,6 +14,15 @@ function setAgentFilter(agent) {
   void loadScope();
 }
 
+// the project filter, as the agent filter: it changes which events All activity loads, and which sessions show
+function setProjectFilter(project) {
+  state.project = project;
+  elementById('project').value = project;
+  storage.set(SETTING_KEYS.project, project);
+  scheduleRender('sessions', 'cats');
+  void loadScope();
+}
+
 function initFilterControls() {
   elementById('station').innerHTML = `<option value="">${escapeHtml(TEXT.allGroups)}</option>`
     + TOOL_GROUPS.map(group => `<option value="${group.id}">${escapeHtml(group.label)}</option>`).join('');
@@ -34,8 +43,10 @@ function initFilterControls() {
   elementById('station').onchange = event => { state.group = event.target.value; refilter(); };
   elementById('problems').onchange = event => { state.onlyProblems = event.target.checked; refilter(); };
   elementById('agent').onchange = event => { setAgentFilter(event.target.value); };
+  elementById('project').onchange = event => { setProjectFilter(event.target.value); };
   elementById('clearFilters').onclick = () => {
     if (state.agent) setAgentFilter('');
+    if (state.project) setProjectFilter('');
     state.searchText = state.group = state.category = '';
     state.onlyProblems = false;
     elementById('q').value = '';
