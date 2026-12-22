@@ -56,10 +56,17 @@ badge with their number in the sessions list and on Home. A shell
 around a program is listed but not counted. It does not show Docker containers, nor the main dashboard's own server (port
 4777), which is meant to stay; a dev dashboard on another port is shown. It stops nothing.
 
-The **Left behind** card shows the scratchpad folder that a Claude Code session left on disk: its path, the number of
-files, their size, the last change and the 5 largest entries. A session whose folder is gone or empty has no card, and
-neither has a session of another agent. The server measures the folder when you open the Overview, and about once a minute
-while it is open. It does not follow links, stops counting at 100,000 files, and deletes nothing.
+The **Left behind** card shows what a session left on disk. A session that left nothing has no card. It shows:
+
+- The scratchpad folder of a Claude Code session: its path, the number of files, their size, the last change and the 5
+  largest entries. It does not follow links, and stops counting at 100,000 files.
+- Git worktrees that the session made with `git worktree add`, has in its scratchpad, or worked in last. Changed files, and
+  commits that are not pushed, are in a warning colour: they are in no other place.
+- Files that the session wrote with its file tool and that git shows as untracked. Files that a shell command made are not
+  found.
+
+The server reads them when you open the Overview, and about once a minute while it is open. **⚙ Settings → Storage…** has
+the same for all loaded sessions: the scratchpads, the largest first, and the worktrees. Nothing is deleted.
 
 ## Route
 
