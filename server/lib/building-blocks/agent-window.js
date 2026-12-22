@@ -1,15 +1,18 @@
 // The window an agent runs in: which process is the agent (scripts/hook.js asks once, at SessionStart, and the event
 // keeps it as `pid`, with when it started as `pidStarted`), bringing that process's window to the front (the dashboard's
 // Focus button), and a picture of that window and the text its console shows (Home's Running section). Focus, pictures and text on
-// Windows (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere they say they can't. None of them throws.
+// Windows (agent-window-windows.js) and macOS (agent-window-macos.js); elsewhere they say they can't. The agent's process is
+// found on Linux too (process-table-linux.js). None of them throws.
 //   Process ids are reused: a process with the agent's id that did not start when the agent did is another program,
 // and counts as the agent gone.
 'use strict';
 
 const canFocusWindows = process.platform === 'win32' || process.platform === 'darwin';
 const canPictureWindows = process.platform === 'win32' || process.platform === 'darwin';
+const canFindAgents = canFocusWindows || process.platform === 'linux';
 // loaded when asked, so the hook loads only its own platform's
 const platform = () => (process.platform === 'win32' ? require('./agent-window-windows') : require('./agent-window-macos'));
+const processParents = pid => (process.platform === 'linux' ? require('./process-table-linux') : platform()).processParents(pid);
 
 // the programs between an agent and the hook command it runs: they are skipped on the way up to the agent
 const SHELLS = new Set(['cmd', 'conhost', 'powershell', 'pwsh', 'wsl', 'sh', 'bash', 'dash', 'zsh', 'fish', 'ksh', 'csh', 'tcsh', 'login', 'env']);
@@ -38,9 +41,9 @@ function agentAmong(parents) {
 // the agent a hook command runs under → { pid, started } (started: ms since 1970), or { missing } when it can't tell:
 // why, with the parents it saw (the event keeps it as `pidMissing`, so a session without Focus says why)
 function agentProcess(hookPid = process.pid) {
-  if (!canFocusWindows) return { missing: 'unsupported' };
+  if (!canFindAgents) return { missing: 'unsupported' };
   let parents;
-  try { parents = platform().processParents(hookPid); } catch (error) {
+  try { parents = processParents(hookPid); } catch (error) {
     const message = String(error && error.message || error);
     return { missing: `failed: ${message.slice(0, message.search(/[\r\n]|$/)).slice(0, 200)}` };
   }
@@ -50,12 +53,12 @@ function agentProcess(hookPid = process.pid) {
   return { missing: `${agent ? 'no start time' : 'no agent'} among the parents: ${seen}` };
 }
 
-// the process this code runs in, as the agent's → { pid, started }, or { missing } where Focus is not supported. For the
+// the process this code runs in, as the agent's → { pid, started }, or { missing } on a system with no agent lookup. For the
 // agents whose events are recorded inside the agent's own process (pi's and omp's extension, OpenCode's plugin): they
 // need no walk up the parents. `started`: Node and Bun give it as performance.timeOrigin, within milliseconds of what
 // the system says (sameStart allows START_TOLERANCE_MS).
 function ownAgentProcess() {
-  if (!canFocusWindows) return { missing: 'unsupported' };
+  if (!canFindAgents) return { missing: 'unsupported' };
   return { pid: process.pid, started: Math.round(performance.timeOrigin || Date.now() - process.uptime() * 1000) };
 }
 
@@ -94,4 +97,7 @@ function stopPictures() {
   if (canPictureWindows) platform().stopPictures();
 }
 
-module.exports = { canFocusWindows, canPictureWindows, agentProcess, ownAgentProcess, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };
+// a shell, or the console window's own program: started to run something else
+const isShell = name => SHELLS.has(programName(name));
+
+module.exports = { canFocusWindows, canPictureWindows, canFindAgents, isShell, agentProcess, ownAgentProcess, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentAmong, programName, sameStart, START_TOLERANCE_MS };

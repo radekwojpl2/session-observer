@@ -319,6 +319,13 @@ TRANSLATIONS.pl = (() => {
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
     leftBehind: { title: 'Pozostawione', scratchpad: 'Scratchpad', lastChange: x => `ostatnia zmiana ${x}`, moreThan: x => `ponad ${x}`, cantMeasure: x => `Nie udało się zmierzyć folderu: ${x}` },
+    processes: {
+      title: 'Procesy', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Pamięć', started: 'Start', agent: 'agent',
+      reading: 'Wczytywanie programów…', cantRead: x => `Nie udało się wczytać programów: ${x}`, running: n => `działa: ${n}`, leftRunning: n => `nadal działa: ${n}`,
+      leftHelp: 'Agent się zatrzymał, a te programy nadal działają. Zatrzymaj je, jeśli nie są potrzebne.',
+      stopped: 'Agent się zatrzymał. Nic już nie działa.', unknown: 'Proces agenta nie jest znany i żaden działający program nie wskazuje tej sesji.', unsupported: 'Niedostępne w tym systemie.',
+      note: 'CPU: % jednego rdzenia. Odczyt tylko wtedy, gdy ta karta jest otwarta; historia nie jest zapisywana.',
+    },
     changes: {
       reading: 'Wczytywanie zmian…', readingDiff: 'Wczytywanie różnic…', cantRead: error => `Nie udało się wczytać zmian: ${error}`,
       notCommitted: 'Bez commita', notCommittedCount: files => `${files} bez commita`, branch: name => `gałąź ${name}`,

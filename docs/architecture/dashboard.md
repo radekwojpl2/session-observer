@@ -55,6 +55,7 @@ flowchart LR
 | `/api/analyses`, `/api/sessions/<id>/analyses` | `analyses/` |
 | `POST /api/sessions/<id>/explain` | `explanations/` |
 | `/api/sessions/<id>/left-behind` | `left-behind/` |
+| `/api/sessions/<id>/processes` | `processes/` ([how it works](platforms.md#programs-of-a-session)) |
 | `/api/usage` | `usage/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |

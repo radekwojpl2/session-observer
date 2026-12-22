@@ -48,6 +48,11 @@ each PR that `gh pr create`, `gh pr view` or `gh pr merge` printed. Click a row 
 PR number to open the PR. The server finds the commits in the repository's reflogs (`git reflog`), so `git commit -q`
 works too. It only reads the repository.
 
+The **Processes** card shows the agent and each program it started that runs now: npm, a dev server, a test run, an MCP
+server. It has the process id, CPU (% of one core), memory and start of each. After the agent stops, it shows the programs
+that are left running. It works on Windows, macOS and Linux, and reads the processes only while the card is open. A shell
+around a program is listed but not counted. It does not show Docker containers, and it stops nothing.
+
 The **Left behind** card shows the scratchpad folder that a Claude Code session left on disk: its path, the number of
 files, their size, the last change and the 5 largest entries. A session whose folder is gone or empty has no card, and
 neither has a session of another agent. The server measures the folder when you open the Overview, and about once a minute

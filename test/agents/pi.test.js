@@ -154,9 +154,9 @@ test('a pi session is served as pi, with its prompt, tools, failure and end', as
 });
 
 test("a pi session's start keeps the agent's process, the one the extension runs in, for Focus", async () => {
-  const { canFocusWindows, sameStart } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'agent-window.js'));
+  const { canFindAgents, sameStart } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'agent-window.js'));
   const start = (await getJson('/api/events?session=pi-sess-1')).find(event => event.event === 'SessionStart');
-  if (canFocusWindows) {
+  if (canFindAgents) {
     assert.equal(start.pid, process.pid);
     assert.ok(sameStart(start.pidStarted, Date.now() - process.uptime() * 1000), 'when this process started');
   } else assert.deepEqual([start.pid, start.pidMissing], [undefined, 'unsupported']);
@@ -196,9 +196,9 @@ test('an omp subagent is a session of its own, nested under the session that ran
   assert.equal(mainEvents.filter(event => event.event === 'Stop').length, 1, "the main session's turn ends at session_stop only");
   assert.equal(main.busy, false);
   // the subagent runs in its parent's process: that process is its parent's, and Focus and its tile on Home are its parent's
-  const { canFocusWindows } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'agent-window.js'));
+  const { canFindAgents } = require(path.join(ROOT, 'server', 'lib', 'building-blocks', 'agent-window.js'));
   const startOf = async id => (await getJson(`/api/events?session=${id}`)).find(event => event.event === 'SessionStart');
-  assert.equal((await startOf('omp-main')).pid, canFocusWindows ? process.pid : undefined);
+  assert.equal((await startOf('omp-main')).pid, canFindAgents ? process.pid : undefined);
   assert.equal((await startOf('omp-sub')).pid, undefined);
   assert.equal(sub.canFocus, false);
 });

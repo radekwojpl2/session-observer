@@ -315,6 +315,13 @@ TRANSLATIONS.zh = (() => {
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     leftBehind: { title: '遗留内容', scratchpad: '临时文件夹', lastChange: x => `最后更改于 ${x}`, moreThan: x => `超过 ${x}`, cantMeasure: x => `无法测量该文件夹：${x}` },
+    processes: {
+      title: '进程', program: '程序', pid: 'PID', cpu: 'CPU', memory: '内存', started: '启动', agent: '代理',
+      reading: '正在读取程序…', cantRead: x => `无法读取程序：${x}`, running: n => `${n} 个正在运行`, leftRunning: n => `${n} 个仍在运行`,
+      leftHelp: '代理已停止，但这些程序仍在运行。如不需要，请自行停止。',
+      stopped: '代理已停止。没有程序仍在运行。', unknown: '代理的进程未知，也没有正在运行的程序指向此会话。', unsupported: '此系统不支持。',
+      note: 'CPU 为单个核心的百分比。仅在此卡片打开时读取，不保留历史。',
+    },
     changes: {
       reading: '正在读取更改…', readingDiff: '正在读取差异…', cantRead: error => `无法读取更改：${error}`,
       notCommitted: '未提交', notCommittedCount: files => `${files}未提交`, branch: name => `分支 ${name}`,

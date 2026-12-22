@@ -317,6 +317,13 @@ TRANSLATIONS.es = (() => {
     lastX: x => `última: ${x}`, barsHint: l => `barras: últimos 15 min · clic para filtrar por ${l}`,
     gitWork: { noBranch: 'sin rama', openTurn: 'clic para abrir el turno de origen' },
     leftBehind: { title: 'Lo que dejó', scratchpad: 'Scratchpad', lastChange: x => `último cambio ${x}`, moreThan: x => `más de ${x}`, cantMeasure: x => `No se pudo medir la carpeta: ${x}` },
+    processes: {
+      title: 'Procesos', program: 'Programa', pid: 'PID', cpu: 'CPU', memory: 'Memoria', started: 'Inicio', agent: 'agente',
+      reading: 'Leyendo los programas…', cantRead: x => `No se pudieron leer los programas: ${x}`, running: n => `${n} en ejecución`, leftRunning: n => `${n} siguen en ejecución`,
+      leftHelp: 'El agente se detuvo y estos programas siguen en marcha. Detenlos si no los necesitas.',
+      stopped: 'El agente se detuvo. No queda nada en ejecución.', unknown: 'No se conoce el proceso del agente y ningún programa en ejecución nombra esta sesión.', unsupported: 'No disponible en este sistema.',
+      note: 'CPU: % de un núcleo. Solo se lee mientras esta tarjeta está abierta; no se guarda historial.',
+    },
     changes: {
       reading: 'Leyendo los cambios…', readingDiff: 'Leyendo el diff…', cantRead: error => `No se pudieron leer los cambios: ${error}`,
       notCommitted: 'Sin commit', notCommittedCount: files => `${files} sin commit`, branch: name => `rama ${name}`,

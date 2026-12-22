@@ -317,6 +317,13 @@ TRANSLATIONS.fr = (() => {
     lastX: x => `dernier : ${x}`, barsHint: l => `barres : 15 dernières min · cliquez pour filtrer sur ${l}`,
     gitWork: { noBranch: 'aucune branche', openTurn: 'cliquez pour ouvrir le tour d\'origine' },
     leftBehind: { title: 'Laissé sur le disque', scratchpad: 'Scratchpad', lastChange: x => `dernière modification ${x}`, moreThan: x => `plus de ${x}`, cantMeasure: x => `Impossible de mesurer le dossier : ${x}` },
+    processes: {
+      title: 'Processus', program: 'Programme', pid: 'PID', cpu: 'CPU', memory: 'Mémoire', started: 'Démarré', agent: 'agent',
+      reading: 'Lecture des programmes…', cantRead: x => `Impossible de lire les programmes : ${x}`, running: n => `${n} en cours`, leftRunning: n => `${n} encore en cours`,
+      leftHelp: 'L’agent s’est arrêté et ces programmes tournent encore. Arrêtez-les si vous n’en avez pas besoin.',
+      stopped: 'L’agent s’est arrêté. Plus rien ne tourne.', unknown: 'Le processus de l’agent n’est pas connu, et aucun programme en cours ne nomme cette session.', unsupported: 'Non disponible sur ce système.',
+      note: 'CPU : % d’un cœur. Lu seulement quand cette carte est ouverte ; aucun historique n’est gardé.',
+    },
     changes: {
       reading: 'Lecture des modifications…', readingDiff: 'Lecture du diff…', cantRead: error => `Impossible de lire les modifications : ${error}`,
       notCommitted: 'Sans commit', notCommittedCount: files => `${files} sans commit`, branch: name => `branche ${name}`,

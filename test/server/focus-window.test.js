@@ -14,7 +14,7 @@ const http = require('node:http');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { eventProblems } = require('../../server/lib/building-blocks/event-contract');
-const { canFocusWindows, canPictureWindows, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentProcess, ownAgentProcess, sameStart: sameStartOf } = require('../../server/lib/building-blocks/agent-window');
+const { canFocusWindows, canPictureWindows, canFindAgents, focusAgentWindow, pictureOfAgentWindow, textOfAgentWindow, stopPictures, agentProcess, ownAgentProcess, sameStart: sameStartOf } = require('../../server/lib/building-blocks/agent-window');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'so-focus-'));
@@ -75,7 +75,7 @@ test('the recorder keeps why there is no process id, and only when there is none
 
 test('ownAgentProcess is this process, with when it started', () => {
   const own = ownAgentProcess();
-  if (canFocusWindows) {
+  if (canFindAgents) {
     assert.equal(own.pid, process.pid);
     assert.ok(sameStartOf(own.started, Date.now() - process.uptime() * 1000));
   } else assert.deepEqual(own, { missing: 'unsupported' });
@@ -83,11 +83,11 @@ test('ownAgentProcess is this process, with when it started', () => {
 
 test('agentProcess says why it found no agent', () => {
   const answer = agentProcess(2 ** 31 - 2); // no such process
-  if (canFocusWindows) assert.match(answer.missing, /^(no agent among the parents: none|failed: )/);
+  if (canFindAgents) assert.match(answer.missing, /^(no agent among the parents: none|failed: )/);
   else assert.deepEqual(answer, { missing: 'unsupported' });
 });
 
-test('the hook notes the agent process at SessionStart (Windows), and not on other events', () => {
+test('the hook notes the agent process at SessionStart, and not on other events', () => {
   const run = (eventName, sessionId) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hook.js'), eventName], {
     input: JSON.stringify({ hook_event_name: eventName, session_id: sessionId, prompt: 'hi' }), env: env(), timeout: 15000,
   });
@@ -97,8 +97,8 @@ test('the hook notes the agent process at SessionStart (Windows), and not on oth
   const events = fs.readdirSync(path.join(SESSION_LOGS, day)).flatMap(file => fs.readFileSync(path.join(SESSION_LOGS, day, file), 'utf8').trim().split('\n'))
     .map(line => JSON.parse(line)).filter(event => event.session_id === 'hook-pid');
   const start = events.find(event => event.event === 'SessionStart');
-  if (canFocusWindows) {
-    assert.ok(Number.isInteger(start.pid) && start.pid > 0, 'a process id on Windows');
+  if (canFindAgents) {
+    assert.ok(Number.isInteger(start.pid) && start.pid > 0, 'a process id');
     assert.ok(start.pidStarted > STARTED && start.pidStarted <= Date.now(), 'and when that process started');
     assert.equal(start.pidMissing, undefined);
   } else assert.deepEqual([start.pid, start.pidMissing], [undefined, 'unsupported']);
