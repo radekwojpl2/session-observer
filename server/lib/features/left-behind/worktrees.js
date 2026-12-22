@@ -17,7 +17,8 @@ const MAX_REPOSITORIES = 10; // of one session, looked at for untracked files
 const MAX_FILES_SENT = 50;
 
 const isIn = (key, folderKey) => key === folderKey || key.startsWith(folderKey + '/');
-const folderKey = folder => keyOf(path.resolve(folder)).replace(/\/$/, '');
+// one spelling for each folder: the log, or a worktree itself, can name it through a link or by a short Windows name
+const folderKey = folder => keyOf(git.realPath(folder)).replace(/\/$/, '');
 
 // like Promise.all(list.map(work)), a few at a time
 async function mapFew(list, work) {
@@ -30,7 +31,7 @@ async function mapFew(list, work) {
 
 // ---- what the log says of a session
 
-// { folders: the folders it worked in, adds: [{ from, to, folders }] }: when each of its `git worktree add` calls ran
+// { folders: the folders it worked in, keys: theirs, adds: [{ from, to, folders }] }: when each of its `git worktree add` calls ran
 // (ms), and the folders the command goes to. Kept until the session has another event.
 const kept = new WeakMap(); // session → { version, work }
 function workOf(session) {
@@ -52,7 +53,7 @@ function workOf(session) {
       waiting.delete(id);
     }
   }
-  const work = { folders: [...folders], adds };
+  const work = { folders: [...folders], keys: [...folders].map(folderKey), adds };
   kept.set(session, { version, work });
   return work;
 }
@@ -69,7 +70,7 @@ function makersOf(madeAt, sessions) {
   return makers;
 }
 
-const isInScratchpad = (key, session) => !!session.scratchpad && path.isAbsolute(session.scratchpad) && isIn(key, folderKey(git.realPath(session.scratchpad)));
+const isInScratchpad = (key, session) => !!session.scratchpad && path.isAbsolute(session.scratchpad) && isIn(key, folderKey(session.scratchpad));
 
 // The sessions a worktree belongs to: those that made it (git made it while their `git worktree add` ran), have it in
 // their scratchpad, or are in its folder. When no call made it, a tool of the agent can have: then also those that
@@ -79,7 +80,7 @@ function ownersOf(worktree, sessions) {
   const key = folderKey(worktree.folder), madeAt = worktree.madeAt ? Date.parse(worktree.madeAt) : NaN;
   const makers = makersOf(madeAt, sessions);
   const owners = sessions.filter(session => makers.has(session) || isInScratchpad(key, session) || (session.cwd && isIn(folderKey(session.cwd), key))
-    || (!makers.size && isDuring(madeAt, Date.parse(session.started), Date.parse(session.last)) && workOf(session).folders.some(folder => isIn(folderKey(folder), key))));
+    || (!makers.size && isDuring(madeAt, Date.parse(session.started), Date.parse(session.last)) && workOf(session).keys.some(each => isIn(each, key))));
   const callOf = session => makers.get(session) ?? Number.MAX_VALUE;
   return owners.sort((a, b) => callOf(a) - callOf(b) || (a.last < b.last ? 1 : -1));
 }
@@ -108,7 +109,7 @@ async function addedWorktreesOf(sessions) {
   const folders = new Set(sessions.flatMap(session => [...workOf(session).folders, ...workOf(session).adds.flatMap(add => add.folders), ...worktreesInScratchpad(session)]));
   const tops = new Set([...folders].filter(git.isFolder).map(topOf).filter(Boolean));
   const repositories = new Map();
-  for (const repo of await mapFew([...tops], git.repositoryOf)) if (repo.state === 'ok') repositories.set(keyOf(repo.gitDir), repo);
+  for (const repo of await mapFew([...tops], git.repositoryOf)) if (repo.state === 'ok') repositories.set(folderKey(repo.gitDir), repo);
   const lists = await mapFew([...repositories.values()], repo => git.addedWorktrees(repo).catch(() => ({ mainHead: null, worktrees: [] })));
   return lists.flatMap(({ mainHead, worktrees }) => worktrees.map(worktree => ({ ...worktree, mainHead })));
 }
@@ -140,17 +141,21 @@ async function leftWorktrees(sessions, all) {
 // The files the session wrote with its file tools that git does not track, but for those in its scratchpad and in the
 // worktrees given: { count, files: [{ folder: the repository's, path, bytes }] }, with at most MAX_FILES_SENT files
 async function untrackedFilesOf(session, worktrees) {
-  const skipped = [...worktrees.map(worktree => worktree.folder), ...(session.scratchpad ? [session.scratchpad, git.realPath(session.scratchpad)] : [])].map(folderKey);
+  const skipped = [...worktrees.map(worktree => worktree.folder), ...(session.scratchpad ? [session.scratchpad] : [])].map(folderKey);
   const written = new Map(); // top folder → the keys of the files written in it
-  const topByFolder = new Map();
+  const placeOf = new Map(); // folder in the log → { folder: its real path, top }, or null: gone, not looked at, or in no repository
+  const findPlace = logged => {
+    if (!git.isFolder(logged)) return null;
+    const folder = git.realPath(logged), key = folderKey(folder), top = skipped.some(each => isIn(key, each)) ? null : topOf(folder);
+    return top && { folder, top };
+  };
   for (const file of new Set(changingCallsOf(session).filter(call => call.files).flatMap(placesOf))) {
-    const key = keyOf(file), folder = path.dirname(file);
-    if (skipped.some(each => isIn(key, each))) continue;
-    if (!topByFolder.has(folder)) topByFolder.set(folder, topOf(folder));
-    const top = topByFolder.get(folder);
-    if (!top || skipped.includes(folderKey(top))) continue;
-    if (!written.has(top)) written.set(top, new Set());
-    written.get(top).add(key);
+    const logged = path.dirname(file);
+    if (!placeOf.has(logged)) placeOf.set(logged, findPlace(logged));
+    const place = placeOf.get(logged);
+    if (!place) continue;
+    if (!written.has(place.top)) written.set(place.top, new Set());
+    written.get(place.top).add(keyOf(path.join(place.folder, path.basename(file))));
   }
   const found = await mapFew([...written].slice(0, MAX_REPOSITORIES), async ([top, keys]) => {
     const names = await git.untrackedFiles({ folder: top, top }).catch(() => []);

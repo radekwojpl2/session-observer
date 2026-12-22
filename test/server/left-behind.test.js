@@ -86,6 +86,7 @@ function newRepository(name) {
   git('commit', '-q', '-m', 'start');
   return { folder, git };
 }
+const realPath = folder => fs.realpathSync.native(folder); // as git writes it: the temp folder itself can be a link or a short name
 const iso = time => new Date(time).toISOString();
 // a session with real times: git's own files have them too
 function newSession(id, cwd, { agent = 'claude', scratchpad, started = Date.now() } = {}) {
@@ -193,13 +194,28 @@ test('files the session wrote that git does not track; not those it ignores, of 
   fs.rmSync(path.join(folder, 'gone.txt'));
   fs.writeFileSync(path.join(folder, 'by-hand.txt'), 'x');
   const { untracked } = await session.left();
-  assert.deepEqual(untracked, { count: 2, files: [{ folder, path: 'deep/é b.txt', bytes: 1 }, { folder, path: 'notes.tmp', bytes: 4 }] });
+  assert.deepEqual(untracked, { count: 2, files: [{ folder: realPath(folder), path: 'deep/é b.txt', bytes: 1 }, { folder: realPath(folder), path: 'notes.tmp', bytes: 4 }] });
 
   session.call('Bash', { command: 'git worktree add ../wt-files' }, { run: () => git('worktree', 'add', '-q', '--detach', '../wt-files') });
   session.call('Write', { file_path: path.join(ROOT, 'wt-files', 'inside.txt') }, { run: () => fs.writeFileSync(path.join(ROOT, 'wt-files', 'inside.txt'), 'x') });
   const left = await session.left();
   const worktree = left.worktrees.find(each => path.basename(each.folder) === 'wt-files');
   assert.deepEqual([left.untracked.count, worktree.changed], [2, 1], 'a file in a worktree counts there');
+});
+
+test('a repository that the log names through a link: each worktree once, and its files', async () => {
+  const { folder, git } = newRepository('linked-repository');
+  const link = path.join(ROOT, 'link-to-repository');
+  fs.symlinkSync(folder, link, 'junction');
+  const direct = newSession('K-direct', folder), session = newSession('K-link', link);
+  session.call('Bash', { command: 'git worktree add wt-linked' }, { run: () => git('worktree', 'add', '-q', '--detach', 'wt-linked') });
+  session.call('Write', { file_path: path.join(link, 'through-link.txt') }, { run: () => fs.writeFileSync(path.join(link, 'through-link.txt'), 'x') });
+  session.call('Write', { file_path: path.join(link, 'wt-linked', 'inside.txt') }, { run: () => fs.writeFileSync(path.join(link, 'wt-linked', 'inside.txt'), 'x') });
+  direct.send('CwdChanged', { cwd: path.join(link, 'wt-linked') });
+  const { worktrees, untracked } = await session.left();
+  assert.deepEqual(namesOf(worktrees).filter(name => name === 'wt-linked'), ['wt-linked']);
+  assert.deepEqual(untracked.files.map(file => file.path), ['through-link.txt']);
+  assert.ok(namesOf((await direct.left()).worktrees).includes('wt-linked'), 'its folder, through the link, is in it');
 });
 
 test('all sessions: the scratchpads, the largest first, without the empty ones, and each worktree once', async () => {
