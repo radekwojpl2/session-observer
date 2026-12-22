@@ -322,6 +322,12 @@ TRANSLATIONS.de = (() => {
       inRepository: 'Im Repository', untracked: 'nicht versioniert, von dieser Sitzung geschrieben', more: n => `und ${n} weitere`,
       byAgents: 'Von Agenten zurückgelassen', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'Agent offen', lastActive: x => `zuletzt aktiv ${x}`,
       looking: 'Suche, was Sitzungen zurückgelassen haben…', nothing: 'Die geladenen Sitzungen haben keine Scratchpads oder Worktrees zurückgelassen.', note: 'Von den geladenen Sitzungen. Hier wird nichts gelöscht.',
+      packages: 'Pakete', packagesTitle: 'Noch installierte Pakete', packagesNote: 'Session Observer entfernt keine Pakete. Befehl kopieren und selbst ausführen. Behalten blendet die Zeile aus.',
+      lookingPackages: 'Suche Pakete, die Agenten installiert haben…', noPackages: 'Kein globales Paket eines Agenten ist noch installiert.', cantReadPackages: x => `Die Pakete konnten nicht gelesen werden: ${x}`,
+      keep: 'Behalten', unkeep: 'Nicht behalten', showAll: n => `Alle zeigen: ${n} weitere, wahrscheinlich eigene oder behaltene`, showLess: 'Weniger zeigen',
+      confidence: { high: 'Hoch', medium: 'Mittel', yours: 'Wahrscheinlich eigenes', unknown: 'Unbekannt' },
+      confidenceWhy: { high: 'Weniger als 30 Minuten nach dem Befehl des Agenten installiert.', medium: 'Weniger als 24 Stunden nach dem Befehl des Agenten installiert.', yours: 'Mehr als 24 Stunden nach dem Befehl des Agenten installiert, oder davor.' },
+      unknownWhy: { noManager: x => `${x} wurde auf diesem Rechner nicht gefunden, daher ist nicht bekannt, ob das Paket noch installiert ist.`, noTime: () => 'Der Zeitpunkt der Installation ist nicht bekannt.', ownInstaller: () => 'Dieses Programm hat ein eigenes Installationsprogramm, daher ist nicht bekannt, ob es noch installiert ist.' },
     },
     processes: {
       title: 'Prozesse', program: 'Programm', pid: 'PID', cpu: 'CPU', memory: 'Speicher', started: 'Gestartet', agent: 'Agent',

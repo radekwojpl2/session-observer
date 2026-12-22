@@ -322,6 +322,12 @@ TRANSLATIONS.it = (() => {
       inRepository: 'Nel repository', untracked: 'non tracciato, scritto da questa sessione', more: n => `e altri ${n}`,
       byAgents: 'Lasciato dagli agenti', scratchpads: 'Scratchpad', worktrees: 'Worktree', open: 'agente aperto', lastActive: x => `ultima attività ${x}`,
       looking: 'Ricerca di ciò che le sessioni hanno lasciato…', nothing: 'Le sessioni caricate non hanno lasciato scratchpad né worktree.', note: 'Delle sessioni caricate. Qui non si elimina nulla.',
+      packages: 'Pacchetti', packagesTitle: 'Pacchetti ancora installati', packagesNote: 'Session Observer non rimuove pacchetti. Copia il comando ed eseguilo. Mantieni nasconde la riga.',
+      lookingPackages: 'Ricerca dei pacchetti installati dagli agenti…', noPackages: 'Nessun pacchetto globale di un agente è ancora installato.', cantReadPackages: x => `Impossibile leggere i pacchetti: ${x}`,
+      keep: 'Mantieni', unkeep: 'Non mantenere', showAll: n => `Mostra tutto: altri ${n}, probabilmente tuoi o mantenuti`, showLess: 'Mostra meno',
+      confidence: { high: 'Alta', medium: 'Media', yours: 'Probabilmente tuo', unknown: 'Sconosciuta' },
+      confidenceWhy: { high: 'Installato meno di 30 minuti dopo il comando dell’agente.', medium: 'Installato meno di 24 ore dopo il comando dell’agente.', yours: 'Installato più di 24 ore dopo il comando dell’agente, o prima.' },
+      unknownWhy: { noManager: x => `${x} non è stato trovato su questo computer, quindi non si sa se il pacchetto è ancora installato.`, noTime: () => 'La data di installazione non è nota.', ownInstaller: () => 'Questo programma ha un proprio installer, quindi non si sa se è ancora installato.' },
     },
     processes: {
       title: 'Processi', program: 'Programma', pid: 'PID', cpu: 'CPU', memory: 'Memoria', started: 'Avviato', agent: 'agente',

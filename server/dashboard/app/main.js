@@ -25,6 +25,7 @@ function initControls() {
   initCompareControls();
   initUsageControls();
   initStorageControls();
+  initLeftBehindControls();
   initModelControls();
   initExplanationControls();
   initTagControls();

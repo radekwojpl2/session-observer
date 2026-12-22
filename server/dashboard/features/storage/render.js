@@ -77,7 +77,7 @@ function renderStorageDialog() {
     const oldest = answer.days[0]?.day;
     body = `<p class="stg-total"><b>${escapeHtml(formatBytes(storageTotalBytes(answer)))}</b> ${escapeHtml(text.onDisk)}`
       + (oldest ? ` · ${escapeHtml(text.summary(answer.days.length, oldest))}` : '') + `<br><code class="mono">${escapeHtml(answer.dataDir)}</code> ${copyButtonHtml(answer.dataDir)}</p>`
-      + storageLocationsHtml(answer) + storageLogsHtml(answer) + storageOtherHtml(answer) + storageLeftBehindHtml() + storageDeleteHtml(answer)
+      + storageLocationsHtml(answer) + storageLogsHtml(answer) + storageOtherHtml(answer) + storageLeftBehindHtml() + storagePackagesHtml() + storageDeleteHtml(answer)
       + `<section class="stg-clear"><button type="button" class="stg-danger-button" data-storage-clear title="${escapeHtml(TEXT.clearLogTitle)}">${escapeHtml(TEXT.clearLog)}</button><span class="muted">${escapeHtml(text.clearNote)}</span></section>`;
   }
   const scrollTop = dialog.scrollTop;

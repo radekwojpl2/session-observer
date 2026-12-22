@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — what sessions left on disk. The Left behind card of a session's Overview: its scratchpad
-// folder, its git worktrees and the files it wrote that git does not track. In Storage: the scratchpads and worktrees of
-// all sessions. It only shows them.
+// folder, its git worktrees, the files it wrote that git does not track and the global packages it left installed. In
+// Storage: the scratchpads, worktrees and packages of all sessions. It only shows them.
 const LEFT_FILES_SHOWN = 8;
 const LEFT_SESSIONS_SHOWN = 8;
 
@@ -32,13 +32,49 @@ function untrackedFilesHtml({ count, files }) {
   return `${names}${count > shown.length ? ' ' + escapeHtml(text.more(count - shown.length)) : ''} · ${escapeHtml(text.untracked)}`;
 }
 
+// ---- global packages
+const isLeftPackage = each => !each.kept && each.confidence !== 'yours';
+
+// "● High", with why in its tooltip
+function confidenceHtml({ confidence, reason, manager }) {
+  const text = TEXT.leftBehind, why = confidence === 'unknown' ? text.unknownWhy[reason](manager) : text.confidenceWhy[confidence];
+  return `<span class="left-sure ${confidence}" title="${escapeHtml(why)}">${escapeHtml(text.confidence[confidence])}</span>`;
+}
+
+// withSession: in Storage, a row also names the session that ran the command
+function leftPackageRowHtml(each, withSession = false) {
+  const text = TEXT.leftBehind, isLoaded = state.sessions.has(each.session);
+  const name = isLoaded ? leftSessionName(each.session) : each.title || each.session;
+  const session = !withSession ? '' : `<button type="button" class="left-link" data-left-session="${escapeHtml(each.session)}"${isLoaded ? '' : ` title="${escapeHtml(TEXT.loadOlderTitle)}"`}>${escapeHtml(name)}</button> · `;
+  const ranAt = new Date(each.ranAt);
+  return `<div class="left-package"><div class="left-what"><span class="mono"><b>${escapeHtml(each.name)}</b> ${escapeHtml(each.version || '')}</span>
+      <span class="muted">${escapeHtml(each.manager)}</span> ${confidenceHtml(each)}</div>
+    <div class="left-act"><button type="button" class="stg-copy" data-left-copy="${escapeHtml(each.uninstall)}">${escapeHtml(TEXT.storage.copy)}</button>
+      <button type="button" class="stg-copy" data-left-keep="${escapeHtml(each.id)}" data-kept="${each.kept ? 1 : ''}">${escapeHtml(each.kept ? text.unkeep : text.keep)}</button></div>
+    <code class="mono">${escapeHtml(each.uninstall)}</code>
+    <div class="muted left-ran">${session}<span title="${escapeHtml(ranAt.toLocaleString(TIME_LOCALE))}">${escapeHtml(ranAt.toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric', year: 'numeric' }))}</span> · <span class="mono">${escapeHtml(each.command)}</span></div></div>`;
+}
+
+// Storage: those left; with "Show all" also those that are probably yours, and those you keep
+function storagePackagesHtml() {
+  const text = TEXT.leftBehind, { packages, packagesError, showsAll } = allLeftBehindView;
+  const left = (packages || []).filter(isLeftPackage), rest = (packages || []).filter(each => !isLeftPackage(each));
+  const body = packagesError ? `<p class="muted">${escapeHtml(text.cantReadPackages(packagesError))}</p>`
+    : !packages ? `<p class="muted">${escapeHtml(text.lookingPackages)}</p>`
+    : (left.map(each => leftPackageRowHtml(each, true)).join('') || `<p class="muted">${escapeHtml(text.noPackages)}</p>`)
+      + (rest.length ? `<button type="button" class="left-link" data-left-all aria-expanded="${showsAll}">${escapeHtml(showsAll ? text.showLess : text.showAll(rest.length))}</button>` : '')
+      + (showsAll ? rest.map(each => leftPackageRowHtml(each, true)).join('') : '');
+  return `<section class="left-packages"><h3>${escapeHtml(text.packagesTitle)} <span class="muted">${packages ? left.length : ''}</span></h3>${body}<p class="muted stg-note">${escapeHtml(text.packagesNote)}</p></section>`;
+}
+
 // the card, or '' when the session left nothing: an empty scratchpad is nothing
 function leftBehindCardHtml(session) {
   if (leftBehindView.sessionId !== session.id) return '';
   const { data, error } = leftBehindView, text = TEXT.leftBehind;
   if (error) return overviewCardHtml(escapeHtml(text.title), '', noneHtml(text.cantMeasure(error)), true);
+  const packages = leftBehindView.packages.filter(isLeftPackage);
   const scratchpad = data.scratchpad?.files ? data.scratchpad : null, { worktrees, untracked } = data;
-  if (!scratchpad && !worktrees.length && !untracked.count) return '';
+  if (!scratchpad && !worktrees.length && !untracked.count && !packages.length) return '';
   let note = '', body = '';
   if (scratchpad) {
     const rows = scratchpad.largest.map(entry => `<div class="vrow" ${tooltipAttribute(entry.name)}>
@@ -48,6 +84,7 @@ function leftBehindCardHtml(session) {
   }
   const others = worktrees.map(worktree => leftRowHtml(text.worktree, `<span class="mono">${escapeHtml(worktree.folder)}</span> · ${worktreeStateHtml(worktree)}`));
   if (untracked.count) others.push(leftRowHtml(text.inRepository, untrackedFilesHtml(untracked)));
+  if (packages.length) others.push(leftRowHtml(text.packages, escapeHtml(text.packagesNote)), ...packages.map(each => leftPackageRowHtml(each)));
   return overviewCardHtml(escapeHtml(text.title), note, body + (others.length ? `<div class="left-others">${others.join('')}</div>` : ''), true);
 }
 

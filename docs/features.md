@@ -65,8 +65,14 @@ The **Left behind** card shows what a session left on disk. A session that left 
 - Files that the session wrote with its file tool and that git shows as untracked. Files that a shell command made are not
   found.
 
+- Global packages that the session installed and that are still installed, with the command to uninstall each. **Copy** copies
+  it; **Keep** hides the package. The confidence compares the time of the installation with the command: **High**, less than 30
+  minutes after it; **Medium**, less than 24 hours. A package installed later, or before, is probably yours: only Storage
+  shows it, with **Show all**. npm, bun, pip, pipx, uv, cargo, dotnet, winget, scoop and brew are read.
+
 The server reads them when you open the Overview, and about once a minute while it is open. **⚙ Settings → Storage…** has
-the same for all loaded sessions: the scratchpads, the largest first, and the worktrees. Nothing is deleted.
+the same for all loaded sessions: the scratchpads, the largest first, and the worktrees. It also has the packages of
+every session in the log. Nothing is deleted, and no package is removed.
 
 ## Route
 

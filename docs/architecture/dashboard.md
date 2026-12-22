@@ -54,7 +54,7 @@ flowchart LR
 | `/api/export` | `export/` |
 | `/api/analyses`, `/api/sessions/<id>/analyses` | `analyses/` |
 | `POST /api/sessions/<id>/explain` | `explanations/` |
-| `/api/sessions/<id>/left-behind` | `left-behind/` |
+| `/api/sessions/<id>/left-behind`, `/api/storage/left-behind`, each also with `/packages`; `PUT` and `DELETE …/packages/<id>/keep` | `left-behind/` |
 | `/api/sessions/<id>/processes` | `processes/` ([how it works](platforms.md#programs-of-a-session)) |
 | `/api/usage` | `usage/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |

@@ -54,7 +54,8 @@ const ROUTES = {
 //   PUT /api/tags, POST /api/tags/again, PUT /api/sessions/<id>/tags   tags-endpoints.js
 //   POST /api/sessions/<id>/explain                     explanations-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
-//   GET /api/sessions/<id>/left-behind, GET /api/storage/left-behind   left-behind-endpoints.js
+//   GET /api/sessions/<id>/left-behind[/packages], GET /api/storage/left-behind[/packages],
+//   PUT|DELETE /api/storage/left-behind/packages/<id>/keep   left-behind-endpoints.js
 //   GET /api/sessions/<id>/processes                    processes-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
 //   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js

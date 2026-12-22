@@ -47,6 +47,7 @@ flowchart TB
 | Find `claude` on `PATH` | Tries each `PATHEXT` extension. Runs `.cmd` and `.bat` through the shell. | Needs the execute bit. |
 | Log file move at midnight | A locked file can refuse the rename. The hook appends where the file is. | Same code. |
 | Path compare (Storage) | Case-insensitive | Case-sensitive |
+| Installed packages (`package-managers.js`) | Files on disk. Runs `npm root` (by Node, as npm is a `.cmd`), `pip inspect`, `pipx environment` and `uv tool dir`. winget: only the programs it unpacks itself. | The same, with brew, without winget and scoop. |
 
 ### Find the dashboard process (`scripts/restart.js`)
 

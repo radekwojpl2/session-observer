@@ -320,6 +320,12 @@ TRANSLATIONS.ko = (() => {
       inRepository: '저장소 안', untracked: '추적 안 됨, 이 세션이 작성', more: n => `외 ${n}개`,
       byAgents: '에이전트가 남긴 항목', scratchpads: '스크래치패드', worktrees: '워크트리', open: '에이전트 열림', lastActive: x => `마지막 활동 ${x}`,
       looking: '세션이 남긴 항목을 찾는 중…', nothing: '불러온 세션이 남긴 스크래치패드나 워크트리가 없습니다.', note: '불러온 세션 기준입니다. 여기서는 아무것도 삭제하지 않습니다.',
+      packages: '패키지', packagesTitle: '설치된 채 남은 패키지', packagesNote: 'Session Observer는 패키지를 제거하지 않습니다. 명령을 복사해 직접 실행하세요. 유지를 누르면 행이 숨겨집니다.',
+      lookingPackages: '에이전트가 설치한 패키지를 찾는 중…', noPackages: '에이전트가 설치한 전역 패키지가 남아 있지 않습니다.', cantReadPackages: x => `패키지를 읽을 수 없습니다: ${x}`,
+      keep: '유지', unkeep: '유지 안 함', showAll: n => `모두 표시: ${n}개 더 (직접 설치했거나 유지한 것)`, showLess: '간단히 표시',
+      confidence: { high: '높음', medium: '보통', yours: '직접 설치한 듯함', unknown: '알 수 없음' },
+      confidenceWhy: { high: '에이전트의 명령 후 30분 이내에 설치되었습니다.', medium: '에이전트의 명령 후 24시간 이내에 설치되었습니다.', yours: '에이전트의 명령 후 24시간이 지나서, 또는 명령 전에 설치되었습니다.' },
+      unknownWhy: { noManager: x => `이 컴퓨터에서 ${x}을(를) 찾을 수 없어 패키지가 아직 설치되어 있는지 알 수 없습니다.`, noTime: () => '설치 시간을 알 수 없습니다.', ownInstaller: () => '자체 설치 프로그램을 쓰는 프로그램이라 아직 설치되어 있는지 알 수 없습니다.' },
     },
     processes: {
       title: '프로세스', program: '프로그램', pid: 'PID', cpu: 'CPU', memory: '메모리', started: '시작', agent: '에이전트',

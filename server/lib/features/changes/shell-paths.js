@@ -60,4 +60,4 @@ function foldersGoneTo(command) {
   return partsOf(String(command)).filter(part => ONLY_GIT.test(part)).flatMap(part => [...part.matchAll(GOES_TO)].map(({ groups }) => groups.double ?? groups.single ?? groups.plain));
 }
 
-module.exports = { pathWordsOf, movedWordsOf, foldersGoneTo };
+module.exports = { partsOf, pathWordsOf, movedWordsOf, foldersGoneTo };
