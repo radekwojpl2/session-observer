@@ -117,13 +117,17 @@ test('the badge: read once after the agent stopped, and gone with the programs',
   const { agent, agentStarted, devServer } = await startAgent('badge-1');
   ingest({ ts: new Date().toISOString(), event: 'SessionStart', session_id: 'badge-1', agent: 'claude', pid: agent.pid, pidStarted: agentStarted, data: { cwd: '/work' } });
   const badge = () => sessionSummary(sessions.get('badge-1')).leftRunning;
-  const check = async () => { checkAgentProcesses(); await checkLeftRunning(); return badge(); };
+  const check = async (later = 0) => { checkAgentProcesses(); await checkLeftRunning(Date.now() + later); return badge(); };
   assert.deepEqual([await check(), await check()], [0, 0], 'the agent runs');
   await stopProcess(agent);
   assert.equal(await check(), 0, 'the first check only sees that it stopped');
   assert.equal(await check(), 1);
+  assert.equal(await check(11 * 60000), 1, 'read again: it still runs');
   process.kill(devServer);
   await waitFor(async () => await check() === 0);
+  sessions.get('badge-1').leftRunning = [{ pid: process.pid, started: agentStarted }]; // another program has its process id now
+  assert.equal(await check(), 1);
+  assert.equal(await check(22 * 60000), 0, 'gone at the next reading');
 });
 
 test('real programs: seen under the open agent, and left running after it', { skip: !canReadProcesses }, async () => {

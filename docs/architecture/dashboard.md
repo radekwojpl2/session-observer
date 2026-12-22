@@ -68,7 +68,7 @@ The source of truth is `server/lib/features/web/routes.js`. To add a URL, add it
 | --- | --- |
 | 400 ms | Read new lines of the session logs (`event-log`). |
 | 2 s | Read transcripts of busy sessions. |
-| 10 s | Check that agent processes still run (Focus button). Once after an agent stops, read what it left running (badge). |
+| 10 s | Check that agent processes still run (Focus button). Once after an agent stops, read what it left running (badge), and again every 10 minutes while the badge shows. |
 | 15 s | Ping the SSE clients. |
 | 24 h | Delete old days (`OBSERVER_KEEP_DAYS`). |
 
