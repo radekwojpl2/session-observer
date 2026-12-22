@@ -20,7 +20,7 @@ TRANSLATIONS.fr = (() => {
       task: 'Tâche', mcp: 'MCP', permission: 'Autorisation', error: 'Erreur', notification: 'Avis',
       compact: 'Compactage', context: 'Contexte', lifecycle: 'Cycle de vie', env: 'Environnement',
     },
-    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', changes: 'Modifications', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage' },
+    views: { home: 'Accueil', overview: 'Vue d’ensemble', route: 'Parcours', chat: 'Chat', changes: 'Modifications', context: 'Contexte', analyze: 'Analyser', compare: 'Comparer', usage: 'Usage', 'left-behind': 'Laissé derrière' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'En cours',
@@ -321,13 +321,17 @@ TRANSLATIONS.fr = (() => {
       worktree: 'Worktree', detached: sha => `HEAD détachée sur ${sha}`, cantReadGit: x => `git n’a pas pu le lire : ${x}`, changedFiles: n => `${n} ${noun('fichier modifié', 'fichiers modifiés')(n)}`, notPushed: n => `${n} ${noun('commit non poussé', 'commits non poussés')(n)}`,
       inRepository: 'Dans le dépôt', untracked: 'non suivi, écrit par cette session', more: n => `et ${n} de plus`,
       byAgents: 'Laissé par les agents', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'agent ouvert', lastActive: x => `dernière activité ${x}`,
-      looking: 'Recherche de ce que les sessions ont laissé…', nothing: 'Les sessions chargées n’ont laissé ni scratchpad ni worktree.', note: 'Des sessions chargées. Rien n’est supprimé ici.',
+      looking: 'Recherche de ce que les sessions ont laissé…',
       packages: 'Paquets', packagesTitle: 'Paquets encore installés', packagesNote: 'Session Observer ne supprime aucun paquet. Copiez la commande et lancez-la. Garder masque la ligne.',
       lookingPackages: 'Recherche des paquets installés par les agents…', noPackages: 'Aucun paquet global d’un agent n’est encore installé.', cantReadPackages: x => `Impossible de lire les paquets : ${x}`,
       keep: 'Garder', unkeep: 'Ne pas garder', showAll: n => `Tout afficher : ${n} de plus, probablement à vous ou gardés`, showLess: 'Afficher moins',
       confidence: { high: 'Élevée', medium: 'Moyenne', yours: 'Probablement à vous', unknown: 'Inconnue' },
       confidenceWhy: { high: 'Installé moins de 30 minutes après la commande de l’agent.', medium: 'Installé moins de 24 heures après la commande de l’agent.', yours: 'Installé plus de 24 heures après la commande de l’agent, ou avant.' },
       unknownWhy: { noManager: x => `${x} est introuvable sur cette machine : on ne sait pas si le paquet est encore installé.`, noTime: () => 'La date d’installation n’est pas connue.', ownInstaller: () => 'Ce programme a son propre installateur : on ne sait pas s’il est encore installé.' },
+      lead: 'Programmes, worktrees, paquets et dossiers que les agents ont laissés sur cette machine. Rien n’est arrêté ni supprimé ici. Les paquets viennent de tout le journal, le reste des sessions chargées.',
+      checkedAt: t => `vérifié à ${t}`, checking: 'Vérification…', checkAgain: 'Vérifier à nouveau', running: 'Encore en cours', noRunning: 'Aucun agent n’a laissé de programme en cours.',
+      noWorktrees: 'Les sessions chargées n’ont laissé aucun worktree.', noScratchpads: 'Les sessions chargées n’ont laissé aucun scratchpad.', unsaved: n => `${n} avec du travail non enregistré ailleurs`,
+      openPage: 'Ouvrir Laissé derrière', inStorage: 'Les programmes, worktrees, paquets et scratchpads laissés par les agents ont leur propre page.',
     },
     processes: {
       title: 'Processus', program: 'Programme', pid: 'PID', cpu: 'CPU', memory: 'Mémoire', started: 'Démarré', agent: 'agent',

@@ -5,6 +5,7 @@
 //              to the front, features/mission-control), and every agent as a tree (project → session → subagents)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
+//   left-behind — what agents left on this machine: programs, worktrees, packages, scratchpads (features/left-behind)
 // The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
 //   route    — the current turn as a metro line: every model step and tool call is a stop
@@ -12,14 +13,16 @@
 //   changes  — what one session changed: its commits and the files not committed, as diffs (one session only)
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–9 follow this order (features/shortcuts).
-const WORKSPACE_VIEWS = ['home', 'usage', 'compare'];
+// The keys 1–9 follow the order of VIEWS (features/shortcuts). Left behind has a letter, as there are no digits left.
+const WORKSPACE_VIEWS = ['home', 'usage', 'compare', 'left-behind'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'changes', 'context', 'analyze'];
 const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
-const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare']);
+const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare', 'left-behind']);
 const ONE_SESSION_VIEWS = new Set(['changes', 'context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
-const VIEWS = [...WORKSPACE_VIEWS, ...SESSION_VIEWS].map(id => ({ id, label: TEXT.views[id] }));
+const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'left-behind'].map(id => ({ id, label: TEXT.views[id] }));
+const VIEW_LETTERS = { 'left-behind': 'b' };
+const viewKey = (view, index) => VIEW_LETTERS[view.id] || String(index + 1); // index: among the views shown; those with a letter come last
 function loadHiddenViews() {
 try {
   const parsed = JSON.parse(storage.get(SETTING_KEYS.hiddenViews, '[]'));
@@ -29,17 +32,18 @@ return new Set();
 }
 const hiddenViews = loadHiddenViews();
 function isViewShown(id) { return VIEWS.some(view => view.id === id) && !hiddenViews.has(id); }
+const viewWithKey = key => visibleViews().find((view, index) => viewKey(view, index) === key);
 function visibleViews() { return VIEWS.filter(view => !hiddenViews.has(view.id)); }
 function firstVisibleSessionView(sessionId = state.scope) {
 const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
 return SESSION_VIEWS.find(id => !hiddenViews.has(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession)) || null;
 }
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 'usage']); // they use the Details panel's room themselves
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 'usage', 'left-behind']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
 let contextTurnShown = null; // the selected turn the Context view last scrolled to
-// the session view used last: picking a session on the left from Home, Usage or Compare opens it
+// the session view used last: picking a session on the left from a view across sessions opens it
 let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView)) ? storage.get(SETTING_KEYS.sessionView) : DEFAULT_SESSION_VIEW;
 
 const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
@@ -56,9 +60,9 @@ function viewScopeLabel() {
 
 function viewTabHtml(view, shownViews) {
   const index = shownViews.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
-  // each tab's tooltip names its key (1 – 9, features/shortcuts); a tab with nothing to show says why
-  const title = available ? `${view.label} (${index + 1})` : TEXT.viewGroups.needsSession;
-  return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${index + 1}">${view.label}</button>`;
+  // each tab's tooltip names its key (features/shortcuts); a tab with nothing to show says why
+  const title = available ? `${view.label} (${viewKey(view, index)})` : TEXT.viewGroups.needsSession;
+  return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${viewKey(view, index)}">${view.label}</button>`;
 }
 
 // a view across sessions as a place at the top of the sessions list: its icon, name and key
@@ -67,8 +71,8 @@ function placeHtml(view, shownViews) {
   // Home counts the sessions that wait on you
   const waiting = view.id === 'home' && typeof sessionsNeedingYou === 'function' && state.sessions ? sessionsNeedingYou([...state.sessions.values()]).length : 0;
   const badge = waiting ? `<span class="place-need">${escapeHtml(TEXT.needYouCount(waiting))}</span>` : '';
-  return `<button type="button" class="place${current ? ' cur' : ''}" data-layout="${view.id}"${current ? ' aria-current="page"' : ''} title="${escapeHtml(`${view.label} (${index + 1})`)}" aria-keyshortcuts="${index + 1}">`
-    + `${iconSvg(view.id)}<span>${escapeHtml(view.label)}</span>${badge}<kbd>${index + 1}</kbd></button>`;
+  return `<button type="button" class="place${current ? ' cur' : ''}" data-layout="${view.id}"${current ? ' aria-current="page"' : ''} title="${escapeHtml(`${view.label} (${viewKey(view, index)})`)}" aria-keyshortcuts="${viewKey(view, index)}">`
+    + `${iconSvg(view.id)}<span>${escapeHtml(view.label)}</span>${badge}<kbd>${viewKey(view, index)}</kbd></button>`;
 }
 
 // The tabs. The views across sessions are places at the top of the sessions list (#places); the header keeps a copy of
@@ -108,7 +112,7 @@ function renderSettingsViews() {
     const locked = ALWAYS_SHOWN_VIEWS.has(id);
     const checked = !hiddenViews.has(id);
     const keyIndex = shown.indexOf(view);
-    const key = keyIndex >= 0 ? `<kbd class="hmenu-key">${keyIndex + 1}</kbd>` : '<span class="hmenu-key"></span>';
+    const key = keyIndex >= 0 ? `<kbd class="hmenu-key">${viewKey(view, keyIndex)}</kbd>` : '<span class="hmenu-key"></span>';
     // a row: the view, "always shown" for Home and Usage, its key, and a switch (the checkbox, drawn as one)
     return `<label class="hmenu-view${locked ? ' locked' : ''}"><input type="checkbox" class="hswitch-box" data-toggle-view="${id}"${checked ? ' checked' : ''}${locked ? ' disabled' : ''}>`
       + `<span class="hmenu-vname">${escapeHtml(view.label)}</span>${locked ? `<span class="hmenu-note">${escapeHtml(TEXT.alwaysShown)}</span>` : ''}${key}<span class="hswitch" aria-hidden="true"></span></label>`;
@@ -177,6 +181,7 @@ function setView(id, historyMode = 'push') {
   renderDetails(); // Details follows the Context view's order
   if (id === 'overview') scheduleRender('mid');
   if (id === 'usage') showUsage();
+  if (id === 'left-behind') void loadLeftBehindPage();
   if (typeof announceLinkedPlace === 'function') announceLinkedPlace(); // the linked tabs learn the view (features/linked)
 }
 
@@ -188,6 +193,7 @@ function viewHtml() {
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
   if (state.view === 'usage') return usageViewHtml();
+  if (state.view === 'left-behind') return leftBehindViewHtml();
   return routeViewHtml();
 }
 
@@ -229,7 +235,7 @@ function restoreChatScroll(box) {
   remember();
 }
 
-// home, compare and usage: the whole view scrolls, and live updates redraw it often, so keep where you
+// home, compare, usage and left behind (a .usage page too): the whole view scrolls, and live updates redraw it often, so keep where you
 // scrolled to
 const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
@@ -306,7 +312,8 @@ function drawView(now) {
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box);
   const focusedBefore = document.activeElement;
-  if (state.view === 'home' && box.querySelector('.home')) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
+  const updatedInPlace = { home: '.home', 'left-behind': '.leftpage' }[state.view];
+  if (updatedInPlace && box.querySelector(updatedInPlace)) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
   else {
     box.innerHTML = withAnimationPhase(html, now);
     restoreHomeScroll(box, homeScroll);

@@ -18,7 +18,7 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', changes: '更改', context: '上下文', analyze: '分析', compare: '对比', usage: '用量' },
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', changes: '更改', context: '上下文', analyze: '分析', compare: '对比', usage: '用量', 'left-behind': '遗留内容' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '运行中',
@@ -319,13 +319,17 @@ TRANSLATIONS.zh = (() => {
       worktree: '工作树', detached: sha => `分离于 ${sha}`, cantReadGit: x => `git 无法读取：${x}`, changedFiles: n => `${n} 个已更改文件`, notPushed: n => `${n} 个提交未推送`,
       inRepository: '仓库中', untracked: '未跟踪，由此会话写入', more: n => `另外 ${n} 个`,
       byAgents: '智能体遗留的内容', scratchpads: '临时文件夹', worktrees: '工作树', open: '智能体已打开', lastActive: x => `最后活动 ${x}`,
-      looking: '正在查找会话遗留的内容…', nothing: '已加载的会话没有遗留临时文件夹或工作树。', note: '仅限已加载的会话。此处不会删除任何内容。',
+      looking: '正在查找会话遗留的内容…',
       packages: '软件包', packagesTitle: '仍然安装着的软件包', packagesNote: 'Session Observer 不会移除软件包。请复制命令并自行运行。“保留”会隐藏该行。',
       lookingPackages: '正在查找智能体安装的软件包…', noPackages: '没有智能体安装的全局软件包留存。', cantReadPackages: x => `无法读取软件包：${x}`,
       keep: '保留', unkeep: '不保留', showAll: n => `显示全部：另外 ${n} 个，可能是你自己的或已保留的`, showLess: '收起',
       confidence: { high: '高', medium: '中', yours: '可能是你自己的', unknown: '未知' },
       confidenceWhy: { high: '在智能体的命令之后 30 分钟内安装。', medium: '在智能体的命令之后 24 小时内安装。', yours: '在智能体的命令之后超过 24 小时安装，或在命令之前安装。' },
       unknownWhy: { noManager: x => `在此计算机上找不到 ${x}，因此不知道该软件包是否仍然安装着。`, noTime: () => '安装时间未知。', ownInstaller: () => '该程序有自己的安装程序，因此不知道它是否仍然安装着。' },
+      lead: '智能体在此计算机上遗留的程序、工作树、软件包和文件夹。此处不会停止或删除任何内容。软件包来自全部日志，其余来自已加载的会话。',
+      checkedAt: t => `检查于 ${t}`, checking: '正在检查…', checkAgain: '重新检查', running: '仍在运行', noRunning: '没有智能体遗留正在运行的程序。',
+      noWorktrees: '已加载的会话没有遗留工作树。', noScratchpads: '已加载的会话没有遗留临时文件夹。', unsaved: n => `${n} 个含有未保存到别处的工作`,
+      openPage: '打开“遗留内容”', inStorage: '智能体遗留的程序、工作树、软件包和临时文件夹有单独的页面。',
     },
     processes: {
       title: '进程', program: '程序', pid: 'PID', cpu: 'CPU', memory: '内存', started: '启动', agent: '代理',

@@ -18,7 +18,7 @@ TRANSLATIONS.ko = (() => {
       task: '작업', mcp: 'MCP', permission: '권한', error: '오류', notification: '알림',
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
-    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', changes: '변경', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량' },
+    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', changes: '변경', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량', 'left-behind': '남긴 항목' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '실행 중',
@@ -319,13 +319,17 @@ TRANSLATIONS.ko = (() => {
       worktree: '워크트리', detached: sha => `${sha}에서 분리됨`, cantReadGit: x => `git이 읽을 수 없습니다: ${x}`, changedFiles: n => `변경된 파일 ${n}개`, notPushed: n => `푸시 안 된 커밋 ${n}개`,
       inRepository: '저장소 안', untracked: '추적 안 됨, 이 세션이 작성', more: n => `외 ${n}개`,
       byAgents: '에이전트가 남긴 항목', scratchpads: '스크래치패드', worktrees: '워크트리', open: '에이전트 열림', lastActive: x => `마지막 활동 ${x}`,
-      looking: '세션이 남긴 항목을 찾는 중…', nothing: '불러온 세션이 남긴 스크래치패드나 워크트리가 없습니다.', note: '불러온 세션 기준입니다. 여기서는 아무것도 삭제하지 않습니다.',
+      looking: '세션이 남긴 항목을 찾는 중…',
       packages: '패키지', packagesTitle: '설치된 채 남은 패키지', packagesNote: 'Session Observer는 패키지를 제거하지 않습니다. 명령을 복사해 직접 실행하세요. 유지를 누르면 행이 숨겨집니다.',
       lookingPackages: '에이전트가 설치한 패키지를 찾는 중…', noPackages: '에이전트가 설치한 전역 패키지가 남아 있지 않습니다.', cantReadPackages: x => `패키지를 읽을 수 없습니다: ${x}`,
       keep: '유지', unkeep: '유지 안 함', showAll: n => `모두 표시: ${n}개 더 (직접 설치했거나 유지한 것)`, showLess: '간단히 표시',
       confidence: { high: '높음', medium: '보통', yours: '직접 설치한 듯함', unknown: '알 수 없음' },
       confidenceWhy: { high: '에이전트의 명령 후 30분 이내에 설치되었습니다.', medium: '에이전트의 명령 후 24시간 이내에 설치되었습니다.', yours: '에이전트의 명령 후 24시간이 지나서, 또는 명령 전에 설치되었습니다.' },
       unknownWhy: { noManager: x => `이 컴퓨터에서 ${x}을(를) 찾을 수 없어 패키지가 아직 설치되어 있는지 알 수 없습니다.`, noTime: () => '설치 시간을 알 수 없습니다.', ownInstaller: () => '자체 설치 프로그램을 쓰는 프로그램이라 아직 설치되어 있는지 알 수 없습니다.' },
+      lead: '에이전트가 이 컴퓨터에 남긴 프로그램, 워크트리, 패키지, 폴더입니다. 여기서는 아무것도 중지하거나 삭제하지 않습니다. 패키지는 전체 로그, 나머지는 불러온 세션 기준입니다.',
+      checkedAt: t => `${t}에 확인함`, checking: '확인 중…', checkAgain: '다시 확인', running: '아직 실행 중', noRunning: '에이전트가 실행 중인 채로 남긴 프로그램이 없습니다.',
+      noWorktrees: '불러온 세션이 남긴 워크트리가 없습니다.', noScratchpads: '불러온 세션이 남긴 스크래치패드가 없습니다.', unsaved: n => `다른 곳에 저장되지 않은 작업 ${n}개`,
+      openPage: '남긴 항목 열기', inStorage: '에이전트가 남긴 프로그램, 워크트리, 패키지, 스크래치패드는 별도 페이지에 있습니다.',
     },
     processes: {
       title: '프로세스', program: '프로그램', pid: 'PID', cpu: 'CPU', memory: '메모리', started: '시작', agent: '에이전트',

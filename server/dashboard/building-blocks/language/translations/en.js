@@ -21,7 +21,7 @@ TRANSLATIONS.en = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage' },
+    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage', 'left-behind': 'Left behind' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Running',
@@ -324,18 +324,22 @@ TRANSLATIONS.en = (() => {
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
-    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+    leftBehind: { // features/left-behind: the Overview's card, and the page
       title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}`,
       worktree: 'Worktree', detached: sha => `detached at ${sha}`, cantReadGit: x => `git could not read it: ${x}`, changedFiles: n => `${n} changed ${noun('file', 'files')(n)}`, notPushed: n => `${n} ${noun('commit', 'commits')(n)} not pushed`,
       inRepository: 'In the repository', untracked: 'untracked, written by this session', more: n => `and ${n} more`,
       byAgents: 'Left behind by agents', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'agent open', lastActive: x => `last active ${x}`,
-      looking: 'Looking for what sessions left…', nothing: 'The loaded sessions left no scratchpads or worktrees.', note: 'Of the loaded sessions. Nothing here is deleted.',
+      looking: 'Looking for what sessions left…',
       packages: 'Packages', packagesTitle: 'Packages left installed', packagesNote: 'Session Observer does not remove packages. Copy the command and run it yourself. Keep hides the row.',
       lookingPackages: 'Looking for packages that agents installed…', noPackages: 'No global package of an agent is left installed.', cantReadPackages: x => `Could not read the packages: ${x}`,
       keep: 'Keep', unkeep: 'Do not keep', showAll: n => `Show all: ${n} more, probably yours or kept`, showLess: 'Show less',
       confidence: { high: 'High', medium: 'Medium', yours: 'Probably yours', unknown: 'Unknown' },
       confidenceWhy: { high: 'Installed less than 30 minutes after the command of the agent.', medium: 'Installed less than 24 hours after the command of the agent.', yours: 'Installed more than 24 hours after the command of the agent, or before it.' },
       unknownWhy: { noManager: x => `${x} was not found on this machine, so it is not known if the package is still installed.`, noTime: () => 'The time of the installation is not known.', ownInstaller: () => 'This program has its own installer, so it is not known if it is still installed.' },
+      lead: 'Programs, worktrees, packages and folders that agents left on this machine. Nothing is stopped or deleted here. Packages are from the whole log, the rest from the loaded sessions.',
+      checkedAt: t => `checked at ${t}`, checking: 'Checking…', checkAgain: 'Check again', running: 'Still running', noRunning: 'No agent left a program running.',
+      noWorktrees: 'The loaded sessions left no worktrees.', noScratchpads: 'The loaded sessions left no scratchpads.', unsaved: n => `${n} with work not saved elsewhere`,
+      openPage: 'Open Left behind', inStorage: 'Programs, worktrees, packages and scratchpads that agents left have a page of their own.',
     },
     processes: {
       title: 'Processes', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Memory', started: 'Started', agent: 'agent',

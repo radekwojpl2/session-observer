@@ -1,13 +1,19 @@
 'use strict';
 // Session Observer dashboard — Left behind, its data: what the session on the Overview left on disk, as the server finds it
-// (GET /api/sessions/<id>/left-behind), and what all sessions left, for Storage (GET /api/storage/left-behind). The
-// global packages that agents left installed come from requests of their own, as they can take longer. The session's is
-// read when the Overview opens it, and again now and then while it shows: not on each event, as a folder can hold many
+// (GET /api/sessions/<id>/left-behind), and what all sessions left, for the Left behind page: it is read when the page
+// opens and with Check again, and not while it shows, as it is much work. The global packages that agents left installed come from
+// requests of their own, as they can take longer. The session's is read when the Overview opens it, and again now and then while it shows: not on each event, as a folder can hold many
 // files.
 const LEFT_BEHIND_REMEASURE_MS = 60000;
 
 const leftBehindView = { sessionId: null, measuredAt: 0, loading: false, data: null, error: null, packages: [] };
-const allLeftBehindView = { data: null, error: null, packages: null, packagesError: null, showsAll: false };
+// the page: a part is null until it was read. opened: the sections that show all their rows
+const allLeftBehindView = {
+  loading: false, checkedAt: 0, opened: new Set(),
+  running: null, runningError: null, // GET /api/processes/left-running
+  data: null, error: null,           // GET /api/storage/left-behind
+  packages: null, packagesError: null,
+};
 
 function refreshLeftBehind(session) {
   if (leftBehindView.loading) return;
@@ -29,14 +35,6 @@ async function loadSessionPackages(sessionId) {
   scheduleRender('mid');
 }
 
-async function loadAllLeftPackages() {
-  try {
-    Object.assign(allLeftBehindView, { packages: await readJson('/api/storage/left-behind/packages'), packagesError: null });
-  } catch (error) {
-    Object.assign(allLeftBehindView, { packages: null, packagesError: String(error.message || error) });
-  }
-}
-
 // keeps a package, which hides it, or lists it again; both lists follow
 async function keepLeftPackage(id, isKept) {
   const response = await fetch(`/api/storage/left-behind/packages/${encodeURIComponent(id)}/keep`, { method: isKept ? 'PUT' : 'DELETE' });
@@ -44,11 +42,25 @@ async function keepLeftPackage(id, isKept) {
   for (const each of [...leftBehindView.packages, ...allLeftBehindView.packages || []]) if (each.id === id) each.kept = isKept;
 }
 
-// reads what all sessions left; the answer before shows until then
-async function loadAllLeftBehind() {
+// reads one part of the page; the answer before shows until then
+async function loadLeftPart(url, field, errorField) {
   try {
-    Object.assign(allLeftBehindView, { data: await readJson('/api/storage/left-behind'), error: null });
+    Object.assign(allLeftBehindView, { [field]: await readJson(url), [errorField]: null });
   } catch (error) {
-    Object.assign(allLeftBehindView, { data: null, error: String(error.message || error) });
+    Object.assign(allLeftBehindView, { [field]: null, [errorField]: String(error.message || error) });
   }
+  markViewDirty();
+}
+
+const LEFT_CPU_AFTER_MS = 1000; // the CPU use needs a second reading of the programs
+
+async function loadLeftBehindPage() {
+  if (allLeftBehindView.loading) return;
+  allLeftBehindView.loading = true;
+  markViewDirty();
+  const loadRunning = () => loadLeftPart('/api/processes/left-running', 'running', 'runningError');
+  await Promise.all([loadRunning(), loadLeftPart('/api/storage/left-behind', 'data', 'error'), loadLeftPart('/api/storage/left-behind/packages', 'packages', 'packagesError')]);
+  Object.assign(allLeftBehindView, { loading: false, checkedAt: Date.now() });
+  markViewDirty();
+  if (allLeftBehindView.running?.sessions.some(({ programs }) => programs.some(program => program.cpu === null))) setTimeout(loadRunning, LEFT_CPU_AFTER_MS);
 }

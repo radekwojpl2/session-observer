@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Storage, the dialog: how much is on disk, where each agent's logs are, the session logs
-// by agent and by month, the other files in the data folder, what sessions left behind (features/left-behind), keeping and deleting old days, and Clear log.
+// by agent and by month, the other files in the data folder, the way to the Left behind page, keeping and deleting old days, and Clear log.
 const STORAGE_MONTHS_SHOWN = 12;
 
 const storageBarHtml = (label, bytes, most, note) => `<div class="stg-row" title="${escapeHtml(note || '')}">
@@ -77,7 +77,7 @@ function renderStorageDialog() {
     const oldest = answer.days[0]?.day;
     body = `<p class="stg-total"><b>${escapeHtml(formatBytes(storageTotalBytes(answer)))}</b> ${escapeHtml(text.onDisk)}`
       + (oldest ? ` · ${escapeHtml(text.summary(answer.days.length, oldest))}` : '') + `<br><code class="mono">${escapeHtml(answer.dataDir)}</code> ${copyButtonHtml(answer.dataDir)}</p>`
-      + storageLocationsHtml(answer) + storageLogsHtml(answer) + storageOtherHtml(answer) + storageLeftBehindHtml() + storagePackagesHtml() + storageDeleteHtml(answer)
+      + storageLocationsHtml(answer) + storageLogsHtml(answer) + storageOtherHtml(answer) + storageLeftBehindHtml() + storageDeleteHtml(answer)
       + `<section class="stg-clear"><button type="button" class="stg-danger-button" data-storage-clear title="${escapeHtml(TEXT.clearLogTitle)}">${escapeHtml(TEXT.clearLog)}</button><span class="muted">${escapeHtml(text.clearNote)}</span></section>`;
   }
   const scrollTop = dialog.scrollTop;

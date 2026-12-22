@@ -7,6 +7,7 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | [Home](#home) | What needs you, running agents, reports, when each session ran | All sessions |
 | [Usage](#usage) | Cost and tokens for each day, by agent, model and project | All sessions |
 | [Compare](#compare) | Up to 3 sessions side by side | Sessions you pick |
+| [Left behind](#left-behind) | Programs, worktrees, packages and folders that agents left on this machine | All sessions |
 | [Overview](#overview) | Totals, turns, context, activity, git, files | One session or all |
 | [Route](#route) | A turn as a line of stops | One session or all |
 | [Chat](#chat) | The conversation | One session or all |
@@ -70,9 +71,22 @@ The **Left behind** card shows what a session left on disk. A session that left 
   minutes after it; **Medium**, less than 24 hours. A package installed later, or before, is probably yours: only Storage
   shows it, with **Show all**. npm, bun, pip, pipx, uv, cargo, dotnet, winget, scoop and brew are read.
 
-The server reads them when you open the Overview, and about once a minute while it is open. **⚙ Settings → Storage…** has
-the same for all loaded sessions: the scratchpads, the largest first, and the worktrees. It also has the packages of
-every session in the log. Nothing is deleted, and no package is removed.
+The server reads them when you open the Overview, and about once a minute while it is open. The [Left behind](#left-behind) page has what
+all sessions left.
+
+## Left behind
+
+What agents left on this machine, the most urgent first. Open it in the sidebar, or press **b**.
+
+| Section | Shows |
+| --- | --- |
+| Still running | The programs that the loaded sessions left running after their agent stopped, with CPU, memory and start. |
+| Worktrees | The git worktrees that the loaded sessions left. The ones with changed files or commits not pushed are first. |
+| Packages left installed | The global packages that agents installed, from every session in the log. **Copy** copies the uninstall command, **Keep** hides a package. **Show all** lists the ones you keep and the ones that are probably yours. |
+| Scratchpads | The scratchpad folders of the loaded sessions, the largest first. |
+
+The name of a session opens it; a session that is not loaded is loaded first. The page reads when you open it, and with **Check again**. It
+stops no program, deletes nothing and removes no package.
 
 ## Route
 

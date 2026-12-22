@@ -20,7 +20,7 @@ TRANSLATIONS.de = (() => {
       task: 'Aufgabe', mcp: 'MCP', permission: 'Berechtigung', error: 'Fehler', notification: 'Hinweis',
       compact: 'Komprimierung', context: 'Kontext', lifecycle: 'Lebenszyklus', env: 'Umgebung',
     },
-    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', changes: 'Änderungen', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch' },
+    views: { home: 'Start', overview: 'Übersicht', route: 'Route', chat: 'Chat', changes: 'Änderungen', context: 'Kontext', analyze: 'Analyse', compare: 'Vergleich', usage: 'Verbrauch', 'left-behind': 'Zurückgelassen' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Laufend',
@@ -321,13 +321,17 @@ TRANSLATIONS.de = (() => {
       worktree: 'Worktree', detached: sha => `losgelöst bei ${sha}`, cantReadGit: x => `Git konnte ihn nicht lesen: ${x}`, changedFiles: n => `${n} ${noun('geänderte Datei', 'geänderte Dateien')(n)}`, notPushed: n => `${n} ${noun('Commit', 'Commits')(n)} nicht gepusht`,
       inRepository: 'Im Repository', untracked: 'nicht versioniert, von dieser Sitzung geschrieben', more: n => `und ${n} weitere`,
       byAgents: 'Von Agenten zurückgelassen', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'Agent offen', lastActive: x => `zuletzt aktiv ${x}`,
-      looking: 'Suche, was Sitzungen zurückgelassen haben…', nothing: 'Die geladenen Sitzungen haben keine Scratchpads oder Worktrees zurückgelassen.', note: 'Von den geladenen Sitzungen. Hier wird nichts gelöscht.',
+      looking: 'Suche, was Sitzungen zurückgelassen haben…',
       packages: 'Pakete', packagesTitle: 'Noch installierte Pakete', packagesNote: 'Session Observer entfernt keine Pakete. Befehl kopieren und selbst ausführen. Behalten blendet die Zeile aus.',
       lookingPackages: 'Suche Pakete, die Agenten installiert haben…', noPackages: 'Kein globales Paket eines Agenten ist noch installiert.', cantReadPackages: x => `Die Pakete konnten nicht gelesen werden: ${x}`,
       keep: 'Behalten', unkeep: 'Nicht behalten', showAll: n => `Alle zeigen: ${n} weitere, wahrscheinlich eigene oder behaltene`, showLess: 'Weniger zeigen',
       confidence: { high: 'Hoch', medium: 'Mittel', yours: 'Wahrscheinlich eigenes', unknown: 'Unbekannt' },
       confidenceWhy: { high: 'Weniger als 30 Minuten nach dem Befehl des Agenten installiert.', medium: 'Weniger als 24 Stunden nach dem Befehl des Agenten installiert.', yours: 'Mehr als 24 Stunden nach dem Befehl des Agenten installiert, oder davor.' },
       unknownWhy: { noManager: x => `${x} wurde auf diesem Rechner nicht gefunden, daher ist nicht bekannt, ob das Paket noch installiert ist.`, noTime: () => 'Der Zeitpunkt der Installation ist nicht bekannt.', ownInstaller: () => 'Dieses Programm hat ein eigenes Installationsprogramm, daher ist nicht bekannt, ob es noch installiert ist.' },
+      lead: 'Programme, Worktrees, Pakete und Ordner, die Agenten auf diesem Rechner zurückgelassen haben. Hier wird nichts beendet oder gelöscht. Pakete stammen aus dem ganzen Protokoll, der Rest aus den geladenen Sitzungen.',
+      checkedAt: t => `geprüft um ${t}`, checking: 'Prüfe…', checkAgain: 'Erneut prüfen', running: 'Läuft noch', noRunning: 'Kein Agent hat ein laufendes Programm zurückgelassen.',
+      noWorktrees: 'Die geladenen Sitzungen haben keine Worktrees zurückgelassen.', noScratchpads: 'Die geladenen Sitzungen haben keine Scratchpads zurückgelassen.', unsaved: n => `${n} mit Arbeit, die nirgends sonst gesichert ist`,
+      openPage: 'Zurückgelassen öffnen', inStorage: 'Programme, Worktrees, Pakete und Scratchpads, die Agenten zurückgelassen haben, stehen auf einer eigenen Seite.',
     },
     processes: {
       title: 'Prozesse', program: 'Programm', pid: 'PID', cpu: 'CPU', memory: 'Speicher', started: 'Gestartet', agent: 'Agent',
