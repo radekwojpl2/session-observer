@@ -140,6 +140,8 @@ flowchart TB
 | Automation (control Terminal or iTerm2) | Focus on a tab, terminal text | `notAllowed`, `automation` |
 | Screen Recording | Window picture | `screenRecording` |
 
+Herdr runs its terminals under `herdr-core`, an app with no window. The server opens `Herdr.app`, then `herdr-app do agent.focus` shows the terminal whose first process is a parent of the agent.
+
 iTerm2 starts shells from its own server process. The server then looks for the agent tty in the tabs of each running terminal.
 
 ### Linux

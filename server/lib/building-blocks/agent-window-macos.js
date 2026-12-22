@@ -5,6 +5,8 @@
 // you once to let Session Observer control it). Any other app (VS Code, Ghostty, WezTerm, …) comes to the front with its
 // own window, and no terminal is asked. iTerm2 starts shells from a server process of its own, so an agent with no app
 // among its parents is looked for in the tabs of the terminals that run.
+//   Herdr: its terminals run under herdr-core, an app of its own with no window, so the app is Herdr.app, and Focus asks
+// it to show the agent's terminal.
 'use strict';
 const { execFile, execFileSync } = require('child_process');
 const { sameStart } = require('./agent-window');
@@ -55,6 +57,36 @@ const processParents = startPid => chainOf(processTable(), startPid).map(each =>
 function appBundleOf(command) {
   const at = String(command).indexOf('.app/');
   return at < 0 ? null : command.slice(0, at + 4);
+}
+
+// the Herdr an agent runs in → { core, first, app, bundle }, or null when it runs in none, or its app is not open. core:
+// the program of herdr-core (or hc, its short name) among the agent's parents; first: the process right under it, the
+// first of the agent's terminal (the agent itself may be the child of a launcher, as omp's); app: the program of Herdr.app
+function herdrOf(table, pid) {
+  const chain = chainOf(table, pid);
+  const at = chain.findIndex(each => /(^|\/)(herdr-core|hc)$/.test(each.command));
+  if (at < 1) return null;
+  const app = [...table.values()].find(each => /\/Herdr\.app\/Contents\/MacOS\/[^/]+$/.test(each.command));
+  return app ? { core: chain[at].command, first: chain[at - 1].pid, app: app.command, bundle: appBundleOf(app.command) } : null;
+}
+
+// the app whose window shows the agent: Herdr's, or the nearest one among its parents; null for none
+const appOfAgent = (table, pid) => herdrOf(table, pid)?.bundle || chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean) || null;
+
+// what a program prints; rejects when it fails
+const outputOf = (program, args) => new Promise((resolve, reject) => execFile(program, args, { timeout: TIMEOUT_MS, encoding: 'utf8' },
+  (error, output) => (error ? reject(error) : resolve(output))));
+
+// asks Herdr to show the terminal whose first process is herdr.first → true when it did
+async function showHerdrTerminal(herdr, ask = outputOf) {
+  try {
+    for (const { address } of JSON.parse(await ask(herdr.core, ['ls', '--json'])).terminals) {
+      if (JSON.parse(await ask(herdr.core, ['get', address, '--json'])).pid !== herdr.first) continue;
+      await ask(herdr.app, ['do', 'agent.focus', '--terminal', address]);
+      return true;
+    }
+  } catch { /* its window is in front all the same */ }
+  return false;
 }
 
 // the terminal device of a ps tty column: /dev/ttys003, or null for none (??)
@@ -117,7 +149,7 @@ const activateApp = bundle => new Promise(resolve => execFile('open', ['-a', bun
 // every one that runs when it has no app (tmux, ssh); none when it runs in another app → [{ terminal, bundle }]
 function terminalsToAsk(table, pid) {
   const chain = chainOf(table, pid);
-  const app = chain.map(each => appBundleOf(each.command)).find(Boolean);
+  const app = appOfAgent(table, pid);
   const runningApps = app ? [app] : [...new Set([...table.values()].map(each => appBundleOf(each.command)).filter(Boolean))];
   const terminals = TERMINALS.flatMap(terminal => {
     const bundle = runningApps.find(each => terminal.bundle.test(each));
@@ -146,8 +178,12 @@ async function focusWindow(pid, started) {
   }
   // its app's front window: the app it runs in, or the only terminal there was to ask, when it would not say which tab is
   // its (with others running, it may not be the agent's)
-  const app = chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean) || (asked.length === 1 && refusedApps.length === 1 ? refusedApps[0] : null);
-  if (app && await activateApp(app)) return { ok: true };
+  const app = appOfAgent(table, pid) || (asked.length === 1 && refusedApps.length === 1 ? refusedApps[0] : null);
+  if (app && await activateApp(app)) {
+    const herdr = herdrOf(table, pid);
+    if (herdr) await showHerdrTerminal(herdr);
+    return { ok: true };
+  }
   return { ok: false, reason: refusedApps.length ? 'notAllowed' : 'nowindow' };
 }
 
@@ -307,7 +343,7 @@ async function pictureOfWindow(pid, started, maxWidth) {
   const tab = await agentTab(table, pid, false);
   if (tab.found?.minimized) return { ok: false, reason: 'minimized', window: tab.found.window };
   // the app whose window it is: the terminal that has the tab, or the app the agent runs in
-  const bundle = tab.bundle || chainOf(table, pid).map(each => appBundleOf(each.command)).find(Boolean);
+  const bundle = tab.bundle || appOfAgent(table, pid);
   const app = bundle && appProcessOf(table, pid, bundle);
   if (!app) return { ok: false, reason: 'nowindow' };
   const windows = await windowsOfProcess(app.pid);
@@ -341,5 +377,5 @@ async function textOfWindow(pid, started) {
 // nothing keeps running between pictures on macOS
 function stopPictures() {}
 
-module.exports = { processParents, focusWindow, pictureOfWindow, textOfWindow, stopPictures, parseProcessTable, elapsedSeconds, chainOf, appBundleOf, ttyPath, terminalsToAsk, TERMINALS,
+module.exports = { processParents, focusWindow, pictureOfWindow, textOfWindow, stopPictures, parseProcessTable, elapsedSeconds, chainOf, appBundleOf, ttyPath, terminalsToAsk, TERMINALS, herdrOf, appOfAgent, showHerdrTerminal,
   parseTabAnswer, screenOfText, pngWidth, appProcessOf };

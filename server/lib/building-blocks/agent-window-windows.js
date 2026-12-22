@@ -135,7 +135,7 @@ function Find-AgentWindow([int]$TargetPid) {
   for ($i = 0; $i -lt 12 -and $p; $i++) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId
     if (-not $process -or $process.Name -eq 'explorer.exe') { break }
-    if ($process.Name -eq 'herdr-core.exe') { $herdr = Get-HerdrApp; if ($herdr) { return $herdr.MainWindowHandle } }
+    if ($process.Name -in 'herdr-core.exe', 'hc.exe') { $herdr = Get-HerdrApp; if ($herdr) { return $herdr.MainWindowHandle } }
     $handle = (Get-Process -Id $p -ErrorAction SilentlyContinue).MainWindowHandle
     if ($handle -and $handle -ne [IntPtr]::Zero) { return $handle }
     $p = $process.ParentProcessId
@@ -168,7 +168,7 @@ function scriptValues(pid, started) {
 // process did not start at $TargetStarted. In a window of tabs (Windows Terminal), it first selects the agent's tab,
 // when one tab only is named as the agent's console (of two with one name, it can't tell which is the agent's).
 //   In Herdr, it then shows the agent's terminal: the one whose first process is the agent's parent right under
-// herdr-core (the agent itself may be the child of a launcher, as omp's). This comes after the answer is printed, so a
+// herdr-core (or hc, its short name; the agent itself may be the child of a launcher, as omp's). This comes after the answer is printed, so a
 // Herdr that is slow or refuses still leaves its window in front.
 const FOCUS_SCRIPT = String.raw`
 function Show-HerdrTerminal([int]$TargetPid) {
@@ -176,7 +176,7 @@ function Show-HerdrTerminal([int]$TargetPid) {
   for ($i = 0; $i -lt 12 -and $p; $i++) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId,ExecutablePath
     if (-not $process) { return }
-    if ($process.Name -eq 'herdr-core.exe') { $core = $process.ExecutablePath; break }
+    if ($process.Name -in 'herdr-core.exe', 'hc.exe') { $core = $process.ExecutablePath; break }
     $first = $p; $p = $process.ParentProcessId
   }
   $app = Get-HerdrApp
