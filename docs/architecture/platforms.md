@@ -115,6 +115,7 @@ flowchart TB
 | --- | --- |
 | Native calls | C# compiled at run time by `Add-Type`. No native module. |
 | Window to the front | Windows lets only the front app give the focus. The script joins the input of the front window. If that fails, it sends a mouse move of zero distance. |
+| Herdr | The terminals run under `herdr-core`, which can outlive the app. The window is the one of `herdr-app`. After the window is in front, `herdr-app do agent.focus` shows the terminal whose first process is a parent of the agent. |
 | Window frame | The picture is cut to the visible frame. Windows 10 and 11 add an invisible resize border. |
 | Minimized window | No picture (`minimized`). |
 | Focus result | `focused`, `refused`, `nowindow`, `gone` |
