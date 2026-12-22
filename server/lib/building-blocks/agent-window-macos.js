@@ -17,8 +17,8 @@ const NOT_ALLOWED = /-1743|not allowed|Not authorized/i; // you did not let it c
 
 // ps's elapsed time, [[dd-]hh:]mm:ss → seconds, or null
 function elapsedSeconds(etime) {
-  const match = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(String(etime));
-  return match ? ((Number(match[1] || 0) * 24 + Number(match[2] || 0)) * 60 + Number(match[3])) * 60 + Number(match[4]) : null;
+  const parts = /^(?:(?<days>\d+)-)?(?:(?<hours>\d+):)?(?<minutes>\d+):(?<seconds>\d+)$/.exec(String(etime))?.groups;
+  return parts ? ((Number(parts.days || 0) * 24 + Number(parts.hours || 0)) * 60 + Number(parts.minutes)) * 60 + Number(parts.seconds) : null;
 }
 
 // `ps -axo pid=,ppid=,etime=,tty=,comm=` → pid → { pid, ppid, started, tty, command }; the command is the program's
@@ -26,10 +26,10 @@ function elapsedSeconds(etime) {
 function parseProcessTable(output, now = Date.now()) {
   const table = new Map();
   for (const line of String(output).split('\n')) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
-    if (!match) continue;
-    const elapsed = elapsedSeconds(match[3]);
-    table.set(Number(match[1]), { pid: Number(match[1]), ppid: Number(match[2]), started: elapsed === null ? null : now - elapsed * 1000, tty: match[4], command: match[5] });
+    const row = /^\s*(?<pid>\d+)\s+(?<ppid>\d+)\s+(?<etime>\S+)\s+(?<tty>\S+)\s+(?<command>.+?)\s*$/.exec(line)?.groups;
+    if (!row) continue;
+    const elapsed = elapsedSeconds(row.etime);
+    table.set(Number(row.pid), { pid: Number(row.pid), ppid: Number(row.ppid), started: elapsed === null ? null : now - elapsed * 1000, tty: row.tty, command: row.command });
   }
   return table;
 }
@@ -64,7 +64,7 @@ function appBundleOf(command) {
 // first of the agent's terminal (the agent itself may be the child of a launcher, as omp's); app: the program of Herdr.app
 function herdrOf(table, pid) {
   const chain = chainOf(table, pid);
-  const at = chain.findIndex(each => /(^|\/)(herdr-core|hc)$/.test(each.command));
+  const at = chain.findIndex(each => /(?:^|\/)(?:herdr-core|hc)$/.test(each.command));
   if (at < 1) return null;
   const app = [...table.values()].find(each => /\/Herdr\.app\/Contents\/MacOS\/[^/]+$/.test(each.command));
   return app ? { core: chain[at].command, first: chain[at - 1].pid, app: app.command, bundle: appBundleOf(app.command) } : null;
