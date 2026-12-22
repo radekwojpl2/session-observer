@@ -69,6 +69,34 @@ async function worktreesOf(repository) {
   return [...text.matchAll(/^worktree (?<folder>.+?)\r?$/gm)].map(match => path.resolve(match.groups.folder));
 }
 
+// when git made a worktree (ISO), or null: git writes `commondir` in the worktree's own git folder then, and never again.
+// Its `.git` is a file that names that folder.
+async function worktreeMadeAt(folder) {
+  try {
+    const { gitFolder } = /^gitdir: (?<gitFolder>.+?)\r?\n?$/.exec(await fs.promises.readFile(path.join(folder, '.git'), 'utf8')).groups;
+    return (await fs.promises.stat(path.resolve(folder, gitFolder, 'commondir'))).mtime.toISOString();
+  } catch {
+    return null;
+  }
+}
+
+// The worktrees added to the repository, without its main one and those whose folder is gone → { mainHead, worktrees:
+// [{ folder, head, branch (null: detached), madeAt }] }. mainHead: the commit the main one is at, or null (a bare one)
+async function addedWorktrees(repository) {
+  const { text } = await runGit(repository.folder, ['worktree', 'list', '--porcelain']);
+  const [main, ...added] = text.replace(/\r/g, '').split('\n\n').filter(entry => entry.trim())
+    .map(entry => Object.fromEntries(entry.trim().split('\n').map(line => [line.split(' ', 1)[0], line.slice(line.indexOf(' ') + 1)])));
+  const worktrees = added.map(entry => ({ folder: path.resolve(entry.worktree), head: entry.HEAD || null, branch: entry.branch?.replace(/^refs\/heads\//, '') || null }));
+  const there = worktrees.filter(({ folder }) => isFolder(folder));
+  return { mainHead: main?.HEAD || null, worktrees: await Promise.all(there.map(async each => ({ ...each, madeAt: await worktreeMadeAt(each.folder) }))) };
+}
+
+// how many commits of a folder are on no remote, and not in the main worktree (its commit: mainHead) either
+async function countNotPushed(repository, mainHead) {
+  const { text } = await runGit(repository.folder, ['rev-list', '--count', 'HEAD', '--not', '--remotes', ...(mainHead ? [mainHead] : [])]);
+  return Number(text) || 0;
+}
+
 // ---- the files of a diff, as `--raw --numstat -z` prints them
 
 const STATUS = { A: 'added', D: 'deleted', R: 'renamed' }; // any other one: 'modified'
@@ -201,16 +229,21 @@ function linesOf(text) {
 
 const inBatches = async (list, work) => { for (let index = 0; index < list.length; index += READS_AT_ONCE) await Promise.all(list.slice(index, index + READS_AT_ONCE).map(work)); };
 
+// the files git does not track, but for the ones it ignores
+async function untrackedFiles(repository, config) {
+  const { text } = await runGit(repository.top, ['ls-files', '--others', '--exclude-standard', '-z'], { config: config || await filtersTurnedOff(repository) });
+  return text.split('\0').filter(name => name && !name.endsWith('/')); // (a folder: a repository of its own)
+}
+
 // The files that differ from the last commit, and those git does not track (but for the ones it ignores), whose lines are
 // not counted yet: { path, status, untracked: true }
 async function uncommittedFiles(repository) {
   const [config, base] = await Promise.all([filtersTurnedOff(repository), baseOf(repository)]);
   const [changed, untracked] = await Promise.all([
     runGit(repository.top, ['diff', '--raw', '--numstat', '-z', ...DIFF_OPTIONS, base, '--'], { config }),
-    runGit(repository.top, ['ls-files', '--others', '--exclude-standard', '-z'], { config }),
+    untrackedFiles(repository, config),
   ]);
-  const names = untracked.text.split('\0').filter(name => name && !name.endsWith('/')); // (a folder: a repository of its own)
-  return [...filesOfTokens(changed.text.split('\0')), ...names.map(name => ({ path: name, status: 'added', untracked: true }))];
+  return [...filesOfTokens(changed.text.split('\0')), ...untracked.map(name => ({ path: name, status: 'added', untracked: true }))];
 }
 
 // counts the lines of the files git does not track; added null: not counted. isHidden(path): its content is not read
@@ -333,4 +366,4 @@ async function binarySides(repository, file, isCommitted) {
   return { before, after };
 }
 
-module.exports = { isFolder, repositoryOf, realPath, worktreesOf, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, countLines, readTimes, commitDiff, uncommittedDiff, binarySides, hunksOfPatch, MAX_DIFF_LINES, MAX_PREVIEW_BYTES };
+module.exports = { isFolder, repositoryOf, realPath, worktreesOf, addedWorktrees, countNotPushed, untrackedFiles, branchOf, headOf, commitFiles, lastCommitTimes, uncommittedFiles, countLines, readTimes, commitDiff, uncommittedDiff, binarySides, hunksOfPatch, MAX_DIFF_LINES, MAX_PREVIEW_BYTES };

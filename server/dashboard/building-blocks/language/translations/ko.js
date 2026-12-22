@@ -314,7 +314,13 @@ TRANSLATIONS.ko = (() => {
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
-    leftBehind: { title: '남겨진 항목', scratchpad: '스크래치패드', lastChange: x => `마지막 변경 ${x}`, moreThan: x => `${x} 초과`, cantMeasure: x => `폴더를 측정할 수 없습니다: ${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: '남겨진 항목', scratchpad: '스크래치패드', lastChange: x => `마지막 변경 ${x}`, moreThan: x => `${x} 초과`, cantMeasure: x => `폴더를 측정할 수 없습니다: ${x}`,
+      worktree: '워크트리', detached: sha => `${sha}에서 분리됨`, cantReadGit: x => `git이 읽을 수 없습니다: ${x}`, changedFiles: n => `변경된 파일 ${n}개`, notPushed: n => `푸시 안 된 커밋 ${n}개`,
+      inRepository: '저장소 안', untracked: '추적 안 됨, 이 세션이 작성', more: n => `외 ${n}개`,
+      byAgents: '에이전트가 남긴 항목', scratchpads: '스크래치패드', worktrees: '워크트리', open: '에이전트 열림', lastActive: x => `마지막 활동 ${x}`,
+      looking: '세션이 남긴 항목을 찾는 중…', nothing: '불러온 세션이 남긴 스크래치패드나 워크트리가 없습니다.', note: '불러온 세션 기준입니다. 여기서는 아무것도 삭제하지 않습니다.',
+    },
     processes: {
       title: '프로세스', program: '프로그램', pid: 'PID', cpu: 'CPU', memory: '메모리', started: '시작', agent: '에이전트',
       reading: '프로그램 읽는 중…', cantRead: x => `프로그램을 읽을 수 없습니다: ${x}`, running: n => `${n}개 실행 중`, leftRunning: n => `${n}개가 계속 실행 중`,

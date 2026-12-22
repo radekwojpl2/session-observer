@@ -314,7 +314,13 @@ TRANSLATIONS.ja = (() => {
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
-    leftBehind: { title: '残されたもの', scratchpad: 'スクラッチパッド', lastChange: x => `最終変更 ${x}`, moreThan: x => `${x} 超`, cantMeasure: x => `フォルダーを計測できませんでした: ${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: '残されたもの', scratchpad: 'スクラッチパッド', lastChange: x => `最終変更 ${x}`, moreThan: x => `${x} 超`, cantMeasure: x => `フォルダーを計測できませんでした: ${x}`,
+      worktree: 'ワークツリー', detached: sha => `${sha} でデタッチ状態`, cantReadGit: x => `git で読み取れませんでした: ${x}`, changedFiles: n => `変更ファイル ${n} 件`, notPushed: n => `未プッシュのコミット ${n} 件`,
+      inRepository: 'リポジトリ内', untracked: '未追跡、このセッションが作成', more: n => `ほか ${n} 件`,
+      byAgents: 'エージェントが残したもの', scratchpads: 'スクラッチパッド', worktrees: 'ワークツリー', open: 'エージェント起動中', lastActive: x => `最終アクティブ ${x}`,
+      looking: 'セッションが残したものを探しています…', nothing: '読み込んだセッションが残したスクラッチパッドやワークツリーはありません。', note: '読み込んだセッションの分です。ここでは何も削除されません。',
+    },
     processes: {
       title: 'プロセス', program: 'プログラム', pid: 'PID', cpu: 'CPU', memory: 'メモリ', started: '開始', agent: 'エージェント',
       reading: 'プログラムを読み取り中…', cantRead: x => `プログラムを読み取れませんでした: ${x}`, running: n => `${n} 個実行中`, leftRunning: n => `${n} 個が実行中のまま`,

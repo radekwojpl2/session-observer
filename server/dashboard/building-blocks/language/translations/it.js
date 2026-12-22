@@ -316,7 +316,13 @@ TRANSLATIONS.it = (() => {
     groupSub: (a, idle) => `${a} attivi${idle ? ` · ${idle} inattivi nascosti` : ''} · barre = ultimi 15 min · clicca per filtrare`,
     lastX: x => `ultimo: ${x}`, barsHint: l => `barre: ultimi 15 min · clicca per filtrare su ${l}`,
     gitWork: { noBranch: 'nessun branch', openTurn: 'clicca per aprire il turno di origine' },
-    leftBehind: { title: 'Lasciato sul disco', scratchpad: 'Scratchpad', lastChange: x => `ultima modifica ${x}`, moreThan: x => `più di ${x}`, cantMeasure: x => `Impossibile misurare la cartella: ${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: 'Lasciato sul disco', scratchpad: 'Scratchpad', lastChange: x => `ultima modifica ${x}`, moreThan: x => `più di ${x}`, cantMeasure: x => `Impossibile misurare la cartella: ${x}`,
+      worktree: 'Worktree', detached: sha => `HEAD scollegato su ${sha}`, cantReadGit: x => `git non è riuscito a leggerlo: ${x}`, changedFiles: n => `${n} ${noun('file modificato', 'file modificati')(n)}`, notPushed: n => `${n} commit senza push`,
+      inRepository: 'Nel repository', untracked: 'non tracciato, scritto da questa sessione', more: n => `e altri ${n}`,
+      byAgents: 'Lasciato dagli agenti', scratchpads: 'Scratchpad', worktrees: 'Worktree', open: 'agente aperto', lastActive: x => `ultima attività ${x}`,
+      looking: 'Ricerca di ciò che le sessioni hanno lasciato…', nothing: 'Le sessioni caricate non hanno lasciato scratchpad né worktree.', note: 'Delle sessioni caricate. Qui non si elimina nulla.',
+    },
     processes: {
       title: 'Processi', program: 'Programma', pid: 'PID', cpu: 'CPU', memory: 'Memoria', started: 'Avviato', agent: 'agente',
       reading: 'Lettura dei programmi…', cantRead: x => `Impossibile leggere i programmi: ${x}`, running: n => `${n} in esecuzione`, leftRunning: n => `${n} ancora in esecuzione`,

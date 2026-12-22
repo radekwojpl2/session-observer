@@ -324,7 +324,13 @@ TRANSLATIONS.en = (() => {
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
-    leftBehind: { title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}`,
+      worktree: 'Worktree', detached: sha => `detached at ${sha}`, cantReadGit: x => `git could not read it: ${x}`, changedFiles: n => `${n} changed ${noun('file', 'files')(n)}`, notPushed: n => `${n} ${noun('commit', 'commits')(n)} not pushed`,
+      inRepository: 'In the repository', untracked: 'untracked, written by this session', more: n => `and ${n} more`,
+      byAgents: 'Left behind by agents', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'agent open', lastActive: x => `last active ${x}`,
+      looking: 'Looking for what sessions left…', nothing: 'The loaded sessions left no scratchpads or worktrees.', note: 'Of the loaded sessions. Nothing here is deleted.',
+    },
     processes: {
       title: 'Processes', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Memory', started: 'Started', agent: 'agent',
       reading: 'Reading the programs…', cantRead: x => `Could not read the programs: ${x}`, running: n => `${n} running`, leftRunning: n => `${n} left running`,

@@ -316,7 +316,13 @@ TRANSLATIONS.de = (() => {
     groupSub: (a, idle) => `${a} aktiv${idle ? ` · ${idle} im Leerlauf ausgeblendet` : ''} · Balken = letzte 15 min · zum Filtern klicken`,
     lastX: x => `zuletzt: ${x}`, barsHint: l => `Balken: letzte 15 min · klicken, um auf ${l} zu filtern`,
     gitWork: { noBranch: 'kein Branch', openTurn: 'klicken, um die Runde zu öffnen, in der es entstand' },
-    leftBehind: { title: 'Zurückgelassen', scratchpad: 'Scratchpad', lastChange: x => `letzte Änderung ${x}`, moreThan: x => `mehr als ${x}`, cantMeasure: x => `Der Ordner konnte nicht gemessen werden: ${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: 'Zurückgelassen', scratchpad: 'Scratchpad', lastChange: x => `letzte Änderung ${x}`, moreThan: x => `mehr als ${x}`, cantMeasure: x => `Der Ordner konnte nicht gemessen werden: ${x}`,
+      worktree: 'Worktree', detached: sha => `losgelöst bei ${sha}`, cantReadGit: x => `Git konnte ihn nicht lesen: ${x}`, changedFiles: n => `${n} ${noun('geänderte Datei', 'geänderte Dateien')(n)}`, notPushed: n => `${n} ${noun('Commit', 'Commits')(n)} nicht gepusht`,
+      inRepository: 'Im Repository', untracked: 'nicht versioniert, von dieser Sitzung geschrieben', more: n => `und ${n} weitere`,
+      byAgents: 'Von Agenten zurückgelassen', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'Agent offen', lastActive: x => `zuletzt aktiv ${x}`,
+      looking: 'Suche, was Sitzungen zurückgelassen haben…', nothing: 'Die geladenen Sitzungen haben keine Scratchpads oder Worktrees zurückgelassen.', note: 'Von den geladenen Sitzungen. Hier wird nichts gelöscht.',
+    },
     processes: {
       title: 'Prozesse', program: 'Programm', pid: 'PID', cpu: 'CPU', memory: 'Speicher', started: 'Gestartet', agent: 'Agent',
       reading: 'Programme werden gelesen…', cantRead: x => `Die Programme konnten nicht gelesen werden: ${x}`, running: n => `${n} laufen`, leftRunning: n => `${n} laufen noch`,

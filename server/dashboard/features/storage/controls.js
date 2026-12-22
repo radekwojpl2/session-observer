@@ -7,6 +7,7 @@ function openStorageDialog() {
   dialog.showModal();
   renderStorageDialog();
   void loadStorage();
+  void loadAllLeftBehind().then(renderStorageDialog);
 }
 
 async function copyStoragePath(button) {

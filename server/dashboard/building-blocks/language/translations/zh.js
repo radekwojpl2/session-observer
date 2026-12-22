@@ -314,7 +314,13 @@ TRANSLATIONS.zh = (() => {
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
-    leftBehind: { title: '遗留内容', scratchpad: '临时文件夹', lastChange: x => `最后更改于 ${x}`, moreThan: x => `超过 ${x}`, cantMeasure: x => `无法测量该文件夹：${x}` },
+    leftBehind: { // features/left-behind: the Overview's card, and in Storage
+      title: '遗留内容', scratchpad: '临时文件夹', lastChange: x => `最后更改于 ${x}`, moreThan: x => `超过 ${x}`, cantMeasure: x => `无法测量该文件夹：${x}`,
+      worktree: '工作树', detached: sha => `分离于 ${sha}`, cantReadGit: x => `git 无法读取：${x}`, changedFiles: n => `${n} 个已更改文件`, notPushed: n => `${n} 个提交未推送`,
+      inRepository: '仓库中', untracked: '未跟踪，由此会话写入', more: n => `另外 ${n} 个`,
+      byAgents: '智能体遗留的内容', scratchpads: '临时文件夹', worktrees: '工作树', open: '智能体已打开', lastActive: x => `最后活动 ${x}`,
+      looking: '正在查找会话遗留的内容…', nothing: '已加载的会话没有遗留临时文件夹或工作树。', note: '仅限已加载的会话。此处不会删除任何内容。',
+    },
     processes: {
       title: '进程', program: '程序', pid: 'PID', cpu: 'CPU', memory: '内存', started: '启动', agent: '代理',
       reading: '正在读取程序…', cantRead: x => `无法读取程序：${x}`, running: n => `${n} 个正在运行`, leftRunning: n => `${n} 个仍在运行`,
