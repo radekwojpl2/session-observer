@@ -26,6 +26,8 @@ const MANAGERS = {
 };
 const PROGRAMS = { pip3: 'pip' }; // other names of a manager
 const PYTHON = /^(?:python(?:\d(?:\.\d+)?)?|py)$/;
+const ACTIVATE = /(?:^|[\\/])activate(?:\.\w+)?$/i; // .venv/bin/activate, .venv\Scripts\Activate.ps1
+const RUNS_ACTIVATE = words('source . call conda mamba micromamba');
 const BEFORE_A_COMMAND = words('if then else do ! time command nohup exec');
 const REDIRECT = /^(?:\d*|&)(?:>>?|<)(?<target>.*)$/;
 
@@ -43,16 +45,20 @@ function wordsOf(part) {
   return found;
 }
 
-// [{ action: 'install' | 'uninstall', manager, name, command: the part }]
+// [{ action: 'install' | 'uninstall', manager, name, command: the part }]. pip after a virtual environment was activated is
+// not global.
 function packageCallsIn(command) {
   const calls = [];
-  for (const part of partsOf(String(command))) {
+  let isInEnvironment = false;
+  for (const part of partsOf(String(command), { asRun: true })) {
     let [program, ...rest] = wordsOf(part);
     if (!program) continue;
+    if (ACTIVATE.test(program) || (RUNS_ACTIVATE.has(program) && rest.some(word => ACTIVATE.test(word)))) isInEnvironment = true;
+    if (program === 'deactivate' || (RUNS_ACTIVATE.has(program) && rest[0] === 'deactivate')) isInEnvironment = false;
     program = program.toLowerCase().replace(/\.(?:exe|cmd)$/, '');
     if (PYTHON.test(program) && rest[0] === '-m' && rest[1] === 'pip') { program = 'pip'; rest = rest.slice(2); }
     const manager = Object.hasOwn(PROGRAMS, program) ? PROGRAMS[program] : program;
-    if (!Object.hasOwn(MANAGERS, manager)) continue;
+    if (!Object.hasOwn(MANAGERS, manager) || (manager === 'pip' && isInEnvironment)) continue;
     const { global: globalOptions, values, names, elsewhere, nameOf, valid, ...actions } = MANAGERS[manager];
     const plainWords = [], named = [];
     let isGlobal = !globalOptions, isElsewhere = false;

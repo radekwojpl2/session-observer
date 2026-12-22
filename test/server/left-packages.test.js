@@ -24,6 +24,7 @@ delete process.env.BUN_INSTALL_GLOBAL_DIR;
 fs.mkdirSync(at('home'), { recursive: true });
 const { sessionLogKey } = require('../../server/lib/building-blocks/session-logs');
 const { packageCallsIn } = require('../../server/lib/features/left-behind/install-commands');
+const { callsOfLog } = require('../../server/lib/features/left-behind/packages-repository');
 const { leftPackages, sessionPackages, keepPackage, judge } = require('../../server/lib/features/left-behind/packages-service');
 const { installed, uninstallCommand } = require('../../server/lib/features/left-behind/package-managers');
 
@@ -47,6 +48,10 @@ test('the commands that install or uninstall a global package', () => {
     ['scoop install extras/vscode', '+scoop:vscode'], ['brew install --cask owner/tap/tool python@3.12', '+brew:tool', '+brew:python@3.12'],
     ['if ! command -v tsc; then npm i -g typescript; fi', '+npm:typescript'], ['(npm i -g one)', '+npm:one'],
     ['npm uninstall -g typescript', '-npm:typescript'],
+    ['set -e\nnpm install -g typescript\npipx install ruff', '+npm:typescript', '+pipx:ruff'],
+    ['npm install -g \\\n  typescript \\\r\n  eslint', '+npm:typescript', '+npm:eslint'], ['winget install `\r\n  --id Oven-sh.Bun', '+winget:Oven-sh.Bun'],
+    ["npm i -g typescript # the compiler, don't ask\ncargo install ripgrep", '+npm:typescript', '+cargo:ripgrep'], ['npm i -g "a#b" one#two three', '+npm:three'],
+    ['source .venv/bin/activate && pip install flask && npm i -g typescript; deactivate; pip install black', '+npm:typescript', '+pip:black'],
   ]) assert.deepEqual(found(command), expected, command);
 });
 
@@ -54,8 +59,15 @@ test('commands that are not leftovers', () => {
   for (const command of [
     'npm install typescript', 'sudo npm install -g typescript', 'npm install -g', 'npm i -g --prefix ./x typescript', 'npm i -g ./local-folder', 'npm i -g https://example.com/x.tgz', 'npm i -g owner/repo',
     'npm i -g $PACKAGE', 'npm i -g `cat names`', 'npm ls -g install', 'grep "npm i -g typescript" log', "echo 'cargo install x'", 'git commit -m "npm i -g typescript"', 'cat <<EOF\nnpm i -g typescript\nEOF',
+    '# npm i -g typescript', 'ls # then && npm i -g typescript', '# a \\\n', 'cat <<EOF # note\nnpm i -g typescript\nEOF',
+    '. venv/bin/activate\npip install flask', '& .venv\\Scripts\\Activate.ps1; pip install flask', 'call venv\\Scripts\\activate.bat && python -m pip install flask', 'conda activate web && pip install flask', '.venv/bin/pip install flask',
     'pip install -e . -t vendor requests', 'uv pip install ruff', 'uv add ruff', 'cargo install --path .', 'cargo install --git https://example.com/x y', 'dotnet tool install dotnet-ef', 'dotnet tool install --tool-path ./t x', 'go install x',
   ]) assert.deepEqual(found(command), [], command);
+});
+
+test('the log: an install on any line of a command is found', () => {
+  const log = command => JSON.stringify({ ts: '2026-12-01T10:00:00Z', event: 'PostToolUse', session_id: 's', agent: 'claude', data: { tool_name: 'Bash', tool_use_id: '1', tool_input: { command } } });
+  for (const start of ['', 'set -e\n', 'cd /work\r\n', 'if true; then\n\t']) assert.deepEqual(callsOfLog(log(start + 'npm install -g typescript')).map(call => call.name), ['typescript'], JSON.stringify(start));
 });
 
 test('a name is safe in the uninstall command', () => {

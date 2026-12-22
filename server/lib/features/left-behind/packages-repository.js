@@ -11,7 +11,9 @@ const { packageCallsIn, MANAGER_IDS } = require('./install-commands');
 
 const COMMAND_MAX = 300; // characters
 const TITLE_MAX = 100;
-const NAMES_A_MANAGER = new RegExp(`\\b(?:${MANAGER_IDS.join('|')})\\d?\\b`), NAMES_AN_ACTION = /\b(?:(?:un|re)?install|i|in|add|a|un|remove|rm)\b/;
+// They look at the line of the log as it is, before it is parsed: a new line in a command is \n there, so the word after
+// it follows an n.
+const NAMES_A_MANAGER = new RegExp(`(?:\\b|\\\\[nrt])(?:${MANAGER_IDS.join('|')})\\d?\\b`), NAMES_AN_ACTION = /(?:\b|\\[nrt])(?:(?:un|re)?install|i|in|add|a|un|remove|rm)\b/;
 const read = new Map(); // name of a log file → { size, changed, calls }
 
 // the calls of one session's log: [{ action, manager, name, command, from, to (ms), session, agent, title }]
