@@ -21,10 +21,10 @@ const answerWith = fields => ({ ...NOTHING, ...fields });
 const WORKTREE = { folder: 'D:\\git\\wt-<83>', branch: 'fix/route-gap', head: '1d74dee0000', changed: 0, notPushed: 0, sessions: ['s1'] };
 
 // a page whose server gives `answer`; asked: the paths it was asked for
-function newPage(answer) {
+function newPage(answer, packages = []) {
   const asked = [];
-  const readJson = async url => { asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const page = new Function('readJson', 'scheduleRender', 'state', 'sessionName', SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadAllLeftBehind, storageLeftBehindHtml };')(readJson, () => {}, { frozen: false, sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
+  const readJson = async url => { if (url.endsWith('/packages')) { if (packages instanceof Error) throw packages; return packages; } asked.push(url); if (answer instanceof Error) throw answer; return answer; };
+  const page = new Function('readJson', 'scheduleRender', 'state', 'sessionName', SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadAllLeftBehind, storageLeftBehindHtml, loadAllLeftPackages, storagePackagesHtml, allLeftBehindView };')(readJson, () => {}, { frozen: false, scope: 's1', sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
   return { ...page, asked };
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -88,6 +88,37 @@ test('Storage: what all sessions left', async () => {
   const failed = newPage(new Error('no <disk>'));
   await failed.loadAllLeftBehind();
   assert.match(failed.storageLeftBehindHtml(), /no &lt;disk&gt;/);
+});
+
+const PACKAGE = { id: 'npm:typescript', manager: 'npm', name: 'typescript', version: '5.0.0', confidence: 'high', uninstall: 'npm uninstall -g typescript', command: 'npm i -g <typescript>', ranAt: '2026-11-30T12:40:00.000Z', session: 's1', title: 'old <prompt>', kept: false };
+
+test('packages: a card for them alone, with the uninstall command; not those you keep or that are probably yours', async () => {
+  const cardWith = async packages => { const page = newPage(NOTHING, packages); page.refreshLeftBehind({ id: 's1' }); await settled(); return page.leftBehindCardHtml({ id: 's1' }); };
+  const html = await cardWith([PACKAGE]);
+  assert.match(html, /<b>typescript<\/b> 5\.0\.0/);
+  assert.match(html, /left-sure high" title="Installed less than 30 minutes[^"]*">High</);
+  assert.match(html, /data-left-copy="npm uninstall -g typescript"/);
+  assert.match(html, /npm i -g &lt;typescript&gt;/);
+  assert.match(html, /data-left-keep="npm:typescript"/);
+  assert.equal(await cardWith([{ ...PACKAGE, kept: true }, { ...PACKAGE, confidence: 'yours' }]), '');
+});
+
+test('packages in Storage: the session of each, and the hidden ones behind Show all', async () => {
+  const page = newPage(NOTHING, [PACKAGE, { ...PACKAGE, id: 'cargo:rg', manager: 'cargo', name: 'rg', session: 'not-loaded', confidence: 'unknown', reason: 'noManager' }, { ...PACKAGE, id: 'npm:mine', name: 'mine', confidence: 'yours' }, { ...PACKAGE, id: 'npm:kept', name: 'kept', kept: true }]);
+  assert.match(page.storagePackagesHtml(), /Looking for packages/);
+  await page.loadAllLeftPackages();
+  const html = page.storagePackagesHtml();
+  assert.match(html, /Packages left installed <span class="muted">2</);
+  assert.match(html, /data-left-session="s1">the &lt;first&gt; one</);
+  assert.match(html, /data-left-session="not-loaded" title="Older days[^"]*">old &lt;prompt&gt;</, 'a session that is not loaded: its link loads it');
+  assert.match(html, /title="cargo was not found on this machine[^"]*">Unknown</);
+  assert.match(html, /Show all: 2 more/);
+  assert.doesNotMatch(html, /<b>mine|<b>kept/);
+  page.allLeftBehindView.showsAll = true;
+  assert.match(page.storagePackagesHtml(), /<b>mine<[^]*Probably yours[^]*<b>kept<[^]*data-kept="1">Do not keep</);
+  const failed = newPage(NOTHING, new Error('no <log>'));
+  await failed.loadAllLeftPackages();
+  assert.match(failed.storagePackagesHtml(), /no &lt;log&gt;/);
 });
 
 test('a very large folder says more than', async () => {

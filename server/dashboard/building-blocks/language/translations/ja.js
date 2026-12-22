@@ -320,6 +320,12 @@ TRANSLATIONS.ja = (() => {
       inRepository: 'リポジトリ内', untracked: '未追跡、このセッションが作成', more: n => `ほか ${n} 件`,
       byAgents: 'エージェントが残したもの', scratchpads: 'スクラッチパッド', worktrees: 'ワークツリー', open: 'エージェント起動中', lastActive: x => `最終アクティブ ${x}`,
       looking: 'セッションが残したものを探しています…', nothing: '読み込んだセッションが残したスクラッチパッドやワークツリーはありません。', note: '読み込んだセッションの分です。ここでは何も削除されません。',
+      packages: 'パッケージ', packagesTitle: 'インストールされたままのパッケージ', packagesNote: 'Session Observer はパッケージを削除しません。コマンドをコピーして自分で実行してください。「残す」で行を隠します。',
+      lookingPackages: 'エージェントがインストールしたパッケージを探しています…', noPackages: 'エージェントのグローバルパッケージは残っていません。', cantReadPackages: x => `パッケージを読み取れませんでした: ${x}`,
+      keep: '残す', unkeep: '残さない', showAll: n => `すべて表示: ほか ${n} 件 (自分で入れた可能性が高いもの、残すもの)`, showLess: '表示を減らす',
+      confidence: { high: '高', medium: '中', yours: 'おそらく自分のもの', unknown: '不明' },
+      confidenceWhy: { high: 'エージェントのコマンドから 30 分以内にインストールされました。', medium: 'エージェントのコマンドから 24 時間以内にインストールされました。', yours: 'エージェントのコマンドから 24 時間より後、またはコマンドより前にインストールされました。' },
+      unknownWhy: { noManager: x => `このマシンに ${x} が見つからないため、パッケージがまだインストールされているか不明です。`, noTime: () => 'インストールの日時が不明です。', ownInstaller: () => '独自のインストーラーを使うプログラムのため、まだインストールされているか不明です。' },
     },
     processes: {
       title: 'プロセス', program: 'プログラム', pid: 'PID', cpu: 'CPU', memory: 'メモリ', started: '開始', agent: 'エージェント',

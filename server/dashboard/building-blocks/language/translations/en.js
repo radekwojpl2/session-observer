@@ -330,6 +330,12 @@ TRANSLATIONS.en = (() => {
       inRepository: 'In the repository', untracked: 'untracked, written by this session', more: n => `and ${n} more`,
       byAgents: 'Left behind by agents', scratchpads: 'Scratchpads', worktrees: 'Worktrees', open: 'agent open', lastActive: x => `last active ${x}`,
       looking: 'Looking for what sessions left…', nothing: 'The loaded sessions left no scratchpads or worktrees.', note: 'Of the loaded sessions. Nothing here is deleted.',
+      packages: 'Packages', packagesTitle: 'Packages left installed', packagesNote: 'Session Observer does not remove packages. Copy the command and run it yourself. Keep hides the row.',
+      lookingPackages: 'Looking for packages that agents installed…', noPackages: 'No global package of an agent is left installed.', cantReadPackages: x => `Could not read the packages: ${x}`,
+      keep: 'Keep', unkeep: 'Do not keep', showAll: n => `Show all: ${n} more, probably yours or kept`, showLess: 'Show less',
+      confidence: { high: 'High', medium: 'Medium', yours: 'Probably yours', unknown: 'Unknown' },
+      confidenceWhy: { high: 'Installed less than 30 minutes after the command of the agent.', medium: 'Installed less than 24 hours after the command of the agent.', yours: 'Installed more than 24 hours after the command of the agent, or before it.' },
+      unknownWhy: { noManager: x => `${x} was not found on this machine, so it is not known if the package is still installed.`, noTime: () => 'The time of the installation is not known.', ownInstaller: () => 'This program has its own installer, so it is not known if it is still installed.' },
     },
     processes: {
       title: 'Processes', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Memory', started: 'Started', agent: 'agent',

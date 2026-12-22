@@ -844,6 +844,13 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .left-open { color: var(--ok); }
 .left-unsaved { color: var(--warn); font-weight: 600; }
 .left-tree { display: grid; gap: 2px; padding: 5px 0; overflow-wrap: anywhere; }
+.left-package { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 8px; overflow-wrap: anywhere; }
+.left-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.left-act { display: flex; gap: 6px; grid-row: span 2; align-items: center; }
+.left-ran { grid-column: 1 / -1; font-size: 12px; }
+.left-sure { font-size: 12px; font-weight: 600; color: var(--muted); } .left-sure::before { content: '● '; }
+.left-sure.high { color: var(--ok); } .left-sure.medium { color: var(--warn); }
+.left-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-align: left; } .left-link:hover { text-decoration: underline; }
 .left-more summary { margin: 3px 0; color: var(--muted); }
 /* Settings → Model (features/model): the optional model that sums up sessions */
 #modelSettings { width: min(620px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; }
@@ -2256,8 +2263,8 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 #storage { width: min(780px, calc(100vw - 32px)); }
 #storage .stg > section { margin-top: 12px; padding: 12px 14px; border: 0; border-radius: 20px; background: var(--lg-dlg-tile); }
 #storage .stg h4 { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700; }
-#storage .stg-copy, #storage .stg-danger-button, #storage .stg-delete input { border: 0; border-radius: 999px; background: var(--lg-pop-well); }
-#storage .stg-copy { padding: 2px 10px; }
+.left-package .stg-copy, #storage .stg-copy, #storage .stg-danger-button, #storage .stg-delete input { border: 0; border-radius: 999px; background: var(--lg-pop-well); }
+.left-package .stg-copy, #storage .stg-copy { padding: 2px 10px; }
 #storage .stg-danger-button { padding: 5px 14px; color: var(--lg-red); background: color-mix(in srgb, var(--lg-red) 10%, transparent); }
 #storage .stg-danger-button:hover:not(:disabled) { background: var(--lg-red); color: #ffffff; }
 #storage .stg-danger-button:disabled { color: var(--faint); background: var(--lg-pop-well); }

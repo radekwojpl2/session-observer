@@ -6,21 +6,41 @@
 //     untracked: { count, files: [{ folder, path, bytes }] }, the files it wrote in a repository that git does not track
 //   GET /api/storage/left-behind         what all loaded sessions left: { scratchpads: [{ session, open, last, path, files,
 //                                        bytes }], worktrees }
+//   GET /api/sessions/<id>/left-behind/packages   the global packages the session installed that are still installed
+//   GET /api/storage/left-behind/packages         those of every session in the log (packages-service.js)
+//   PUT|DELETE /api/storage/left-behind/packages/<package id>/keep   hide a package from the lists, or show it again
 'use strict';
 const { sendJson, sendError, sendServerError } = require('../web/http');
 const { findSession } = require('../sessions/sessions-service');
 const service = require('./left-behind-service');
+const packages = require('./packages-service');
 
 const ALL_PATH = '/api/storage/left-behind';
-const LEFT_BEHIND_PATH = /^\/api\/sessions\/(?<id>[^/]+)\/left-behind$/;
+const ALL_PACKAGES_PATH = ALL_PATH + '/packages';
+const KEEP_PATH = /^\/api\/storage\/left-behind\/packages\/(?<id>[^/]+)\/keep$/;
+const LEFT_BEHIND_PATH = /^\/api\/sessions\/(?<id>[^/]+)\/left-behind(?<packages>\/packages)?$/;
 
 const answer = (response, found) => { found.then(leftBehind => sendJson(response, 200, leftBehind)).catch(error => sendServerError(response, error)); return true; };
 
+function keepPackage(request, response, encodedId) {
+  if (request.method !== 'PUT' && request.method !== 'DELETE') return sendError(response, 405, 'PUT to keep the package, DELETE to list it again');
+  const isKept = request.method === 'PUT';
+  try {
+    if (!packages.keepPackage(decodeURIComponent(encodedId), isKept)) return sendError(response, 400, 'bad package id');
+    sendJson(response, 200, { kept: isKept });
+  } catch (error) {
+    if (error instanceof URIError) sendError(response, 400, 'bad package id');
+    else sendServerError(response, error);
+  }
+}
+
 // Returns false when the path is not one of these.
 function handleLeftBehind(request, response, url) {
-  if (url.pathname === ALL_PATH) {
+  const keep = KEEP_PATH.exec(url.pathname);
+  if (keep) { keepPackage(request, response, keep.groups.id); return true; }
+  if (url.pathname === ALL_PATH || url.pathname === ALL_PACKAGES_PATH) {
     if (request.method !== 'GET') { sendError(response, 405, 'GET what the sessions left behind'); return true; }
-    return answer(response, service.allLeftBehind());
+    return answer(response, url.pathname === ALL_PATH ? service.allLeftBehind() : packages.leftPackages());
   }
   const match = LEFT_BEHIND_PATH.exec(url.pathname);
   if (!match) return false;
@@ -29,7 +49,7 @@ function handleLeftBehind(request, response, url) {
   try { sessionId = decodeURIComponent(match.groups.id); } catch { sendError(response, 400, 'bad session id'); return true; }
   const session = findSession(sessionId);
   if (!session) { sendError(response, 404, 'unknown session'); return true; }
-  return answer(response, service.sessionLeftBehind(session));
+  return answer(response, match.groups.packages ? packages.sessionPackages(session) : service.sessionLeftBehind(session));
 }
 
 module.exports = { handleLeftBehind };
