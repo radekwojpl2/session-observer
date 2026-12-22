@@ -49,9 +49,17 @@ test('after /clear, the programs of the agent that goes on are not left behind b
   assert.deepEqual(pidsOf(programsOfSession({ ...agentSession, id: 's9' }, tree, { isOpen: true })), [[10, 0], [11, 1]], 'they are the new one\'s');
 });
 
-test('two sessions open in one process: each has its own programs; and never the dashboard server itself', () => {
+test('the main dashboard is meant to stay, so it is not listed; a dev dashboard is', () => {
+  const dashboard = (pid, args, port) => ({ ...program(pid, 999, 'node.exe', 's1'), args, variables: { CLAUDE_CODE_SESSION_ID: 's1', ...(port && { OBSERVER_PORT: port }) } });
+  const installed = 'C:\\Users\\a b\\.claude\\plugins\\cache\\session-observer-marketplace\\session-observer-dev\\0.34.0-dev.89\\server\\server.js';
+  const tree = programTree([dashboard(20, installed, '4777'), program(21, 20, 'powershell.exe', 's1'), dashboard(22, installed), dashboard(23, `"${installed}"`), dashboard(24, 'server/server.js', '4777'),
+    dashboard(30, 'server/server.js', '4778'), dashboard(31, installed, '4783'), dashboard(32, 'server/server.js'), dashboard(33, '/work/shop/my-server/server.js')]);
+  assert.deepEqual(pidsOf(programsOfSession(agentSession, tree, { isOpen: false })), [[30, 0], [31, 0], [32, 0], [33, 0]], 'with no port, only a path of Session Observer is the main one');
+});
+
+test('two sessions open in one process: each has its own programs; and never what this server runs to read them', () => {
   const tree = programTree([program(10, 1, 'codex.exe'), program(11, 10, 'node.exe', 's1'), program(12, 10, 'node.exe', 's2'), program(13, 10, 'node.exe', 's1'), program(14, 13, 'powershell.exe', 's1')]);
-  assert.deepEqual(pidsOf(programsOfSession(agentSession, tree, { isOpen: true, others: new Set(['s2']), ownPid: 13 })), [[10, 0], [11, 1]]);
+  assert.deepEqual(pidsOf(programsOfSession(agentSession, tree, { isOpen: true, others: new Set(['s2']), ownPid: 13 })), [[10, 0], [11, 1], [13, 1]]);
 });
 
 // ---- what each system prints
@@ -107,7 +115,7 @@ test('real programs: seen under the open agent, and left running after it', { sk
     const ask = async (id, options) => fetch(`http://127.0.0.1:${port}/api/sessions/${id}/processes`, options);
     const running = await waitFor(async () => { const response = await ask('real-1'); return response.ok && response.json(); }, 20000, server);
     assert.equal(running.state, 'running');
-    assert.deepEqual(running.programs.map(each => each.pid).sort(), [agent.pid, devServer].sort(), 'not the dashboard server, which has the id too');
+    assert.deepEqual(running.programs.map(each => each.pid).sort(), [agent.pid, devServer, server.pid].sort(), 'the server of this test too: it is a dev dashboard with the id');
     const seen = running.programs.find(each => each.pid === devServer);
     assert.equal(running.programs.find(each => each.isAgent).pid, agent.pid);
     assert.match(seen.name, /node/);
@@ -119,10 +127,10 @@ test('real programs: seen under the open agent, and left running after it', { sk
 
     await stopProcess(agent);
     const left = await (await ask('real-1')).json();
-    assert.deepEqual([left.state, left.count, left.programs.map(each => each.pid)], ['stopped', 1, [devServer]]);
+    assert.deepEqual([left.state, left.count, left.programs.map(each => each.pid)], ['stopped', 2, [devServer, server.pid]]);
     process.kill(devServer);
-    const nothing = await waitFor(async () => { const answer = await (await ask('real-1')).json(); return !answer.programs.length && answer; }, 15000, server);
-    assert.deepEqual(nothing, { state: 'stopped', count: 0, programs: [] });
+    const afterwards = await waitFor(async () => { const answer = await (await ask('real-1')).json(); return answer.programs.length === 1 && answer; }, 15000, server);
+    assert.deepEqual(afterwards.programs.map(each => each.pid), [server.pid]);
 
     assert.deepEqual(await (await ask('no-pid')).json(), { state: 'unknown', count: 0, programs: [] });
     assert.equal((await ask('nobody')).status, 404);

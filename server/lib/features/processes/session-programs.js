@@ -2,6 +2,7 @@
 // session's id in their environment (building-blocks/process-table.js), also when the shell or the agent that started
 // them is gone. No file, no clock: the service gives it a reading.
 'use strict';
+const { MAIN_PORT } = require('../../building-blocks/config');
 const { sameStart, programName, isShell } = require('../../building-blocks/agent-window');
 
 const HIDDEN_PROGRAMS = new Set(['conhost']); // Windows gives each console program one of these
@@ -36,6 +37,26 @@ function agentProgramOf(session, tree) {
   return program && sameStart(program.started, session.pidStarted) ? program : null;
 }
 
+// the main dashboard's server: a hook starts it from a session, and it is meant to stay when that session ends. A server on
+// another port is a dev dashboard, a program like any other. Its port is in its environment (OBSERVER_PORT); with none
+// there it is on the main port, and its path has to say that it is Session Observer's.
+function isMainDashboard({ args, variables }) {
+  if (!/(?:^|[\\/\s"])server[\\/]server\.js"?$/.test(args)) return false;
+  return variables.OBSERVER_PORT ? Number(variables.OBSERVER_PORT) === MAIN_PORT : /session-observer/i.test(args);
+}
+
+// what is never listed: the main dashboard and what runs under it, and what this server (ownPid) runs to read the list
+function hiddenPrograms(tree, ownPid) {
+  const hidden = new Set();
+  for (const program of tree.byPid.values()) {
+    if (HIDDEN_PROGRAMS.has(programName(program.name))) hidden.add(program);
+    if (isMainDashboard(program)) for (const each of withDescendants(tree, program)) hidden.add(each);
+  }
+  const own = tree.byPid.get(ownPid);
+  if (own) for (const each of withDescendants(tree, own)) if (each !== own) hidden.add(each);
+  return hidden;
+}
+
 // The session's programs, each after its parent: [{ program, depth, isAgent }].
 //   isOpen: its agent is open. Then all of its agent's programs count, but not those of another session that is open in
 // the same process (the Codex app runs several): `others` are the ids of those.
@@ -43,11 +64,11 @@ function agentProgramOf(session, tree) {
 function programsOfSession(session, tree, { isOpen, others = new Set(), ownPid = null }) {
   const agent = agentProgramOf(session, tree);
   const underAgent = agent ? withDescendants(tree, agent) : new Set();
-  const observer = tree.byPid.get(ownPid), own = observer ? withDescendants(tree, observer) : new Set(); // a hook can have started this server
+  const hidden = hiddenPrograms(tree, ownPid);
   const carries = (program, ids) => Object.values(program.variables).some(id => ids.has(id));
   const isItsOwn = new Set([session.id]), members = new Set();
   for (const program of tree.byPid.values()) {
-    if (own.has(program) || HIDDEN_PROGRAMS.has(programName(program.name))) continue;
+    if (hidden.has(program)) continue;
     const hasId = carries(program, isItsOwn);
     const isMember = isOpen ? hasId || (underAgent.has(program) && !carries(program, others)) : hasId && !underAgent.has(program);
     if (isMember) members.add(program);

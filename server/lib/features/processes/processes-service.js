@@ -16,7 +16,7 @@ let reading = null; // the read that runs: a promise of { tree, at, cpuOf }
 let previous = null; // { at, programs: pid → program } of the reading before
 
 async function read() {
-  const programs = await readProcesses(sessionVariables());
+  const programs = await readProcesses([...sessionVariables(), 'OBSERVER_PORT']); // the port tells the main dashboard from a dev one
   const at = Date.now(), before = previous, passed = before ? at - before.at : 0;
   const byPid = new Map(programs.map(program => [program.pid, program]));
   if (!before || passed >= CPU_BETWEEN.min) previous = { at, programs: byPid };

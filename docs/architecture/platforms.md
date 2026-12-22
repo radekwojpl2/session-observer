@@ -168,7 +168,10 @@ To add windows on Linux, add `agent-window-linux.js` with `focusWindow`, `pictur
 A program belongs to a session when it is under the agent's process, or when its environment has the session's id
 (`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, `OBSERVER_PARENT_SESSION`…: `parentEnv` in each `manifest.js`). Each
 program inherits that id, so a dev server is found after its shell and its agent are gone. The server keeps only these
-variables, as an environment can hold secrets, and hides secrets in the command lines.
+variables, and `OBSERVER_PORT`, as an environment can hold secrets, and hides secrets in the command lines.
+
+A hook starts the main dashboard from a session, so its server has that session's id too. It is not shown: its
+`OBSERVER_PORT` is 4777. A dev dashboard, on another port, is shown.
 
 A Docker container does not run under the agent and has no such id, so the card does not show it.
 
