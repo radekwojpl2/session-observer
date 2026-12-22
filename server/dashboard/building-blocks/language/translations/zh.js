@@ -314,6 +314,7 @@ TRANSLATIONS.zh = (() => {
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
+    leftBehind: { title: '遗留内容', scratchpad: '临时文件夹', lastChange: x => `最后更改于 ${x}`, moreThan: x => `超过 ${x}`, cantMeasure: x => `无法测量该文件夹：${x}` },
     changes: {
       reading: '正在读取更改…', readingDiff: '正在读取差异…', cantRead: error => `无法读取更改：${error}`,
       notCommitted: '未提交', notCommittedCount: files => `${files}未提交`, branch: name => `分支 ${name}`,

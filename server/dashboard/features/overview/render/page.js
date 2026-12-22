@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Overview: stat tiles, then charts and lists for the session (or all activity), and a
-// session's Git card.
+// session's Git and Left behind cards.
 // Charts are drawn in px: measured card widths by chart, so the next draw matches its card.
 let measuredChartWidths = {};
 
@@ -20,7 +20,7 @@ function overviewChartsHtml(session, filterNote) {
     + turnChartHtml(turns, width, filterNote)
     + (session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '')
     + toolGroupCardsHtml()
-    + (session ? gitCardHtml(session) : '') // features/git
+    + (session ? gitCardHtml(session) + leftBehindCardHtml(session) : '') // features/git, features/left-behind
     + filesListHtml(events) + commandsListHtml(events) + subagentsListHtml(events) + problemsListHtml(events)
     + '</div>';
 }
@@ -114,6 +114,7 @@ function renderOverview(isSecondPass) {
       container.innerHTML = `<div class="empty">${escapeHtml(TEXT.sessionNotFound)}</div>`;
       return;
     }
+    refreshLeftBehind(session);
     container.innerHTML = withAnimationPhase(sessionOverviewHtml(session, filterNote), performance.now());
   }
   container.scrollTop = scrollTop;

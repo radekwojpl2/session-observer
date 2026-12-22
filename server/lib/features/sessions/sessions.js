@@ -3,7 +3,7 @@
 'use strict';
 const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
-const { DEFAULT_AGENT, toolsWithRole } = require('../../agents/registry');
+const { DEFAULT_AGENT, toolsWithRole, agentServer } = require('../../agents/registry');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
 const { summaryOf } = require('../summaries/summaries-repository');
@@ -26,7 +26,8 @@ const SUBAGENT_CALL_TOOLS = toolsWithRole('subagentCall');
 
 function newSession(id) {
   return {
-    id, agent: DEFAULT_AGENT, cwd: null, started: null, last: null, ended: false, endReason: null,
+    // scratchpad: the agent's own folder for the session's temporary files, when it names one (features/left-behind)
+    id, agent: DEFAULT_AGENT, cwd: null, scratchpad: null, started: null, last: null, ended: false, endReason: null,
     model: null, permission_mode: null, transcript_path: null, source: null,
     // the agent's process and when it started, from its newest SessionStart (none there: unknown; building-blocks/agent-window.js)
     // processGone: the server found that process ended; processTakenOver: a newer session started in it, and this one has
@@ -91,6 +92,8 @@ function updateSessionFields(session, event, data) {
   if (!session.started || event.ts < session.started) session.started = event.ts;
   if (!session.last || event.ts > session.last) session.last = event.ts;
   if (data.cwd) session.cwd = data.cwd;
+  const scratchpad = agentServer(session.agent)?.scratchpadOf?.(data);
+  if (scratchpad && typeof scratchpad === 'string') session.scratchpad = scratchpad;
   // a subagent's events carry the main transcript too: it is taken only while the session has none
   if (data.transcript_path && (!data.agent_transcript_path || !session.transcript_path)) session.transcript_path = data.transcript_path;
   if (data.permission_mode) session.permission_mode = data.permission_mode;

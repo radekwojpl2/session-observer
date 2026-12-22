@@ -314,6 +314,7 @@ TRANSLATIONS.ja = (() => {
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
+    leftBehind: { title: '残されたもの', scratchpad: 'スクラッチパッド', lastChange: x => `最終変更 ${x}`, moreThan: x => `${x} 超`, cantMeasure: x => `フォルダーを計測できませんでした: ${x}` },
     changes: {
       reading: '変更を読み込み中…', readingDiff: '差分を読み込み中…', cantRead: error => `変更を読み込めませんでした: ${error}`,
       notCommitted: '未コミット', notCommittedCount: files => `未コミット ${files}`, branch: name => `ブランチ ${name}`,

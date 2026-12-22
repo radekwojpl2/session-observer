@@ -48,6 +48,11 @@ each PR that `gh pr create`, `gh pr view` or `gh pr merge` printed. Click a row 
 PR number to open the PR. The server finds the commits in the repository's reflogs (`git reflog`), so `git commit -q`
 works too. It only reads the repository.
 
+The **Left behind** card shows the scratchpad folder that a Claude Code session left on disk: its path, the number of
+files, their size, the last change and the 5 largest entries. A session whose folder is gone or empty has no card, and
+neither has a session of another agent. The server measures the folder when you open the Overview, and about once a minute
+while it is open. It does not follow links, stops counting at 100,000 files, and deletes nothing.
+
 ## Route
 
 ![Route](route.jpg)

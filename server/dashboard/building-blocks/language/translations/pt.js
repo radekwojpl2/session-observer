@@ -316,6 +316,7 @@ TRANSLATIONS.pt = (() => {
     groupSub: (a, idle) => `${a} ativos${idle ? ` · ${idle} ociosos ocultos` : ''} · barras = últimos 15 min · clique para filtrar`,
     lastX: x => `último: ${x}`, barsHint: l => `barras: últimos 15 min · clique para filtrar por ${l}`,
     gitWork: { noBranch: 'sem branch', openTurn: 'clique para abrir o turno de origem' },
+    leftBehind: { title: 'Deixado no disco', scratchpad: 'Scratchpad', lastChange: x => `última alteração ${x}`, moreThan: x => `mais de ${x}`, cantMeasure: x => `Não foi possível medir a pasta: ${x}` },
     changes: {
       reading: 'Lendo as mudanças…', readingDiff: 'Lendo o diff…', cantRead: error => `Não foi possível ler as mudanças: ${error}`,
       notCommitted: 'Sem commit', notCommittedCount: files => `${files} sem commit`, branch: name => `branch ${name}`,

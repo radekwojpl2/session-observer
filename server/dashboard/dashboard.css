@@ -2290,6 +2290,7 @@ a.vchip:hover { text-decoration: underline; }
 #mid .vcard { padding: 16px 18px; border: 0; border-radius: var(--r-tile); background: var(--panel); }
 #mid .vcard > .vh { gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 #mid .vcard > .vh span { font-weight: 400; }
+#mid .left-path { margin-bottom: 8px; padding: 0 8px; font-size: 12.5px; overflow-wrap: anywhere; }
 #mid .vrow { padding: 5px 8px; border-bottom: 0; border-radius: 10px; }
 #mid .vrow:nth-child(even) { background: var(--row-alt); }
 #mid .vrow:hover { background: var(--panel-2); }

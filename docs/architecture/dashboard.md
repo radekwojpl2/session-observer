@@ -54,6 +54,7 @@ flowchart LR
 | `/api/export` | `export/` |
 | `/api/analyses`, `/api/sessions/<id>/analyses` | `analyses/` |
 | `POST /api/sessions/<id>/explain` | `explanations/` |
+| `/api/sessions/<id>/left-behind` | `left-behind/` |
 | `/api/usage` | `usage/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |

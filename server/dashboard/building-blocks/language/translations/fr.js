@@ -316,6 +316,7 @@ TRANSLATIONS.fr = (() => {
     groupSub: (a, idle) => `${a} actifs${idle ? ` · ${idle} inactifs masqués` : ''} · barres = 15 dernières min · cliquez pour filtrer`,
     lastX: x => `dernier : ${x}`, barsHint: l => `barres : 15 dernières min · cliquez pour filtrer sur ${l}`,
     gitWork: { noBranch: 'aucune branche', openTurn: 'cliquez pour ouvrir le tour d\'origine' },
+    leftBehind: { title: 'Laissé sur le disque', scratchpad: 'Scratchpad', lastChange: x => `dernière modification ${x}`, moreThan: x => `plus de ${x}`, cantMeasure: x => `Impossible de mesurer le dossier : ${x}` },
     changes: {
       reading: 'Lecture des modifications…', readingDiff: 'Lecture du diff…', cantRead: error => `Impossible de lire les modifications : ${error}`,
       notCommitted: 'Sans commit', notCommittedCount: files => `${files} sans commit`, branch: name => `branche ${name}`,
