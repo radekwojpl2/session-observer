@@ -37,14 +37,18 @@ function callsOfLog(text) {
 }
 
 async function callsOfFile(file) {
+  let handle;
   try {
-    const { size, mtimeMs: changed } = await fs.promises.stat(file), name = path.basename(file), before = read.get(name);
+    handle = await fs.promises.open(file);
+    const { size, mtimeMs: changed } = await handle.stat(), name = path.basename(file), before = read.get(name);
     if (before?.size === size && before.changed === changed) return before.calls;
-    const calls = callsOfLog(await fs.promises.readFile(file, 'utf8'));
+    const calls = callsOfLog(await handle.readFile('utf8'));
     read.set(name, { size, changed, calls });
     return calls;
   } catch {
     return []; // moved to the next day, or deleted, since it was listed
+  } finally {
+    await handle?.close();
   }
 }
 

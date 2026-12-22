@@ -79,12 +79,15 @@ test('how sure it is, from the time of the installation', () => {
 
 // ---- the managers' files, and the log
 
+const begun = new Set(); // the sessions with a prompt in the log
 const bash = (id, command, { ago = 5 * 60000, agent = 'claude', tool = 'Bash', result = 'PostToolUse' } = {}) => {
   const from = Date.now() - ago, data = { tool_name: tool, tool_use_id: `${id}-${command}`, tool_input: { command }, cwd: '/work' };
   const line = (event, time, extra) => JSON.stringify({ ts: new Date(time).toISOString(), event, session_id: id, agent, v: 1, data: extra });
   const file = at('data', 'sessions', new Date().toISOString().slice(0, 10), sessionLogKey(id) + '.jsonl');
-  if (!fs.existsSync(file)) write(file, line('UserPromptSubmit', from, { prompt: 'install  the\ntools' }) + '\n');
-  fs.appendFileSync(file, line('PreToolUse', from, data) + '\n' + line(result, from + 1000, data) + '\n');
+  const prompt = begun.has(id) ? '' : line('UserPromptSubmit', from, { prompt: 'install  the\ntools' }) + '\n';
+  begun.add(id);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, prompt + line('PreToolUse', from, data) + '\n' + line(result, from + 1000, data) + '\n');
 };
 const listed = async () => Object.fromEntries((await leftPackages()).map(each => [each.id, each]));
 
