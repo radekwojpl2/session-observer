@@ -3,6 +3,8 @@
 //   The window: the console the agent is attached to. Windows Terminal hosts it in a hidden pseudo-console window that
 // its own window owns; a classic console is a window of its own. When neither shows (an editor's built-in terminal, a
 // desktop app such as Codex's), the nearest parent process with a window of its own: the editor, or the app.
+//   Herdr: its terminals run under herdr-core, which outlives the window of herdr-app, so that window is found by the
+// app's name, and Focus asks the app to show the agent's terminal.
 'use strict';
 const { execFile, execFileSync, spawn } = require('child_process');
 
@@ -122,6 +124,10 @@ function Test-AgentProcess([int]$TargetPid, [double]$Started) {
   }
   return [bool]$start -and [Math]::Abs(([DateTimeOffset]$start).ToUnixTimeMilliseconds() - $Started) -le $StartTolerance
 }
+# the Herdr app that has a window: its command line runs under the same name, without one
+function Get-HerdrApp {
+  Get-Process -Name herdr-app -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+}
 function Find-AgentWindow([int]$TargetPid) {
   $window = [SessionObserverWindow]::ConsoleWindowOf($TargetPid)
   if ([SessionObserverWindow]::Usable($window)) { return $window }
@@ -129,6 +135,7 @@ function Find-AgentWindow([int]$TargetPid) {
   for ($i = 0; $i -lt 12 -and $p; $i++) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId
     if (-not $process -or $process.Name -eq 'explorer.exe') { break }
+    if ($process.Name -in 'herdr-core.exe', 'hc.exe') { $herdr = Get-HerdrApp; if ($herdr) { return $herdr.MainWindowHandle } }
     $handle = (Get-Process -Id $p -ErrorAction SilentlyContinue).MainWindowHandle
     if ($handle -and $handle -ne [IntPtr]::Zero) { return $handle }
     $p = $process.ParentProcessId
@@ -160,13 +167,33 @@ function scriptValues(pid, started) {
 // brings the window of process $TargetPid to the front and prints focused | refused | nowindow, or gone when that
 // process did not start at $TargetStarted. In a window of tabs (Windows Terminal), it first selects the agent's tab,
 // when one tab only is named as the agent's console (of two with one name, it can't tell which is the agent's).
+//   In Herdr, it then shows the agent's terminal: the one whose first process is the agent's parent right under
+// herdr-core (or hc, its short name; the agent itself may be the child of a launcher, as omp's). This comes after the answer is printed, so a
+// Herdr that is slow or refuses still leaves its window in front.
 const FOCUS_SCRIPT = String.raw`
+function Show-HerdrTerminal([int]$TargetPid) {
+  $p = $TargetPid; $first = 0; $core = $null
+  for ($i = 0; $i -lt 12 -and $p; $i++) {
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$p" -Property Name,ParentProcessId,ExecutablePath
+    if (-not $process) { return }
+    if ($process.Name -in 'herdr-core.exe', 'hc.exe') { $core = $process.ExecutablePath; break }
+    $first = $p; $p = $process.ParentProcessId
+  }
+  $app = Get-HerdrApp
+  if (-not $core -or -not $first -or -not $app) { return }
+  foreach ($terminal in (& $core ls --json | ConvertFrom-Json).terminals) {
+    if ((& $core get $terminal.address --json | ConvertFrom-Json).pid -ne $first) { continue }
+    & $app.Path do agent.focus --terminal $terminal.address | Out-Null
+    return
+  }
+}
 if (-not (Test-AgentProcess $TargetPid $TargetStarted)) { 'gone'; exit }
 $window = Find-AgentWindow $TargetPid
 if ($window -eq [IntPtr]::Zero) { 'nowindow'; exit }
 $tabs = @(Find-AgentTabs $window ([SessionObserverWindow]::TabTitleOf($TargetPid, $window)))
 if ($tabs.Count -eq 1) { try { $tabs[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { } }
 if ([SessionObserverWindow]::Focus($window)) { 'focused' } else { 'refused' }
+try { Show-HerdrTerminal $TargetPid } catch { }
 `;
 
 // brings the window of a running agent process to the front → { ok, reason? }; reason: gone | nowindow | refused | failed
