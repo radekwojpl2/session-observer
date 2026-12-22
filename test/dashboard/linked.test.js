@@ -26,23 +26,34 @@ const turns = [
 ];
 
 // a tab: the linked scripts with the surrounding page; channel: the BroadcastChannel the tabs share; hash: the
-// address it opened at
+// address it opened at; x: where its window is (tabs of one split view share the window); shown: false behind another tab
 // stored: the tab's sessionStorage, which a reload keeps
-function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
+function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = true, hash = '', x = 0, shown = true, stored = new Map(linked ? [['so.linked', 'on']] : []) } = {}) {
   const buttons = { linked: { dataset: {}, classList: { toggle() {} }, setAttribute() {} }, linkedTxt: { textContent: '' } };
   const picked = [];
+  const scopes = []; // the sessions selectScope opened in this tab
   const context = vm.createContext({
     state: { scope, view, events, sessions: new Map([['s1', { turns: sessionTurns }], ['s2', { turns: 1 }]]), selectedTurnKey: null, openEventSeqs: new Set() },
-    SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route',
-    location: { pathname: '/', hash }, viewNeedsDrawing: false,
+    SESSION_VIEWS: ['overview', 'route', 'chat', 'changes', 'context', 'analyze'], lastSessionView: 'route', ALL_SESSIONS: 'all',
+    location: { pathname: '/', hash }, viewNeedsDrawing: false, screenX: x, screenY: 0, outerWidth: 1600, outerHeight: 900,
     TEXT: { linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs` },
     setInterval: () => 0, addEventListener() {}, requestAnimationFrame() {},
     findTurn: key => turns.find(turn => turn.key === key),
     escapeHtml: text => String(text), elementById: id => buttons[id],
     sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
-    document: { addEventListener() {} },
+    document: {
+      visibilityState: shown ? 'visible' : 'hidden',
+      addEventListener() {},
+      createElement: () => ({ textContent: '' }),
+      head: { append: style => { buttons[style.id] = style; } },
+    },
     BroadcastChannel: function BroadcastChannel() { return channel.join(); },
   });
+  context.selectScope = id => {
+    scopes.push(id);
+    context.state.scope = id;
+    context.announceLinkedPlace(); // as the header does when it draws again
+  };
   context.selectTurn = (key, seq) => {
     picked.push([key, seq ?? null]);
     context.state.selectedTurnKey = key;
@@ -51,7 +62,15 @@ function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = 
   vm.runInContext(read('model.js'), context, { filename: 'linked/model.js' });
   vm.runInContext(read('controls.js'), context, { filename: 'linked/controls.js' });
   context.initLinkedControls();
-  return { context, picked, label: () => buttons.linkedTxt.textContent };
+  // setView(): a view change, as setView makes it (app/views.js)
+  const setView = next => { context.state.view = next; context.announceLinkedPlace(); };
+  // moveTo(): the tab goes to the window at x, or is shown or hidden, and says so (controls.js checks every second)
+  const moveTo = ({ x: nextX = context.screenX, shown: nextShown = context.document.visibilityState === 'visible' }) => {
+    context.screenX = nextX;
+    context.document.visibilityState = nextShown ? 'visible' : 'hidden';
+    context.announceLinkedPlace();
+  };
+  return { context, picked, scopes, setView, moveTo, label: () => buttons.linkedTxt.textContent, outline: () => buttons.linkedBeside?.textContent ?? '' };
 }
 
 // a BroadcastChannel: what one member posts, every other member gets
@@ -166,4 +185,126 @@ test('Linked turned off in a tab opened from a link stays off at a reload, thoug
   opened.context.setLinked(false);
   const reloaded = tab(sharedChannel(), { hash, stored });
   assert.equal(vm.runInContext('isLinked', reloaded.context), false);
+});
+
+// #299: a session picked on Home or Usage opens in the linked tabs beside it
+test('a session picked on Home or Usage opens in the linked tab beside it, and the picking tab stays', () => {
+  for (const view of ['home', 'usage']) {
+    const channel = sharedChannel();
+    const list = tab(channel, { view }), chat = tab(channel, { view: 'chat' });
+    assert.equal(list.context.sendLinkedSession('s2'), true, view);
+    assert.deepEqual(chat.scopes, ['s2'], 'the tab beside opens it, in the view it shows');
+    assert.equal(chat.context.state.view, 'chat');
+    assert.deepEqual(list.scopes, [], 'the picking tab does not change');
+    assert.match(list.outline(), /data-home-session="s2"/, 'it marks the session the tab beside shows');
+    assert.doesNotMatch(list.outline(), /"s1"/);
+  }
+});
+
+// a new split view: both tabs show a session, and the first pick is in the sessions list of one of them
+test('a session picked in a session view tab opens in that tab and in the tab beside', () => {
+  const channel = sharedChannel();
+  const changes = tab(channel, { view: 'changes' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(changes.context.sendLinkedSession('s2'), false, 'the session opens in its own tab too');
+  changes.context.selectScope('s2'); // as the click does (sessions/controls.js)
+  assert.deepEqual(chat.scopes, ['s2'], 'and in the tab beside, in its own view');
+  assert.equal(chat.context.state.view, 'chat');
+  assert.equal(chat.context.sendLinkedSession('s1'), false);
+  assert.deepEqual(changes.scopes, ['s2', 's1'], 'either tab can pick');
+});
+
+test('Compare sends no session: its picks fill its own slots', () => {
+  const channel = sharedChannel();
+  const compare = tab(channel, { view: 'compare' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(compare.context.sendLinkedSession('s2'), false);
+  assert.deepEqual(chat.scopes, []);
+});
+
+test('no tab follows, or Linked is off: the session opens in the picking tab, as today', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' });
+  tab(channel, { view: 'home' });
+  tab(channel, { view: 'compare' });
+  const off = tab(channel, { view: 'chat', linked: false });
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'a Home, a Compare and a tab not linked do not follow');
+  assert.deepEqual(off.scopes, []);
+  home.context.setLinked(false);
+  tab(channel, { view: 'chat' });
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'Linked is off in the picking tab');
+});
+
+test('two tabs follow: both open the session, each in its own view', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), chat = tab(channel, { view: 'chat' }), changes = tab(channel, { view: 'changes', scope: 's2' });
+  home.context.sendLinkedSession('s1');
+  assert.deepEqual(chat.scopes, [], 'it shows s1 already');
+  assert.deepEqual(changes.scopes, ['s1']);
+  assert.equal(changes.context.state.view, 'changes');
+});
+
+test('a tab that leaves its session view stops following, and loses its mark', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), other = tab(channel, { view: 'chat' });
+  assert.match(home.outline(), /"s1"/);
+  other.setView('home');
+  assert.equal(home.outline(), '', 'the mark goes as soon as the tab says where it is');
+  assert.equal(home.context.sendLinkedSession('s2'), false);
+  other.setView('route');
+  assert.equal(home.context.sendLinkedSession('s2'), true);
+  assert.deepEqual(other.scopes, ['s2']);
+});
+
+test('All activity, or a session the tab beside does not know, is not sent or not opened', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), chat = tab(channel, { view: 'chat' });
+  assert.equal(home.context.sendLinkedSession('all'), false);
+  home.context.sendLinkedSession('s9');
+  assert.deepEqual(chat.scopes, []);
+});
+
+// Linked works only between the two tabs of one split view: both shown, in the same window
+test('a linked tab in another window, or behind another tab, is not linked with this one', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), elsewhere = tab(channel, { view: 'chat', x: 1600 }), behind = tab(channel, { view: 'chat', shown: false });
+  assert.equal(home.label(), 'Linked', 'it counts neither');
+  assert.equal(home.context.sendLinkedSession('s2'), false, 'the session opens in this tab, as without Linked');
+  assert.deepEqual(elsewhere.scopes, []);
+  assert.deepEqual(behind.scopes, []);
+  const chat = tab(channel, { view: 'chat' });
+  chat.context.announceLinkedTurn('s1:4');
+  assert.deepEqual(elsewhere.picked, [], 'a turn does not go to another window');
+  assert.deepEqual(behind.picked, [], 'or to a tab behind another');
+});
+
+test('a tab put into the split view links; one taken out of it, or hidden, unlinks', () => {
+  const channel = sharedChannel();
+  const home = tab(channel, { view: 'home' }), other = tab(channel, { view: 'chat', x: 1600 });
+  assert.equal(home.label(), 'Linked');
+  other.moveTo({ x: 0 });
+  assert.equal(home.label(), 'Linked · 2 tabs');
+  assert.equal(home.context.sendLinkedSession('s2'), true);
+  assert.deepEqual(other.scopes, ['s2']);
+  other.moveTo({ shown: false });
+  assert.equal(home.label(), 'Linked');
+  assert.equal(home.context.sendLinkedSession('s1'), false);
+  assert.equal(home.outline(), '', 'the mark goes too');
+});
+
+// "started by" and "started" in a session's header (sessions/links.js): a pick like one in the sessions list
+test('a link to the session that started this one, or that it started, opens in the tab beside too', () => {
+  const channel = sharedChannel();
+  const route = tab(channel, { view: 'route' }), chat = tab(channel, { view: 'chat' });
+  const { context } = route, clicks = [];
+  const pageElement = context.elementById;
+  context.elementById = id => (id === 'sessions' ? { addEventListener() {} } : pageElement(id));
+  context.document.addEventListener = (name, listener) => { if (name === 'click') clicks.push(listener); };
+  context.initSessionsSizeControls = () => {};
+  context.openSessionView = view => { context.state.view = view; };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../server/dashboard/features/sessions/controls.js'), 'utf8'), context, { filename: 'sessions/controls.js' });
+  context.initSessionsControls();
+  const link = { dataset: { openSession: 's2' } };
+  for (const click of clicks) click({ target: { closest: selector => (selector === '[data-open-session]' ? link : null) }, preventDefault() {}, stopPropagation() {} });
+  assert.deepEqual(route.scopes, ['s2']);
+  assert.deepEqual(chat.scopes, ['s2']);
+  assert.equal(chat.context.state.view, 'chat', 'in the view it shows');
 });

@@ -202,7 +202,7 @@ TRANSLATIONS.fr = (() => {
     busyTitle: 'Sessions actuellement au milieu d’un tour', working: n => `${n} au travail`,
     freezeTitle: 'Figer l’écran ; les nouveaux événements sont mis de côté et appliqués à la reprise',
     freeze: 'Figer', unfreeze: n => `Reprendre${n ? ` (${n} nouveaux)` : ''}`,
-    linked: 'Lié', linkedTabs: n => `Lié · ${n} onglets`, linkedTitle: 'Choisir le même tour dans les autres onglets liés qui affichent cette session, par exemple un onglet à côté dans la vue partagée du navigateur',
+    linked: 'Lié', linkedTabs: n => `Lié · ${n} onglets`, linkedTitle: 'Lier cet onglet à l’onglet voisin dans la vue partagée du navigateur : une session ou un tour choisi dans l’un s’ouvre aussi dans l’autre',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Thème', glassLabel: 'Verre', settingsViewsSub: 'dans la barre latérale et la barre d’outils · leurs touches', alwaysShown: 'toujours visible', storageSub: 'ce qui est sur le disque, anciens jours, Vider le journal',
     needYouCount: n => `${n} vous attend${n === 1 ? '' : 'ent'}`,

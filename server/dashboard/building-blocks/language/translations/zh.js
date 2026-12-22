@@ -200,7 +200,7 @@ TRANSLATIONS.zh = (() => {
     busyTitle: '当前正处于某一轮中的会话', working: n => `${n} 个进行中`,
     freezeTitle: '冻结画面；新事件会先缓存，恢复时再应用',
     freeze: '冻结', unfreeze: n => `恢复${n ? `（${n} 条新事件）` : ''}`,
-    linked: '联动', linkedTabs: n => `联动 · ${n} 个标签页`, linkedTitle: '在显示此会话的其他联动标签页中选中同一轮，例如浏览器分屏视图中旁边的标签页',
+    linked: '联动', linkedTabs: n => `联动 · ${n} 个标签页`, linkedTitle: '将此标签页与浏览器分屏视图中旁边的标签页联动：在一个中选中的会话或轮次也会在另一个中打开',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: '主题', glassLabel: '玻璃', settingsViewsSub: '侧边栏和工具栏 · 快捷键', alwaysShown: '始终显示', storageSub: '磁盘上的内容、旧的日期、清空日志',
     needYouCount: n => `${n} 个等你处理`,

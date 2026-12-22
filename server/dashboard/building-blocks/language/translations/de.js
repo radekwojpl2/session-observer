@@ -202,7 +202,7 @@ TRANSLATIONS.de = (() => {
     busyTitle: 'Sitzungen, die gerade mitten in einer Runde sind', working: n => `${n} aktiv`,
     freezeTitle: 'Bildschirm einfrieren; neue Ereignisse werden gepuffert und beim Fortsetzen übernommen',
     freeze: 'Einfrieren', unfreeze: n => `Fortsetzen${n ? ` (${n} neu)` : ''}`,
-    linked: 'Verknüpft', linkedTabs: n => `Verknüpft · ${n} Tabs`, linkedTitle: 'Dieselbe Runde in den anderen verknüpften Tabs wählen, die diese Sitzung zeigen, zum Beispiel in einem Tab daneben in der geteilten Ansicht des Browsers',
+    linked: 'Verknüpft', linkedTabs: n => `Verknüpft · ${n} Tabs`, linkedTitle: 'Diesen Tab mit dem Tab daneben in der geteilten Ansicht des Browsers verknüpfen: Eine in einem Tab gewählte Sitzung oder Runde öffnet sich auch im anderen',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Design', glassLabel: 'Glas', settingsViewsSub: 'in Seitenleiste und Werkzeugleiste · ihre Tasten', alwaysShown: 'immer sichtbar', storageSub: 'was auf der Platte liegt, alte Tage, Log leeren',
     needYouCount: n => `${n} wart${n === 1 ? 'et' : 'en'} auf dich`,
