@@ -204,6 +204,7 @@ TRANSLATIONS.pl = (() => {
     busyTitle: 'Sesje, które są teraz w trakcie tury', working: n => `pracuje: ${n}`,
     freezeTitle: 'Zatrzymaj ekran; nowe zdarzenia są buforowane i pojawią się po wznowieniu',
     freeze: 'Zatrzymaj', unfreeze: n => `Wznów${n ? ` (nowe: ${n})` : ''}`,
+    linked: 'Połączone', linkedTabs: n => `Połączone · ${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'karty' : 'kart'}`, linkedTitle: 'Wybieraj tę samą turę w innych połączonych kartach z tą sesją, na przykład w karcie obok w podzielonym widoku przeglądarki',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'Motyw', glassLabel: 'Szkło', settingsViewsSub: 'na pasku bocznym i pasku narzędzi · ich klawisze', alwaysShown: 'zawsze widoczny', storageSub: 'co jest na dysku, stare dni, Wyczyść log',
     needYouCount: n => `Czeka na Ciebie: ${n}`,

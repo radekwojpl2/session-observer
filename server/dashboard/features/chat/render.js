@@ -44,7 +44,7 @@ function chatTurnHeader(turn, sessionTurns) {
     subagents ? escapeHtml(countOf(subagents, 'subagent')) : '',
     turn.problemCount ? `<span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : '',
   ].filter(Boolean);
-  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><span class="cthp">${parts.join(' · ')}</span></div>`;
+  return `<div class="cturn ${classes}" data-tk="${escapeHtml(turn.key)}"><div class="cth" data-key="${escapeHtml(turn.key)}" title="${escapeHtml(TEXT.openTurn)}"><a class="cthp" ${turnLinkAttributes(turn.key, 'chat')}>${parts.join(' · ')}</a></div>`;
 }
 
 // a chip: a white pill, its kind as a small tag (the icon and the tool's name), then what it was about and how long it took

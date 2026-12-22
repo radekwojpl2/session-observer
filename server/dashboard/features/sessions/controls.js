@@ -133,6 +133,7 @@ function initSessionsControls() {
     if (!card) return;
     openSessionViews(card.dataset.id); // from Home, Usage or Compare, on to the session's views (app/views.js)
     void selectScope(card.dataset.id);
+    if (isSessionsOverlay()) setSessionsHidden(true); // over the view (size.js): picked, it gives the view back
   };
   initSessionsSizeControls();
   elementById('sessions').addEventListener('mouseover', event => hoverSession(event.target.closest('.sess-list .card')?.dataset.id ?? null));

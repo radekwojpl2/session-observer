@@ -105,11 +105,12 @@ function changesDiffHtml(sessionId, shown) {
   return `<div class="chg-code" tabindex="0"><div class="chg-lines">${hunks.map(hunk => hunkHtml(hunk, language)).join('')}</div></div>${cut ? `<p class="chg-note muted">${escapeHtml(text.diffCut)}</p>` : ''}`;
 }
 
-// the turn a file comes from, as a link to it; "likely" when the log does not say that the call changed the file
+// the turn a file comes from, as a link to Route at the call that changed the file; "likely" when the log does not say
+// that the call changed the file
 function changesTurnHtml(file) {
   const text = TEXT.changes, turn = file.turn && turnOfCall(file.turn.seq);
   if (!turn) return turnNotKnownHtml();
-  return `<span class="chg-turn"><button type="button" data-chg-turn="${file.turn.seq}" title="${escapeHtml(text.openTurn)}">${escapeHtml(turn.label)} ↗</button>${file.turn.likely ? ` <span class="muted" title="${escapeHtml(text.likelyTitle)}">${escapeHtml(text.likely)}</span>` : ''}</span>`;
+  return `<span class="chg-turn"><a data-chg-turn="${file.turn.seq}" ${turnLinkAttributes(turn.key, 'route', file.turn.seq)} title="${escapeHtml(text.openTurn)}">${escapeHtml(turn.label)} ↗</a>${file.turn.likely ? ` <span class="muted" title="${escapeHtml(text.likelyTitle)}">${escapeHtml(text.likely)}</span>` : ''}</span>`;
 }
 
 // the panel as it was last drawn with its diff: it stays until the next file's diff is read, so the page does not flicker

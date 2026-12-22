@@ -200,6 +200,7 @@ TRANSLATIONS.ja = (() => {
     busyTitle: '現在ターンの途中にあるセッション', working: n => `作業中 ${n}`,
     freezeTitle: '画面を固定します。新しいイベントは保留され、再開時に反映されます',
     freeze: '固定', unfreeze: n => `再開${n ? `（新着 ${n}）` : ''}`,
+    linked: '連動', linkedTabs: n => `連動 · ${n} タブ`, linkedTitle: 'このセッションを表示している他の連動タブでも同じターンを選びます（ブラウザの分割ビューで隣にあるタブなど）',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
     themeLabel: 'テーマ', glassLabel: 'ガラス', settingsViewsSub: 'サイドバーとツールバー · キー', alwaysShown: '常に表示', storageSub: 'ディスク上のデータ、古い日、ログを消去',
     needYouCount: n => `対応待ち ${n}`,

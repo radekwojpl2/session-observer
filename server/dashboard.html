@@ -18,6 +18,8 @@
   <div class="tools" id="tools">
     <span class="pill" data-t-title="connTitle" title="Live connection to the local server"><span class="dot" id="conn"></span><span id="connTxt" data-t="connecting">connecting…</span></span>
     <span class="pill" id="hdrBusy" data-t-title="busyTitle" title="Sessions currently in the middle of a turn"></span>
+    <!-- Linked: this tab and the other linked tabs of this dashboard pick the same turn (features/linked) -->
+    <button id="linked" type="button" hidden aria-pressed="false" data-t-title="linkedTitle" title="Pick the same turn in the other linked tabs that show this session, such as a tab beside this one in the browser's split view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span id="linkedTxt">Linked</span></button>
     <button id="pause" data-t-title="freezeTitle" title="Freeze the screen; new events are buffered and applied when you resume">Freeze</button>
     <button id="keysHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts (?)">?</button>
     <!-- the settings: theme, notifications, language, the optional model, and Storage apart at the bottom -->
@@ -34,6 +36,10 @@
         <label class="hmenu-line" data-t-title="glassTitle"><span data-t="glassLabel">Glass</span><input type="checkbox" class="hswitch-box" id="glass"><span class="hswitch" aria-hidden="true"></span></label>
         <div class="hmenu-line"><span class="hsel hsel-wide"><select id="notify"></select></span></div>
         <label class="hmenu-line"><span data-t="language">Language</span><span class="hsel"><select id="lang" data-t-title="language" data-t-aria="language" title="Language" aria-label="Language"></select></span></label>
+        <!-- a compact window keeps only the status, Linked and Settings in the header: these come here (dashboard.css) -->
+        <button class="hmenu-compact" id="pauseMenu" type="button"></button>
+        <button class="hmenu-compact" id="keysHelpMenu" type="button"></button>
+        <a class="hmenu-link hmenu-compact" id="repoLinkMenu" target="_blank" rel="noopener noreferrer"><span data-t="githubTitle">Session Observer on GitHub</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h10.5V15M19.5 4.5 6 18"/></svg></a>
         <a class="hmenu-link" id="reportIssue" target="_blank" rel="noopener noreferrer"><span data-t="reportIssue">Report an issue</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h10.5V15M19.5 4.5 6 18"/></svg></a>
         <hr>
         <div class="hmenu-section">
@@ -190,6 +196,8 @@
 <script src="dashboard/features/changes/graph.js"></script>
 <script src="dashboard/features/changes/render.js"></script>
 <script src="dashboard/features/changes/controls.js"></script>
+<script src="dashboard/features/linked/model.js"></script>
+<script src="dashboard/features/linked/controls.js"></script>
 <script src="dashboard/features/analyze/preferences/model.js"></script>
 <script src="dashboard/features/analyze/model.js"></script>
 <script src="dashboard/features/analyze/render.js"></script>

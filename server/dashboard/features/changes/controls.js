@@ -28,6 +28,13 @@ function openTurnOfChange(seq) {
   selectTurn(turn.key, seq);
 }
 
+// the file shown now: its turn goes to the linked tabs, so one of them can show it in Chat beside this one
+function announceShownChange(sessionId) {
+  const shown = shownChange(sessionId, changesGroups(changesView.data));
+  const seq = shown?.group.files[shown.index]?.turn?.seq, turn = seq && turnOfCall(seq);
+  if (turn) announceLinkedTurn(turn.key, seq);
+}
+
 function initChangesControls() {
   viewBox().addEventListener('click', event => {
     const target = state.view === 'changes' && event.target.closest('[data-chg-list], [data-chg-toggle], [data-chg-file], [data-chg-step], [data-chg-turn]');
@@ -35,8 +42,13 @@ function initChangesControls() {
     if (!target || !data) return;
     if (target.dataset.chgTurn) return openTurnOfChange(Number(target.dataset.chgTurn));
     if (target.dataset.chgList !== undefined) setChangesListCollapsed(!isChangesListCollapsed);
-    else if (target.dataset.chgFile !== undefined) pickChange(sessionId, target.dataset.chgGroup, target.dataset.chgFile);
-    else if (target.dataset.chgStep) stepChange(sessionId, Number(target.dataset.chgStep));
+    else if (target.dataset.chgFile !== undefined) {
+      pickChange(sessionId, target.dataset.chgGroup, target.dataset.chgFile);
+      announceShownChange(sessionId);
+    } else if (target.dataset.chgStep) {
+      stepChange(sessionId, Number(target.dataset.chgStep));
+      announceShownChange(sessionId);
+    }
     else setChangesGroupOpen(sessionId, target.dataset.chgToggle, target.getAttribute('aria-expanded') !== 'true');
     viewNeedsDrawing = true;
   });
