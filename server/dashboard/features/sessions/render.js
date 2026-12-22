@@ -110,7 +110,7 @@ function sessionCardHtml(session, show) {
   const compared = compareSlotOf(session.id) >= 0, pin = sessionPinHtml(session, 'sidebar-session-pin');
   const deleteButton = `<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">${iconSvg('trash')}</button>`;
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}" data-id="${escapeHtml(session.id)}">
-        <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<span class="name">${name}</span>${agentTag}<span class="sacts"><span class="sacts-pill">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>
+        <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<a class="name" ${sessionLinkAttributes(session.id)}>${name}</a>${agentTag}<span class="sacts"><span class="sacts-pill">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
         ${firstPrompt}<div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>

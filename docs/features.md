@@ -156,8 +156,10 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Filters | Range, order, search, agent, project, tool group, problems only. | — |
 | Desktop notifications | Tells you when a session needs you. Optional: when a turn ends. | [README.md](../README.md#desktop-notifications) |
 | Keyboard shortcuts | Keys 1–9 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
+| Linked tabs | Two dashboard tabs in the browser's split view, with **Linked** on in both, follow each other: a turn or a session picked in one opens in the other. Microsoft Edge: turn on split screen first. | [README.md](../README.md#split-view) |
 | Views | **⚙ Settings → Views** shows or hides each view in the sidebar and toolbar, and its key. Home and Usage are always shown. | — |
 | Session names | The name that the agent gives a session (Claude Code's title) shows in the lists and on each view. | — |
+| What's new | After an update with new features, the version number has a dot. A click opens the release notes, and the dot goes away. | — |
 | Languages | 10 languages. | [README.md](../README.md#languages) |
 | Storage | Deletes the days before a date. | [guide.md](guide.md#storage) |
 | Summaries from a model | Optional. A local or cloud model says what each session does: what the agent does now while a turn runs, what it got done (or why it stopped) once the turn ends, and a short name for each turn on the Route and the Overview. | [guide.md](guide.md#summaries-from-a-model) |

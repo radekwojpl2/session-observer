@@ -131,8 +131,12 @@ function initSessionsControls() {
     if (olderButton) return loadOlderSessions(olderButton);
     const card = event.target.closest('.card');
     if (!card) return;
-    openSessionViews(card.dataset.id); // from Home, Usage or Compare, on to the session's views (app/views.js)
-    void selectScope(card.dataset.id);
+    // with Linked on, the linked tab beside this one opens it too; from Home or Usage, this tab then stays (features/linked)
+    if (!sendLinkedSession(card.dataset.id)) {
+      openSessionViews(card.dataset.id); // from Home, Usage or Compare, on to the session's views (app/views.js)
+      void selectScope(card.dataset.id);
+    }
+    if (isSessionsOverlay()) setSessionsHidden(true); // over the view (size.js): picked, it gives the view back
   };
   initSessionsSizeControls();
   elementById('sessions').addEventListener('mouseover', event => hoverSession(event.target.closest('.sess-list .card')?.dataset.id ?? null));
@@ -144,6 +148,7 @@ function initSessionsControls() {
     if (!link) return;
     event.preventDefault();
     event.stopPropagation();
+    if (sendLinkedSession(link.dataset.openSession)) return; // a linked tab beside this one opens it (features/linked)
     openSessionView('route', link.dataset.openSession);
     void selectScope(link.dataset.openSession);
   }, true);

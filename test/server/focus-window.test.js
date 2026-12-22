@@ -328,6 +328,102 @@ test('macOS: only the terminal the agent runs in is asked for its tab', () => {
   assert.deepEqual(mac.terminalsToAsk(tmux, 701).map(each => each.terminal.name), ['Terminal', 'iTerm2']);
 });
 
+test('macOS: an agent in Herdr is shown by the Herdr app, not by its core or another terminal', async () => {
+  const mac = require('../../server/lib/building-blocks/agent-window-macos');
+  const core = '/Users/me/.local/share/herdr-core/active/Herdr Core.app/Contents/MacOS/herdr-core';
+  const app = '/Applications/Herdr.app/Contents/MacOS/herdr-app';
+  // omp's launcher starts omp, so the terminal's first process is two up
+  const terminals = [`  800     1    01:00:00 ??       ${core}`, '  801   800    00:30 ttys010  -zsh', '  802   801    00:20 ttys010  /Users/me/.bun/bin/omp', '  803   802    00:20 ttys010  /Users/me/.bun/bin/bun'];
+  const open = mac.parseProcessTable([MAC_PROCESSES, ...terminals, `  810     1    00:40 ??       ${app}`].join('\n'), PS_AT);
+  const herdr = mac.herdrOf(open, 803);
+  assert.deepEqual(herdr, { core, first: 801, app, bundle: '/Applications/Herdr.app' });
+  assert.equal(mac.appOfAgent(open, 803), '/Applications/Herdr.app');
+  assert.deepEqual(mac.terminalsToAsk(open, 803), [], 'no other terminal asks for permission');
+  assert.equal(mac.herdrOf(open, 403), null, 'an agent in Terminal leaves an open Herdr alone');
+  assert.equal(mac.herdrOf(mac.parseProcessTable([MAC_PROCESSES, ...terminals].join('\n'), PS_AT), 803), null, 'its app is closed');
+
+  const asked = [];
+  const ask = async (program, args) => {
+    asked.push([program, ...args]);
+    return args[0] === 'ls' ? '{"terminals":[{"address":"t1"},{"address":"t3"}]}' : args[0] === 'get' ? JSON.stringify({ pid: { t1: 700, t3: 801 }[args[1]] }) : '{}';
+  };
+  assert.equal(await mac.showHerdrTerminal(herdr, ask), true);
+  assert.deepEqual(asked.at(-1), [app, 'do', 'agent.focus', '--terminal', 't3']);
+  assert.equal(await mac.showHerdrTerminal({ ...herdr, first: 999 }, ask), false);
+  assert.equal(await mac.showHerdrTerminal(herdr, async () => { throw new Error('no answer'); }), false);
+});
+
+// agent-window-macos.js with stand-ins for the programs it runs: answer(program, args) → what it prints; it throws when
+// the program fails. ran: each run, as [program, ...args]
+function macWith(answer) {
+  const childProcess = require('node:child_process');
+  const file = require.resolve('../../server/lib/building-blocks/agent-window-macos');
+  const { execFile } = childProcess, loaded = require.cache[file], ran = [];
+  childProcess.execFile = (program, args, options, done) => {
+    ran.push([program, ...args]);
+    let output, error = null;
+    try { output = answer(program, args) || ''; } catch (failure) { error = failure; }
+    setImmediate(() => done(error, output || '', error ? error.message : ''));
+  };
+  delete require.cache[file];
+  try { return { mac: require(file), ran }; } finally {
+    childProcess.execFile = execFile;
+    if (loaded) require.cache[file] = loaded; else delete require.cache[file];
+  }
+}
+const HERDR_CORE = '/Users/me/.local/share/herdr-core/active/Herdr Core.app/Contents/MacOS/herdr-core';
+const HERDR_APP = '/Applications/Herdr.app/Contents/MacOS/Herdr';
+const HERDR_PROCESSES = [MAC_PROCESSES, '  800     1    01:00:00 ??       ' + HERDR_CORE, '  801   800    00:30 ttys010  -zsh',
+  '  802   801    00:20 ttys010  /usr/local/bin/claude', '  810     1    00:40 ??       ' + HERDR_APP].join('\n');
+const startedAgo = seconds => Date.now() - seconds * 1000;
+
+test('macOS: Focus opens Herdr and then shows the terminal of the agent', async () => {
+  let refuses = false;
+  const { mac, ran } = macWith((program, args) => {
+    if (program === 'ps') return HERDR_PROCESSES;
+    if (program === HERDR_CORE) return args[0] === 'ls' ? '{"terminals":[{"address":"t1"},{"address":"t2"}]}' : JSON.stringify({ pid: args[1] === 't2' ? 801 : 700 });
+    if (program === HERDR_APP && refuses) throw new Error('refused');
+  });
+  assert.deepEqual(await mac.focusWindow(802, startedAgo(20)), { ok: true });
+  assert.deepEqual(ran.slice(1), [['open', '-a', '/Applications/Herdr.app'], [HERDR_CORE, 'ls', '--json'], [HERDR_CORE, 'get', 't1', '--json'],
+    [HERDR_CORE, 'get', 't2', '--json'], [HERDR_APP, 'do', 'agent.focus', '--terminal', 't2']]);
+  refuses = true;
+  assert.deepEqual(await mac.focusWindow(802, startedAgo(20)), { ok: true }, 'its window is in front all the same');
+  assert.deepEqual(await mac.focusWindow(802, startedAgo(9000)), { ok: false, reason: 'gone' }, 'another process has its id');
+});
+
+test('macOS: Focus selects the tab in Terminal, and says when it may not', async () => {
+  let failure = null;
+  const { mac, ran } = macWith(program => {
+    if (program === 'ps') return HERDR_PROCESSES;
+    if (failure && (program === 'open' || program === 'osascript')) throw new Error(failure);
+    return program === 'osascript' ? 'focused\n' : '';
+  });
+  assert.deepEqual(await mac.focusWindow(403, startedAgo(58 * 60 + 30)), { ok: true });
+  assert.deepEqual(ran.map(each => each[0]), ['ps', 'osascript'], 'an open Herdr is left alone');
+  failure = 'Not authorized to send Apple events (-1743)';
+  assert.deepEqual(await mac.focusWindow(403, startedAgo(58 * 60 + 30)), { ok: false, reason: 'notAllowed' });
+});
+
+test('macOS: the picture of an agent in Herdr is of the window of the Herdr app', async () => {
+  const png = Buffer.alloc(24);
+  png.write('IHDR', 12, 'latin1');
+  png.writeUInt32BE(1140, 16);
+  let windows = '[{"id":"77","onscreen":true}]';
+  const { mac, ran } = macWith((program, args) => {
+    if (program === 'ps') return HERDR_PROCESSES;
+    if (program === 'osascript') return /CGWindowListCopyWindowInfo/.test(args[3]) ? windows : 'true';
+    if (program === 'screencapture') fs.writeFileSync(args.at(-1), png);
+    if (program === 'sips') fs.writeFileSync(args.at(-1), 'jpeg');
+  });
+  const picture = await mac.pictureOfWindow(802, startedAgo(20), 320);
+  assert.deepEqual({ ...picture, image: String(picture.image) }, { ok: true, image: 'jpeg', window: '77', inFront: null });
+  assert.equal(ran.find(each => each[0] === 'osascript').at(-1), '810', 'the windows of the Herdr app, not of its core');
+  assert.ok(ran.find(each => each[0] === 'sips').includes('320'), 'made smaller');
+  windows = '[]';
+  assert.deepEqual(await mac.pictureOfWindow(802, startedAgo(20), 320), { ok: false, reason: 'nowindow' });
+});
+
 test('two readings of one start count as the same within a few seconds', () => {
   const { sameStart } = require('../../server/lib/building-blocks/agent-window');
   assert.equal(sameStart(STARTED, STARTED + 1500), true);

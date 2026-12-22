@@ -177,6 +177,7 @@ function setView(id, historyMode = 'push') {
   renderDetails(); // Details follows the Context view's order
   if (id === 'overview') scheduleRender('mid');
   if (id === 'usage') showUsage();
+  if (typeof announceLinkedPlace === 'function') announceLinkedPlace(); // the linked tabs learn the view (features/linked)
 }
 
 function viewHtml() {

@@ -26,10 +26,27 @@ function setSessionsWidth(width, remember = true) {
 // the views are sized from their box: the page's resize handler redraws them
 const relayoutAfterSessions = () => dispatchEvent(new Event('resize'));
 
+// a compact window (half a screen, as in the browser's split view): the list is a rail, and opens over the view
+// ("overlay") until a session is picked. Its choice is not remembered: the wide window keeps its own.
+const COMPACT_QUERY = '(min-width: 761px) and (max-width: 1200px)';
+const isCompactWindow = () => matchMedia(COMPACT_QUERY).matches;
+
+function applySessionsState() {
+  const panels = elementById('panels');
+  if (isCompactWindow()) panels.dataset.sessions = panels.dataset.sessions === 'overlay' ? 'overlay' : 'hidden';
+  else if (storage.get(SETTING_KEYS.sessionsHidden)) panels.dataset.sessions = 'hidden';
+  else delete panels.dataset.sessions;
+}
+
+const isSessionsOverlay = () => elementById('panels').dataset.sessions === 'overlay';
+
 function setSessionsHidden(hidden) {
-  storage.set(SETTING_KEYS.sessionsHidden, hidden ? '1' : '');
-  if (hidden) elementById('panels').dataset.sessions = 'hidden';
-  else delete elementById('panels').dataset.sessions;
+  if (isCompactWindow()) elementById('panels').dataset.sessions = hidden ? 'hidden' : 'overlay';
+  else {
+    storage.set(SETTING_KEYS.sessionsHidden, hidden ? '1' : '');
+    if (hidden) elementById('panels').dataset.sessions = 'hidden';
+    else delete elementById('panels').dataset.sessions;
+  }
   hoverSession(null);
   relayoutAfterSessions();
   (hidden ? elementById('sessionsShow') : elementById('sessionsHide'))?.focus({ preventScroll: true });
@@ -71,12 +88,22 @@ function initSessionsSplitter() {
 
 function initSessionsSizeControls() {
   setSessionsWidth(savedSessionsWidth(), false);
-  if (storage.get(SETTING_KEYS.sessionsHidden)) elementById('panels').dataset.sessions = 'hidden';
+  applySessionsState();
+  matchMedia(COMPACT_QUERY).addEventListener('change', () => { applySessionsState(); relayoutAfterSessions(); });
   initSessionsSplitter();
   elementById('sessionsWrap').addEventListener('click', event => {
     if (event.target.closest('#sessionsShow')) setSessionsHidden(false);
     else if (event.target.closest('#sessionsHide')) setSessionsHidden(true);
   });
+  // the list over the view closes on a click outside it, or on Esc
+  document.addEventListener('pointerdown', event => {
+    if (isSessionsOverlay() && !elementById('sessionsWrap').contains(event.target)) setSessionsHidden(true);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !isSessionsOverlay() || document.querySelector('dialog[open]')) return;
+    event.stopImmediatePropagation(); // Esc closes the list, not the turn
+    setSessionsHidden(true);
+  }, true);
   // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
   addEventListener('resize', () => {
     const current = parseFloat(document.documentElement.style.getPropertyValue('--sessions-w'));

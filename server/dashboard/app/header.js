@@ -5,13 +5,19 @@
 const PAGE_TITLE = document.title;
 const REPO_URL = 'https://github.com/radekwojpl2/session-observer';
 
-// the server's version, linked to its release notes (release-please tags each release v<version>)
+// the server's version, linked to its release notes (release-please tags each release v<version>). After an update with
+// new features it has a dot, and links to the notes of the release that brought them, until it is clicked
+// (features/updates)
 function renderVersion(version) {
   const label = elementById('ver');
   label.textContent = version || '';
-  if (version) label.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(version)}`;
+  const newRelease = newFeatureRelease(version);
+  label.classList.toggle('is-new', !!newRelease);
+  if (version) label.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(newRelease || version)}`;
   else label.removeAttribute('href');
-  label.title = TEXT.verTitle + (version ? ' ' + TEXT.releaseNotes : '');
+  label.title = newRelease ? TEXT.whatsNew(newRelease) : TEXT.verTitle + (version ? ' ' + TEXT.releaseNotes : '');
+  if (newRelease) label.setAttribute('aria-label', label.title);
+  else label.removeAttribute('aria-label');
 }
 
 let lastPauseHtml = '';
@@ -39,6 +45,10 @@ function renderHeader() {
   if (pauseHtml !== lastPauseHtml) pause.innerHTML = lastPauseHtml = pauseHtml;
   pause.classList.toggle('on', state.frozen);
   pause.setAttribute('aria-pressed', String(state.frozen));
+  elementById('pauseMenu').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
+  elementById('keysHelpMenu').textContent = TEXT.shortcuts.buttonTitle;
+  renderLinkedButton(); // its label, in the language picked (features/linked)
+  announceLinkedPlace(); // the session changed: the linked tabs learn it
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
 }
 
@@ -114,6 +124,10 @@ function initHeaderButtons() {
     applyGlass();
   };
   elementById('pause').onclick = toggleFrozen;
+  // the same in Settings, for a compact window (dashboard.html)
+  elementById('pauseMenu').onclick = toggleFrozen;
+  elementById('keysHelpMenu').onclick = () => elementById('keysHelp').click();
+  elementById('repoLinkMenu').href = REPO_URL;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)
   const menus = [...document.querySelectorAll('details.hmenu')];

@@ -96,6 +96,7 @@ function reopenCardBoxes(panel, keys) {
 function renderDetails() {
   const panel = elementById('detail'), scrollTop = panel.scrollTop, openBoxes = openCardBoxes(panel);
   const turn = selectedTurn();
+  elementById('panels').toggleAttribute('data-no-turn', !turn); // a compact window shows Details only with a turn
   if (!turn) {
     panel.innerHTML = `${detailsHeadingHtml(null)}<p class="muted dpick">${TEXT.pickTurn}</p>${colourKeyHtml(turn)}`;
     return;
@@ -124,6 +125,7 @@ function selectTurn(key, seq) {
   const row = seq && detailRowForSeq(seq);
   // scroll only the panel (scrollIntoView would also scroll the page)
   panel.scrollTop = row ? panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 3 : 0;
+  announceLinkedTurn(key, seq); // the linked tabs that show this session pick it too (features/linked)
 }
 
 function closeSelectedTurn() {
