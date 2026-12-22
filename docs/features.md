@@ -50,9 +50,10 @@ works too. It only reads the repository.
 
 The **Processes** card shows the agent and each program it started that runs now: npm, a dev server, a test run, an MCP
 server. It has the process id, CPU (% of one core), memory and start of each. After the agent stops, it shows the programs
-that are left running. It works on Windows, macOS and Linux, and reads the processes only while the card is open. A shell
-around a program is listed but not counted. It does not show Docker containers, nor the main
-dashboard's own server (port 4777), which is meant to stay; a dev dashboard on another port is shown. It stops nothing.
+that are left running. It works on Windows, macOS and Linux, and reads the processes only while the card is open, and once after
+an agent stops: a session that left programs running has a ⚠ badge with their number in the sessions list and on Home. A shell
+around a program is listed but not counted. It does not show Docker containers, nor the main dashboard's own server (port
+4777), which is meant to stay; a dev dashboard on another port is shown. It stops nothing.
 
 The **Left behind** card shows the scratchpad folder that a Claude Code session left on disk: its path, the number of
 files, their size, the last change and the 5 largest entries. A session whose folder is gone or empty has no card, and

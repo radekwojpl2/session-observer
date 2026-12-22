@@ -21,7 +21,7 @@ const SESSION = { id: 's1' };
 function newPage(answer, page = {}) {
   const asked = [], doc = { hidden: false, ...page };
   const readJson = async url => { asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const made = new Function('readJson', 'state', 'document', SCRIPTS.map(source).join('\n') + '\nreturn { processesCardHtml, refreshProcesses, setProcessesShut, processesView };')(readJson, { frozen: false }, doc);
+  const made = new Function('readJson', 'state', 'document', SCRIPTS.map(source).join('\n') + '\nreturn { leftRunningBadgeHtml, processesCardHtml, refreshProcesses, setProcessesShut, processesView };')(readJson, { frozen: false }, doc);
   const refresh = async () => { made.refreshProcesses(SESSION, () => {}); await new Promise(resolve => setImmediate(resolve)); };
   return { ...made, asked, refresh, card: () => made.processesCardHtml(SESSION) };
 }
@@ -44,6 +44,13 @@ test('programs left running after the agent stopped', async () => {
   const html = await cardOf({ state: 'stopped', count: 1, programs: [program(12, 'cmd'), program(13, 'node', { depth: 1 })] });
   assert.match(html, /1 left running/);
   assert.match(html, /proc-left/);
+});
+
+test('the badge of a session that left programs running', () => {
+  const { leftRunningBadgeHtml } = newPage(RUNNING);
+  assert.equal(leftRunningBadgeHtml({ leftRunning: 0 }), '');
+  assert.match(leftRunningBadgeHtml({ leftRunning: 2 }), />⚠ 2 left running</);
+  assert.match(leftRunningBadgeHtml({ leftRunning: 2 }, true), /aria-label="2 left running">⚠ 2</);
 });
 
 test('nothing to show says why', async () => {
