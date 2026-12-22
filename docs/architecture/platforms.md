@@ -12,11 +12,12 @@ Overview: [README.md](README.md).
 | Focus button (window to the front) | ✅ | ✅ | ❌ |
 | Live window picture on Home | ✅ | ✅ (Screen Recording) | ❌ |
 | Terminal text on Home | ✅ (console) | ✅ (Terminal, iTerm2) | ❌ |
+| Programs a session runs or left running | ✅ | ✅ | ✅ |
 | Owner-only file modes (`0o600`, `0o700`) | ❌ (no effect) | ✅ | ✅ |
 | CI tests | Node 22 | Node 22 | Node 18, 20, 22, 24 |
 | Dev build smoke test | ✅ | ❌ | ✅ |
 
-On Linux, the server sends `canFocus: false` and `canPicture: false`. The dashboard then shows no Focus button and no live windows. With a model on, Home → Running shows summary cards there instead. The agent's process is not known there, so `agentOpen` is false, and a quiet session is "inactive", not "idle".
+On Linux, the server sends `canFocus: false` and `canPicture: false`. The dashboard then shows no Focus button and no live windows. With a model on, Home → Running shows summary cards there instead. The agent's process is known there as on the other systems, so a quiet session whose agent is open is "idle".
 
 ## How one code base runs on three systems
 
@@ -29,7 +30,8 @@ flowchart TB
   code --> win["agent-window.js<br/>process.platform"]
   win -->|win32| w[agent-window-windows.js<br/>PowerShell + C#]
   win -->|darwin| m[agent-window-macos.js<br/>ps, AppleScript, JXA]
-  win -->|linux, other| u["{ missing: 'unsupported' }"]
+  win -->|linux| l[process-table-linux.js<br/>/proc, the agent only]
+  win -->|other| u["{ missing: 'unsupported' }"]
 ~~~
 
 `agent-window.js` loads only the module of its own platform. The hook does not load the other one.
@@ -148,10 +150,30 @@ iTerm2 starts shells from its own server process. The server then looks for the 
 
 | Function | Result |
 | --- | --- |
-| `agentProcess()` | `{ missing: 'unsupported' }` |
+| `agentProcess()` | The agent's process, from `/proc` (`process-table-linux.js`) |
 | Focus, picture, text | `{ ok: false, reason: 'unsupported' }` |
 
-To add Linux support, add `agent-window-linux.js` with `processParents`, `focusWindow`, `pictureOfWindow`, `textOfWindow` and `stopPictures`. Then change `canFocusWindows`, `canPictureWindows` and `platform()` in `agent-window.js`.
+To add windows on Linux, add `agent-window-linux.js` with `focusWindow`, `pictureOfWindow`, `textOfWindow` and `stopPictures`. Then change `canFocusWindows`, `canPictureWindows` and `platform()` in `agent-window.js`.
+
+## Programs of a session
+
+`process-table.js` reads the programs that run now, for the Processes card. It reads only when a page asks.
+
+| System | List, CPU, memory | Environment |
+| --- | --- | --- |
+| Windows | `Win32_Process` | The memory of the program (`ReadProcessMemory`). An elevated program refuses it. |
+| macOS | `ps -axo` | `ps -E`. macOS gives it for your own programs, not for Apple's. |
+| Linux | `/proc/<pid>/stat`, `status`, `cmdline` | `/proc/<pid>/environ`, for your own programs |
+
+A program belongs to a session when it is under the agent's process, or when its environment has the session's id
+(`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, `OBSERVER_PARENT_SESSION`…: `parentEnv` in each `manifest.js`). Each
+program inherits that id, so a dev server is found after its shell and its agent are gone. The server keeps only these
+variables, and `OBSERVER_PORT`, as an environment can hold secrets, and hides secrets in the command lines.
+
+A hook starts the main dashboard from a session, so its server has that session's id too. It is not shown: its
+`OBSERVER_PORT` is 4777. A dev dashboard, on another port, is shown.
+
+A Docker container does not run under the agent and has no such id, so the card does not show it.
 
 ## Remote pages
 

@@ -62,6 +62,10 @@ function editedFilesOf(toolName, input) {
   return PATH_FIELDS.flatMap(field => input[field] ?? []).filter(isFileName);
 }
 
+// the environment variables that hold the session's id in what an agent runs: each agent's own (its manifest's parentEnv),
+// and the one the plugins set (building-blocks/event-recorder.js)
+const sessionVariables = () => [...new Set([...AGENTS.flatMap(agent => agent.parentEnv?.session || []), 'OBSERVER_PARENT_SESSION'])];
+
 // the contract's events an agent's sessions can have: its own, and those the server makes for every agent
 const eventsOf = id => Object.keys(EVENTS).filter(name => EVENTS[name].agents.includes(id) || EVENTS[name].agents.includes('server'));
 
@@ -81,4 +85,4 @@ function agentInstaller(id) {
   }
 }
 
-module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, editedFilesOf, publicAgents, agentServer, allAgentServers, agentInstaller };
+module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, editedFilesOf, sessionVariables, publicAgents, agentServer, allAgentServers, agentInstaller };

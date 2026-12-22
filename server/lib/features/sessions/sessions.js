@@ -266,4 +266,4 @@ function sessionSummary(session) {
   };
 }
 
-module.exports = { sessions, ingest, sessionSummary, setAgentTitle };
+module.exports = { sessions, ingest, isAgentOpen, sessionSummary, setAgentTitle };

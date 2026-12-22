@@ -20,6 +20,7 @@ const model = require('../model/model-endpoints');
 const tags = require('../tags/tags-endpoints');
 const explanations = require('../explanations/explanations-endpoints');
 const leftBehind = require('../left-behind/left-behind-endpoints');
+const processes = require('../processes/processes-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
 const ROUTES = {
@@ -54,6 +55,7 @@ const ROUTES = {
 //   POST /api/sessions/<id>/explain                     explanations-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   GET /api/sessions/<id>/left-behind                  left-behind-endpoints.js
+//   GET /api/sessions/<id>/processes                    processes-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
 //   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js
 const HANDLERS = [
@@ -65,6 +67,7 @@ const HANDLERS = [
   explanations.handleExplanations,
   analyses.handleSessionReports,
   leftBehind.handleLeftBehind,
+  processes.handleProcesses,
   sessions.handleSessionChanges,
 ];
 

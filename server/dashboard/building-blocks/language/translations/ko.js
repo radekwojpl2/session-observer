@@ -315,6 +315,13 @@ TRANSLATIONS.ko = (() => {
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     leftBehind: { title: '남겨진 항목', scratchpad: '스크래치패드', lastChange: x => `마지막 변경 ${x}`, moreThan: x => `${x} 초과`, cantMeasure: x => `폴더를 측정할 수 없습니다: ${x}` },
+    processes: {
+      title: '프로세스', program: '프로그램', pid: 'PID', cpu: 'CPU', memory: '메모리', started: '시작', agent: '에이전트',
+      reading: '프로그램 읽는 중…', cantRead: x => `프로그램을 읽을 수 없습니다: ${x}`, running: n => `${n}개 실행 중`, leftRunning: n => `${n}개가 계속 실행 중`,
+      leftHelp: '에이전트는 중지됐지만 이 프로그램들은 아직 실행 중입니다. 필요 없으면 직접 중지하세요.',
+      stopped: '에이전트가 중지됐습니다. 남아서 실행 중인 것은 없습니다.', unknown: '에이전트의 프로세스를 알 수 없고, 이 세션을 가리키는 실행 중인 프로그램도 없습니다.', unsupported: '이 시스템에서는 사용할 수 없습니다.',
+      note: 'CPU는 코어 1개 기준 %입니다. 이 카드가 열려 있을 때만 읽고 기록은 남기지 않습니다.',
+    },
     changes: {
       reading: '변경 사항을 읽는 중…', readingDiff: '차이를 읽는 중…', cantRead: error => `변경 사항을 읽지 못했습니다: ${error}`,
       notCommitted: '커밋 안 됨', notCommittedCount: files => `커밋 안 됨 ${files}`, branch: name => `브랜치 ${name}`,

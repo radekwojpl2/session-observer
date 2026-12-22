@@ -315,6 +315,13 @@ TRANSLATIONS.ja = (() => {
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     leftBehind: { title: '残されたもの', scratchpad: 'スクラッチパッド', lastChange: x => `最終変更 ${x}`, moreThan: x => `${x} 超`, cantMeasure: x => `フォルダーを計測できませんでした: ${x}` },
+    processes: {
+      title: 'プロセス', program: 'プログラム', pid: 'PID', cpu: 'CPU', memory: 'メモリ', started: '開始', agent: 'エージェント',
+      reading: 'プログラムを読み取り中…', cantRead: x => `プログラムを読み取れませんでした: ${x}`, running: n => `${n} 個実行中`, leftRunning: n => `${n} 個が実行中のまま`,
+      leftHelp: 'エージェントは停止しましたが、これらはまだ動いています。不要なら停止してください。',
+      stopped: 'エージェントは停止しました。動いているものはありません。', unknown: 'エージェントのプロセスは不明で、このセッションを示す実行中のプログラムもありません。', unsupported: 'このシステムでは利用できません。',
+      note: 'CPU は 1 コアに対する %。このカードを開いている間だけ読み取り、履歴は残しません。',
+    },
     changes: {
       reading: '変更を読み込み中…', readingDiff: '差分を読み込み中…', cantRead: error => `変更を読み込めませんでした: ${error}`,
       notCommitted: '未コミット', notCommittedCount: files => `未コミット ${files}`, branch: name => `ブランチ ${name}`,

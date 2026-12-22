@@ -325,6 +325,13 @@ TRANSLATIONS.en = (() => {
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     leftBehind: { title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}` },
+    processes: {
+      title: 'Processes', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Memory', started: 'Started', agent: 'agent',
+      reading: 'Reading the programs…', cantRead: x => `Could not read the programs: ${x}`, running: n => `${n} running`, leftRunning: n => `${n} left running`,
+      leftHelp: 'The agent stopped, and these still run. Stop them yourself if you do not need them.',
+      stopped: 'The agent stopped. Nothing is left running.', unknown: 'The agent\'s process is not known, and no running program names this session.', unsupported: 'Not available on this system.',
+      note: 'CPU is % of one core. Read only while this card is open; no history is kept.',
+    },
     changes: { // the Changes view (features/changes)
       reading: 'Reading the changes…', readingDiff: 'Reading the diff…', cantRead: error => `Could not read the changes: ${error}`,
       notCommitted: 'Not committed', notCommittedCount: files => `${files} not committed`, branch: name => `branch ${name}`,
