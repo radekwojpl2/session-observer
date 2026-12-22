@@ -328,6 +328,31 @@ test('macOS: only the terminal the agent runs in is asked for its tab', () => {
   assert.deepEqual(mac.terminalsToAsk(tmux, 701).map(each => each.terminal.name), ['Terminal', 'iTerm2']);
 });
 
+test('macOS: an agent in Herdr is shown by the Herdr app, not by its core or another terminal', async () => {
+  const mac = require('../../server/lib/building-blocks/agent-window-macos');
+  const core = '/Users/me/.local/share/herdr-core/active/Herdr Core.app/Contents/MacOS/herdr-core';
+  const app = '/Applications/Herdr.app/Contents/MacOS/herdr-app';
+  // omp's launcher starts omp, so the terminal's first process is two up
+  const terminals = [`  800     1    01:00:00 ??       ${core}`, '  801   800    00:30 ttys010  -zsh', '  802   801    00:20 ttys010  /Users/me/.bun/bin/omp', '  803   802    00:20 ttys010  /Users/me/.bun/bin/bun'];
+  const open = mac.parseProcessTable([MAC_PROCESSES, ...terminals, `  810     1    00:40 ??       ${app}`].join('\n'), PS_AT);
+  const herdr = mac.herdrOf(open, 803);
+  assert.deepEqual(herdr, { core, first: 801, app, bundle: '/Applications/Herdr.app' });
+  assert.equal(mac.appOfAgent(open, 803), '/Applications/Herdr.app');
+  assert.deepEqual(mac.terminalsToAsk(open, 803), [], 'no other terminal asks for permission');
+  assert.equal(mac.herdrOf(open, 403), null, 'an agent in Terminal leaves an open Herdr alone');
+  assert.equal(mac.herdrOf(mac.parseProcessTable([MAC_PROCESSES, ...terminals].join('\n'), PS_AT), 803), null, 'its app is closed');
+
+  const asked = [];
+  const ask = async (program, args) => {
+    asked.push([program, ...args]);
+    return args[0] === 'ls' ? '{"terminals":[{"address":"t1"},{"address":"t3"}]}' : args[0] === 'get' ? JSON.stringify({ pid: { t1: 700, t3: 801 }[args[1]] }) : '{}';
+  };
+  assert.equal(await mac.showHerdrTerminal(herdr, ask), true);
+  assert.deepEqual(asked.at(-1), [app, 'do', 'agent.focus', '--terminal', 't3']);
+  assert.equal(await mac.showHerdrTerminal({ ...herdr, first: 999 }, ask), false);
+  assert.equal(await mac.showHerdrTerminal(herdr, async () => { throw new Error('no answer'); }), false);
+});
+
 test('two readings of one start count as the same within a few seconds', () => {
   const { sameStart } = require('../../server/lib/building-blocks/agent-window');
   assert.equal(sameStart(STARTED, STARTED + 1500), true);
