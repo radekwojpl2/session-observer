@@ -95,7 +95,7 @@ function sessionRowHtml(session) {
       <button class="hsess-main" type="button" ${openAttributes(session)}><span class="${HOME_DOT[activity]}"></span>
         <span class="hname" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
         <span class="hsess-meta">${escapeHtml(countOf(session.turns || 0, 'turn'))}${session.last ? ` · ${escapeHtml(formatAgo(session.last))}` : ''}${project}${lastTool}</span>
-        ${homeAgentChip(session)}<span class="hstate">${escapeHtml(TEXT.sessionState[activity])}</span></button>
+        ${leftRunningBadgeHtml(session)}${homeAgentChip(session)}<span class="hstate">${escapeHtml(TEXT.sessionState[activity])}</span></button>
       ${sessionPinHtml(session, 'home-session-pin')}
       ${sessionFocusHtml(session, 'home-session-focus')}</li>`;
 }

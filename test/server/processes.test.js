@@ -11,6 +11,9 @@ const { spawn } = require('node:child_process');
 const { freePort, waitFor, stopProcess } = require('../helpers');
 const { createRecorder } = require('../../server/lib/building-blocks/event-recorder');
 const { canReadProcesses, argumentsOf } = require('../../server/lib/building-blocks/process-table');
+const { ingest, sessions, sessionSummary } = require('../../server/lib/features/sessions/sessions');
+const { checkAgentProcesses } = require('../../server/lib/features/sessions/sessions-service');
+const { checkLeftRunning } = require('../../server/lib/features/processes/processes-service');
 const { programTree, programsOfSession, countedPrograms } = require('../../server/lib/features/processes/session-programs');
 const macos = require('../../server/lib/building-blocks/process-table-macos');
 const linux = require('../../server/lib/building-blocks/process-table-linux');
@@ -94,18 +97,41 @@ test('Linux: /proc, a name with brackets, and the name of Node\'s main thread', 
 // ---- real programs on this system: an agent that starts a dev server through a process that ends at once
 const DEV_SERVER = 'setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 60000)';
 const LAUNCHER = `const child = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(DEV_SERVER)}, 'dev-server', '--api-key=sk-ant-api03-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'], { detached: true, stdio: 'ignore' }); child.unref(); console.log(child.pid);`;
-const AGENT = `const { execFileSync } = require('child_process');
-console.log(execFileSync(process.execPath, ['-e', ${JSON.stringify(LAUNCHER)}], { env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'real-1' }, encoding: 'utf8' }).trim());
+const agentOf = id => `const { execFileSync } = require('child_process');
+console.log(execFileSync(process.execPath, ['-e', ${JSON.stringify(LAUNCHER)}], { env: { ...process.env, CLAUDE_CODE_SESSION_ID: '${id}' }, encoding: 'utf8' }).trim());
 setTimeout(() => process.exit(0), 60000);`;
+const cleanEnv = { ...process.env };
+for (const name of ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'CODEX_THREAD_ID', 'OBSERVER_PARENT_SESSION']) delete cleanEnv[name];
 
-test('real programs: seen under the open agent, and left running after it', { skip: !canReadProcesses }, async () => {
-  const cleanEnv = { ...process.env };
-  for (const name of ['CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID', 'CODEX_THREAD_ID', 'OBSERVER_PARENT_SESSION']) delete cleanEnv[name];
-  const agent = spawn(process.execPath, ['-e', AGENT], { env: cleanEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+// → { agent, agentStarted, devServer (its process id) }
+async function startAgent(id) {
+  const agent = spawn(process.execPath, ['-e', agentOf(id)], { env: cleanEnv, stdio: ['ignore', 'pipe', 'ignore'] });
   const agentStarted = Date.now();
   started.push(agent.pid);
   const devServer = Number(await new Promise(resolve => agent.stdout.once('data', data => resolve(String(data)))));
   started.push(devServer);
+  return { agent, agentStarted, devServer };
+}
+
+test('the badge: read once after the agent stopped, and gone with the programs', { skip: !canReadProcesses }, async () => {
+  const { agent, agentStarted, devServer } = await startAgent('badge-1');
+  ingest({ ts: new Date().toISOString(), event: 'SessionStart', session_id: 'badge-1', agent: 'claude', pid: agent.pid, pidStarted: agentStarted, data: { cwd: '/work' } });
+  const badge = () => sessionSummary(sessions.get('badge-1')).leftRunning;
+  const check = async (later = 0) => { checkAgentProcesses(); await checkLeftRunning(Date.now() + later); return badge(); };
+  assert.deepEqual([await check(), await check()], [0, 0], 'the agent runs');
+  await stopProcess(agent);
+  assert.equal(await check(), 0, 'the first check only sees that it stopped');
+  assert.equal(await check(), 1);
+  assert.equal(await check(11 * 60000), 1, 'read again: it still runs');
+  process.kill(devServer);
+  await waitFor(async () => await check() === 0);
+  sessions.get('badge-1').leftRunning = [{ pid: process.pid, started: agentStarted }]; // another program has its process id now
+  assert.equal(await check(), 1);
+  assert.equal(await check(22 * 60000), 0, 'gone at the next reading');
+});
+
+test('real programs: seen under the open agent, and left running after it', { skip: !canReadProcesses }, async () => {
+  const { agent, agentStarted, devServer } = await startAgent('real-1');
   const recorder = createRecorder({ agent: 'claude', logDir: path.join(DATA_DIR, 'sessions'), env: {} });
   recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'real-1', pid: agent.pid, pidStarted: agentStarted });
   recorder.record('SessionStart', { source: 'startup', cwd: '/work' }, { sessionId: 'no-pid' });

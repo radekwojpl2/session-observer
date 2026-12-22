@@ -1,12 +1,13 @@
 // Processes service: the programs a session runs now, or left running after its agent stopped. The processes are read
-// only when it is asked, once for all who ask at the same time, and only the last reading is kept, to tell the CPU use
+// when it is asked, and for the badge (checkLeftRunning), once for all who ask at the same time, and only the last reading is kept, to tell the CPU use
 // since then.
 'use strict';
 const { canReadProcesses, readProcesses } = require('../../building-blocks/process-table');
 const { programName, sameStart } = require('../../building-blocks/agent-window');
 const { redactSecrets } = require('../../building-blocks/redact');
 const { sessionVariables } = require('../../agents/registry');
-const { sessions, isAgentOpen } = require('../sessions/sessions');
+const { broadcast } = require('../../building-blocks/live-updates');
+const { sessions, isAgentOpen, sessionSummary } = require('../sessions/sessions');
 const { programTree, programsOfSession, agentProgramOf, countedPrograms } = require('./session-programs');
 
 const ARGUMENTS_MAX = 400; // characters of a command line sent
@@ -52,6 +53,7 @@ async function sessionProcesses(session) {
   if (!canReadProcesses) return { state: 'unsupported', count: 0, programs: [] };
   const { tree, cpuOf } = await readNow();
   const { state, rows } = programsIn(tree, session);
+  if (state === 'stopped') setLeftRunning(session, countedPrograms(rows));
   return {
     state, count: countedPrograms(rows).length,
     programs: rows.map(({ program, depth, isAgent }) => ({
@@ -61,4 +63,47 @@ async function sessionProcesses(session) {
   };
 }
 
-module.exports = { sessionProcesses };
+// ---- the badge of a session that left programs running
+// a session's summary has how many; open pages hear of a change
+function setLeftRunning(session, programs) {
+  const isChanged = programs.length !== session.leftRunning.length;
+  session.leftRunning = programs.map(({ pid, started }) => ({ pid, started }));
+  if (isChanged) broadcast('session', sessionSummary(session));
+}
+
+const READ_AGAIN_MS = 10 * 60000; // while a badge shows: a process id that is used again by another program looks like it still runs
+
+// a process with this id runs: enough between two readings, as a used id is given out again only after a while
+function processRuns(pid) {
+  try { process.kill(pid, 0); return true; } catch (error) { return error.code !== 'ESRCH'; }
+}
+
+const isStopped = session => (session.pid ? !isAgentOpen(session) : session.ended);
+const seenStopped = new Set(); // the sessions whose agent was stopped at the last check
+const readStopped = new Map(); // those whose programs were read since → when, in ms
+
+// On a timer (server.js). A session whose agent stopped has its programs read once, at the check after the one that saw
+// it stopped: by then those that stop with the agent are gone. One reading does for all of them. After that, only
+// whether the programs found still run is checked, which reads nothing; those with a badge are read again now and then.
+async function checkLeftRunning(now = Date.now()) {
+  const due = [];
+  for (const session of sessions.values()) {
+    if (!isStopped(session)) {
+      seenStopped.delete(session.id);
+      readStopped.delete(session.id);
+      if (session.leftRunning.length) setLeftRunning(session, []);
+    } else if (readStopped.has(session.id)) {
+      if (session.leftRunning.length) setLeftRunning(session, session.leftRunning.filter(program => processRuns(program.pid)));
+      if (session.leftRunning.length && now - readStopped.get(session.id) >= READ_AGAIN_MS) due.push(session);
+    } else if (seenStopped.has(session.id)) due.push(session);
+    else seenStopped.add(session.id);
+  }
+  if (!due.length || !canReadProcesses) return;
+  for (const session of due) readStopped.set(session.id, now);
+  try {
+    const { tree } = await readNow();
+    for (const session of due) if (isStopped(session)) setLeftRunning(session, countedPrograms(programsIn(tree, session).rows));
+  } catch { /* the processes could not be read: no badge, or the one before */ }
+}
+
+module.exports = { sessionProcesses, checkLeftRunning };

@@ -157,7 +157,7 @@ To add windows on Linux, add `agent-window-linux.js` with `focusWindow`, `pictur
 
 ## Programs of a session
 
-`process-table.js` reads the programs that run now, for the Processes card. It reads only when a page asks.
+`process-table.js` reads the programs that run now, for the Processes card. It reads when a page asks, once after an agent stops, and every 10 minutes while a session shows the badge.
 
 | System | List, CPU, memory | Environment |
 | --- | --- | --- |

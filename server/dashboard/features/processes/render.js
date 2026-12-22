@@ -2,6 +2,13 @@
 // Session Observer dashboard — the Processes card of a session's Overview: the agent and the programs under it, or the
 // ones it left running, each with its CPU use, memory and start. It opens and closes; closed, nothing is read.
 
+// the badge of a session that left programs running, in the sessions list and on Home, or ''. short: only the number
+function leftRunningBadgeHtml(session, short = false) {
+  if (!session.leftRunning) return '';
+  const label = escapeHtml(TEXT.processes.leftRunning(session.leftRunning));
+  return `<span class="left-running" title="${label}"${short ? ` aria-label="${label}"` : ''}>⚠ ${short ? session.leftRunning : label}</span>`;
+}
+
 function processRowHtml(program) {
   const text = TEXT.processes, cpu = program.cpu;
   const badge = program.isAgent ? ` <span class="proc-agent">${escapeHtml(text.agent)}</span>` : '';

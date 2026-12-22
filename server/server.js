@@ -12,6 +12,7 @@ const { LOOPBACK_NAMES, WILDCARD_ADDRESSES } = require('./lib/features/web/reque
 const { handleRequest } = require('./lib/features/web/routes');
 const eventLog = require('./lib/features/event-log/event-log-service');
 const { checkAgentProcesses } = require('./lib/features/sessions/sessions-service');
+const { checkLeftRunning } = require('./lib/features/processes/processes-service');
 const summaries = require('./lib/features/summaries/summaries-service');
 
 const LOG_POLL_MS = 400;
@@ -46,7 +47,7 @@ server.listen(PORT, HOST, () => {
   setInterval(eventLog.readNewLogEvents, LOG_POLL_MS);
   setInterval(pingClients, PING_MS);
   setInterval(eventLog.pollBusyTranscripts, BUSY_TRANSCRIPT_POLL_MS);
-  setInterval(checkAgentProcesses, AGENT_PROCESS_CHECK_MS);
+  setInterval(() => { checkAgentProcesses(); void checkLeftRunning(); }, AGENT_PROCESS_CHECK_MS);
   setInterval(summaries.refreshBusySessions, summaries.REFRESH_CHECK_MS); // the summary of a long turn, as it runs
   console.log(`Session Observer → http://localhost:${PORT}`);
   warnIfReachableFromOtherMachines();

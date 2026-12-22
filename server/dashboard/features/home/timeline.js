@@ -119,7 +119,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const row = `<li class="htl-row htl-sess act-${activity}${session.id === state.scope ? ' sel' : ''}${parent ? ' started' : ''}" data-item="${escapeHtml(session.id)}">`
     + `<button class="htl-open" type="button" data-home-session="${escapeHtml(session.id)}" aria-describedby="${cardId}">`
     + `<span class="htl-label">${parent ? '<span class="htl-from" aria-hidden="true">↳</span>' : ''}<span class="htl-dot"></span>`
-    + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span><span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
+    + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span>${leftRunningBadgeHtml(session, true)}<span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
     + `<span class="htl-track"><i class="htl-bar" style="${barStyle(axis, span.start, span.end)}"></i>${link}${end}${failed}</span>`
     + `</button>${timelineCardHtml(session, span, parent, cardId, cardAt)}</li>`;
   const children = (startedUnder.get(session.id) || []).map(child => timelineRowHtml(child, axis, now, startedUnder, session)).join('');
