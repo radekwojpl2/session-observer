@@ -316,6 +316,7 @@ TRANSLATIONS.de = (() => {
     groupSub: (a, idle) => `${a} aktiv${idle ? ` · ${idle} im Leerlauf ausgeblendet` : ''} · Balken = letzte 15 min · zum Filtern klicken`,
     lastX: x => `zuletzt: ${x}`, barsHint: l => `Balken: letzte 15 min · klicken, um auf ${l} zu filtern`,
     gitWork: { noBranch: 'kein Branch', openTurn: 'klicken, um die Runde zu öffnen, in der es entstand' },
+    leftBehind: { title: 'Zurückgelassen', scratchpad: 'Scratchpad', lastChange: x => `letzte Änderung ${x}`, moreThan: x => `mehr als ${x}`, cantMeasure: x => `Der Ordner konnte nicht gemessen werden: ${x}` },
     changes: {
       reading: 'Änderungen werden gelesen…', readingDiff: 'Diff wird gelesen…', cantRead: error => `Die Änderungen konnten nicht gelesen werden: ${error}`,
       notCommitted: 'Nicht committet', notCommittedCount: files => `${files} nicht committet`, branch: name => `Branch ${name}`,

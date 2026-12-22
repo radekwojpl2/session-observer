@@ -314,6 +314,7 @@ TRANSLATIONS.ko = (() => {
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
+    leftBehind: { title: '남겨진 항목', scratchpad: '스크래치패드', lastChange: x => `마지막 변경 ${x}`, moreThan: x => `${x} 초과`, cantMeasure: x => `폴더를 측정할 수 없습니다: ${x}` },
     changes: {
       reading: '변경 사항을 읽는 중…', readingDiff: '차이를 읽는 중…', cantRead: error => `변경 사항을 읽지 못했습니다: ${error}`,
       notCommitted: '커밋 안 됨', notCommittedCount: files => `커밋 안 됨 ${files}`, branch: name => `브랜치 ${name}`,

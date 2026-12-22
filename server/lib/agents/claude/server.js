@@ -14,4 +14,6 @@ module.exports = {
   // next call's description (subagent-list.js)
   readBeforeSubagentStart: true,
   sessionContext: claudeSessionContext,
+  // the session's folder for temporary files, which each hook event names
+  scratchpadOf: data => data.scratchpad_dir,
 };

@@ -318,6 +318,7 @@ TRANSLATIONS.pl = (() => {
     groupSub: (a, idle) => `aktywne: ${a}${idle ? ` · ukryte bezczynne: ${idle}` : ''} · słupki = ostatnie 15 min · kliknij, aby filtrować`,
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
+    leftBehind: { title: 'Pozostawione', scratchpad: 'Scratchpad', lastChange: x => `ostatnia zmiana ${x}`, moreThan: x => `ponad ${x}`, cantMeasure: x => `Nie udało się zmierzyć folderu: ${x}` },
     changes: {
       reading: 'Wczytywanie zmian…', readingDiff: 'Wczytywanie różnic…', cantRead: error => `Nie udało się wczytać zmian: ${error}`,
       notCommitted: 'Bez commita', notCommittedCount: files => `${files} bez commita`, branch: name => `gałąź ${name}`,

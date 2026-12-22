@@ -324,6 +324,7 @@ TRANSLATIONS.en = (() => {
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
+    leftBehind: { title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}` },
     changes: { // the Changes view (features/changes)
       reading: 'Reading the changes…', readingDiff: 'Reading the diff…', cantRead: error => `Could not read the changes: ${error}`,
       notCommitted: 'Not committed', notCommittedCount: files => `${files} not committed`, branch: name => `branch ${name}`,
