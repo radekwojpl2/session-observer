@@ -35,7 +35,7 @@ function createSandbox(initialStore = {}) {
   const context = vm.createContext({
     TEXT: {
       allActivity: 'All activity',
-      views: { home: 'Home', usage: 'Usage', compare: 'Compare', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze' },
+      views: { home: 'Home', usage: 'Usage', compare: 'Compare', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', 'left-behind': 'Left behind' },
       viewGroups: { workspace: 'Across sessions', session: n => `Views of ${n}`, scopeTitle: n => n, needsSession: 'Pick a session' },
       compare: { remove: 'Remove', full: 'Full', addThis: 'Add to Compare' },
       shortcuts: { buttonTitle: 'Shortcuts' },
@@ -48,7 +48,7 @@ function createSandbox(initialStore = {}) {
     elementById: id => elements.get(id) || null,
     escapeHtml: s => String(s), stripTags: s => String(s), baseName: s => String(s), shorten: s => String(s),
     sessionName: s => s.name || s.id,
-    fitPanelsToWindow() {}, renderDetails() {}, scheduleRender: (...parts) => scheduled.push(...parts), showUsage() {},
+    fitPanelsToWindow() {}, renderDetails() {}, scheduleRender: (...parts) => scheduled.push(...parts), showUsage() {}, loadLeftBehindPage() {},
     compareSlotOf: () => -1, isCompareFull: () => false, iconSvg: name => `<svg data-icon="${name}"></svg>`,
     toggleCompared: id => comparedCalls.push(id),
     selectAdjacentTurn() {}, selectEdgeTurn() {}, closeSelectedTurn() {}, selectAdjacentSession() {},
@@ -66,7 +66,7 @@ function createSandbox(initialStore = {}) {
 }
 
 test('hiding any toggleable view removes its header tab and persists across reload', () => {
-  for (const viewId of ['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare']) {
+  for (const viewId of ['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare', 'left-behind']) {
     const { context, store, elements } = createSandbox();
     context.renderViewTabs();
     assert.match(elements.get('layouts').innerHTML, new RegExp(`data-layout="${viewId}"`));
@@ -99,6 +99,15 @@ test('number keys 1-9 follow the visible tabs order', () => {
   context.handleShortcutKey({ key: '7', ctrlKey: false, metaKey: false, altKey: false, isComposing: false, target: { closest: () => null }, preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(context.state.view, 'context');
+});
+
+test('Left behind has the key b, and the keys 1-9 stay with the views before it', () => {
+  const { context, elements } = createSandbox();
+  context.renderViewTabs();
+  const keys = Object.fromEntries([...elements.get('layouts').innerHTML.matchAll(/data-layout="([\w-]+)"[^>]*aria-keyshortcuts="(\w)"/g)].map(match => [match[1], match[2]]));
+  assert.deepEqual(keys, { home: '1', usage: '2', compare: '3', overview: '4', route: '5', chat: '6', changes: '7', context: '8', analyze: '9', 'left-behind': 'b' });
+  context.handleShortcutKey({ key: 'b', ctrlKey: false, metaKey: false, altKey: false, isComposing: false, target: { closest: () => null }, preventDefault() {} });
+  assert.equal(context.state.view, 'left-behind');
 });
 
 test('opening a hidden view (e.g. ?layout=chat) falls back to Home', () => {

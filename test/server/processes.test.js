@@ -139,8 +139,10 @@ test('real programs: seen under the open agent, and left running after it', { sk
   const server = spawn(process.execPath, [path.join(ROOT, 'server', 'server.js')], { env: { ...cleanEnv, OBSERVER_DATA_DIR: DATA_DIR, OBSERVER_PORT: String(port), CLAUDE_CODE_SESSION_ID: 'real-1' }, stdio: 'ignore' });
   try {
     const ask = async (id, options) => fetch(`http://127.0.0.1:${port}/api/sessions/${id}/processes`, options);
+    const allLeft = async () => (await (await fetch(`http://127.0.0.1:${port}/api/processes/left-running`)).json()).sessions;
     const running = await waitFor(async () => { const response = await ask('real-1'); return response.ok && response.json(); }, 20000, server);
     assert.equal(running.state, 'running');
+    assert.deepEqual(await allLeft(), [], 'its agent runs, and the process of the other session is not known');
     assert.deepEqual(running.programs.map(each => each.pid).sort(), [agent.pid, devServer, server.pid].sort(), 'the server of this test too: it is a dev dashboard with the id');
     const seen = running.programs.find(each => each.pid === devServer);
     assert.equal(running.programs.find(each => each.isAgent).pid, agent.pid);
@@ -153,6 +155,7 @@ test('real programs: seen under the open agent, and left running after it', { sk
 
     await stopProcess(agent);
     const left = await (await ask('real-1')).json();
+    assert.deepEqual((await allLeft()).map(each => [each.session, each.count, each.programs.map(program => program.pid)]), [['real-1', 2, [devServer, server.pid]]], 'of all sessions, for the Left behind page');
     assert.deepEqual([left.state, left.count, left.programs.map(each => each.pid)], ['stopped', 2, [devServer, server.pid]]);
     process.kill(devServer);
     const afterwards = await waitFor(async () => { const answer = await (await ask('real-1')).json(); return answer.programs.length === 1 && answer; }, 15000, server);

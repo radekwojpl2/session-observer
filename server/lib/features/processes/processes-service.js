@@ -54,13 +54,30 @@ async function sessionProcesses(session) {
   const { tree, cpuOf } = await readNow();
   const { state, rows } = programsIn(tree, session);
   if (state === 'stopped') setLeftRunning(session, countedPrograms(rows));
-  return {
-    state, count: countedPrograms(rows).length,
-    programs: rows.map(({ program, depth, isAgent }) => ({
-      pid: program.pid, depth, isAgent, name: programName(program.name), args: redactSecrets(program.args).slice(0, ARGUMENTS_MAX),
-      cpu: cpuOf(program), memory: program.memory, started: program.started ? new Date(program.started).toISOString() : null,
-    })),
-  };
+  return { state, ...programsToSend(rows, cpuOf) };
+}
+
+const programsToSend = (rows, cpuOf) => ({
+  count: countedPrograms(rows).length,
+  programs: rows.map(({ program, depth, isAgent }) => ({
+    pid: program.pid, depth, isAgent, name: programName(program.name), args: redactSecrets(program.args).slice(0, ARGUMENTS_MAX),
+    cpu: cpuOf(program), memory: program.memory, started: program.started ? new Date(program.started).toISOString() : null,
+  })),
+});
+
+// what every loaded session whose agent stopped left running, from one reading: { supported, sessions: [{ session (its id),
+// count, programs }] }, the last active session first
+async function allLeftRunning() {
+  if (!canReadProcesses) return { supported: false, sessions: [] };
+  const { tree, cpuOf } = await readNow();
+  const left = [];
+  for (const session of [...sessions.values()].sort((a, b) => (a.last < b.last ? 1 : -1))) {
+    const { state, rows } = programsIn(tree, session);
+    if (state !== 'stopped') continue;
+    setLeftRunning(session, countedPrograms(rows));
+    if (rows.length) left.push({ session: session.id, ...programsToSend(rows, cpuOf) });
+  }
+  return { supported: true, sessions: left };
 }
 
 // ---- the badge of a session that left programs running
@@ -106,4 +123,4 @@ async function checkLeftRunning(now = Date.now()) {
   } catch { /* the processes could not be read: no badge, or the one before */ }
 }
 
-module.exports = { sessionProcesses, checkLeftRunning };
+module.exports = { sessionProcesses, allLeftRunning, checkLeftRunning };

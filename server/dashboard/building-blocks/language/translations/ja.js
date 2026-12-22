@@ -18,7 +18,7 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', changes: '変更', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', changes: '変更', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量', 'left-behind': '残したもの' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '実行中',
@@ -319,13 +319,17 @@ TRANSLATIONS.ja = (() => {
       worktree: 'ワークツリー', detached: sha => `${sha} でデタッチ状態`, cantReadGit: x => `git で読み取れませんでした: ${x}`, changedFiles: n => `変更ファイル ${n} 件`, notPushed: n => `未プッシュのコミット ${n} 件`,
       inRepository: 'リポジトリ内', untracked: '未追跡、このセッションが作成', more: n => `ほか ${n} 件`,
       byAgents: 'エージェントが残したもの', scratchpads: 'スクラッチパッド', worktrees: 'ワークツリー', open: 'エージェント起動中', lastActive: x => `最終アクティブ ${x}`,
-      looking: 'セッションが残したものを探しています…', nothing: '読み込んだセッションが残したスクラッチパッドやワークツリーはありません。', note: '読み込んだセッションの分です。ここでは何も削除されません。',
+      looking: 'セッションが残したものを探しています…',
       packages: 'パッケージ', packagesTitle: 'インストールされたままのパッケージ', packagesNote: 'Session Observer はパッケージを削除しません。コマンドをコピーして自分で実行してください。「残す」で行を隠します。',
       lookingPackages: 'エージェントがインストールしたパッケージを探しています…', noPackages: 'エージェントのグローバルパッケージは残っていません。', cantReadPackages: x => `パッケージを読み取れませんでした: ${x}`,
       keep: '残す', unkeep: '残さない', showAll: n => `すべて表示: ほか ${n} 件 (自分で入れた可能性が高いもの、残すもの)`, showLess: '表示を減らす',
       confidence: { high: '高', medium: '中', yours: 'おそらく自分のもの', unknown: '不明' },
       confidenceWhy: { high: 'エージェントのコマンドから 30 分以内にインストールされました。', medium: 'エージェントのコマンドから 24 時間以内にインストールされました。', yours: 'エージェントのコマンドから 24 時間より後、またはコマンドより前にインストールされました。' },
       unknownWhy: { noManager: x => `このマシンに ${x} が見つからないため、パッケージがまだインストールされているか不明です。`, noTime: () => 'インストールの日時が不明です。', ownInstaller: () => '独自のインストーラーを使うプログラムのため、まだインストールされているか不明です。' },
+      lead: 'エージェントがこのマシンに残したプログラム、ワークツリー、パッケージ、フォルダーです。ここでは何も停止も削除もされません。パッケージはログ全体、それ以外は読み込んだセッションの分です。',
+      checkedAt: t => `${t} に確認`, checking: '確認しています…', checkAgain: '再確認', running: 'まだ実行中', noRunning: 'エージェントが残した実行中のプログラムはありません。',
+      noWorktrees: '読み込んだセッションが残したワークツリーはありません。', noScratchpads: '読み込んだセッションが残したスクラッチパッドはありません。', unsaved: n => `${n} 件に他の場所へ保存されていない作業あり`,
+      openPage: '「残したもの」を開く', inStorage: 'エージェントが残したプログラム、ワークツリー、パッケージ、スクラッチパッドには専用のページがあります。',
     },
     processes: {
       title: 'プロセス', program: 'プログラム', pid: 'PID', cpu: 'CPU', memory: 'メモリ', started: '開始', agent: 'エージェント',

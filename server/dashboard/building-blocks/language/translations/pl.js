@@ -22,7 +22,7 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', changes: 'Zmiany', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie' },
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', changes: 'Zmiany', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie', 'left-behind': 'Pozostawione' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Działające',
@@ -323,13 +323,17 @@ TRANSLATIONS.pl = (() => {
       worktree: 'Worktree', detached: sha => `odłączony na ${sha}`, cantReadGit: x => `git nie mógł go odczytać: ${x}`, changedFiles: n => `${n} ${noun('zmieniony plik', 'zmienione pliki', 'zmienionych plików')(n)}`, notPushed: n => `${n} ${noun('commit', 'commity', 'commitów')(n)} bez pusha`,
       inRepository: 'W repozytorium', untracked: 'nieśledzone, zapisane przez tę sesję', more: n => `i jeszcze ${n}`,
       byAgents: 'Pozostawione przez agentów', scratchpads: 'Scratchpady', worktrees: 'Worktree', open: 'agent otwarty', lastActive: x => `ostatnia aktywność ${x}`,
-      looking: 'Szukam tego, co zostawiły sesje…', nothing: 'Wczytane sesje nie zostawiły scratchpadów ani worktree.', note: 'Z wczytanych sesji. Nic nie jest tu usuwane.',
+      looking: 'Szukam tego, co zostawiły sesje…',
       packages: 'Pakiety', packagesTitle: 'Pakiety, które zostały zainstalowane', packagesNote: 'Session Observer nie usuwa pakietów. Skopiuj polecenie i uruchom je samodzielnie. Zachowaj ukrywa wiersz.',
       lookingPackages: 'Szukam pakietów zainstalowanych przez agentów…', noPackages: 'Nie został żaden globalny pakiet zainstalowany przez agenta.', cantReadPackages: x => `Nie udało się odczytać pakietów: ${x}`,
       keep: 'Zachowaj', unkeep: 'Nie zachowuj', showAll: n => `Pokaż wszystkie: jeszcze ${n}, prawdopodobnie własne lub zachowane`, showLess: 'Pokaż mniej',
       confidence: { high: 'Wysoka', medium: 'Średnia', yours: 'Prawdopodobnie własny', unknown: 'Nieznana' },
       confidenceWhy: { high: 'Zainstalowany mniej niż 30 minut po poleceniu agenta.', medium: 'Zainstalowany mniej niż 24 godziny po poleceniu agenta.', yours: 'Zainstalowany ponad 24 godziny po poleceniu agenta albo przed nim.' },
       unknownWhy: { noManager: x => `Nie znaleziono ${x} na tym komputerze, więc nie wiadomo, czy pakiet jest nadal zainstalowany.`, noTime: () => 'Czas instalacji nie jest znany.', ownInstaller: () => 'Ten program ma własny instalator, więc nie wiadomo, czy jest nadal zainstalowany.' },
+      lead: 'Programy, worktree, pakiety i foldery, które agenci zostawili na tym komputerze. Nic nie jest tu zatrzymywane ani usuwane. Pakiety pochodzą z całego dziennika, reszta z wczytanych sesji.',
+      checkedAt: t => `sprawdzono o ${t}`, checking: 'Sprawdzam…', checkAgain: 'Sprawdź ponownie', running: 'Nadal działa', noRunning: 'Żaden agent nie zostawił działającego programu.',
+      noWorktrees: 'Wczytane sesje nie zostawiły worktree.', noScratchpads: 'Wczytane sesje nie zostawiły scratchpadów.', unsaved: n => `${n} z pracą niezapisaną nigdzie indziej`,
+      openPage: 'Otwórz Pozostawione', inStorage: 'Programy, worktree, pakiety i scratchpady zostawione przez agentów mają własną stronę.',
     },
     processes: {
       title: 'Procesy', program: 'Program', pid: 'PID', cpu: 'CPU', memory: 'Pamięć', started: 'Start', agent: 'agent',
