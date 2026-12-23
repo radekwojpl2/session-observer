@@ -154,7 +154,7 @@ flowchart TB
   subgraph machine[Your computer]
     subgraph home["~/.claude/session-observer/"]
       app["app/&lt;version&gt;/ (npx install)"]
-      data["sessions/, analyses/,<br/>deleted-sessions.jsonl, channel"]
+      data["sessions/, analyses/,<br/>channel"]
     end
     plugin["Claude Code plugin cache<br/>(Claude Code only)"]
     agentcfg["Agent config:<br/>~/.codex, ~/.config/opencode,<br/>~/.pi/agent, ~/.omp/agent"]

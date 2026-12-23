@@ -37,8 +37,7 @@ server.on('error', error => {
   console.error(error);
   process.exit(1);
 });
-// Only the instance that holds the port imports the former combined log and reads the day folders: a second start
-// exits on EADDRINUSE before it moves any file another server is tailing.
+// Only the instance that holds the port reads the day folders: a second start exits on EADDRINUSE before it touches any file.
 server.listen(PORT, HOST, () => {
   eventLog.protectDataDir();
   eventLog.loadExistingEvents();

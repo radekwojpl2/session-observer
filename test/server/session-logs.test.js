@@ -1,5 +1,5 @@
 'use strict';
-// The day-folder event log: the import from the former combined log, deleted sessions, the loaded window of days.
+// The day-folder event log: a session's one file, the loaded window of days, the former combined log.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,7 +9,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { FileTail } = require('../../server/lib/building-blocks/file-tail');
 const {
-  MIGRATED_FIELD, sessionLogPath, sessionLogForAppend, addDays, today, filesOfSession, migrateLegacyLog, readDeletedSessions, recordDeletedSession,
+  sessionLogPath, sessionLogForAppend, addDays, today, filesOfSession,
 } = require('../../server/lib/building-blocks/session-logs');
 
 const SERVER = path.join(__dirname, '..', '..', 'server', 'server.js');
@@ -20,63 +20,6 @@ const writeEvents = (file, events) => {
   fs.appendFileSync(file, events.map(event => JSON.stringify(event) + '\n').join(''));
 };
 const at = (day, time = '10:00:00') => `${day}T${time}.000Z`;
-
-test('the import sorts the combined log into one file per session, then removes it', () => {
-  const dir = tempDir('so-migrate-');
-  const legacyFile = path.join(dir, 'events.jsonl');
-  const sessionDirectory = path.join(dir, 'sessions');
-  try {
-    writeEvents(legacyFile, [
-      { ts: at('2026-01-01'), session_id: 'a', event: 'SessionStart' },
-      { ts: at('2026-01-01'), session_id: 'b', event: 'UserPromptSubmit' },
-      { ts: at('2026-01-02'), session_id: 'a', event: 'Stop' },
-    ]);
-    assert.equal(migrateLegacyLog({ legacyFile, sessionDirectory }), 3);
-    assert.equal(fs.existsSync(legacyFile), false);
-    assert.deepEqual(filesOfSession(sessionDirectory, 'a').map(file => path.basename(path.dirname(file))), ['2026-01-02'], 'the day it was last active');
-    assert.deepEqual(lines(sessionLogPath(sessionDirectory, 'a', at('2026-01-02'))).map(event => event.event), ['SessionStart', 'Stop']);
-    assert.deepEqual(lines(sessionLogPath(sessionDirectory, 'b', at('2026-01-01'))).map(event => event.event), ['UserPromptSubmit']);
-    assert.equal(migrateLegacyLog({ legacyFile, sessionDirectory }), 0, 'nothing is left to import');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('an interrupted import resumes without copying a line twice', () => {
-  const dir = tempDir('so-resume-');
-  const sessionDirectory = path.join(dir, 'sessions');
-  const leftOver = path.join(dir, 'events.1700000000000.migrating');
-  try {
-    const first = { ts: at('2026-01-01'), session_id: 'a', event: 'SessionStart' };
-    writeEvents(leftOver, [first, { ts: at('2026-01-01', '10:00:01'), session_id: 'a', event: 'Stop' }]);
-    // the first line was copied before the import stopped
-    writeEvents(sessionLogPath(sessionDirectory, 'a', first.ts), [{ ...first, [MIGRATED_FIELD]: 'events.1700000000000.migrating:0' }]);
-    assert.equal(migrateLegacyLog({ legacyFile: path.join(dir, 'events.jsonl'), sessionDirectory }), 1);
-    assert.deepEqual(lines(sessionLogPath(sessionDirectory, 'a', first.ts)).map(event => event.event), ['SessionStart', 'Stop']);
-    assert.equal(fs.existsSync(leftOver), false);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('the import skips what a deleted session wrote before it was deleted, and keeps what came later', () => {
-  const dir = tempDir('so-deleted-');
-  const legacyFile = path.join(dir, 'events.jsonl');
-  const sessionDirectory = path.join(dir, 'sessions');
-  const deletedFile = path.join(dir, 'deleted-sessions.jsonl');
-  try {
-    recordDeletedSession(deletedFile, new Map(), 'gone', at('2026-01-01', '12:00:00'));
-    writeEvents(legacyFile, [
-      { ts: at('2026-01-01', '11:00:00'), session_id: 'gone', event: 'UserPromptSubmit' },
-      { ts: at('2026-01-01', '13:00:00'), session_id: 'gone', event: 'UserPromptSubmit' },
-    ]);
-    const deleted = readDeletedSessions(deletedFile);
-    assert.equal(migrateLegacyLog({ legacyFile, sessionDirectory, deleted }), 1);
-    assert.deepEqual(lines(sessionLogPath(sessionDirectory, 'gone', at('2026-01-01'))).map(event => event.ts), [at('2026-01-01', '13:00:00')]);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 test('a session keeps one file: its first event of a new day moves the file into that day', () => {
   const dir = tempDir('so-move-');
@@ -91,28 +34,6 @@ test('a session keeps one file: its first event of a new day moves the file into
     assert.equal(lines(target).length, 1);
     assert.equal(sessionLogForAppend(sessionDirectory, 'a', at('2026-01-03', '11:00:00')), target);
     assert.equal(sessionLogForAppend(sessionDirectory, 'new', at('2026-01-03')), sessionLogPath(sessionDirectory, 'new', at('2026-01-03')));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('the import puts a session that runs over days in one file, and adds to the file a session already has', () => {
-  const dir = tempDir('so-import-one-');
-  const legacyFile = path.join(dir, 'events.jsonl');
-  const sessionDirectory = path.join(dir, 'sessions');
-  try {
-    const existing = sessionLogPath(sessionDirectory, 'b', at('2026-01-05'));
-    writeEvents(existing, [{ ts: at('2026-01-05'), session_id: 'b', event: 'UserPromptSubmit' }]);
-    writeEvents(legacyFile, [
-      { ts: at('2026-01-01'), session_id: 'a', event: 'SessionStart' },
-      { ts: at('2026-01-02'), session_id: 'a', event: 'Stop' },
-      { ts: at('2026-01-04'), session_id: 'b', event: 'Stop' },
-    ]);
-    migrateLegacyLog({ legacyFile, sessionDirectory });
-    assert.deepEqual(filesOfSession(sessionDirectory, 'a'), [sessionLogPath(sessionDirectory, 'a', at('2026-01-02'))]);
-    assert.equal(lines(filesOfSession(sessionDirectory, 'a')[0]).length, 2);
-    assert.deepEqual(filesOfSession(sessionDirectory, 'b'), [existing]);
-    assert.equal(lines(existing).length, 2);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -157,16 +78,18 @@ async function startServer(dataDir, env = {}) {
   const proc = spawn(process.execPath, [SERVER], {
     env: { ...process.env, OBSERVER_DATA_DIR: dataDir, OBSERVER_PORT: String(port), ...env }, stdio: ['ignore', 'ignore', 'pipe'],
   });
+  let stderr = '';
+  proc.stderr.on('data', chunk => { stderr += chunk; });
   await waitFor(async () => (await fetch(base + '/api/health')).ok);
   const stop = async () => {
-    if (proc.exitCode != null) return;
+    if (proc.exitCode != null || proc.signalCode != null) return;
     const stopped = new Promise(resolve => proc.once('exit', resolve));
     proc.kill();
     await stopped;
   };
   const getJson = async route => (await fetch(base + route)).json();
   const sessionIds = async () => (await getJson('/api/sessions')).map(session => session.id).sort();
-  return { proc, base, stop, getJson, sessionIds };
+  return { proc, base, stop, getJson, sessionIds, stderr: () => stderr };
 }
 
 test('the server follows a session file the hook moves into a new day, without reading it twice', async () => {
@@ -214,27 +137,40 @@ test('the server loads recent days at start, a split session whole, and older da
   }
 });
 
-test('lines an older hook writes to the combined log show after the next start, and a deleted session stays deleted', async () => {
-  const dataDir = tempDir('so-legacy-delete-');
-  const legacyFile = path.join(dataDir, 'events.jsonl');
-  const oldHookEvent = event => ({ ts: new Date().toISOString(), event, session_id: 'old-hook', data: {} });
+test('the former combined log is left alone with a warning, and Clear log removes it', async () => {
+  const dataDir = tempDir('so-former-log-');
+  const formerLog = path.join(dataDir, 'events.jsonl');
+  writeEvents(formerLog, [{ ts: new Date().toISOString(), event: 'SessionStart', session_id: 'old-hook', data: {} }]);
   let server = await startServer(dataDir);
   try {
-    writeEvents(legacyFile, [oldHookEvent('SessionStart')]);
-    await new Promise(resolve => setTimeout(resolve, 1500)); // a few log polls
-    assert.deepEqual(await server.sessionIds(), [], 'the combined log is not read while the server runs');
-    await server.stop();
-    server = await startServer(dataDir);
-    assert.deepEqual(await server.sessionIds(), ['old-hook'], 'the next start imports it');
-    assert.equal(fs.existsSync(legacyFile), false, 'the combined log was imported');
+    await waitFor(() => /no longer imports the former .*events[.]jsonl; install version 0[.]34[.]0 first/.test(server.stderr()));
+    assert.deepEqual(await server.sessionIds(), [], 'it is not imported');
+    assert.equal(lines(formerLog).length, 1, 'its history is kept on disk');
 
-    writeEvents(legacyFile, [oldHookEvent('UserPromptSubmit')]); // not shown until the next start
-    const response = await fetch(server.base + '/api/sessions/old-hook', { method: 'DELETE', headers: { Origin: server.base } });
+    const response = await fetch(server.base + '/api/clear', { method: 'POST', headers: { Origin: server.base } });
     assert.equal(response.status, 200);
+    assert.equal(fs.existsSync(formerLog), false);
     await server.stop();
     server = await startServer(dataDir);
-    assert.deepEqual(await server.sessionIds(), [], 'the import skips the deleted session');
-    assert.equal(fs.existsSync(legacyFile), false, 'the combined log was imported');
+    await server.stop();
+    assert.doesNotMatch(server.stderr(), /no longer imports/);
+  } finally {
+    await server.stop();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('the tag an earlier version left on an imported line is not shown', async () => {
+  const dataDir = tempDir('so-tagged-');
+  const ts = new Date().toISOString();
+  writeEvents(sessionLogPath(path.join(dataDir, 'sessions'), 'imported', ts), [
+    { ts, event: 'SessionStart', session_id: 'imported', data: {}, _observer_migrated: 'events.1700000000000.migrating:0' },
+  ]);
+  const server = await startServer(dataDir);
+  try {
+    const events = await server.getJson('/api/events?session=imported');
+    assert.equal(events.length, 1);
+    assert.equal('_observer_migrated' in events[0], false);
   } finally {
     await server.stop();
     fs.rmSync(dataDir, { recursive: true, force: true });

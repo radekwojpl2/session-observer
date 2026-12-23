@@ -37,8 +37,6 @@ One file per session, in the folder of the UTC day it was last active.
 ```
 ~/.claude/session-observer/
   sessions/<YYYY-MM-DD>/<sha256(session_id)>.jsonl
-  deleted-sessions.jsonl   ← deleted session ids, so they are not imported again
-  events.jsonl             ← written only by older plugin versions; imported at start
 ```
 
 **Hook: append, moving the file forward to today**
@@ -57,15 +55,14 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  S([start]) --> I[import events.jsonl into day folders, skip deleted ids]
-  I --> W[read the last OBSERVER_LOAD_DAYS days]
+  S([start]) --> W[read the last OBSERVER_LOAD_DAYS days]
   W --> P[every 400 ms: read new bytes of each file]
   P -->|same file in a newer folder| K[keep the read offset]
   P --> D[push events to the dashboard]
   W -->|Load sessions before …| O[read older days]
 ~~~
 
-- **Delete (×):** removes the session's file and adds its id to `deleted-sessions.jsonl`.
+- **Delete (×):** removes the session's file.
 - **Midnight race:** a new session can get two files; the server reads them in order.
 
 <details>
@@ -217,9 +214,9 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 
 ## Privacy and stored data
 
-Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. At each start, the server moves the former combined `events.jsonl` into these folders. Older installed hooks keep appending to that file until their plugin is updated; what they write shows up after the next start. `deleted-sessions.jsonl` keeps the ids and times of deleted sessions, so that import skips them. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does an error you click **✦ Explain** on, with its step and prompt (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network.
+Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. Versions before 0.10 wrote one combined `events.jsonl` instead. This version does not read or import it: to keep that history, run version 0.34.0 once first (`npx session-observer@0.34.0 install`), which moves it into these folders. A `deleted-sessions.jsonl` from an earlier version is no longer used. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does an error you click **✦ Explain** on, with its step and prompt (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network.
 
-To clear Observer's event history, stop the server and delete the `sessions` directory, `events.jsonl` and `deleted-sessions.jsonl` from the configured data directory. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
+To clear Observer's event history, stop the server and delete the `sessions` directory from the configured data directory, and `events.jsonl` and `deleted-sessions.jsonl` if an earlier version left them there. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 
 ## Troubleshooting
 
