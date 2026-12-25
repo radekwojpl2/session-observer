@@ -173,6 +173,10 @@ function initSessionsControls() {
     }
     const olderButton = closestOfKind(event, '[data-load-older]', HTMLButtonElement);
     if (olderButton) return loadOlderSessions(olderButton);
+    if (event.target.closest('[data-list-toggle]')) {
+      narrowListOpen = !narrowListOpen;
+      return renderSessions();
+    }
     const moreButton = event.target.closest('[data-more-sessions]');
     if (moreButton) {
       const folder = moreButton.dataset.moreSessions;

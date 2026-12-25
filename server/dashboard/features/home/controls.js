@@ -39,6 +39,14 @@ function pickHomeState(activity) {
   markViewDirty();
 }
 
+// all states again; whether one was picked (Esc, features/shortcuts)
+function clearHomeState() {
+  if (state.view !== 'home' || !shownHomeState()) return false;
+  homeState = '';
+  markViewDirty();
+  return true;
+}
+
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const collapseButton = closestTo(event, '[data-home-collapse]');
@@ -62,6 +70,7 @@ function initHomeControls() {
     if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
     const stateButton = event.target.closest('[data-home-state]');
     if (stateButton) return pickHomeState(stateButton.dataset.homeState);
+    if (event.target.closest('[data-home-state-all]')) return clearHomeState();
     if (event.target.closest('[data-home-ended]')) {
       homeAllEndedShown = !homeAllEndedShown;
       return markViewDirty();
