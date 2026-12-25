@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.35.0](https://github.com/radekwojpl2/session-observer/compare/v0.34.0...v0.35.0) (2026-12-25)
+
+
+### Features
+
+* **codex:** give the Codex plugin its website, privacy link, icon, logo and screenshots ([#330](https://github.com/radekwojpl2/session-observer/issues/330)) ([02f79b2](https://github.com/radekwojpl2/session-observer/commit/02f79b22129f63d306cf8e10a769a1de69a4bd88)), refs [#319](https://github.com/radekwojpl2/session-observer/issues/319)
+* **left-behind:** a page for everything that agents left behind ([#323](https://github.com/radekwojpl2/session-observer/issues/323)) ([9ea9ece](https://github.com/radekwojpl2/session-observer/commit/9ea9eceb4de9890c0056d687730cc2c89e7c6f96))
+* **links:** a session picked on Home opens in the linked tab beside it ([#301](https://github.com/radekwojpl2/session-observer/issues/301)) ([ccfb308](https://github.com/radekwojpl2/session-observer/commit/ccfb30857ad5c8055643ce1745b43a4dba6dcb60))
+* **links:** open sessions and turns in a new tab, and link dashboard tabs side by side ([#300](https://github.com/radekwojpl2/session-observer/issues/300)) ([a9f1f93](https://github.com/radekwojpl2/session-observer/commit/a9f1f9336388b73bd01e9d11232274425cd236ba))
+* **processes:** a badge on a session that left programs running ([#311](https://github.com/radekwojpl2/session-observer/issues/311)) ([768c36a](https://github.com/radekwojpl2/session-observer/commit/768c36adbc99c9d48f4e2f429ed90d03bc2ecf23))
+* **processes:** show the programs a session runs now, and those it left running ([#310](https://github.com/radekwojpl2/session-observer/issues/310)) ([54884f0](https://github.com/radekwojpl2/session-observer/commit/54884f0df1722e2147d622987c989a0547a2ae3f))
+* **storage:** show a session's scratchpad folder in a Left behind card ([#309](https://github.com/radekwojpl2/session-observer/issues/309)) ([8009b28](https://github.com/radekwojpl2/session-observer/commit/8009b28fc1ea0bebb05d01ab3ace23358fba122a))
+* **storage:** show the global packages that agents left installed ([#321](https://github.com/radekwojpl2/session-observer/issues/321)) ([e226aad](https://github.com/radekwojpl2/session-observer/commit/e226aad6813b1214919ec9125c87769c5c4c9379))
+* **storage:** show the worktrees and untracked files that sessions left behind ([#313](https://github.com/radekwojpl2/session-observer/issues/313)) ([1303345](https://github.com/radekwojpl2/session-observer/commit/1303345f64d2e57e78aaba436d7edbe8ecd86364))
+* **updates:** a dot on the version number after an update ([#304](https://github.com/radekwojpl2/session-observer/issues/304)) ([ab14b07](https://github.com/radekwojpl2/session-observer/commit/ab14b0704d95971b1c72f9a22877f7a9fa4e41da))
+
+
+### Bug Fixes
+
+* **focus:** show the agent's terminal in Herdr, not only its window ([#305](https://github.com/radekwojpl2/session-observer/issues/305)) ([96b137a](https://github.com/radekwojpl2/session-observer/commit/96b137a016c607a265e34e10cfb3cb3681b93bc2))
+
 ## [0.34.0](https://github.com/radekwojpl2/session-observer/compare/v0.33.0...v0.34.0) (2026-12-21)
 
 
