@@ -2835,3 +2835,15 @@ a.vrow { color: inherit; }
   .ancards > .anc { grid-template-columns: minmax(0, 1fr); }
   .anabout, .ancards :is(.anpick, .cxnote, .anact, .anstat) { grid-column: 1; grid-row: auto; }
 }
+
+/* Usage: names in full, days without usage out of the way */
+.usage .vhead .tiles { gap: 14px 44px; }
+.uchart .vchart .uempty { fill: color-mix(in srgb, var(--text) 16%, transparent) !important; }
+.uchart .vchart .upartial { fill: color-mix(in srgb, var(--text) 3%, transparent); }
+.ucard > .uh .ut { font-size: 15px; }
+.ulists { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.ulists .urow { grid-template-columns: minmax(0, 1fr) 56px auto 36px; height: 30px; }
+.ulists .uname .mono { font: inherit; }
+.ulists .uval { min-width: 48px; text-align: right; }
+.usess { min-height: 34px; }
+.usess .uproj { font-size: 12.5px; }
