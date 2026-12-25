@@ -20,7 +20,10 @@ function radarSvg(topics) {
   const scale = radarScale(Math.max(0, ...spokes.map(spoke => spoke.share)));
   /** @param {number} index */
   const angleOf = index => -Math.PI / 2 + index * 2 * Math.PI / count;
-  /** @param {number} index @param {number} share */
+  /**
+   * @param {number} index
+   * @param {number} share
+   */
   const pointAt = (index, share) => { const reach = radius * Math.min(share, scale) / scale; return [centreX + Math.cos(angleOf(index)) * reach, centreY + Math.sin(angleOf(index)) * reach]; };
   /** @param {number} value */
   const f = value => value.toFixed(1);

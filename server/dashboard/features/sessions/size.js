@@ -17,7 +17,10 @@ function clampSessionsWidth(width) {
 
 const savedSessionsWidth = () => Number(storage.get(SETTING_KEYS.sessionsWidth, SESSIONS_WIDTH_DEFAULT)) || SESSIONS_WIDTH_DEFAULT;
 
-/** @param {number} width */
+/**
+ * @param {number} width
+ * @param {boolean} [remember]
+ */
 function setSessionsWidth(width, remember = true) {
   const clamped = clampSessionsWidth(width);
   document.documentElement.style.setProperty('--sessions-w', clamped + 'px');

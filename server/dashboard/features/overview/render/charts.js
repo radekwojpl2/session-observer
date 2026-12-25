@@ -4,12 +4,23 @@ const CHART_TURNS_MAX = 150;
 /** @type {{ points: ContextPoint[], window: number, width: number, height: number } | null} */
 let contextChartGeometry = null; // the context chart's points and scale, for the crosshair (overview/controls.js)
 
-/** @param {string} key @param {number} width @param {number} height @param {string} label @param {string} body */
+/**
+ * @param {string} key
+ * @param {number} width
+ * @param {number} height
+ * @param {string} label
+ * @param {string} body
+ * @param {string} [extraClass]
+ */
 const chartSvg = (key, width, height, label, body, extraClass = '') =>
   `<svg class="vchart${extraClass}" data-k="${key}" data-w="${width}" viewBox="0 0 ${width} ${height}" height="${height}" role="img" aria-label="${escapeHtml(label)}">${body}</svg>`;
 
 // ---- turns: one column per turn, height = how long it ran; click opens the turn
-/** @param {DashboardTurn[]} matchingTurns @param {number} width @param {string} filterNote */
+/**
+ * @param {DashboardTurn[]} matchingTurns
+ * @param {number} width
+ * @param {string} filterNote
+ */
 function turnChartHtml(matchingTurns, width, filterNote) {
   const turns = matchingTurns.slice(-CHART_TURNS_MAX), count = turns.length;
   const plotHeight = 120, left = 46, bottom = 18, top = 12;
@@ -52,7 +63,10 @@ function contextPoints(session) {
     .map(event => ({ time: eventTime(event), tokens: /** @type {number} */ (event.data.tokens?.context), seq: event.seq, x: 0, y: 0 }));
 }
 
-/** @param {DashboardSession} session @param {number} width */
+/**
+ * @param {DashboardSession} session
+ * @param {number} width
+ */
 function contextChartHtml(session, width) {
   const points = contextPoints(session);
   if (points.length < 2) {
@@ -94,7 +108,10 @@ const COUNTED_IN_SPARKLINE = new Set(['PreToolUse', 'ModelStep', 'UserPromptSubm
 // in viewBox units: one unit per bin with the bar centred in it; a bin with any events is at least minBarHeight high
 const SPARK = { height: 12, barInset: 0.15, barWidth: 0.7, minBarHeight: 1 };
 
-/** @param {number[]} bins @param {number} highest */
+/**
+ * @param {number[]} bins
+ * @param {number} highest
+ */
 function sparklineSvg(bins, highest) {
   const count = bins.length;
   let bars = '';
@@ -140,7 +157,12 @@ function runningByGroup() {
   return running;
 }
 
-/** @param {ToolGroup} group @param {GroupStatistics} statistics @param {{ count: number, start: number } | undefined} running @param {number} now */
+/**
+ * @param {ToolGroup} group
+ * @param {GroupStatistics} statistics
+ * @param {{ count: number, start: number } | undefined} running
+ * @param {number} now
+ */
 function toolGroupCardHtml(group, statistics, running, now) {
   const count = activity.countsByGroup[group.id] || 0, problems = statistics.problemsByGroup[group.id] || 0, latest = statistics.latestByGroup[group.id];
   const latestText = latest ? escapeHtml(shorten(describeEvent(latest)[1] || describeEvent(latest)[0], 80)) : '';

@@ -3,7 +3,12 @@
 // by agent and by month, the other files in the data folder, the way to the Left behind page, keeping and deleting old days, and Clear log.
 const STORAGE_MONTHS_SHOWN = 12;
 
-/** @param {string} label @param {number} bytes @param {number} most @param {string | undefined} [note] */
+/**
+ * @param {string} label
+ * @param {number} bytes
+ * @param {number} most
+ * @param {string | undefined} [note]
+ */
 const storageBarHtml = (label, bytes, most, note) => `<div class="stg-row" title="${escapeHtml(note || '')}">
     <span class="stg-name">${label}</span><span class="stg-bar"><i style="width:${most ? (100 * bytes / most).toFixed(1) : 0}%"></i></span>
     <span class="stg-size">${escapeHtml(formatBytes(bytes))}</span></div>`;
@@ -11,7 +16,11 @@ const storageBarHtml = (label, bytes, most, note) => `<div class="stg-row" title
 /** @param {string} text */
 const copyButtonHtml = text => `<button type="button" class="stg-copy" data-storage-copy="${escapeHtml(text)}">${escapeHtml(TEXT.storage.copy)}</button>`;
 
-/** @param {string} what @param {string} folder @param {string} note */
+/**
+ * @param {string} what
+ * @param {string} folder
+ * @param {string} note
+ */
 function storageLocationRowHtml(what, folder, note) {
   return `<div class="stg-loc"><span class="stg-what">${what}</span><code class="mono">${escapeHtml(folder)}</code>${copyButtonHtml(folder)}<span class="muted">${escapeHtml(note)}</span></div>`;
 }
@@ -54,7 +63,10 @@ function storageOtherHtml(answer) {
       <p class="muted stg-note">${escapeHtml(text.otherNote)}</p></section>`;
 }
 
-/** @param {StorageUse | null} answer @param {string | null} day */
+/**
+ * @param {StorageUse | null} answer
+ * @param {string | null} day
+ */
 function storagePreviewText(answer, day) {
   const preview = deletePreview(answer, day), text = TEXT.storage;
   if (!preview.sessions) return text.deleteNothing;

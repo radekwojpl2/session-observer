@@ -13,12 +13,10 @@ const {
   sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession,
 } = require('../../building-blocks/session-logs');
 const { FileTail } = require('../../building-blocks/file-tail');
-const { isRecord } = require('../../building-blocks/json-guards');
+const { parseLogLine } = require('./log-lines');
 
 const ALL_DAYS = '0000-00-00';
 const firstLoadedDay = () => (LOAD_DAYS ? addDays(today(), 1 - LOAD_DAYS) : ALL_DAYS);
-// tags that earlier versions left on the lines they imported from the former combined log
-const COPY_FIELDS = ['_observer_migrated', '_session_observer_legacy_offset'];
 const LAST_IMPORTING_VERSION = '0.34.0'; // the last release that imports the former combined log
 /** @typedef {InstanceType<typeof FileTail>} Tail */
 /** @type {Map<string, Tail>} */
@@ -26,20 +24,10 @@ const logTails = new Map(); // session file name → FileTail
 let loadedFrom = firstLoadedDay();
 let lastReadError = '';
 
-/** @type {(line: string) => SessionEvent | null} */
-function parseEvent(line) {
-  if (!line.trim()) return null;
-  let event;
-  try { event = JSON.parse(line); } catch { return null; }
-  if (!isRecord(event)) return null;
-  for (const field of COPY_FIELDS) delete event[field];
-  return /** @type {SessionEvent} */ (event); // a line the hook wrote (building-blocks/event-recorder.js)
-}
-
 /** @type {(tail: Tail, fresh: SessionEvent[]) => void} */
 function readTail(tail, fresh) {
   for (const { line } of tail.readNewRecords()) {
-    const event = parseEvent(line);
+    const event = parseLogLine(line);
     if (!event) continue;
     fresh.push(event);
   }

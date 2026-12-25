@@ -5,18 +5,31 @@
 /** @type {Record<string, number>} */
 let measuredChartWidths = {};
 
-/** @param {string} label @param {string | number} value @param {string | null | undefined} [note] @param {boolean | undefined} [isBad] */
+/**
+ * @param {string} label
+ * @param {string | number} value
+ * @param {string | null | undefined} [note]
+ * @param {boolean | undefined} [isBad]
+ */
 const statTileHtml = (label, value, note, isBad) =>
   `<div class="tile ${isBad ? 'bad' : ''}"><div class="l">${label}</div><div class="v">${escapeHtml(value)}</div>${note ? `<div class="s">${escapeHtml(note)}</div>` : ''}</div>`;
 // a card of the Overview, a white tile: a title, a note beside it, and its body
-/** @param {string} title @param {string | null | undefined} note @param {string} body @param {boolean | undefined} [isWide] */
+/**
+ * @param {string} title
+ * @param {string | null | undefined} note
+ * @param {string} body
+ * @param {boolean | undefined} [isWide]
+ */
 const overviewCardHtml = (title, note, body, isWide) =>
   `<div class="vcard ${isWide ? 'wide' : ''}"><div class="vh">${title}<span>${note || ''}</span></div>${body}</div>`;
 // text for the floating tooltip (overview/controls.js shows it)
 /** @param {string} text */
 const tooltipAttribute = text => `data-tip="${escapeHtml(text)}"`;
 
-/** @param {DashboardSession | null} session @param {string} filterNote */
+/**
+ * @param {DashboardSession | null} session
+ * @param {string} filterNote
+ */
 function overviewChartsHtml(session, filterNote) {
   const width = measuredChartWidths.turns || Math.max(300, (elementById('mid').clientWidth || 700) - 30);
   const turns = allTurns.filter(turnMatchesFilters), events = state.events.filter(eventMatchesFilters);
@@ -30,7 +43,10 @@ function overviewChartsHtml(session, filterNote) {
     + '</div>';
 }
 
-/** @param {DashboardSession[]} sessions @param {'turns' | 'toolCalls' | 'failures' | 'subagents' | 'modelSteps'} field */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {'turns' | 'toolCalls' | 'failures' | 'subagents' | 'modelSteps'} field
+ */
 const sumOf = (sessions, field) => sessions.reduce((total, session) => total + (session[field] || 0), 0);
 
 // the estimated cost at API prices, for one session or several; – when none of their steps has a price
@@ -93,7 +109,10 @@ function sessionTilesHtml(session) {
     + costTileHtml([session]);
 }
 
-/** @param {DashboardSession} session @param {string} filterNote */
+/**
+ * @param {DashboardSession} session
+ * @param {string} filterNote
+ */
 function sessionOverviewHtml(session, filterNote) {
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
       <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>

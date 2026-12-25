@@ -16,7 +16,10 @@ function branchColors(groups) {
   const keys = [...new Set(groups.filter(group => group.branch).map(branchKeyOf))];
   return new Map(keys.map((key, index) => [key, `var(--u-${index % GRAPH_COLORS + 1})`]));
 }
-/** @param {Map<string, string>} colors @param {ChangesGroup} group */
+/**
+ * @param {Map<string, string>} colors
+ * @param {ChangesGroup} group
+ */
 const branchColorOf = (colors, group) => colors.get(branchKeyOf(group)) || 'var(--muted)';
 
 // the groups a group's lines go to, all below it: [{ to, dashed }], the first parent first
@@ -68,14 +71,27 @@ const graphLanesShown = laneCount => Math.min(laneCount, Math.floor(GRAPH_LANES_
 /** @param {number} laneCount */
 const graphWidth = laneCount => graphLanesShown(laneCount) * graphGap(laneCount) + 4;
 
-/** @param {GraphRow} row @param {number} laneCount @param {string} title */
+/**
+ * @param {GraphRow} row
+ * @param {number} laneCount
+ * @param {string} title
+ */
 function graphRowHtml(row, laneCount, title) {
   const gap = graphGap(laneCount), width = graphWidth(laneCount);
   /** @param {number} lane */
   const xOf = lane => Math.min(lane, graphLanesShown(laneCount) - 1) * gap + gap / 2 + 2;
-  /** @param {number} x @param {number | string} from @param {number | string} to */
+  /**
+   * @param {number} x
+   * @param {number | string} from
+   * @param {number | string} to
+   */
   const straight = (x, from, to) => `<line x1="${x}" x2="${x}" y1="${from}" y2="${to}"`;
-  /** @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2 */
+  /**
+   * @param {number} x1
+   * @param {number} y1
+   * @param {number} x2
+   * @param {number} y2
+   */
   const curve = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}"`;
   const lines = row.lines.map(({ from, to, part, color, dashed }) => {
     const look = ` style="stroke:${color}"${dashed ? ' class="dashed"' : ''}/>`, x = xOf(from), end = xOf(to);

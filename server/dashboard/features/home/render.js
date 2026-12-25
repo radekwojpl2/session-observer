@@ -16,7 +16,12 @@ const homeCollapsed = new Set(String(storage.get(SETTING_KEYS.homeCollapsed, '')
 // every Home section opens the same way: a round chevron, its title in bold, how many it holds in grey, then what else
 // it shows (extra, such as a "new" mark or the Picture | Text switch). Collapsed, it is one line on a tile, with a
 // summary at the right. tile: the open section is a tile with its heading inside (else the heading sits above its tiles).
-/** @param {string} section @param {string} className @param {HomeSectionHead} options @param {() => string} body */
+/**
+ * @param {string} section
+ * @param {string} className
+ * @param {HomeSectionHead} options
+ * @param {() => string} body
+ */
 function homeSectionHtml(section, className, { title, count, extra = '', summary = '', tile = true, hint = '' }, body) {
   const shut = homeCollapsed.has(section);
   const label = escapeHtml(shut ? TEXT.expand : TEXT.collapse);
@@ -30,14 +35,25 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
 
 // the projects you collapsed, by section ("running D:\git\shop"): in Running and in the timeline each on its own
 const homeProjectsCollapsed = new Set(savedList(SETTING_KEYS.homeProjectsCollapsed, isString));
-/** @param {string} section @param {string} path */
+/**
+ * @param {string} section
+ * @param {string} path
+ */
 const homeProjectKey = (section, path) => `${section} ${path}`;
-/** @param {string} section @param {Pick<HomeProject, 'path'>} project */
+/**
+ * @param {string} section
+ * @param {Pick<HomeProject, 'path'>} project
+ */
 const isProjectShut = (section, project) => homeProjectsCollapsed.has(homeProjectKey(section, project.path));
 
 // a project's heading, one button that collapses or expands it: its folder (and path, when another project has the same
 // name), how many sessions it holds and, as the section asks, how many of them need you. summary: at the right, collapsed.
-/** @param {string} section @param {HomeProject} project @param {string} className @param {{ count: number, needYou?: number, summary?: string }} options */
+/**
+ * @param {string} section
+ * @param {HomeProject} project
+ * @param {string} className
+ * @param {{ count: number, needYou?: number, summary?: string }} options
+ */
 function projectHeadingHtml(section, project, className, { count, needYou = 0, summary = '' }) {
   const shut = isProjectShut(section, project);
   return `<button class="${className} proj-head" type="button" data-home-project="${escapeHtml(project.path)}" data-project-section="${section}" aria-expanded="${!shut}" title="${escapeHtml(project.path || project.name)}">`

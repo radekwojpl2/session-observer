@@ -20,7 +20,10 @@ const file = path.join(DATA_DIR, 'summaries.json');
 /** @type {Map<string, SummaryEntry> | null} */
 let summaries = null; // log key → entry, read from disk once
 
-/** @param {unknown} entry @returns {entry is SummaryEntry} */
+/**
+ * @param {unknown} entry
+ * @returns {entry is SummaryEntry}
+ */
 const isEntry = entry => isRecord(entry) && typeof entry.id === 'string' && (!!entry.result || !!entry.progress || Array.isArray(entry.turns));
 
 /** @type {() => Map<string, SummaryEntry>} */

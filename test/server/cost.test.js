@@ -50,6 +50,19 @@ test('prices.json adds models and replaces built-in ones; a missing cache price 
   assert.equal(BUILT_IN_PRICES['claude-opus-5-5'].input, 4, 'the built-in table itself is unchanged');
 });
 
+test('a prices.json that holds no object is ignored, and the server\'s log says so', t => {
+  const file = path.join(dataDir, 'prices.json'), module = require.resolve('../../server/lib/features/cost/prices');
+  const saved = fs.readFileSync(file), cached = require.cache[module];
+  t.after(() => { fs.writeFileSync(file, saved); require.cache[module] = cached; });
+  const said = t.mock.method(console, 'error', () => {});
+  for (const text of ['null', '[1]', '"text"', '{']) {
+    fs.writeFileSync(file, text);
+    delete require.cache[module]; // it reads the file once
+    near(require(module).estimateStepCost('claude-opus-5-5', { input: 1000000 }), 4);
+  }
+  assert.equal(said.mock.callCount(), 4);
+});
+
 test("a session adds up its steps: the agent's own cost first, an estimate otherwise, and counts what has no price", () => {
   const session = { model: 'claude-sonnet-5-5', cost: newSessionCost() };
   const steps = [

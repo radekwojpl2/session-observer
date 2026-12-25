@@ -38,7 +38,10 @@ const browserTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptio
 const localDayOf = date => `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 
 // the period's days, oldest first (from local noons, so a daylight-saving change never skips or repeats one)
-/** @param {number} period */
+/**
+ * @param {number} period
+ * @param {Date} [now]
+ */
 function periodDays(period, now = new Date()) {
   const days = [];
   for (let back = period - 1; back >= 0; back--) days.push(localDayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, 12)));
@@ -46,7 +49,10 @@ function periodDays(period, now = new Date()) {
 }
 
 // "Dec 8" in the dashboard's language
-/** @param {string} day */
+/**
+ * @param {string} day
+ * @param {boolean} [withWeekday]
+ */
 function formatUsageDay(day, withWeekday = false) {
   const [year, month, date] = day.split('-').map(Number);
   return new Date(year, month - 1, date, 12).toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric', ...(withWeekday && { weekday: 'short' }) });
@@ -116,7 +122,12 @@ const usageValue = usage => (usageView.measure === 'cost' ? usage.usd : totalTok
 const formatUsageValue = value => (usageView.measure === 'cost' ? formatUsd(value) : formatCompactNumber(value));
 
 // weight: the share of a session's usage that goes to a group (Topic: 1 / its tags)
-/** @param {UsageTotals} totals @param {Partial<ModelUsage>} usage @param {string} sessionId */
+/**
+ * @param {UsageTotals} totals
+ * @param {Partial<ModelUsage>} usage
+ * @param {string} sessionId
+ * @param {number} [weight]
+ */
 function addToTotals(totals, usage, sessionId, weight = 1) {
   for (const field of USAGE_FIELDS) totals[field] += (usage[field] || 0) * weight;
   totals.sessions.add(sessionId);
@@ -145,7 +156,10 @@ function usageGroupsOf(grouping, session, model) {
   return [[projectKey(session.cwd), 1]];
 }
 
-/** @param {string} grouping @param {string} key */
+/**
+ * @param {string} grouping
+ * @param {string} key
+ */
 function usageGroupLabel(grouping, key) {
   if (key === OTHER_GROUP) return TEXT.usage.other;
   if (grouping === 'agent') return agentName(key);
@@ -178,7 +192,10 @@ function usageColorSlots(keys) {
 
 // every list one grouping makes: [{ key, label, totals }], the largest first; a group with neither cost nor tokens
 // (Claude Code's "<synthetic>" replies) is left out
-/** @param {UsageRow[]} rows @param {string} grouping */
+/**
+ * @param {UsageRow[]} rows
+ * @param {string} grouping
+ */
 function groupTotals(rows, grouping) {
   /** @type {Map<string, UsageGroup>} */
   const groups = new Map();
@@ -261,7 +278,11 @@ function usageSummary() {
 // ---- Topic (features/tags): the share of prompts per tag in the period, against the period before
 // prompts per topic on the days given, for the sessions shown: Map(tag id or UNTAGGED → prompts), each session's
 // prompts split between its tags
-/** @param {UsageAnswer} answer @param {string} fromDay @param {string} toDay */
+/**
+ * @param {UsageAnswer} answer
+ * @param {string} fromDay
+ * @param {string} toDay
+ */
 function promptsByTopic(answer, fromDay, toDay) {
   /** @type {Map<string, number>} */
   const prompts = new Map();
@@ -277,7 +298,10 @@ function promptsByTopic(answer, fromDay, toDay) {
 // { spokes: [{ id, share, before }], rows: [{ id, prompts, share, change }], untagged, period: [first, last],
 //   before: [first, last] }: shares of the tagged prompts (other included, so they add up to 100 %); the radar's
 // spokes are the built-in tags not hidden, always the same; By topic lists every tag, other last
-/** @param {UsageAnswer} answer @param {string[]} days */
+/**
+ * @param {UsageAnswer} answer
+ * @param {string[]} days
+ */
 function topicSummary(answer, days) {
   const first = days[0], last = days[days.length - 1];
   const beforeDays = periodDays(usageView.period * 2).slice(0, usageView.period);
@@ -285,7 +309,11 @@ function topicSummary(answer, days) {
   /** @param {Map<string, number>} prompts */
   const taggedTotal = prompts => [...prompts].reduce((sum, [key, value]) => sum + (key === UNTAGGED ? 0 : value), 0);
   const totalNow = taggedTotal(now), totalBefore = taggedTotal(before);
-  /** @param {Map<string, number>} prompts @param {number} total @param {string} id */
+  /**
+   * @param {Map<string, number>} prompts
+   * @param {number} total
+   * @param {string} id
+   */
   const shareOf = (prompts, total, id) => (total > 0 ? (prompts.get(id) || 0) / total : 0);
   const spokes = shownTagIds().map(id => ({ id, share: shareOf(now, totalNow, id), before: shareOf(before, totalBefore, id) }));
   const ids = [...shownTagIds(), ...[...now.keys(), ...before.keys()].filter(id => id !== UNTAGGED && id !== TAG_OTHER && !shownTagIds().includes(id))];

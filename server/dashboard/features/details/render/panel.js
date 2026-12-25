@@ -2,7 +2,10 @@
 // Session Observer dashboard — the Details panel: the selected turn's prompt, reply and event list.
 
 // what each model step wrote, by message id: written text wins over thinking
-/** @param {DashboardTurn} turn @param {Map<string, DashboardEvent>} stepsByMessage */
+/**
+ * @param {DashboardTurn} turn
+ * @param {Map<string, DashboardEvent>} stepsByMessage
+ */
 function textsByMessage(turn, stepsByMessage) {
   const written = new Map();
   for (const event of turn.events) {
@@ -93,7 +96,10 @@ function detailsHeaderHtml(turn) {
 const openCardBoxes = panel => [...panel.querySelectorAll('.erow')].flatMap(row =>
   [...row.querySelectorAll('details:not(.dsec)')].map((box, index) => (/** @type {HTMLDetailsElement} */ (box).open ? `${row.id}:${index}` : '')).filter(Boolean));
 
-/** @param {HTMLElement} panel @param {string[]} keys */
+/**
+ * @param {HTMLElement} panel
+ * @param {string[]} keys
+ */
 function reopenCardBoxes(panel, keys) {
   for (const key of keys) {
     const split = key.lastIndexOf(':');
@@ -125,7 +131,10 @@ function renderDetails() {
   applyHoverHighlights(); // keep the row lit for the chat item / route stop under the mouse
 }
 
-/** @param {string} key @param {number | undefined} [seq] */
+/**
+ * @param {string} key
+ * @param {number | undefined} [seq]
+ */
 function selectTurn(key, seq) {
   state.selectedTurnKey = key;
   state.openEventSeqs = new Set(seq ? [seq] : []);

@@ -5,7 +5,11 @@ const ONE_MILLION_WINDOW = 1000000;
 
 // A reported window takes precedence over token-count estimates. Claude Code reports its main agent's window
 // through the optional status line filter, so use that value for steps whose model matches the report.
-/** @param {Partial<Pick<DashboardSession, 'agent' | 'model' | 'context' | 'observedContext'>> | null | undefined} session @param {number} tokens @param {string | null | undefined} [model] */
+/**
+ * @param {Partial<Pick<DashboardSession, 'agent' | 'model' | 'context' | 'observedContext'>> | null | undefined} session
+ * @param {number} tokens
+ * @param {string | null | undefined} [model]
+ */
 function contextWindowFor(session, tokens, model = session?.model) {
   const context = session?.context, observed = session?.observedContext;
   if (agentReportsContextWindow(session?.agent) && context?.window) return context.window;
@@ -16,7 +20,12 @@ function contextWindowFor(session, tokens, model = session?.model) {
 
 // A context size for a badge: tokens, the change from before, the window and how full it is. The change's colour:
 // shrank (compaction) = down, a big jump (≥ 10% of the window) = big, otherwise up.
-/** @param {number} tokens @param {number | null} change @param {number} window @param {string} changeText */
+/**
+ * @param {number} tokens
+ * @param {number | null} change
+ * @param {number} window
+ * @param {string} changeText
+ */
 function contextSize(tokens, change, window, changeText) {
   const tone = change == null ? '' : change < 0 ? 'down' : change >= window * 0.1 ? 'big' : 'up';
   return { tokens, change, window, fraction: Math.min(1, tokens / window), tone, changeText };

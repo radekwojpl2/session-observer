@@ -38,7 +38,10 @@ function chatSessionHeader(sessionId) {
 }
 
 // a turn starts with a small grey pill: Turn n of m, when, the model and thinking level, tools, subagents, problems
-/** @param {DashboardTurn} turn @param {DashboardTurn[] | undefined} sessionTurns */
+/**
+ * @param {DashboardTurn} turn
+ * @param {DashboardTurn[] | undefined} sessionTurns
+ */
 function chatTurnHeader(turn, sessionTurns) {
   const classes = [state.selectedTurnKey === turn.key && 'sel', anyFilterActive() && !turnMatchesFilters(turn) && 'dim'].filter(Boolean).join(' ');
   // the turn's model and thinking level, as badges
@@ -57,7 +60,10 @@ function chatTurnHeader(turn, sessionTurns) {
 }
 
 // a chip: a white pill, its kind as a small tag (the icon and the tool's name), then what it was about and how long it took
-/** @param {DashboardEvent} event @param {ChatChip} options */
+/**
+ * @param {DashboardEvent} event
+ * @param {ChatChip} options
+ */
 const chipHtml = (event, { classes = '', seqs = event.seq, color, icon, kind, body, took = '' }) =>
   `<span class="ctool${classes ? ' ' + classes : ''}" data-seq="${event.seq}" data-seqs="${seqs}"${color ? ` style="--c:var(--s-${color})"` : ''} title="${eventTooltip(event)}">`
   + `<span class="ck">${icon}<b>${kind}</b></span><span class="ca">${body}</span><span class="cms">${took}</span></span>`;
@@ -77,7 +83,10 @@ function toolCallChip(event) {
   });
 }
 
-/** @param {DashboardEvent} event @param {string} word */
+/**
+ * @param {DashboardEvent} event
+ * @param {string} word
+ */
 const subagentChip = (event, word) => chipHtml(event, {
   classes: 'sub', color: 'agents', icon: iconSvg('agents'),
   kind: escapeHtml(event.data?.agent_type || TEXT.subagentLc), body: escapeHtml(word),
@@ -85,7 +94,11 @@ const subagentChip = (event, word) => chipHtml(event, {
 
 // a compaction, from its PreCompact and PostCompact (an agent may send only one): when, why, from how many tokens; the
 // summary the agent kept, when it sends it, on hover. running: no PostCompact yet, and the session is live.
-/** @param {DashboardEvent | null} pre @param {DashboardEvent | null} post */
+/**
+ * @param {DashboardEvent | null} pre
+ * @param {DashboardEvent | null} post
+ * @param {boolean} [running]
+ */
 function chatCompactionHtml(pre, post, running = false) {
   const event = /** @type {DashboardEvent} */ (post || pre), data = { ...pre?.data, ...post?.data };
   const details = (data.trigger ? ` (${escapeHtml(data.trigger)})` : '') + (data.tokens_before ? ' ' + escapeHtml(TEXT.atTokens(formatCompactNumber(data.tokens_before))) : '');
@@ -95,13 +108,20 @@ function chatCompactionHtml(pre, post, running = false) {
   return `<div class="ccomp" data-seq="${event.seq}" data-seqs="${seqs}"${summary}>${iconSvg('context')} ${label}${details}${bubbleTime(event.ts)}</div>`;
 }
 
-/** @param {string} ts @param {string | undefined} [who] */
+/**
+ * @param {string} ts
+ * @param {string | undefined} [who]
+ */
 const bubbleTime = (ts, who) => `<span class="bt">${who ? escapeHtml(who) + ' · ' : ''}${formatTime(ts)}</span>`;
 
 // One turn as bubbles and chips, added to chat.html. A text bubble belongs to the model step it came from: hovering /
 // clicking it reaches that step's row in Details. A tool result can come in a later turn (a background command): its
 // placeholders are filled in the whole chat written so far.
-/** @param {{ html: string }} chat @param {DashboardTurn} turn @param {DashboardTurn[] | undefined} sessionTurns */
+/**
+ * @param {{ html: string }} chat
+ * @param {DashboardTurn} turn
+ * @param {DashboardTurn[] | undefined} sessionTurns
+ */
 function addChatTurn(chat, turn, sessionTurns) {
   const stepSeqByMessage = new Map(turn.events.filter(event => event.event === 'ModelStep' && event.data?.msg_id).map(event => [event.data.msg_id, event.seq]));
   /** @param {DashboardEvent} event */
@@ -117,7 +137,10 @@ function addChatTurn(chat, turn, sessionTurns) {
     chips = [];
   };
   // fill a placeholder in the chips not yet written out and in the chat already written
-  /** @param {string} placeholder @param {string} value */
+  /**
+   * @param {string} placeholder
+   * @param {string} value
+   */
   const fill = (placeholder, value) => {
     chips = chips.map(chip => chip.replace(placeholder, value));
     chat.html = chat.html.replace(placeholder, value);
@@ -186,7 +209,11 @@ function addChatTurn(chat, turn, sessionTurns) {
 }
 
 // the hook's final message, when the transcript text never arrived; the error a turn ended with, always (with Explain)
-/** @param {DashboardEvent | null} stopEvent @param {boolean} modelSaidSomething @param {string} sessionId */
+/**
+ * @param {DashboardEvent | null} stopEvent
+ * @param {boolean} modelSaidSomething
+ * @param {string} sessionId
+ */
 function finalReplyBubble(stopEvent, modelSaidSomething, sessionId) {
   const failed = stopEvent?.event === 'StopFailure';
   if (!stopEvent || (modelSaidSomething && !failed)) return '';

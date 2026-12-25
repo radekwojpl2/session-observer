@@ -3,14 +3,23 @@
 // (an older version of the dashboard may have written it) and what came as JSON. It is `unknown` to the type check until
 // one of these says what it is, as with server/lib/building-blocks/json-guards.js on the server.
 
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-/** @param {unknown} value @returns {value is string} */
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
 const isString = value => typeof value === 'string';
-/** @param {unknown} value @returns {value is boolean} */
+/**
+ * @param {unknown} value
+ * @returns {value is boolean}
+ */
 const isBoolean = value => typeof value === 'boolean';
 
-// a setting saved as JSON, or undefined when there is none or it is not JSON
+// a setting saved as JSON; undefined when there is none, and when it is not JSON
 /** @type {(key: string) => unknown} */
 function savedJson(key) {
   try { return JSON.parse(storage.get(key, 'null')) ?? undefined; } catch { return undefined; }

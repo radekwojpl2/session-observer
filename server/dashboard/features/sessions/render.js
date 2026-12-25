@@ -21,9 +21,15 @@ const sessionName = session => (session.agentType && session.parent ? `${session
 
 // The orders of the sessions inside each folder. Only "activity" moves a session while it works; the others change
 // only when a session starts or is renamed.
-/** @param {DashboardSession} a @param {DashboardSession} b */
+/**
+ * @param {DashboardSession} a
+ * @param {DashboardSession} b
+ */
 const byStarted = (a, b) => (b.started || b.last || '').localeCompare(a.started || a.last || '');
-/** @param {DashboardSession} a @param {DashboardSession} b */
+/**
+ * @param {DashboardSession} a
+ * @param {DashboardSession} b
+ */
 const byPinned = (a, b) => Number(!!b.pinned) - Number(!!a.pinned);
 /** @param {Pick<DashboardSession, 'cwd'>} session */
 const projectOf = session => projectKeyOf(session.cwd);
@@ -36,7 +42,10 @@ const SESSION_ORDERS = {
 
 // the folders A–Z by name (no folder last), then by full path. Not by their sessions: a session that starts, works or
 // goes in one folder never moves another folder's sessions.
-/** @param {Pick<DashboardSession, 'cwd'>} a @param {Pick<DashboardSession, 'cwd'>} b */
+/**
+ * @param {Pick<DashboardSession, 'cwd'>} a
+ * @param {Pick<DashboardSession, 'cwd'>} b
+ */
 const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(baseName(projectOf(b)) || '\uffff', undefined, { sensitivity: 'base' })
   || projectOf(a).localeCompare(projectOf(b));
 
@@ -62,7 +71,10 @@ function selectedRangeLabel() {
 }
 
 // a badge colored by agent, so Claude Code and Codex sessions tell apart at a glance
-/** @param {string | null | undefined} agent @param {string} className */
+/**
+ * @param {string | null | undefined} agent
+ * @param {string} className
+ */
 const agentBadgeHtml = (agent, className) =>
   `<span class="${className} agent-${agentKey(agent)}">${escapeHtml(agentName(agent))}</span>`;
 
@@ -76,7 +88,10 @@ function sessionChipsHtml(session) {
     + (session.context ? `<span class="chip" title="${escapeHtml(TEXT.ctxWindow)}">${escapeHtml(TEXT.ctxShort)} ${Math.round(session.context.pct * 100)}%</span>` : '');
 }
 
-/** @param {DashboardSession} session @param {string} className */
+/**
+ * @param {DashboardSession} session
+ * @param {string} className
+ */
 function sessionPinHtml(session, className) {
   const pinTitle = session.pinned ? TEXT.home.unpinSession : TEXT.home.pinSession;
   return `<button class="session-pin ${className}" type="button" data-pin-session="${escapeHtml(session.id)}" title="${escapeHtml(pinTitle)}" aria-label="${escapeHtml(TEXT.home.pinSession)}" aria-pressed="${!!session.pinned}">${iconSvg('star')}</button>`;
@@ -89,7 +104,11 @@ const canFocusHere = session => !!session.canFocus && !isRemoteDashboard();
 
 // brings the window the session's agent runs in to the front (features/sessions/controls.js): only while it can
 // (canFocusHere). `labelled`: the word beside the icon.
-/** @param {DashboardSession} session @param {string} className */
+/**
+ * @param {DashboardSession} session
+ * @param {string} className
+ * @param {boolean} [labelled]
+ */
 function sessionFocusHtml(session, className, labelled = false) {
   if (!canFocusHere(session)) return '';
   return `<button class="session-focus ${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.home.focusTitle)}">`
@@ -110,7 +129,10 @@ function sessionCompareHtml(session) {
 // folder is never on the row: the heading over its folder's sessions names it. A pin or a Compare letter sits before the title
 // only while the session has one, and Focus while its agent's window can be brought to the front; the buttons only hover
 // shows (pin, add to Compare, delete) float over the row's end.
-/** @param {DashboardSession} session @param {SessionRowParts} show */
+/**
+ * @param {DashboardSession} session
+ * @param {SessionRowParts} show
+ */
 function sessionCardHtml(session, show) {
   const [status, dotClass] = sessionStatus(session);
   const outputTokens = session.usage ? session.usage.output : 0;
@@ -142,7 +164,10 @@ function olderSessionsHtml() {
 
 // the cards under a heading per folder, also when there is only one: a folder that comes or goes adds or removes its
 // own heading and nothing else (visibleSessions keeps each folder together)
-/** @param {DashboardSession[]} sessions @param {SessionRowParts} show */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {SessionRowParts} show
+ */
 function sessionListHtml(sessions, show) {
   /** @type {Map<string, DashboardSession[]>} */
   const groups = new Map();

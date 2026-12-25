@@ -66,7 +66,10 @@ function shellOutputOf(response) {
 const EDIT_TOOLS = toolsWithRole('edit');
 const PATCH_TOOLS = toolsWithRole('patch');
 const PATH_FIELDS = [...new Set(AGENTS.flatMap(agent => agent.tools.pathFields))];
-/** @param {unknown} value @returns {value is string} */
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
 const isFileName = value => typeof value === 'string' && value.trim() !== '' && !/[*?{]/.test(value);
 /** @type {(toolName: unknown, input: unknown) => string[]} */
 function editedFilesOf(toolName, input) {

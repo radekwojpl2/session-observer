@@ -11,7 +11,10 @@ const tagSlot = id => builtInTagIds().indexOf(id);
 const tagStyle = id => (tagSlot(id) >= 0 ? `style="--tag:var(--tag-${tagSlot(id) + 1})"` : '');
 
 // one tag; `attributes` makes it a button (a filter, a remove)
-/** @param {string} id @param {{ button?: string, title?: string, extra?: string }} [options] */
+/**
+ * @param {string} id
+ * @param {{ button?: string, title?: string, extra?: string }} [options]
+ */
 function tagChipHtml(id, { button = '', title = '', extra = '' } = {}) {
   const label = escapeHtml(tagLabel(id)), tip = title ? ` title="${escapeHtml(title)}"` : '';
   const cls = `tagchip${id === TAG_OTHER ? ' tag-other' : ''}`;

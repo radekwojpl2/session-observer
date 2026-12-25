@@ -5,6 +5,7 @@
  * @import { EventSpec } from '../../../building-blocks/event-types'
  */
 const { EVENTS } = require('../../../building-blocks/event-contract');
+const { str } = require('../../../building-blocks/json-guards');
 const { toolsWithRole } = require('../../../agents/registry');
 
 // every agent's tools by role (agents/<agent>/tools.js)
@@ -31,7 +32,7 @@ function toolCategory(toolName) {
 
 /** @type {(event: SessionEvent) => string} */
 function categoryOf(event) {
-  if (TOOL_EVENTS.has(event.event)) return toolCategory((event.data || {}).tool_name || '');
+  if (TOOL_EVENTS.has(event.event)) return toolCategory(str((event.data || {}).tool_name) || '');
   // everything else (ConfigChange, CwdChanged, FileChanged, Worktree*, model switches…) is the environment
   return CATEGORY_BY_EVENT.get(event.event) || 'env';
 }

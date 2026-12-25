@@ -11,7 +11,10 @@ async function copyUninstallCommand(button) {
 }
 
 // Opens a session of the log. When its day is not loaded yet, the older days are loaded first, as "Load sessions before" does.
-/** @param {HTMLButtonElement} button @param {string} sessionId */
+/**
+ * @param {HTMLButtonElement} button
+ * @param {string} sessionId
+ */
 async function openLeftSession(button, sessionId) {
   button.disabled = true;
   try {

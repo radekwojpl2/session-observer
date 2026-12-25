@@ -93,7 +93,10 @@ const installerFor = name => /** @satisfies {AgentInstaller} */ ({
   isSetUp: (env = process.env) => isSetUp(agentDirs(env)[name]),
   /** @param {NodeJS.ProcessEnv} [env] */
   installed: (env = process.env) => installed(agentDirs(env)[name]),
-  /** @param {NodeJS.ProcessEnv} [env] @param {{ dataDir?: string | null }} [options] */
+  /**
+   * @param {NodeJS.ProcessEnv} [env]
+   * @param {{ dataDir?: string | null }} [options]
+   */
   install: (env = process.env, { dataDir = null } = {}) => install(agentDirs(env)[name], dataDir),
   next: `Restart ${name}, or run /reload in it, to load it.`,
 });

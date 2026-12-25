@@ -3,6 +3,8 @@
 // tab or the browser's split view), and the turn picked here, sent to the linked tab beside this one in the split view.
 // A session picked in one tab opens in the tab beside too, when that one shows a session view; a Home or Usage tab
 // stays as it is.
+/** @type {('x' | 'y' | 'width' | 'height')[]} */
+const WINDOW_SIDES = ['x', 'y', 'width', 'height'];
 const LINKED_CHANNEL = 'session-observer-linked'; // a BroadcastChannel is per origin: each dashboard port has its own
 const LINKED_KEY = 'so.linked'; // in sessionStorage: each tab keeps its own choice until it closes
 const linkedTabId = Math.random().toString(36).slice(2);
@@ -34,7 +36,10 @@ const linkView = () => (SESSION_VIEWS.includes(state.view) ? state.view : lastSe
 
 // ?layout=<view>#session=<id>, then &turn=<n> or &tool=<tool call id> (app/data.js reads them); &linked=1 when this tab
 // is linked, so the tab the link opens starts linked too
-/** @param {string} sessionId @param {{ view?: string, turn?: number | null, tool?: string | null }} [options] */
+/**
+ * @param {string} sessionId
+ * @param {{ view?: string, turn?: number | null, tool?: string | null }} [options]
+ */
 function sessionAddress(sessionId, { view = linkView(), turn = null, tool = null } = {}) {
   const target = tool ? '&tool=' + encodeURIComponent(tool) : turn !== null ? '&turn=' + turn : '';
   return `${location.pathname}?layout=${encodeURIComponent(view)}#session=${encodeURIComponent(sessionId)}${target}${isLinked ? '&linked=1' : ''}`;
@@ -56,7 +61,11 @@ function addressTurnNumber(turn) {
 }
 
 // the address of a turn, or of the tool call with this seq in it
-/** @param {string} key @param {string} view @param {number | undefined} seq */
+/**
+ * @param {string} key
+ * @param {string} view
+ * @param {number | undefined} seq
+ */
 function turnAddress(key, view, seq) {
   const sessionId = sessionIdOfTurnKey(key);
   const call = seq ? state.events.find(event => event.seq === seq) : null;
@@ -67,7 +76,11 @@ function turnAddress(key, view, seq) {
 
 // the attributes of a link to a turn: its address is filled in when the link is about to be used (controls.js),
 // because counting the prompts for every turn on every draw costs too much
-/** @param {string} key @param {string} view @param {number | undefined} [seq] */
+/**
+ * @param {string} key
+ * @param {string} view
+ * @param {number | undefined} [seq]
+ */
 const turnLinkAttributes = (key, view, seq) =>
   `href="${escapeHtml(sessionAddress(sessionIdOfTurnKey(key), { view }))}" data-address-turn="${escapeHtml(key)}" data-address-view="${escapeHtml(view)}"${seq ? ` data-address-seq="${seq}"` : ''}`;
 
@@ -83,14 +96,17 @@ const linkedWindow = () => ({ x: screenX, y: screenY, width: outerWidth, height:
 /** @param {LinkedWindow | null | undefined} frame */
 function isInThisSplitView(frame) {
   const own = linkedWindow();
-  return !!frame && own.shown && frame.shown === true && /** @type {const} */ (['x', 'y', 'width', 'height']).every(side => frame[side] === own[side]);
+  return !!frame && own.shown && frame.shown === true && WINDOW_SIDES.every(side => frame[side] === own[side]);
 }
 
 // the other linked tabs in this tab's split view (one, or none)
 const besideLinkedPeers = () => [...linkedPeers.values()].filter(peer => isInThisSplitView(peer.window));
 
 // a turn picked in this tab goes to the linked tab beside it; one that shows another session does nothing with it
-/** @param {string} key @param {number | undefined} [seq] */
+/**
+ * @param {string} key
+ * @param {number | undefined} [seq]
+ */
 function announceLinkedTurn(key, seq) {
   if (!isLinked || applyingLinkedTurn || !linkedChannel || !key) return;
   linkedChannel.postMessage({ type: 'turn', from: linkedTabId, window: linkedWindow(), session: sessionIdOfTurnKey(key), key, seq: seq ?? null });
@@ -119,7 +135,10 @@ function announceLinkedPlace() {
 }
 
 // true when the number of the other linked tabs changed
-/** @param {LinkedPresence} message */
+/**
+ * @param {LinkedPresence} message
+ * @param {number} [now]
+ */
 function receiveLinkedPresence(message, now = Date.now()) {
   const before = linkedPeers.size;
   if (message.type === 'bye' || !isLinked) linkedPeers.delete(message.from);

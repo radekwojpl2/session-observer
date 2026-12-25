@@ -9,6 +9,8 @@ type ApiAnswers = import('../../lib/features/web/api-types').ApiAnswers;
 type ApiRoute = import('../../lib/features/web/api-types').ApiRoute;
 type LiveMessages = import('../../lib/features/web/api-types').LiveMessages;
 
+// the routes that answer a list
+type ListAnswers = { [Route in ApiRoute as ApiAnswers[Route] extends unknown[] ? Route : never]: true };
 type ServerAnswer<Route extends ApiRoute> = { answer: ApiAnswers[Route]; error: null; status: number } | { answer: null; error: string; status: number };
 
 // the names in a route's path: "id" and "kind" of "GET /api/sessions/<id>/analyses/<kind>"

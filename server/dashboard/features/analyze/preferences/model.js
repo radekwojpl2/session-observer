@@ -22,7 +22,10 @@ const DASHBOARD_LANGUAGE = 'dashboard'; // the report language that follows the 
 const REPORT_LANGUAGES = Object.keys(LANGUAGE_NAMES);
 
 // a language's name in another language: languageName('pl', 'en') is "Polish"
-/** @param {string} code @param {string} inLanguage */
+/**
+ * @param {string} code
+ * @param {string} inLanguage
+ */
 function languageName(code, inLanguage) {
   try { return new Intl.DisplayNames([inLanguage], { type: 'language' }).of(code === 'zh' ? 'zh-Hans' : code) || code; } catch { return code; }
 }
@@ -79,10 +82,16 @@ function selectProfile(id) {
   profilesVersion++;
 }
 
-/** @param {string} a @param {string} b */
+/**
+ * @param {string} a
+ * @param {string} b
+ */
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 // why a name cannot be a profile's: 'empty', 'taken' (by another profile), or null when it can
-/** @param {string} name @param {string | null} id */
+/**
+ * @param {string} name
+ * @param {string | null} id
+ */
 function profileNameProblem(name, id) {
   if (!name.trim()) return 'empty';
   return allProfiles().some(profile => profile.id !== id && sameName(profile.name, name)) ? 'taken' : null;
@@ -99,7 +108,10 @@ function addProfile() {
 
 // changes: some of a profile's fields. A name another profile has, or none, is not taken; nor are no types: the
 // profile keeps its own.
-/** @param {string | null} id @param {Partial<AnalyzeProfile>} changes */
+/**
+ * @param {string | null} id
+ * @param {Partial<AnalyzeProfile>} changes
+ */
 function changeProfile(id, changes) {
   const profile = profileById(id);
   if (!profile) return null;
@@ -166,7 +178,10 @@ function preferencesSection(profile) {
 }
 
 // a prompt with the profile after its first line; with none (null), the prompt as it is
-/** @param {string} prompt @param {AnalyzeProfile | null} profile */
+/**
+ * @param {string} prompt
+ * @param {AnalyzeProfile | null} profile
+ */
 function withPreferences(prompt, profile) {
   if (!profile) return prompt;
   const firstLineEnd = prompt.indexOf('\n') + 1;

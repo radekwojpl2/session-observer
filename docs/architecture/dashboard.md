@@ -37,7 +37,7 @@ flowchart LR
   routes --> ep["&lt;feature&gt;-endpoints.js<br/>request, response"]
   ep --> svc["&lt;feature&gt;-service.js<br/>rules, live updates"]
   svc --> repo["&lt;feature&gt;-repository.js<br/>files on disk"]
-  svc --> bc[live-updates.broadcast]
+  svc --> bc[live-messages.broadcast]
 ~~~
 
 ### URLs
@@ -60,7 +60,9 @@ flowchart LR
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |
 
-The source of truth is `server/lib/features/web/routes.js`. To add a URL, add it there and in its feature folder.
+The source of truth is `server/lib/features/web/routes.js`. To add a URL, add it there, in its feature folder, and in
+`features/web/api-types.d.ts`, which says what each URL answers and what each live message holds. The type check holds the
+server and the page to that list.
 
 ### Timers in `server/server.js`
 
@@ -221,6 +223,6 @@ flowchart LR
 | Add a view | `app/views.js` (`WORKSPACE_VIEWS` or `SESSION_VIEWS`), a new `features/<view>/`, `dashboard.html`, `app/main.js` |
 | Add a control | `features/<feature>/controls.js`, call in `app/main.js` |
 | Add text | Every file in `building-blocks/language/translations/`. Use gender-neutral words. |
-| Add an API | `server/lib/features/<feature>/`, `server/lib/features/web/routes.js` |
-| Push a new live message | `broadcast()` in the service, `stream.addEventListener` in `app/data.js` |
+| Add an API | `server/lib/features/web/api-types.d.ts` (what it answers), `server/lib/features/<feature>/` (answers with `sendAnswer`), `server/lib/features/web/routes.js`. The page asks with `askServer` or `answerOrThrow` (`building-blocks/server-answers.js`). |
+| Push a new live message | `LiveMessages` in `server/lib/features/web/api-types.d.ts`, `broadcast()` of `features/web/live-messages.js` in the service, `onLiveMessage` in `app/data.js` |
 | Change a view visibly | Update the README screenshots in `docs/`. |

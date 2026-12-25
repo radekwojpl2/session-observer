@@ -7,7 +7,10 @@ const listHtml = rows => `<div class="vlist">${rows.join('')}</div>`;
 /** @param {string} text */
 const noneHtml = text => `<div class="none">${escapeHtml(text)}</div>`;
 // "<b>3</b> edits" in the language's order
-/** @param {number} count @param {(count: number) => string} nounOf */
+/**
+ * @param {number} count
+ * @param {(count: number) => string} nounOf
+ */
 const boldCount = (count, nounOf) => TEXT.count(`<b>${count}</b>`, escapeHtml(nounOf(count)));
 
 // paths relative to the session's folder when inside it; a long folder keeps its last part

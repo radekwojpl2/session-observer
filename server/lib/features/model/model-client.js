@@ -16,7 +16,10 @@ const firstChoice = body => record(list(record(body).choices)[0]);
 // A failed call, as the service tells it: kind is "unreachable" (no answer), "limited" (429: at its limit), "key"
 // (401/403), "stopped" (the caller ended it) or "error" (any other answer).
 class ModelError extends Error {
-  /** @param {string} kind @param {string} message */
+  /**
+   * @param {string} kind
+   * @param {string} message
+   */
   constructor(kind, message) {
     super(message);
     this.kind = kind;

@@ -39,7 +39,11 @@ function pickAnalyzeChoice(select) {
 }
 
 // Remove here, and on Home's reports (features/home)
-/** @param {string | null | undefined} sessionId @param {string | null | undefined} kind @param {HTMLButtonElement} button */
+/**
+ * @param {string | null | undefined} sessionId
+ * @param {string | null | undefined} kind
+ * @param {HTMLButtonElement} button
+ */
 function removeReport(sessionId, kind, button) {
   if (!sessionId || !kind) return;
   button.disabled = true;

@@ -3,7 +3,10 @@
 
 // What a running turn is doing right now: running tools on the main line, subagents still working, a permission
 // prompt waiting on you, or — with nothing else in flight — the model generating its next step.
-/** @param {RouteModel | undefined} model @param {number} now */
+/**
+ * @param {RouteModel | undefined} model
+ * @param {number} now
+ */
 function describeRouteActivity(model, now) {
   if (!model) return '';
   const parts = [];
@@ -23,7 +26,11 @@ function describeRouteActivity(model, now) {
 
 // a prelude that holds only a compaction (a /compact after the last turn) says so, not that it is unfinished; one whose
 // compaction never ended, in a session that went quiet, is unfinished
-/** @param {boolean} isLive @param {DashboardEvent | null} endEvent @param {DashboardTurn} turn */
+/**
+ * @param {boolean} isLive
+ * @param {DashboardEvent | null} endEvent
+ * @param {DashboardTurn} turn
+ */
 function routeStateHtml(isLive, endEvent, turn) {
   if (!endEvent && isBetweenTurns(turn)) {
     if (!turn.compacting) return `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
@@ -47,7 +54,12 @@ function routeNowHtml(model) {
 
 // The view's header, on the band: a meta line (agent, project, model, thinking level, state), the session's title, and
 // the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now.
-/** @param {DashboardTurn} turn @param {RouteModel} model @param {boolean} isLive @param {DashboardTurn[]} sessionTurns */
+/**
+ * @param {DashboardTurn} turn
+ * @param {RouteModel} model
+ * @param {boolean} isLive
+ * @param {DashboardTurn[]} sessionTurns
+ */
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const session = state.sessions.get(turn.sessionId);
   const modelName = String(turnModel(turn) || session?.model || '').replace(/^claude-/, '');
@@ -55,7 +67,10 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const meta = [agentName(agentOfSession(turn.sessionId)), baseName(session?.cwd), modelName, effort ? effortLevelName(effort) : '']
     .filter(Boolean).map(escapeHtml).join(' · ');
   const title = session ? stripTags(sessionName(session)) : '';
-  /** @param {string} text */
+  /**
+   * @param {string} text
+   * @param {string} [extra]
+   */
   const chip = (text, extra = '') => `<span class="vchip${extra}">${text}</span>`;
   const context = contextBadgeHtml(turnContextInfo(sessionTurns, turn));
   const chips = [
@@ -73,10 +88,18 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
 }
 
 // previous / next turn, position, and a way back to the live (latest) turn: a glass pill at the view's foot
-/** @param {DashboardTurn} turn @param {DashboardTurn | null | undefined} pinned @param {DashboardTurn[]} sessionTurns */
+/**
+ * @param {DashboardTurn} turn
+ * @param {DashboardTurn | null | undefined} pinned
+ * @param {DashboardTurn[]} sessionTurns
+ */
 function turnNavigatorHtml(turn, pinned, sessionTurns) {
   const index = sessionTurns.indexOf(turn);
-  /** @param {DashboardTurn | undefined} target @param {string} label @param {boolean} [primary] */
+  /**
+   * @param {DashboardTurn | undefined} target
+   * @param {string} label
+   * @param {boolean} [primary]
+   */
   const navButton = (target, label, primary) => (target
     ? `<button class="seg${primary ? ' primary' : ''}" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? preludeTitle(target), 120))}">${label}</button>`
     : `<button class="seg" disabled>${label}</button>`);

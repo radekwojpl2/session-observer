@@ -13,8 +13,8 @@
  */
 const fs = require('fs');
 const { SESSION_LOG_DIR } = require('../../building-blocks/config');
-const { isRecord } = require('../../building-blocks/json-guards');
 const { filesOfSession } = require('../../building-blocks/session-logs');
+const { parseLogLine } = require('../event-log/log-lines');
 const { sessions } = require('../sessions/sessions');
 const { refreshObservedContexts } = require('../sessions/tracking/observed-context');
 const transcripts = require('../sessions/transcript-reader');
@@ -22,7 +22,6 @@ const { resolveGitWork } = require('../git/git-service');
 const { sessionExport, exportOptions } = require('./session-export');
 
 const EXIT = { badUse: 2, noLog: 3, noCompaction: 4 };
-const COPY_FIELDS = ['_observer_migrated', '_session_observer_legacy_offset']; // (as event-log-repository.js drops them)
 
 /** @type {(sessionId: string) => SessionEvent[]} */
 function logEvents(sessionId) {
@@ -32,12 +31,8 @@ function logEvents(sessionId) {
     let text;
     try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
     for (const line of text.split('\n')) {
-      if (!line.trim()) continue;
-      let event;
-      try { event = JSON.parse(line); } catch { continue; }
-      if (!isRecord(event) || event.session_id !== sessionId) continue;
-      for (const field of COPY_FIELDS) delete event[field];
-      events.push(/** @type {SessionEvent} */ (/** @type {unknown} */ (event)));
+      const event = parseLogLine(line);
+      if (event?.session_id === sessionId) events.push(event);
     }
   }
   return events.sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));

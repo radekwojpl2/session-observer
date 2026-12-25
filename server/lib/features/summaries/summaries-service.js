@@ -26,21 +26,34 @@ const TURN_ENDS = new Set(['Stop', 'StopFailure', 'Interrupt']);
 const REFRESH_CHECK_MS = 1000; // how often busy sessions are looked at (cheap: no request unless one is due)
 
 // a session the model sums up: one with a prompt, and no subagent's (the session that started it says what it does)
-/** @param {Session | undefined} session @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @returns {session is Session}
+ */
 const isSummed = session => !!session && !!session.turns && !parentOf(session, sessions);
 /** @type {(session: Session, part: SummaryProgress | SummaryResult | undefined) => boolean} */
 const isNewer = (session, part) => !part || part.turn !== session.turns || (!!session.last && (!part.upTo || session.last > part.upTo));
 
 // a session whose turn has ended and that did something its result does not tell
-/** @param {Session | undefined} session @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @returns {session is Session}
+ */
 const needsResult = session => isSummed(session) && !session.busy && isNewer(session, repository.summaryOf(session.id)?.result);
 
 // a session in a turn that did something its progress does not tell
-/** @param {Session | undefined} session @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @returns {session is Session}
+ */
 const needsProgress = session => isSummed(session) && session.busy && !session.ended && isNewer(session, repository.summaryOf(session.id)?.progress);
 
 // a turn that ended and has no name yet
-/** @param {Session | undefined} session @param {number} turn @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @param {number} turn
+ * @returns {session is Session}
+ */
 const needsName = (session, turn) => isSummed(session) && turn >= 1 && !(repository.summaryOf(session.id)?.turns || []).some(known => known.turn === turn);
 
 // a busy session whose progress is at least SUMMARY_REFRESH_MS old (counted from its prompt in a new turn)

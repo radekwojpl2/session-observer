@@ -28,7 +28,12 @@ module.exports = /** @satisfies {AgentServerHooks} */ ({
   sessionFiles: session => (session.transcript_path ? [{ file: session.transcript_path, isSubagent: false }] : []),
   // what one line of its session file adds: the thinking level of the turn and its steps, and what the model wrote,
   // linked to the step that wrote it
-  /** @param {Session} session @param {unknown} row @param {boolean} isSubagentFile @param {SessionFileReader} read */
+  /**
+   * @param {Session} session
+   * @param {unknown} row
+   * @param {boolean} isSubagentFile
+   * @param {SessionFileReader} read
+   */
   readSessionFileRow(session, row, isSubagentFile, read) {
     readCodexEffort(session, row, read);
     read.ingestAll(codexRolloutTexts(session, row, read.stepOf));

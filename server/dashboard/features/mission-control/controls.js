@@ -28,7 +28,10 @@ function showScreenPictures(box) {
 }
 
 // the names of the other sessions shown whose agent is in the same window as this session's
-/** @param {string} sessionId @param {HTMLElement} box */
+/**
+ * @param {string} sessionId
+ * @param {HTMLElement} box
+ */
 function sessionsSharingWindow(sessionId, box) {
   const own = screenPictures.get(sessionId);
   if (!own || !own.window) return [];
@@ -39,7 +42,10 @@ function sessionsSharingWindow(sessionId, box) {
 
 // why a tile shows text: 'mode' (text mode), and in picture mode 'behind' | 'shared' | 'minimized' | 'noPicture' (macOS did
 // not let the server record the screen); null when it shows its picture
-/** @param {string} sessionId @param {HTMLElement} box */
+/**
+ * @param {string} sessionId
+ * @param {HTMLElement} box
+ */
 function screenTextReason(sessionId, box) {
   const shot = screenPictures.get(sessionId);
   if (hasNoConsole(shot)) return null;
@@ -57,7 +63,10 @@ const NO_CONSOLE_RETRY_MS = 30000;
 /** @param {ScreenShot | undefined} shot */
 const hasNoConsole = shot => !!shot?.noConsoleAt && Date.now() - shot.noConsoleAt < NO_CONSOLE_RETRY_MS;
 
-/** @param {string} sessionId */
+/**
+ * @param {string} sessionId
+ * @param {HTMLElement} [box]
+ */
 function showScreenPicture(sessionId, box = /** @type {HTMLElement} */ (viewBox())) {
   const shot = screenPictures.get(sessionId);
   /** @param {string} attribute */
@@ -86,7 +95,10 @@ function showScreenPicture(sessionId, box = /** @type {HTMLElement} */ (viewBox(
   if (shared) { shared.hidden = !why; shared.textContent = why; }
 }
 
-/** @param {string} sessionId @param {number} width */
+/**
+ * @param {string} sessionId
+ * @param {number} width
+ */
 async function fetchScreenPicture(sessionId, width) {
   const previous = screenPictures.get(sessionId) || {};
   const next = { ...previous };

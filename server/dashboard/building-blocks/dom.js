@@ -20,7 +20,7 @@ function closestOfKind(event, selector, kind) {
 // the field an event happened on: it has a value
 /** @type {(event: Event) => HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */
 const fieldOf = event => targetOf(event, HTMLInputElement) ?? targetOf(event, HTMLTextAreaElement) ?? targetOf(event, HTMLSelectElement);
-// a data- attribute that the page's own HTML gives the element: dataOf(row, 'id') reads its data-id
+// an attribute the page's own HTML gives the element: dataOf(row, 'id') reads its `data-id`
 /** @type {(element: HTMLElement | SVGElement, name: string) => string} */
 const dataOf = (element, name) => element.dataset[name] ?? '';
 
