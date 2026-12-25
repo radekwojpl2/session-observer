@@ -2872,3 +2872,11 @@ a.vrow { color: inherit; }
   .cmp-col { padding: 10px; }
   .cmp-col .cmp-top { flex-wrap: wrap; }
 }
+
+/* Left behind: a section with nothing in it is one line, so what is left stands out */
+.left-section.quiet { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: baseline; gap: 2px 16px; padding: 12px 18px; }
+.left-section.quiet > .uh { margin: 0; }
+.left-section.quiet .none { padding: 0; font-size: 13px; }
+.left-section.quiet + .left-section.quiet { margin-top: -12px; }
+.leftpage .stg-copy { min-height: 28px; }
+@media (max-width: 760px) { .left-section.quiet { grid-template-columns: minmax(0, 1fr); } }

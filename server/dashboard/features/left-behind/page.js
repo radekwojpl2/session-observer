@@ -15,8 +15,9 @@ function firstRowsHtml(name, rows) {
 }
 
 const leftNoteHtml = text => `<p class="muted stg-note">${escapeHtml(text)}</p>`;
+// a section that only says there is nothing is one line
 const leftSectionHtml = (name, title, total, body) =>
-  `<section class="ucard vtile left-section" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
+  `<section class="ucard vtile left-section${/^<div class="none">[^<]*<\/div>$/.test(body) ? ' quiet' : ''}" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
 // what a section says until it was read, or when it could not be
 const leftWaitingHtml = (error, failed, waiting) => noneHtml(error ? failed(error) : waiting);
 
