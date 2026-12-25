@@ -821,13 +821,15 @@ test('another machine is refused without OBSERVER_TOKEN, even with a forged Host
   } finally { proc.kill(); }
 });
 
+// a made-up example of the token the server is started with: another machine must send it
+const LOGIN = 'fake-token';
 test('another machine gets in with OBSERVER_TOKEN, by header or by the cookie /?token= sets', { skip: !LAN_IP && 'no network address' }, async () => {
-  const { port, proc, call } = await remoteServer({ OBSERVER_TOKEN: 'fake-token' });
+  const { port, proc, call } = await remoteServer({ OBSERVER_TOKEN: LOGIN });
   try {
     assert.equal((await call('/api/sessions')).status, 401, 'no token');
     assert.equal((await call('/api/sessions', { Authorization: 'Bearer wrong' })).status, 401, 'wrong token');
-    assert.equal((await call('/api/sessions', { Authorization: 'Bearer fake-token' })).status, 200);
-    const login = await call('/?token=fake-token');
+    assert.equal((await call('/api/sessions', { Authorization: `Bearer ${LOGIN}` })).status, 200);
+    const login = await call(`/?token=${LOGIN}`);
     assert.equal(login.status, 302);
     const cookie = String(login.headers['set-cookie']).split(';')[0];
     assert.match(String(login.headers['set-cookie']), /HttpOnly; SameSite=Strict/);
