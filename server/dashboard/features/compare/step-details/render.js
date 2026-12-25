@@ -4,7 +4,10 @@
 // Its events are the compared session's, with secrets already hidden (compare/model.js).
 
 // the call's result, and the model response that made the call
-/** @param {DashboardEvent[]} events @param {DashboardEvent} event */
+/**
+ * @param {DashboardEvent[]} events
+ * @param {DashboardEvent} event
+ */
 function drillEventsOf(events, event) {
   const callId = event.data?.tool_use_id;
   const result = callId ? events.find(other => (other.event === 'PostToolUse' || other.event === 'PostToolUseFailure') && other.data?.tool_use_id === callId) : null;

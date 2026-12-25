@@ -40,7 +40,10 @@ const lineKeyOfLink = link => lineKeyOfStop(link.kind === 'merge' ? link.from : 
 function stopLineKeys(stops) {
   /** @type {Map<number, string>} */
   const extraKeys = new Map();
-  /** @param {number} index @param {string} key */
+  /**
+   * @param {number} index
+   * @param {string} key
+   */
   const addKey = (index, key) => extraKeys.set(index, (extraKeys.get(index) || '') + ' ' + key);
   for (const stop of stops) {
     if (stop.forkFromIndex != null) addKey(stop.forkFromIndex, lineKeyOfStop(stop));
@@ -55,7 +58,10 @@ function roundedPolylinePath(points) {
   /** @param {number} value */
   const number = value => value.toFixed(1), /** @type {(p: Point) => string} */ point = p => `${number(p.x)} ${number(p.y)}`;
   points = points.filter((p, index) => !index || p.x !== points[index - 1].x || p.y !== points[index - 1].y);
-  /** @param {Point} from @param {Point} to */
+  /**
+   * @param {Point} from
+   * @param {Point} to
+   */
   const direction = (from, to) => {
     const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
     return [(to.x - from.x) / length, (to.y - from.y) / length];
@@ -75,7 +81,10 @@ function roundedPolylinePath(points) {
 const routeTurn = () => selectedTurn() || allTurns[allTurns.length - 1] || null;
 
 // this session's turns, newest first (at most ROUTE_TURNS_MAX, always including the focused one)
-/** @param {DashboardTurn[]} sessionTurns @param {DashboardTurn} focused */
+/**
+ * @param {DashboardTurn[]} sessionTurns
+ * @param {DashboardTurn} focused
+ */
 function routeTurnChain(sessionTurns, focused) {
   let from = Math.max(0, sessionTurns.length - ROUTE_TURNS_MAX);
   const focusedIndex = sessionTurns.indexOf(focused);
@@ -83,7 +92,10 @@ function routeTurnChain(sessionTurns, focused) {
   return sessionTurns.slice(from, from + ROUTE_TURNS_MAX).reverse();
 }
 
-/** @param {DashboardTurn[]} chain @param {DashboardTurn} focused */
+/**
+ * @param {DashboardTurn[]} chain
+ * @param {DashboardTurn} focused
+ */
 function updateOpenTurns(chain, focused) {
   // the turn that just became focused opens even if it was collapsed by hand earlier
   if (routeFocusedTurnKey !== focused.key) {
@@ -101,9 +113,14 @@ const isRouteTurnOpen = turn => routeTurnOpen.get(turn.key) === true;
 
 // The stops of every open turn, numbered across the whole drawing, plus the end-of-turn stops and the tails of
 // subagents still running.
-/** @param {DashboardTurn[]} chain @param {number} now */
+/**
+ * @param {DashboardTurn[]} chain
+ * @param {number} now
+ */
 function collectRouteStops(chain, now) {
   const /** @type {RouteStop[]} */ stops = [], /** @type {Map<string, RouteModel>} */ models = new Map(), /** @type {number[]} */ runningTailIndexes = [];
+  /** @type {('previousIndex' | 'forkFromIndex' | 'mergeFromIndex')[]} */
+  const links = ['previousIndex', 'forkFromIndex', 'mergeFromIndex'];
   const newest = chain[0];
   for (const turn of chain) {
     const model = buildRouteModel(turn), offset = stops.length;
@@ -112,7 +129,7 @@ function collectRouteStops(chain, now) {
     let furthest = 0;
     for (const stop of model.stops) {
       stop.index += offset;
-      for (const link of /** @type {const} */ (['previousIndex', 'forkFromIndex', 'mergeFromIndex'])) if (stop[link] != null) stop[link] += offset;
+      for (const link of links) if (stop[link] != null) stop[link] += offset;
       stop.turnKey = turn.key;
       stops.push(stop);
       furthest = Math.max(furthest, stop.position);
@@ -126,7 +143,14 @@ function collectRouteStops(chain, now) {
 }
 
 // the main line always runs to the end of the turn: past every subagent stop, not just its own last stop
-/** @param {DashboardTurn} turn @param {RouteModel} model @param {RouteStop[]} stops @param {number} offset @param {number} furthest @param {number} now */
+/**
+ * @param {DashboardTurn} turn
+ * @param {RouteModel} model
+ * @param {RouteStop[]} stops
+ * @param {number} offset
+ * @param {number} furthest
+ * @param {number} now
+ */
 function endOfTurnStop(turn, model, stops, offset, furthest, now) {
   const lastMainIndex = model.lastMainStopIndex != null ? model.lastMainStopIndex + offset : null;
   const endedAt = model.endEvent ? eventTime(model.endEvent) : now;
@@ -145,7 +169,11 @@ function endOfTurnStop(turn, model, stops, offset, furthest, now) {
 // Each turn starts on a fresh band under a divider ("Turn N · time · prompt"). A turn too long for one band wraps
 // like text: the whole band (main line and its subagent lanes) continues on the next one, each lane running off the
 // right edge and picking up again at the left edge of the row underneath.
-/** @param {DashboardTurn[]} chain @param {RouteStop[]} stops @param {number} usableWidth */
+/**
+ * @param {DashboardTurn[]} chain
+ * @param {RouteStop[]} stops
+ * @param {number} usableWidth
+ */
 function layoutRows(chain, stops, usableWidth) {
   const /** @type {RouteRow[]} */ rows = [], /** @type {Map<string | undefined, RouteStop[]>} */ stopsByTurn = new Map();
   for (const stop of stops) {
@@ -182,7 +210,11 @@ function routeLinks(stops) {
 // The main line runs along the top of each band (You first) and subagent lanes hang below it (lane 1 nearest), so
 // every fork drops from its Agent call and every merge rises back into the main line from underneath.
 // Sets each row's y and each stop's y; returns the drawing's height.
-/** @param {RouteRow[]} rows @param {RouteStop[]} stops @param {RouteLink[]} links */
+/**
+ * @param {RouteRow[]} rows
+ * @param {RouteStop[]} stops
+ * @param {RouteLink[]} links
+ */
 function placeRowsVertically(rows, stops, links) {
   for (const stop of stops) rows[stop.row].maxLane = Math.max(rows[stop.row].maxLane, stop.lane);
   for (const link of links) {
@@ -213,7 +245,11 @@ function placeRowsVertically(rows, stops, links) {
 // A fork drops from the Agent call then runs along its lane; a merge runs along the subagent's lane then rises into
 // the main line. Across a wrap there is no connecting loop: each line runs off the right edge and continues from the
 // left edge of the next row on the same lane.
-/** @param {RouteLink} options @param {RouteRow[]} rows @param {number} rightEdge */
+/**
+ * @param {RouteLink} options
+ * @param {RouteRow[]} rows
+ * @param {number} rightEdge
+ */
 function linkPaths({ from, to, kind, lane }, rows, rightEdge) {
   const leftEdge = ROUTE.edgeInset;
   /** @param {number} row */
@@ -239,7 +275,10 @@ function linkPaths({ from, to, kind, lane }, rows, rightEdge) {
 /** @param {RouteStop} stop */
 const endStopColor = stop => (stop.failed ? 'var(--err)' : stop.isPending ? 'var(--faint)' : 'var(--ok)');
 
-/** @param {RouteRow} row @param {RouteDrawing} drawing */
+/**
+ * @param {RouteRow} row
+ * @param {RouteDrawing} drawing
+ */
 function turnDividerSvg(row, drawing) {
   const { focused, pinned, sessionTurns, models, usableWidth, fullWidth } = drawing;
   const turn = /** @type {DashboardTurn} */ (row.dividerTurn), number = sessionTurns.indexOf(turn) + 1, isFocused = turn.key === focused.key, y = row.dividerY + DIVIDER.lineTop;
@@ -282,7 +321,11 @@ function turnDividerSvg(row, drawing) {
 /** @param {RouteLink} link */
 const linkDrawOrder = link => (link.lane === 0 ? 2 : link.kind === 'line' ? 0 : 1);
 
-/** @param {RouteLink[]} links @param {RouteRow[]} rows @param {RouteDrawing} drawing */
+/**
+ * @param {RouteLink[]} links
+ * @param {RouteRow[]} rows
+ * @param {RouteDrawing} drawing
+ */
 function linksSvg(links, rows, drawing) {
   let svg = '';
   for (const link of [...links].sort((a, b) => linkDrawOrder(a) - linkDrawOrder(b))) {
@@ -299,7 +342,11 @@ function linksSvg(links, rows, drawing) {
 }
 
 // a subagent still running: a short dashed tail from its last stop
-/** @param {RouteStop[]} stops @param {number[]} tailIndexes @param {RouteDrawing} drawing */
+/**
+ * @param {RouteStop[]} stops
+ * @param {number[]} tailIndexes
+ * @param {RouteDrawing} drawing
+ */
 function runningTailsSvg(stops, tailIndexes, drawing) {
   let svg = '';
   for (const index of tailIndexes) {
@@ -310,14 +357,20 @@ function runningTailsSvg(stops, tailIndexes, drawing) {
 }
 
 // a model step: a small diamond; its tooltip has what it wrote
-/** @param {RouteStop} stop @param {RouteDrawing} drawing */
+/**
+ * @param {RouteStop} stop
+ * @param {RouteDrawing} drawing
+ */
 function stepStopSvg(stop, drawing) {
   const written = stop.text ? '\n\n' + escapeHtml(shorten(stop.text, 600)) : '';
   return `<path class="md${stop.text ? ' said' : ''}${drawing.dimClass(stop)}" data-ln="${drawing.lineKeys(stop)}" data-seqs="${(stop.seqs || []).join(' ')}" d="M${stop.x.toFixed(1)} ${stop.y - 5}l5 5l-5 5l-5 -5z" style="fill:var(--s-${stop.group})" data-seq="${stop.seq}"><title>${stop.tooltip}${written}</title></path>`;
 }
 
 // the end of a turn: done, failed, or still working
-/** @param {RouteStop} stop @param {RouteDrawing} drawing */
+/**
+ * @param {RouteStop} stop
+ * @param {RouteDrawing} drawing
+ */
 function endStopSvg(stop, drawing) {
   const color = endStopColor(stop);
   const marker = stop.isPending ? '<circle r="8" class="ring"/>' : `<circle r="8" fill="${color}"/><circle r="13" fill="none" stroke="${color}" stroke-width="2"/>`;
@@ -328,7 +381,10 @@ function endStopSvg(stop, drawing) {
 }
 
 // the text under a stop's label: how long it has been running, "failed", or its argument (a path as its file name)
-/** @param {RouteStop} stop @param {number} now */
+/**
+ * @param {RouteStop} stop
+ * @param {number} now
+ */
 function stopDetailText(stop, now) {
   const detail = String(stop.detail ?? '');
   if (stop.running) return `● ${formatDuration(now - /** @type {number} */ (stop.startedAt))}`;
@@ -337,7 +393,10 @@ function stopDetailText(stop, now) {
 }
 
 // a call with a known language / tool: the stop is filled with the badge colour and carries its mark
-/** @param {RouteStop} stop @param {number} radius */
+/**
+ * @param {RouteStop} stop
+ * @param {number} radius
+ */
 function stopMarkSvg(stop, radius) {
   const tech = stop.tech ? TECH_BADGES[stop.tech] : null;
   if (!tech) return svgIconGroup(/** @type {string} */ (stop.group), -radius * 0.62, -radius * 0.62, (radius * 0.052).toFixed(3));
@@ -348,7 +407,10 @@ function stopMarkSvg(stop, radius) {
 }
 
 // a tool call, prompt, subagent or context stop: a circle with its icon or badge, a label and a detail
-/** @param {RouteStop} stop @param {RouteDrawing} drawing */
+/**
+ * @param {RouteStop} stop
+ * @param {RouteDrawing} drawing
+ */
 function regularStopSvg(stop, drawing) {
   const radius = stop.lane && !stop.startsBranch ? 10 : 12;
   const tech = stop.tech ? TECH_BADGES[stop.tech] : null;
@@ -364,7 +426,10 @@ function regularStopSvg(stop, drawing) {
       <title>${techTitle}${stop.tooltip}${stop.durationMs != null ? ' · ' + formatDuration(stop.durationMs) : ''}${escapeHtml(startedTitle)}</title></g>`;
 }
 
-/** @param {RouteStop} stop @param {RouteDrawing} drawing */
+/**
+ * @param {RouteStop} stop
+ * @param {RouteDrawing} drawing
+ */
 function stopSvg(stop, drawing) {
   if (stop.isStep) return stepStopSvg(stop, drawing);
   if (stop.isEnd) return endStopSvg(stop, drawing);

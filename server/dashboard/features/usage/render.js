@@ -15,18 +15,32 @@ function usageSeriesClass(key) {
   return 'useries';
 }
 // a series' colour: a model's or project's slot; a tag's own colour (features/tags), grey for no tag yet
-/** @param {UsageSummary} summary @param {string} key */
+/**
+ * @param {UsageSummary} summary
+ * @param {string} key
+ */
 function usageSeriesVar(summary, key) {
   if (key === OTHER_GROUP || usageGrouping() === 'agent') return '';
   if (usageGrouping() === 'topic') return key === UNTAGGED || tagSlot(key) < 0 ? '--u:var(--s-other);' : `--u:var(--tag-${tagSlot(key) + 1});`;
   return `--u:var(--u-${summary.slots.get(key) + 1});`;
 }
-/** @param {UsageSummary} summary @param {string} key */
+/**
+ * @param {UsageSummary} summary
+ * @param {string} key
+ */
 const usageSeriesStyle = (summary, key) => (usageSeriesVar(summary, key) ? `style="${usageSeriesVar(summary, key)}"` : '');
-/** @param {UsageSummary} summary @param {string} key */
+/**
+ * @param {UsageSummary} summary
+ * @param {string} key
+ */
 const usageSwatchHtml = (summary, key) => `<i class="uswatch ${usageSeriesClass(key)}" ${usageSeriesStyle(summary, key)}></i>`;
 
-/** @param {'period' | 'grouping' | 'measure'} name @param {readonly (string | number)[]} options @param {string | number} current @param {Record<string, string>} labels */
+/**
+ * @param {'period' | 'grouping' | 'measure'} name
+ * @param {readonly (string | number)[]} options
+ * @param {string | number} current
+ * @param {Record<string, string>} labels
+ */
 function usageSegmentedHtml(name, options, current, labels) {
   return `<span class="vseg" role="group" aria-label="${escapeHtml(TEXT.usage[/** @type {'periodLabel' | 'groupingLabel' | 'measureLabel'} */ (name + 'Label')])}">${options.map(option =>
     `<button type="button" data-usage-${name}="${option}" aria-pressed="${option === current}" class="${option === current ? 'cur' : ''}">${escapeHtml(labels[option])}</button>`).join('')}</span>`;
@@ -42,7 +56,11 @@ function usageControlsHtml() {
 }
 
 // a tile on the band: its label, the number, and a small line under it (kept, empty, so the tiles line up)
-/** @param {string} label @param {string} value @param {string | undefined} [note] */
+/**
+ * @param {string} label
+ * @param {string} value
+ * @param {string | undefined} [note]
+ */
 const usageTileHtml = (label, value, note) =>
   `<div class="tile"><div class="l">${escapeHtml(label)}</div><div class="v">${escapeHtml(value)}</div><div class="s">${escapeHtml(note || '')}&nbsp;</div></div>`;
 
@@ -74,7 +92,10 @@ function niceCeiling(value) {
 }
 
 // the hover card of a day: the day and its total, then each series with its value, then its steps, prompts, sessions
-/** @param {UsageSummary} summary @param {UsageDayTotals} entry */
+/**
+ * @param {UsageSummary} summary
+ * @param {UsageDayTotals} entry
+ */
 function usageDayCardHtml(summary, entry) {
   const head = formatUsageDay(entry.day, true);
   if (!entry.total.steps) return `<b>${escapeHtml(head)}</b><span class="muted">${escapeHtml(TEXT.usage.noUsage)}</span>`;
@@ -87,7 +108,10 @@ function usageDayCardHtml(summary, entry) {
 }
 
 // the text of a day for a screen reader (the hover card shows it to the eye)
-/** @param {UsageSummary} summary @param {UsageDayTotals} entry */
+/**
+ * @param {UsageSummary} summary
+ * @param {UsageDayTotals} entry
+ */
 function usageDayLabel(summary, entry) {
   const lines = [formatUsageDay(entry.day, true)];
   if (!entry.total.steps) return lines.concat(TEXT.usage.noUsage).join(', ');
@@ -100,7 +124,13 @@ function usageDayLabel(summary, entry) {
 }
 
 // a bar with only its top corners round
-/** @param {number} x @param {number} y @param {number} width @param {number} height @param {number} radius */
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {number} radius
+ */
 function roundTopPath(x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height);
   /** @param {number} value */
@@ -108,7 +138,10 @@ function roundTopPath(x, y, width, height, radius) {
   return `M${f(x)},${f(y + height)}V${f(y + r)}Q${f(x)},${f(y)} ${f(x + r)},${f(y)}H${f(x + width - r)}Q${f(x + width)},${f(y)} ${f(x + width)},${f(y + r)}V${f(y + height)}Z`;
 }
 
-/** @param {UsageSummary} summary @param {number} width */
+/**
+ * @param {UsageSummary} summary
+ * @param {number} width
+ */
 function usageChartSvg(summary, width) {
   const { height, plot, top, gap, columnGap, barMax, radius, labelSpread } = USAGE_CHART;
   const plotBottom = top + plot, plotHeight = plot;
@@ -165,11 +198,20 @@ function usageSeriesLegendHtml(summary) {
 }
 
 // a white tile: its title, a note beside it, things at its right, and its body
-/** @param {string} title @param {string | null | undefined} note @param {string} right @param {string} body */
+/**
+ * @param {string} title
+ * @param {string | null | undefined} note
+ * @param {string} right
+ * @param {string} body
+ * @param {string} [extraClass]
+ */
 const usageTileCardHtml = (title, note, right, body, extraClass = '') =>
   `<section class="vtile ucard ${extraClass}"><div class="uh"><span class="ut">${escapeHtml(title)}</span>${note ? `<span class="un">${note}</span>` : ''}<span class="grow"></span>${right || ''}</div>${body}</section>`;
 
-/** @param {UsageSummary} summary @param {number} width */
+/**
+ * @param {UsageSummary} summary
+ * @param {number} width
+ */
 function usageChartCardHtml(summary, width) {
   const title = /** @type {Record<string, string>} */ (TEXT.usage.chartTitles)[usageView.measure];
   if (!summary.totals.steps) return usageTileCardHtml(title, '', '', `<div class="none">${escapeHtml(TEXT.usage.nothing)}</div>`, 'uchart-card');
@@ -178,7 +220,10 @@ function usageChartCardHtml(summary, width) {
 }
 
 // one list: a row per group, with its share of the period as a bar
-/** @param {UsageSummary} summary @param {string} grouping */
+/**
+ * @param {UsageSummary} summary
+ * @param {string} grouping
+ */
 function usageListHtml(summary, grouping) {
   const groups = summary.lists[grouping];
   const total = usageValue(summary.totals);

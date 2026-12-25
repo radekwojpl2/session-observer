@@ -19,7 +19,10 @@ const file = path.join(DATA_DIR, 'tags.json');
 /** @type {StoredTags | null} */
 let stored = null; // { on, hidden, since, sessions: Map(log key → entry) }, read from disk once
 
-/** @param {unknown} entry @returns {entry is TagEntry} */
+/**
+ * @param {unknown} entry
+ * @returns {entry is TagEntry}
+ */
 const isEntry = entry => isRecord(entry) && typeof entry.id === 'string' && Array.isArray(entry.tags) && (entry.by === 'model' || entry.by === 'you');
 
 /** @type {() => StoredTags} */

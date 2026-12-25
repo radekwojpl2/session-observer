@@ -2,7 +2,10 @@
 // check until one of these says what it is.
 'use strict';
 
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 // the value when it is of that type, or undefined

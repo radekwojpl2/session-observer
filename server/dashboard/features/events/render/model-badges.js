@@ -13,7 +13,11 @@ const EFFORT_BAR_HEIGHTS = [3, 5, 7, 9, 11]; // px, in a 14 × 11 box: one bar p
 const effortBadgeTitle = level => `${TEXT.thinkingLevel}: ${level}`;
 
 // the bars, drawn from (x, bottom). (Lit ones are "lit", not "on": the Route's hover clears "on" in its svg.)
-/** @param {number} rank */
+/**
+ * @param {number} rank
+ * @param {number} [x]
+ * @param {number} [bottom]
+ */
 const effortBarsSvg = (rank, x = 0, bottom = 11) => EFFORT_BAR_HEIGHTS
   .map((height, index) => `<rect x="${x + index * 3}" y="${bottom - height}" width="2" height="${height}" rx=".6"${index < rank ? ' class="lit"' : ''}/>`).join('');
 
@@ -33,7 +37,11 @@ const effortBadgesHtml = levels => (levels.length
 // the badge in SVG, right-aligned at rightX on a turn divider (baseline y), sized like the context badge.
 // Returns { svg, width } so what sits to its left can make room.
 const EFFORT_SVG = { padding: 8, barsWidth: 14, gap: 5 };
-/** @param {string | null | undefined} level @param {number} rightX @param {number} y */
+/**
+ * @param {string | null | undefined} level
+ * @param {number} rightX
+ * @param {number} y
+ */
 function effortBadgeSvg(level, rightX, y) {
   if (!level) return { svg: '', width: 0 };
   const rank = effortRank(level);

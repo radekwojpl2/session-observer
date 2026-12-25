@@ -32,7 +32,11 @@ function contextBadgeWidth(size) {
   const changeWidth = size.changeText ? size.changeText.length * BADGE.charWidth + BADGE.changeRoom : 0;
   return BADGE.padding + BADGE.barWidth + BADGE.barGap + contextBadgeValueText(size).length * BADGE.charWidth + BADGE.valueRoom + changeWidth;
 }
-/** @param {ContextSize | null} size @param {number} rightX @param {number} y */
+/**
+ * @param {ContextSize | null} size
+ * @param {number} rightX
+ * @param {number} y
+ */
 function contextBadgeSvg(size, rightX, y) {
   if (!size) return '';
   const valueText = contextBadgeValueText(size);

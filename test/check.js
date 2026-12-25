@@ -59,10 +59,10 @@ for (const f of walk(path.join(ROOT, 'server', 'dashboard')).map(p => rel(p).sli
     }
   }
 }
-// the list of the page's elements the type check takes is hand-written: each is really there, with its tag
+// the list of the page's elements the type check takes is handwritten: each is really there, with its tag
 {
   const read = name => fs.readFileSync(path.join(ROOT, 'server', 'dashboard', name), 'utf8');
-  const elementTypes = new Map([...read('building-blocks/page-elements.d.ts').matchAll(/^  (\w+): HTML(\w*)Element;/gm)].map(([, id, type]) => [id, type]));
+  const elementTypes = new Map([...read('building-blocks/page-elements.d.ts').matchAll(/^ {2}(\w+): HTML(\w*)Element;/gm)].map(([, id, type]) => [id, type]));
   const elementTags = new Map([...html.matchAll(/<!--[\s\S]*?-->|<([a-z0-9]+)\b[^>]*?\sid="([^"]+)"/g)].flatMap(([, tag, id]) => (id ? [[id, tag]] : [])));
   for (const [id, type] of elementTypes) {
     const tag = type === 'Anchor' ? 'a' : type.toLowerCase();
@@ -332,10 +332,17 @@ function inBraces(text, open) {
   }
 }
 
+// 6h. Each @param of a comment has its own line: Qodana reads only the first one of a line.
+for (const file of files.filter(p => /^(server|scripts)\//.test(rel(p)) && p.endsWith('.js'))) {
+  fs.readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+    if (/^\s*(?:\/\*)?\*.*@param\s.*\s@(?:param|returns)\s/.test(line)) fail(`${rel(file)}:${index + 1}: give each @param and @returns its own line`);
+  });
+}
+
 // 7. In CI on a pull request: the title is a Conventional Commit. A squash merge puts it on main, where
 //    release-please reads it to pick the next version and write the changelog.
 const title = process.env.PR_TITLE;
-if (title && !/^(feat|fix|perf|refactor|revert|docs|test|ci|chore|build|style)(\([^)]+\))?!?: \S/.test(title)) {
+if (title && !/^(feat|fix|perf|refactor|revert|docs|test|ci|chore|build|style)(?:\([^)]+\))?!?: \S/.test(title)) {
   fail(`PR title "${title}" is not a Conventional Commit, e.g. "feat: …", "fix: …", "refactor: …", "docs: …" (add "!" for a breaking change)`);
 }
 

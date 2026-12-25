@@ -95,6 +95,10 @@ include:
   - name: RegExpAnonymousGroup
   - name: RegExpEscapedMetaCharacter
   - name: RegExpOctalEscape
+exclude:
+  # It knows neither Node's types (Buffer, NodeJS) nor the generics of TypeScript. The type check (scripts/typecheck.js)
+  # fails on every type in a comment that does not exist.
+  - name: JSValidateJSDoc
 coverage:
   codeCoverageLocations:
     - ".qodana/code-coverage"

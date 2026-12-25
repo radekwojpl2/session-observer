@@ -35,7 +35,10 @@ function defaultDeleteBefore(answer) {
 
 // what deleting the days before `day` would take: { days, sessions, bytes, pinned } (bytes: at most, as the pinned
 // sessions' files stay)
-/** @param {StorageUse | null} answer @param {string | null} day */
+/**
+ * @param {StorageUse | null} answer
+ * @param {string | null} day
+ */
 function deletePreview(answer, day) {
   const before = (answer?.days || []).filter(entry => entry.day < /** @type {string} */ (day));
   return {

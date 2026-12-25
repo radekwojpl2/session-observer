@@ -15,7 +15,10 @@ function clampDetailWidth(width) {
 
 const savedDetailWidth = () => Number(storage.get(SETTING_KEYS.detailWidth, DETAIL_WIDTH_DEFAULT)) || DETAIL_WIDTH_DEFAULT;
 
-/** @param {number} width */
+/**
+ * @param {number} width
+ * @param {boolean} [remember]
+ */
 function setDetailWidth(width, remember = true) {
   const clamped = clampDetailWidth(width);
   elementById('panels').style.setProperty('--detail-w', clamped + 'px');

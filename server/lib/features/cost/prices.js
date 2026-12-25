@@ -71,9 +71,15 @@ function priceKey(model) {
 }
 
 const PRICE_FIELDS = ['input', 'output', 'cache_read', 'cache_write', 'cache_write_1h'];
-/** @param {unknown} value @returns {value is number} */
+/**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
 const isRate = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isPrice = value => isRecord(value) && ['input', 'output'].every(name => isRate(value[name]));
 
 // a price from prices.json: input and output are needed; a missing cache price is the input price (no discount, no

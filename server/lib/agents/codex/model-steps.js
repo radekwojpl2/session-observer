@@ -8,6 +8,7 @@
 'use strict';
 /** @import { Session, SessionEvent, SessionEventData } from '../kit/agent-types' */
 const { isRecord, record, str } = require('../../building-blocks/json-guards');
+const { count, addTokenTotals } = require('../kit/reported-steps');
 const { contextWindow: CODEX_CONTEXT_WINDOW } = require('./manifest');
 
 /** @typedef {{ name: string, id: string | null, ts: string }} ToolCall */
@@ -53,9 +54,6 @@ function stepTime(ts, calls) {
   return first < Date.parse(ts) ? new Date(first - 1).toISOString() : ts;
 }
 
-/** @type {(value: unknown) => number} */
-const count = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
-
 // Codex's token_usage, in the ModelStep's terms. The hook docs don't spell its fields out: these are the OpenAI names
 // (input_tokens includes the cached part), with Anthropic-style names accepted too.
 /** @type {(usage: unknown) => { input: number, output: number, cache_read: number, cache_write: number, context: number }} */
@@ -92,13 +90,7 @@ function toCodexModelStep(event) {
 /** @type {(session: Session, step: SessionEvent) => void} */
 function addCodexUsage(session, step) {
   const { subagent } = step.data, tokens = record(step.data.tokens), model = str(step.data.model);
-  const totals = session.usage;
-  totals.input += count(tokens.input);
-  totals.output += count(tokens.output);
-  totals.cache_read += count(tokens.cache_read);
-  totals.cache_write += count(tokens.cache_write);
-  totals.turns++;
-  if (model) totals.models[model] = (totals.models[model] || 0) + 1;
+  addTokenTotals(session, tokens, model);
   const context = count(tokens.context);
   if (subagent || !context) return;
   const window = count(record(step.data.token_usage).model_context_window ?? step.data.model_context_window) || CODEX_CONTEXT_WINDOW;

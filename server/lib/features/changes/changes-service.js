@@ -116,9 +116,15 @@ function parentsFirst(entries) {
   return [...ordered];
 }
 
-/** @param {CommitEntry} entry @returns {entry is CommitEntry & { repo: Repository }} */
+/**
+ * @param {CommitEntry} entry
+ * @returns {entry is CommitEntry & { repo: Repository }}
+ */
 const isInRepository = entry => entry.repo.state === 'ok';
-/** @param {CommitEntry} entry @returns {entry is ReadCommit} */
+/**
+ * @param {CommitEntry} entry
+ * @returns {entry is ReadCommit}
+ */
 const isRead = entry => !!entry.files;
 
 // the session's commits, oldest first: [{ commit, repo, parent, parents, files }]. files null: no repository has the commit now

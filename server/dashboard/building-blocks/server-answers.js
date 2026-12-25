@@ -8,7 +8,7 @@
 function serverUrl(route, params) {
   /** @type {Map<string, string>} */
   const rest = new Map(Object.entries(params));
-  const path = route.slice(route.indexOf(' ') + 1).replace(/<(\w+)>/g, (_, name) => {
+  const path = route.slice(route.indexOf(' ') + 1).replace(/<(?<name>\w+)>/g, (_, name) => {
     const value = rest.get(name) ?? '';
     rest.delete(name);
     return encodeURIComponent(value);
@@ -21,14 +21,19 @@ function serverUrl(route, params) {
 const failureOfResponse = async response => /** @type {{ error?: string }} */ (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
 
 // The routes that answer a list; all others answer an object. The type check holds this to the list of answers.
-/** @type {{ [Route in ApiRoute as ApiAnswers[Route] extends unknown[] ? Route : never]: true }} */
+/** @type {ListAnswers} */
 const LIST_ANSWERS = {
   'GET /api/agents': true, 'GET /api/sessions': true, 'GET /api/events': true, 'GET /api/analyses': true, 'GET /api/sessions/<id>/analyses': true,
   'GET /api/sessions/<id>/left-behind/packages': true, 'GET /api/storage/left-behind/packages': true,
 };
 // Whether an answer is a list or an object, as its route says. A light check: the type check already holds the server to
 // the fields, so this is for a page left open while the server was updated.
-/** @template {ApiRoute} Route @param {Route} route @param {unknown} answer @returns {answer is ApiAnswers[Route]} */
+/**
+ * @template {ApiRoute} Route
+ * @param {Route} route
+ * @param {unknown} answer
+ * @returns {answer is ApiAnswers[Route]}
+ */
 const isAnswerOf = (route, answer) => (Object.hasOwn(LIST_ANSWERS, route) ? Array.isArray(answer) : isRecord(answer));
 
 // what a response of the route holds: its answer, or why there is none
@@ -57,7 +62,12 @@ async function answerOrThrow(route, params, body) {
 }
 
 // each live message is an object
-/** @template {keyof LiveMessages} Name @param {Name} _name @param {unknown} message @returns {message is LiveMessages[Name]} */
+/**
+ * @template {keyof LiveMessages} Name
+ * @param {Name} _name
+ * @param {unknown} message
+ * @returns {message is LiveMessages[Name]}
+ */
 const isLiveMessage = (_name, message) => isRecord(message);
 
 // calls take() with each live message of that name

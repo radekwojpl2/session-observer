@@ -9,7 +9,10 @@ function toggleHomeSection(section) {
   markViewDirty();
 }
 
-/** @param {string} section @param {string} path */
+/**
+ * @param {string} section
+ * @param {string} path
+ */
 function toggleHomeProject(section, path) {
   const key = homeProjectKey(section, path);
   if (!homeProjectsCollapsed.delete(key)) homeProjectsCollapsed.add(key);

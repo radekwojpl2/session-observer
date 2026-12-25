@@ -11,7 +11,11 @@ function toggleSelectedSessionPin() {
   if (session) void setSessionPin(session.id, !session.pinned);
 }
 
-/** @param {string} id @param {boolean} pin @param {HTMLButtonElement} [button] */
+/**
+ * @param {string} id
+ * @param {boolean} pin
+ * @param {HTMLButtonElement} [button]
+ */
 async function setSessionPin(id, pin, button) {
   if (pendingSessionPins.has(id)) return;
   pendingSessionPins.add(id);

@@ -91,7 +91,10 @@ const comparePickerCandidates = sessions => sessions.filter(session =>
   && (!comparePickerFilter.model || session.model === comparePickerFilter.model));
 
 // ---- each compared session's events, loaded on their own (the page's events are the scope's)
-/** @param {DashboardEvent} a @param {DashboardEvent} b */
+/**
+ * @param {DashboardEvent} a
+ * @param {DashboardEvent} b
+ */
 const byEventOrder = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
 
 /** @param {string} id */
@@ -106,7 +109,10 @@ function requestCompareLoad(id) {
   }, wait);
 }
 
-/** @param {string} id @param {ComparedEntry} entry */
+/**
+ * @param {string} id
+ * @param {ComparedEntry} entry
+ */
 async function loadCompareEvents(id, entry) {
   entry.loading = true;
   entry.stale = false;
@@ -144,7 +150,10 @@ function compareMeasureOf(id) {
 }
 
 // a path inside the folder as a path from it ("src/app.ts"), with / between its parts; any other path as it is
-/** @param {unknown} filePath @param {string | null | undefined} folder */
+/**
+ * @param {unknown} filePath
+ * @param {string | null | undefined} folder
+ */
 function pathInFolder(filePath, folder) {
   const path = String(filePath).replace(/\\/g, '/'), root = String(folder || '').replace(/\\/g, '/').replace(/\/+$/, '');
   return root && path.toLowerCase().startsWith(root.toLowerCase() + '/') ? path.slice(root.length + 1) : path;
@@ -187,7 +196,11 @@ function newStop(kind, event, folder) {
 
 // compacted: compactionsOfSession's result, so a compaction is a stop with its numbers and a call that reads a file again
 // after one is marked
-/** @param {DashboardTurn} turn @param {string | null | undefined} folder @param {Pick<CompactedSession, 'bySeq' | 'againSeqs'>} [compacted] */
+/**
+ * @param {DashboardTurn} turn
+ * @param {string | null | undefined} folder
+ * @param {Pick<CompactedSession, 'bySeq' | 'againSeqs'>} [compacted]
+ */
 function routeStopsOfTurn(turn, folder, compacted = { bySeq: new Map(), againSeqs: new Set() }) {
   const /** @type {CompareStop[]} */ stops = [], /** @type {Map<string, CompareStop>} */ stopByCall = new Map();
   for (const event of turn.events) {
@@ -261,7 +274,10 @@ const eventMs = event => Date.parse(event.ts);
 const agentOfStep = event => event.data?.agent_id ?? '';
 
 // the lines an edit adds and removes: the lines that differ once the lines both texts start and end with are left out
-/** @param {unknown} before @param {unknown} after */
+/**
+ * @param {unknown} before
+ * @param {unknown} after
+ */
 function changedLines(before, after) {
   const old = before ? String(before).split('\n') : [], now = after ? String(after).split('\n') : [];
   let start = 0;
@@ -278,7 +294,10 @@ const rangeLines = line => { const range = line.match(HASHLINE_RANGE); return ra
 
 // the lines a file tool's call adds and removes (Write: every line it writes; a patch: its + and − lines, or the lines
 // a hashline patch's ranges replace; text replacements: the lines each changes), or null
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 function linesOfCall(tool, input) {
   if (!input) return null;
   if (isPatchCall(tool, input)) {
@@ -295,7 +314,11 @@ function linesOfCall(tool, input) {
 }
 
 // a time it waited on you, from start to end (ms)
-/** @param {MeasuredWork} work @param {number} start @param {number} end */
+/**
+ * @param {MeasuredWork} work
+ * @param {number} start
+ * @param {number} end
+ */
 function addWait(work, start, end) {
   if (end > start) work.waitMs += end - start;
 }
@@ -340,7 +363,10 @@ function measureWork(events) {
 // events are left out). Context before: the agent's own count (tokens_before), else the main agent's last model step
 // before it; after: the main agent's first model step after it. Read again: a file read or edited since the compaction
 // before it and read again after it (until the next one): what the summary did not keep.
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 function filesReadBy(tool, input) {
   if (COMMAND_TOOLS.has(tool)) return filesReadByCommand(input?.command);
   return READ_TOOLS.has(tool) ? filesOfToolCall(tool, input) : [];
@@ -399,7 +425,10 @@ function compactionTotals(list) {
 }
 
 // ---- what is measured from a session's events (the server's summary has the rest); file paths are from its folder
-/** @param {DashboardEvent[]} events @param {string | null | undefined} folder */
+/**
+ * @param {DashboardEvent[]} events
+ * @param {string | null | undefined} folder
+ */
 function measureSessionEvents(events, folder) {
   const pageTurnBySeq = turnBySeq; // buildTurns fills the page's turnBySeq: keep the page's own
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
@@ -474,7 +503,11 @@ const COMPARE_SETUP_ROWS = [
 
 // a row's cells: each session's names, whether its agent can't record them, and whether they differ from the baseline's
 // (keep: the order matters, as in permission modes switched one after another)
-/** @param {CompareSetupRow} row @param {DashboardSession[]} sessions @param {Measures} measures */
+/**
+ * @param {CompareSetupRow} row
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
 function compareSetupCells(row, sessions, measures) {
   const cells = sessions.map((session, index) => {
     const names = row.names(session, measures[index]);
@@ -487,7 +520,10 @@ function compareSetupCells(row, sessions, measures) {
 // How a session ended: still running, its last turn completed, failed (an error ended it), interrupted (you
 // stopped it), or abandoned (left without a reply: the session closed, or went quiet, mid-turn). null while loading.
 const COMPARE_OUTCOMES = ['running', 'completed', 'failed', 'interrupted', 'abandoned'];
-/** @param {DashboardSession} session @param {SessionMeasure | null} measure */
+/**
+ * @param {DashboardSession} session
+ * @param {SessionMeasure | null} measure
+ */
 function compareOutcome(session, measure) {
   if (isComparedSessionLive(session)) return 'running';
   const last = measure?.turns[measure.turns.length - 1];
@@ -578,7 +614,10 @@ function comparedTools(measures) {
 }
 
 // how the sessions relate: one agent run again, or different agents; and whether they started from the same prompt
-/** @param {DashboardSession[]} sessions @param {Measures} measures */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
 function compareKind(sessions, measures) {
   const agents = new Set(sessions.map(session => session.agent || DEFAULT_AGENT));
   const prompts = measures.map(measure => measure && String(measure.firstPrompt).replace(/\s+/g, ' ').trim());
@@ -591,7 +630,10 @@ function compareKind(sessions, measures) {
 /** @param {Measures} measures */
 function comparedFiles(measures) {
   const paths = new Set(measures.flatMap(measure => (measure ? [...measure.edited, ...measure.read] : [])));
-  /** @param {SessionMeasure | null | undefined} measure @param {string} filePath */
+  /**
+   * @param {SessionMeasure | null | undefined} measure
+   * @param {string} filePath
+   */
   const touch = (measure, filePath) => (measure?.edited.has(filePath) ? 'edited' : measure?.read.has(filePath) ? 'read' : '');
   const rows = [...paths].map(filePath => ({ path: filePath, by: measures.map(measure => touch(measure, filePath)) }));
   /** @param {ComparedFile} row */
@@ -601,7 +643,10 @@ function comparedFiles(measures) {
 
 // The files split by who touched them: shared by every session, by some of them (with three), or only by one.
 // [{ id: 'every' | 'some' | 'only', only: the session's index for 'only', rows }], the empty groups left out.
-/** @param {ComparedFile[]} rows @param {number} sessionCount */
+/**
+ * @param {ComparedFile[]} rows
+ * @param {number} sessionCount
+ */
 function comparedFileGroups(rows, sessionCount) {
   /** @param {ComparedFile} row */
   const touches = row => row.by.filter(Boolean).length;

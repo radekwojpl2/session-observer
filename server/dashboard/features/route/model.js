@@ -10,7 +10,10 @@ const MAIN_LANE = 'main';
 // spacing between two consecutive stops on one lane
 /** @param {Pick<RouteStop, 'isStep' | 'isEnd'>} stop */
 const routeStopWidth = stop => (stop.isStep ? STOP_WIDTH.step : stop.isEnd ? STOP_WIDTH.end : STOP_WIDTH.regular);
-/** @param {Pick<RouteStop, 'isStep' | 'isEnd'>} a @param {Pick<RouteStop, 'isStep' | 'isEnd'>} b */
+/**
+ * @param {Pick<RouteStop, 'isStep' | 'isEnd'>} a
+ * @param {Pick<RouteStop, 'isStep' | 'isEnd'>} b
+ */
 const routeStopGap = (a, b) => (routeStopWidth(a) + routeStopWidth(b)) / 2;
 
 // Every lane keeps its own left→right position (px along the unwrapped route), so a busy subagent never pushes the
@@ -28,7 +31,10 @@ function createRouteBuilder() {
   let lastMainStopIndex;
 
   // adds a stop to a lane: the main line (branch null) or a subagent's branch
-  /** @param {NewRouteStop} added @param {RouteBranch | null} branch */
+  /**
+   * @param {NewRouteStop} added
+   * @param {RouteBranch | null} branch
+   */
   function addStop(added, branch) {
     const stop = /** @type {RouteStop} */ (added);
     stop.index = stops.length;
@@ -62,7 +68,10 @@ function createRouteBuilder() {
 
 // Lanes: the subagent forked last gets the lane nearest the main line, so parallel forks nest (└┘ inside └──┘) instead
 // of crossing; a lane is reused once its previous subagent has finished.
-/** @param {RouteStop[]} stops @param {RouteBranch[]} branches */
+/**
+ * @param {RouteStop[]} stops
+ * @param {RouteBranch[]} branches
+ */
 function assignLanes(stops, branches) {
   /** @param {RouteBranch} branch */
   const spanOf = branch => [
@@ -96,10 +105,18 @@ function buildRouteModel(turn) {
   const agentCallsWaiting = [];     // Agent calls whose subagent hasn't started yet
   let stepCount = 0, toolCount = 0, problemCount = 0, endEvent = null, lastText = null, lastEventTime = 0;
 
-  /** @param {DashboardEvent} event @param {NewRouteStop} fields */
+  /**
+   * @param {DashboardEvent} event
+   * @param {NewRouteStop} fields
+   */
   const stopFor = (event, fields) => ({ seq: event.seq, tooltip: eventTooltip(event), ...fields });
   // a stop on the main line (never on a subagent's branch)
-  /** @param {DashboardEvent} event @param {string} group @param {string} label @param {string | undefined} detail */
+  /**
+   * @param {DashboardEvent} event
+   * @param {string} group
+   * @param {string} label
+   * @param {string | undefined} detail
+   */
   const addMainStop = (event, group, label, detail) => addStop(stopFor(event, { group, label, detail }), null);
 
   for (const event of turn.events) {
@@ -222,7 +239,10 @@ function turnEndContextStep(turn) {
 }
 
 // context at the end of this turn, its change from the end of the turn before, and how full the window is
-/** @param {DashboardTurn[]} sessionTurns @param {DashboardTurn} turn */
+/**
+ * @param {DashboardTurn[]} sessionTurns
+ * @param {DashboardTurn} turn
+ */
 function turnContextInfo(sessionTurns, turn) {
   const step = turnEndContextStep(turn);
   if (!step) return null;

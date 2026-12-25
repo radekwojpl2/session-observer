@@ -11,7 +11,8 @@ and serve a live dashboard on http://127.0.0.1:4777.
   The root `package.json` gets no `devDependencies` either (Claude Code installs them for every user of the plugin) and
   no `scripts`: the type checker, which never runs on a user's machine, has its own in `tools/typecheck/`.
 - Types are JSDoc comments that `tsc` checks (`strict` and more: the options in `tsconfig.json`); files stay `.js`. An
-  optional field that code sets to `undefined` says so: `name?: string | undefined`. A folder joins `include` in `tsconfig.json`
+  optional field that code sets to `undefined` says so: `name?: string | undefined`. Each `@param` has its own line, also
+  the one of a parameter with a default: `@param {number} [now]`. A folder joins `include` in `tsconfig.json`
   only when it has no type errors. Shared types go in a `.d.ts` in the folder that owns them, never with the name of a
   `.js` file beside it. The dashboard has its own config, `server/dashboard/tsconfig.json` (browser types, no Node ones);
   `globals.d.ts` there is only for what comes from outside its scripts. Event types come from the contract

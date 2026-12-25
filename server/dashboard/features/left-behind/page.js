@@ -8,7 +8,10 @@ const LEFT_ROWS_SHOWN = 8;
 const isUnsaved = worktree => !!(worktree.changed || worktree.notPushed);
 
 // the first rows, and a button for the rest: "and 16 more". name: the section, as kept in allLeftBehindView.opened
-/** @param {string} name @param {string[]} rows */
+/**
+ * @param {string} name
+ * @param {string[]} rows
+ */
 function firstRowsHtml(name, rows) {
   const isOpen = allLeftBehindView.opened.has(name), rest = rows.length - LEFT_ROWS_SHOWN;
   if (rest <= 0) return rows.join('');
@@ -18,11 +21,20 @@ function firstRowsHtml(name, rows) {
 
 /** @param {string} text */
 const leftNoteHtml = text => `<p class="muted stg-note">${escapeHtml(text)}</p>`;
-/** @param {string} name @param {string} title @param {string} total @param {string} body */
+/**
+ * @param {string} name
+ * @param {string} title
+ * @param {string} total
+ * @param {string} body
+ */
 const leftSectionHtml = (name, title, total, body) =>
   `<section class="ucard vtile left-section" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
 // what a section says until it was read, or when it could not be
-/** @param {string | null} error @param {(error: string) => string} failed @param {string} waiting */
+/**
+ * @param {string | null} error
+ * @param {(error: string) => string} failed
+ * @param {string} waiting
+ */
 const leftWaitingHtml = (error, failed, waiting) => noneHtml(error ? failed(error) : waiting);
 
 function leftRunningSectionHtml() {

@@ -79,7 +79,10 @@ class CliError extends Error {}
 
 // what comes from outside (claude's output, a download) is unknown until checked. This file ships alone, so it has its
 // own guards instead of server/lib/building-blocks/json-guards.js.
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** @type {(value: unknown) => Record<string, unknown>} */
 const fieldsOf = (value) => (isRecord(value) ? value : {});
@@ -353,13 +356,13 @@ function claude(bin, args, { capture = false } = {}) {
 /** @type {(bin: string, args: string[]) => Record<string, unknown>[]} */
 function claudeJson(bin, args) {
   const output = claude(bin, args, { capture: true });
-  try {
-    const parsed = JSON.parse(output.slice(output.indexOf('[')));
-    if (!Array.isArray(parsed)) throw new Error('not a list');
-    return parsed.map(fieldsOf);
-  } catch {
+  /** @type {unknown} */
+  let parsed = null;
+  try { parsed = JSON.parse(output.slice(output.indexOf('['))); } catch { /* the error below */ }
+  if (!Array.isArray(parsed)) {
     throw new CliError(`Could not read the output of "claude ${args.join(' ')}". Update Claude Code and run this again.`);
   }
+  return parsed.map(fieldsOf);
 }
 
 // Session Observer as `claude plugin list --json` lists it (with its id, version, scope and installPath, and the

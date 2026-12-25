@@ -15,11 +15,17 @@ function formatTokenCount(count) {
   if (count >= 1e3) return localizeDecimal(+(count / 1e3).toFixed(1)) + 'k';
   return String(Math.round(count));
 }
-/** @param {number} count @param {number} window */
+/**
+ * @param {number} count
+ * @param {number} window
+ */
 const formatPercentOfWindow = (count, window) => localizeDecimal((count / window * 100).toFixed(1)) + '%';
 
 // [category, label, tokens] for every category with something in it; Messages last, as the rest of the total
-/** @param {SessionContext} data @param {number} usedTokens */
+/**
+ * @param {SessionContext} data
+ * @param {number} usedTokens
+ */
 function usageCategories(data, usedTokens) {
   /** @param {number} chars */
   const tokensOf = chars => Math.round(chars / charsPerToken());
@@ -48,7 +54,11 @@ let contextUsagePick = null; // the category whose row was clicked last: its row
 
 // each category gets its share of the cells, at least one; a category's last cell is half-filled when the share isn't
 // whole; then free space, then the autocompact buffer
-/** @param {UsageCategory[]} categories @param {number} window @param {number} bufferTokens */
+/**
+ * @param {UsageCategory[]} categories
+ * @param {number} window
+ * @param {number} bufferTokens
+ */
 function usageGridCells(categories, window, bufferTokens) {
   const cells = [];
   for (const [category, , tokens] of categories) {
@@ -63,9 +73,18 @@ function usageGridCells(categories, window, bufferTokens) {
 }
 
 // a row per category: its colour, name, tokens and share of the window; a category with a card opens it below
-/** @param {UsageCategory[]} categories @param {number} window @param {number} freeTokens @param {number} bufferTokens */
+/**
+ * @param {UsageCategory[]} categories
+ * @param {number} window
+ * @param {number} freeTokens
+ * @param {number} bufferTokens
+ */
 function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
-  /** @param {string} kind @param {string} label @param {number} tokens */
+  /**
+   * @param {string} kind
+   * @param {string} label
+   * @param {number} tokens
+   */
   const inner = (kind, label, tokens) => `${usageCell(`full ${kind}`)}<span class="cu-name">${escapeHtml(label)}</span><b>${formatTokenCount(tokens)}</b><span class="cu-pct">${formatPercentOfWindow(tokens, window)}</span>`;
   return categories.map(([category, label, tokens]) =>
     `<button type="button" class="cu-go cu-row${category === contextUsagePick ? ' on' : ''}" data-cxgo="${USAGE_CATEGORY_CARD[category]}" data-cxcat="${category}" title="${escapeHtml(TEXT.showBelow)}">${inner(`cu-${category}`, label, tokens)}</button>`).join('')
@@ -75,7 +94,11 @@ function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
 
 // The window, cell by cell (each 0.5% of it), and the categories beside it, as a tile. (The model, its thinking level
 // and the total are in the view's header.)
-/** @param {SessionContext} data @param {string} idPrefix @param {(string | null)[]} [efforts] */
+/**
+ * @param {SessionContext} data
+ * @param {string} idPrefix
+ * @param {(string | null)[]} [efforts]
+ */
 function contextUsageHtml(data, idPrefix, efforts = []) {
   const lastStep = data.items.filter(item => item.kind === 'step').at(-1);
   if (!lastStep) return '';

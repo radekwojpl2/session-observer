@@ -1,7 +1,10 @@
 'use strict';
 // Session Observer dashboard — Details, the controls: opening rows, hover links, remembered sections, Prev / Next /
 // Close. (Their keys are in features/shortcuts/controls.js.)
-/** @param {number} seq @param {number | undefined} callSeq */
+/**
+ * @param {number} seq
+ * @param {number | undefined} callSeq
+ */
 function toggleEventRow(seq, callSeq) {
   if (state.openEventSeqs.has(seq) || state.openEventSeqs.has(callSeq)) {
     state.openEventSeqs.delete(seq);

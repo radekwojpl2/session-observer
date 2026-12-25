@@ -109,7 +109,7 @@ function connectLiveUpdates() {
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
     scheduleRender('mid');
-    requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
+    void requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   onLiveMessage(stream, 'session', session => {
     const previous = state.sessions.get(session.id)?.observedContext;

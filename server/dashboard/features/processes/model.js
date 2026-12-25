@@ -21,7 +21,10 @@ function processesReadEvery() {
 }
 
 // asks for them when they are due; drawn() is called with each answer
-/** @param {DashboardSession} session @param {() => void} drawn */
+/**
+ * @param {DashboardSession} session
+ * @param {() => void} drawn
+ */
 function refreshProcesses(session, drawn) {
   if (isProcessesShut || processesView.loading || document.hidden) return;
   const isSame = processesView.sessionId === session.id;

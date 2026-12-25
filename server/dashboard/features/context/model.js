@@ -28,7 +28,10 @@ function contextSessionId() {
   return state.sessions.size === 1 ? [...state.sessions.keys()][0] : null;
 }
 
-/** @param {string} sessionId @param {string} version */
+/**
+ * @param {string} sessionId
+ * @param {string} version
+ */
 function fetchContext(sessionId, version) {
   if (contextView.loading) return;
   contextView.loading = true;
@@ -66,14 +69,20 @@ const listingLength = list => (list || []).reduce((sum, entry) => sum + textLeng
 /** @param {Pick<ContextDeferredTools, 'tools'> | null | undefined} deferred */
 const deferredNamesLength = deferred => (deferred?.tools || []).reduce((sum, tool) => sum + textLength(tool.name) + 1, 0);
 // a deferred tool is loaded when ToolSearch surfaced it, or when its definition is in the request's tools
-/** @param {ContextPrelude} context @param {DeferredTool} tool */
+/**
+ * @param {ContextPrelude} context
+ * @param {DeferredTool} tool
+ */
 const isDeferredToolLoaded = (context, tool) => tool.loaded || !!context.tools?.some(defined => defined.name === tool.name);
 // "mcp__server__tool" → [server, tool]
 /** @param {string} name */
 const splitMcpToolName = name => { const match = /^mcp__(.+?)__(.+)$/.exec(name); return match ? [match[1], match[2]] : null; };
 
 // a context size for a badge (see contextSize in features/events/model/context-window.js)
-/** @param {number} tokens @param {number | null | undefined} change */
+/**
+ * @param {number} tokens
+ * @param {number | null | undefined} change
+ */
 function contextSizeInfo(tokens, change) {
   const data = contextView.data;
   const window = data?.window || contextWindowFor(data, tokens);
@@ -137,7 +146,10 @@ function hookEventIndex() {
 const CLOCK_SLACK_MS = 1000; // the transcript and the hook log are written a moment apart
 
 // the last [time, seq] at or before a time (binary search), or null
-/** @param {HookIndex['timeline']} timeline @param {number} time */
+/**
+ * @param {HookIndex['timeline']} timeline
+ * @param {number} time
+ */
 function lastEventAtOrBefore(timeline, time) {
   let low = 0, high = timeline.length - 1, best = null;
   while (low <= high) {
@@ -164,7 +176,10 @@ function hookSeqsOfMessage(message) {
 
 // A row clicked in Details: scroll the Context view to its message and flash it. A tool row finds the message with
 // its call (else its result); any other event the last message at or before it.
-/** @param {(number | null | undefined)[]} seqs @param {string | null | undefined} ts */
+/**
+ * @param {(number | null | undefined)[]} seqs
+ * @param {string | null | undefined} ts
+ */
 function focusContextMessage(seqs, ts) {
   const messages = [...viewBox().querySelectorAll('.cxs > .cxturn > .cxw')];
   if (!messages.length) return;

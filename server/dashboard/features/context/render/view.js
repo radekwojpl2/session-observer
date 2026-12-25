@@ -3,7 +3,13 @@
 // reply, thinking block, tool call with its full input and result, subagent and compaction.
 const CONTEXT_REFETCH_MS = 1500;
 
-/** @param {string} attribute @param {string} value @param {boolean} isCurrent @param {string} label */
+/**
+ * @param {string} attribute
+ * @param {string} value
+ * @param {boolean} isCurrent
+ * @param {string} label
+ * @param {string} [extra]
+ */
 const segmentButton = (attribute, value, isCurrent, label, extra = '') => `<button type="button" ${attribute}="${value}" class="${isCurrent ? 'cur' : ''}" ${extra}>${escapeHtml(label)}</button>`;
 
 // context now: the session's latest model step, and its change from the one before (the subagents' don't count); after
@@ -19,7 +25,12 @@ function contextNowOf(data) {
 
 // The view's header, on the band: the agent, model, thinking level and counts; the session's name; and the context
 // now, large, of the window, with its change since the last step and a bar (the red mark: where autocompact starts).
-/** @param {SessionContext} data @param {ContextViewItem[]} items @param {DashboardSession | null} session @param {(string | null)[]} efforts */
+/**
+ * @param {SessionContext} data
+ * @param {ContextViewItem[]} items
+ * @param {DashboardSession | null} session
+ * @param {(string | null)[]} efforts
+ */
 function contextHeaderHtml(data, items, session, efforts) {
   const toolCalls = items.filter(item => item.kind === 'call').length;
   const prompts = items.filter(item => item.kind === 'user').length;
@@ -41,7 +52,10 @@ function contextHeaderHtml(data, items, session, efforts) {
 }
 
 // the options, as glass segmented controls at the view's foot
-/** @param {ContextViewItem[]} items @param {boolean} compacted */
+/**
+ * @param {ContextViewItem[]} items
+ * @param {boolean} compacted
+ */
 function contextOptionsHtml(items, compacted) {
   const bookkeeping = items.filter(item => item.kind === 'attachment' && item.role === 'meta').length;
   return `<div class="cxopts">
@@ -60,7 +74,12 @@ function contextPreludeTileHtml(data) {
 }
 
 // `efforts`: the session's thinking levels, shown beside its model
-/** @param {SessionContext} data @param {string} searchText @param {(string | null)[]} [efforts] @param {DashboardSession | null} [session] */
+/**
+ * @param {SessionContext} data
+ * @param {string} searchText
+ * @param {(string | null)[]} [efforts]
+ * @param {DashboardSession | null} [session]
+ */
 function contextBodyHtml(data, searchText, efforts = [], session = null) {
   const { items, compacted } = itemsInRange(data);
   const conversation = contextMessagesHtml(items, 'i', searchText);

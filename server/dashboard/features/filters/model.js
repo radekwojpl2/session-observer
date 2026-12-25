@@ -3,7 +3,10 @@
 // project filter. The session list, Home, Usage and All activity show the sessions that match.
 
 // whether the session matches the search text (state.searchText, already lowercased); with no text, every session does
-/** @param {DashboardSession} session */
+/**
+ * @param {DashboardSession} session
+ * @param {string} [search]
+ */
 function sessionMatchesSearch(session, search = state.searchText) {
   return !search || [session.agentType, session.title, session.firstPrompt, session.cwd, session.id]
     .join(' ').toLowerCase().includes(search);
@@ -31,7 +34,10 @@ const isEventProjectShown = event =>
 
 // The project filter's choices, from the loaded sessions: [{ value, label, title }], A–Z by name, no folder last. Two
 // folders with the same name show their path too. selected stays a choice when no loaded session is from it.
-/** @param {DashboardSession[]} sessions */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {string} [selected]
+ */
 function projectChoices(sessions, selected = '') {
   /** @type {Map<string, DashboardSession | null>} */
   const folders = new Map(sessions.map(session => [projectChoiceOf(session), session]));
