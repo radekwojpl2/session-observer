@@ -61,7 +61,7 @@ function modelTextEvents(session, row, message, isSubagentFile) {
     events.push({
       ts: timeOf(row) || new Date().toISOString(), event: 'ModelText', session_id: session.id, synthetic: true,
       data: {
-        kind: str(block.type),
+        kind: block.type === 'thinking' ? 'thinking' : 'text',
         text: text.length > MODEL_TEXT_MAX ? text.slice(0, MODEL_TEXT_MAX) + '…' : text,
         msg_id: str(message.id) || null,
         subagent: isSubagentRow(row, isSubagentFile),

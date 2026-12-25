@@ -37,10 +37,10 @@ interface ChangesDiff {
 interface ChangesGroup {
   id: string;
   commit: SessionChanges['commits'][number] | null;
-  folder?: string;
-  branch?: string | null;
-  head?: string | null;
-  repository?: number | null;
+  folder?: string | undefined;
+  branch?: string | null | undefined;
+  head?: string | null | undefined;
+  repository?: number | null | undefined;
   parents?: string[];
   files: ChangesFile[];
   others: number;

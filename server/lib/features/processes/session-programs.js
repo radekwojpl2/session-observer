@@ -74,7 +74,7 @@ function hiddenPrograms(tree, ownPid) {
 //   isOpen: its agent is open. Then all of its agent's programs count, but not those of another session that is open in
 // the same process (the Codex app runs several): `others` are the ids of those.
 //   Not open: what is left. Programs under an agent's process that still runs are not: after /clear a new session goes on in it.
-/** @type {(session: Session, tree: ProgramTree, options: { isOpen: boolean, others?: Set<string>, ownPid?: number | null }) => ProgramRow[]} */
+/** @type {(session: Session, tree: ProgramTree, options: { isOpen: boolean, others?: Set<string> | undefined, ownPid?: number | null }) => ProgramRow[]} */
 function programsOfSession(session, tree, { isOpen, others = new Set(), ownPid = null }) {
   const agent = agentProgramOf(session, tree);
   const underAgent = agent ? withDescendants(tree, agent) : new Set();

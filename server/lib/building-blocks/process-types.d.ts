@@ -116,7 +116,7 @@ export interface AgentTab {
 // the PowerShell that answers for pictures and text, and what was asked of it
 export interface WindowHelper {
   child: ChildProcessByStdio<Writable, Readable, null>;
-  waiting: { resolve: (line: string) => void; timer?: NodeJS.Timeout }[];
+  waiting: { resolve: (line: string) => void; timer?: NodeJS.Timeout | undefined }[];
   buffered: string;
-  idleTimer?: NodeJS.Timeout;
+  idleTimer?: NodeJS.Timeout | undefined;
 }

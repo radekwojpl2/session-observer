@@ -27,7 +27,7 @@ export interface ContextUse {
   tokens: number;
   window: number;
   pct: number;
-  ts?: string; // not there when the agent's file has no time
+  ts?: string | undefined; // not there when the agent's file has no time
   model?: string | null; // not there: the session's
 }
 
@@ -200,7 +200,7 @@ export interface ModelSummary {
 
 export interface TagFields {
   tags: string[];
-  tagInfo: { by: string; turn: number | null; at: string; model?: string | null } | null;
+  tagInfo: { by: string; turn: number | null; at: string; model?: string | null | undefined } | null;
 }
 
 // a session as GET /api/sessions and the live updates send it
