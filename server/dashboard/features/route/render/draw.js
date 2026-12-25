@@ -223,7 +223,7 @@ function turnDividerSvg(row, drawing) {
   const model = models.get(turn.key);
   // a collapsed turn says at its right how many steps it took and how long, and its problems
   const took = Date.parse(turn.end) - Date.parse(turn.start);
-  const summary = row.collapsed && model
+  const fullSummary = row.collapsed && model
     ? [countOf(model.stepCount, 'step'), Number.isFinite(took) && took >= 0 ? formatDuration(took) : null].filter(Boolean).join(' · ') : '';
   const problems = row.collapsed && model?.problemCount ? ` · ✕${model.problemCount}` : '';
   const context = turnContextInfo(sessionTurns, turn);
@@ -237,13 +237,17 @@ function turnDividerSvg(row, drawing) {
   // the prompt ends before the steps and the badges at the right, so it shrinks in a narrow window, and leaves only the
   // time when it has no room (without a context badge it keeps at most its fixed columns)
   const badgesLeft = rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0) - (effort.width ? effort.width + DIVIDER.badgeGap : 0);
-  const summaryWidth = summary ? (summary.length + problems.length) * DIVIDER.charWidth + 2 * DIVIDER.badgeGap : 0;
+  // in a narrow window the steps make way for "Turn n · time"; the problems stay
+  const widthOf = text => text ? text.length * DIVIDER.charWidth + 2 * DIVIDER.badgeGap : 0;
+  const summary = badgesLeft - DIVIDER.labelX - DIVIDER.prefixWidth - widthOf(fullSummary + problems) >= 0 ? fullSummary : '';
+  const problemsText = summary ? problems : problems.replace(/^ · /, '');
+  const summaryWidth = widthOf(summary + problemsText);
   const roomColumns = Math.floor((badgesLeft - DIVIDER.labelX - DIVIDER.prefixWidth - summaryWidth) / DIVIDER.charWidth) - you.length;
   const promptColumns = context ? roomColumns : Math.min(DIVIDER.promptColumnsWithoutBadge - you.length, roomColumns);
   const prompt = formatTime(turn.start) + (promptColumns < DIVIDER.minPromptColumns ? ''
     : ` · ${you}${truncateToColumns(name || stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`);
-  const summarySvg = summary
-    ? `<text class="tsum" x="${badgesLeft}" y="${baseline}" text-anchor="end">${escapeHtml(summary)}${problems ? `<tspan class="err">${escapeHtml(problems)}</tspan>` : ''}</text>` : '';
+  const summarySvg = summary || problemsText
+    ? `<text class="tsum" x="${badgesLeft}" y="${baseline}" text-anchor="end">${escapeHtml(summary)}${problemsText ? `<tspan class="err">${escapeHtml(problemsText)}</tspan>` : ''}</text>` : '';
   const chevronY = y + DIVIDER.headHeight / 2;
   const chevron = row.collapsed ? `M${DIVIDER.sideInset + 8} ${chevronY - 5}l5 5l-5 5` : `M${DIVIDER.sideInset + 5.5} ${chevronY - 2.5}l5 5l5 -5`;
   const radius = row.collapsed ? ROUTE.collapsedTileRadius : ROUTE.tileRadius;

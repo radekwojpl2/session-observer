@@ -1063,6 +1063,8 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .session-compare[aria-disabled="true"]:hover { color: var(--muted); background: transparent; }
 .session-compare:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 @media (max-width: 760px) {
+  /* the header keeps its room for the views: the connection and Linked show as their icons (their titles say the rest) */
+  .tools #connTxt, .tools #linkedTxt { display: none; }
   .vsession { flex-basis: 100%; padding-left: 0; border-left: 0; }
   .vsession .layouts { flex: 1; }
   .topbar .layouts button { flex: 1 0 auto; }
