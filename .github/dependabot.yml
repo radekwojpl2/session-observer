@@ -1,6 +1,6 @@
-# Dependabot: the repo has no npm dependencies (Node built-ins only), so the GitHub Actions the workflows use
-# are its only dependencies. Security updates are switched on in the repo settings; this file adds weekly
-# version updates for those Actions, grouped into one PR.
+# Dependabot: the plugin has no runtime dependencies (Node built-ins only). What the repo uses are the GitHub Actions
+# of the workflows, and the npm packages of the type check (tools/typecheck/). Security updates are
+# switched on in the repo settings; this file adds weekly version updates, one grouped PR for each of the two.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,5 +10,18 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: npm
+    directory: /tools/typecheck
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # the types of the Node in "engines" (18): it moves up with "engines", by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps)"

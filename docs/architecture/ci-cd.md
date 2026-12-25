@@ -6,7 +6,7 @@ All automation is GitHub Actions in `.github/workflows/`. Overview: [README.md](
 
 | Workflow | Starts on | Does |
 | --- | --- | --- |
-| `ci.yml` | Pull request, push to `main` | Static checks, plugin validation, tests on 3 systems |
+| `ci.yml` | Pull request, push to `main` | Static checks, type check, plugin validation, tests on 3 systems |
 | `qodana_code_quality.yml` | Pull request, push to `main` | Test coverage and code quality scan |
 | `release.yml` | Push to `main` | Release PR, tag, GitHub release, npm stage |
 | `dev-build.yml` | Push to `main`, each hour, trigger, by hand | Dev prerelease for testers |
@@ -14,7 +14,7 @@ All automation is GitHub Actions in `.github/workflows/`. Overview: [README.md](
 | `deploy-site.yml` | Push to `main` that changes `public_html/` | Landing page to GitHub Pages |
 | `wiki.yml` | Push to `main` that changes `docs/` | `docs/` to the GitHub wiki |
 | `contributors.yml` | Push to `main`, by hand | A pull request that updates the Thanks section of the README when the contributors change |
-| Dependabot | Each week | One pull request that updates the GitHub Actions |
+| Dependabot | Each week | One pull request for the GitHub Actions, one for the type checker (`tools/typecheck/`) |
 | CodeQL (default setup, in the repository settings) | Pull request, push to `main` | Security scan of JavaScript and of the workflows |
 
 ~~~mermaid
@@ -40,16 +40,18 @@ flowchart LR
 flowchart LR
   subgraph ci[ci.yml]
     s["Static checks<br/>node test/check.js<br/>+ PR title, linked issue"]
+    y["Types<br/>node scripts/typecheck.js"]
     v["Validate plugin manifest<br/>claude plugin validate ."]
     t["Tests<br/>node --test test/*/*.test.js"]
   end
-  s & v & t --> ok{{"CI passed<br/>(required check)"}}
+  s & y & v & t --> ok{{"CI passed<br/>(required check)"}}
   ok --> merge[Merge allowed]
 ~~~
 
 | Job | Runs on | Checks |
 | --- | --- | --- |
 | Static checks | Ubuntu, Node 22 | JSON, JS syntax, hooks, dashboard file list, layer rules, `docs/events.md`, doc links, Conventional Commit title, linked issue for `feat`, `fix`, `perf`, `revert`, `!` |
+| Types | Ubuntu, Node 22 | JSDoc types, with the TypeScript of `tools/typecheck/package-lock.json` (`npm ci --ignore-scripts`) |
 | Validate plugin manifest | Ubuntu, Node 22 | `claude plugin validate .` |
 | Tests | Ubuntu: Node 18, 20, 22, 24. macOS: Node 22. Windows: Node 22 | All test files |
 | CI passed | Ubuntu | Fails if a job failed, was cancelled or skipped |
@@ -139,6 +141,6 @@ Each workflow starts with `contents: read`. A job gets more only if it needs it.
 | The dev build never runs pull request code in a job that can write. | `dev-build.yml` |
 | The dev build leaves out forks and pull requests that change `.github/workflows`. | `dev-build.yml` |
 | Third-party actions are pinned to a commit. | `release.yml`, `qodana_code_quality.yml` |
-| Dependabot updates the actions each week. | `.github/dependabot.yml` |
+| Dependabot updates the actions and the type checker each week. | `.github/dependabot.yml` |
 
 Open item: approval before a dev build reaches testers ([#212](https://github.com/radekwojpl2/session-observer/issues/212)).
