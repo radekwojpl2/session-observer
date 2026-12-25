@@ -19,6 +19,7 @@ const SHORTCUT_SECTIONS = [
       { keys: ['Shift+K'], what: 'prevSession' },
       { keys: ['0'], what: 'allSessions' },
       { keys: ['u'], what: 'needsYouSession' },
+      { keys: ['Shift+U'], what: 'needsYouFocus' },
       { keys: ['*'], what: 'pinSession' },
       { keys: ['c'], what: 'compareSession', view: 'compare' },
       { group: 'panelsGroup' },

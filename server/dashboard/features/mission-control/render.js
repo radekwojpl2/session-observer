@@ -40,19 +40,20 @@ function tileStateText(session, activity) {
   return activity === 'idle' && session.last ? `${text} · ${formatAge(Date.now() - Date.parse(session.last))}` : text;
 }
 
-// one quiet line of facts under a tile's heading: how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event, the failed tool
-// calls. What is not known has no fact; an idle agent's time is in its state. A narrow tile drops the last ones (dashboard.css).
+// one quiet line of facts under a tile's heading: how full the context is (a badge: green, amber from 50%, red from 80%), the last event,
+// the turns; before them all the failed tool calls. What is not known has no fact; an idle agent's time is in its state. A narrow
+// tile drops the last ones (dashboard.css), so what matters most comes first.
 const CONTEXT_WARN_PCT = 80, CONTEXT_MID_PCT = 50;
 const contextLevel = pct => (pct >= CONTEXT_WARN_PCT ? 'warn' : pct >= CONTEXT_MID_PCT ? 'mid' : 'ok');
 function tileFactsHtml(session, activity) {
   const facts = [];
+  if (session.failedCalls) facts.push(`<span class="err" title="${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}">✕ ${session.failedCalls}</span>`);
   if (session.context) {
     const pct = Math.round(session.context.pct * 100);
     facts.push(`<span class="mc-ctx ${contextLevel(pct)}" title="${escapeHtml(TEXT.ctxWindow)}">${escapeHtml(TEXT.ctxShort)} ${pct}%</span>`);
   }
-  if (session.turns) facts.push(`<span>${escapeHtml(countOf(session.turns, 'turn'))}</span>`);
   if (session.last && activity !== 'idle') facts.push(`<span>${escapeHtml(formatAgoByMinute(session.last))}</span>`);
-  if (session.failedCalls) facts.push(`<span class="err" title="${escapeHtml(TEXT.home.timeline.failed(session.failedCalls))}">✕ ${session.failedCalls}</span>`);
+  if (session.turns) facts.push(`<span>${escapeHtml(countOf(session.turns, 'turn'))}</span>`);
   return facts.length ? `<p class="mc-facts">${facts.join(' ')}</p>` : '';
 }
 
@@ -70,7 +71,7 @@ function screenTileHtml(session) {
   return `<li class="mc-tile act-${activity}" data-item="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
-        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${tileFactsHtml(session, activity)}${shownScreenMode() === 'summary' ? summaryTileHtml(session) : summaryLineHtml(session) + windowTileHtml(session)}</li>`;
+        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${tileFactsHtml(session, activity)}${shownScreenMode() === 'summary' ? summaryTileHtml(session) : summaryLineHtml(session) + windowTileHtml(session)}${focusFailureHtml(session, 'view')}</li>`;
 }
 
 // Picture | Text, and Summary while a model is on: how every tile shows its agent, at the right of the section's
@@ -122,8 +123,8 @@ function runningTilesHtml() {
   if (!shown.length && !running) return '';
   // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
-    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
+    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl[{ cards: 'introCards', summary: 'introSummary' }[shownScreenMode()] || 'intro'],
     summary: shown.map(homeSessionName).join(' · '),
   }, () => (shown.length && cards ? `<ul class="ac-grid">${shown.map(activityCardHtml).join('')}</ul>` : shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
-    : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
+    : `<p class="mc-none">${escapeHtml(cards ? TEXT.missionControl.allHidden(running) : TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
 }

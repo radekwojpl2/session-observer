@@ -1,5 +1,5 @@
-// The line of facts on a tile of Home → Running: how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event
-// and the failed tool calls, each only when it is known.
+// The line of facts on a tile of Home → Running: how full the context is (a badge: green, amber from 50%, red from 80%), the last event
+// and the turns, after the failed tool calls, each only when it is known.
 // Run with `node --test test/dashboard/home-facts.test.js`.
 'use strict';
 const { test } = require('node:test');
@@ -10,8 +10,8 @@ const context = pct => ({ tokens: pct * 200000, window: 200000, pct });
 const tileOf = fields => openHome([homeSession('one', fields)]).draw().querySelector('.mc-tile');
 const factsOf = tile => (tile.querySelector('.mc-facts')?.elements || []).map(fact => fact.textContent);
 
-test('the facts: context, turns, last event and failures, in this order', () => {
-  assert.deepEqual(factsOf(tileOf({ turns: 12, failedCalls: 2, context: context(0.41), last: ago(3.5 * MINUTE_MS) })), ['ctx 41%', '12 turns', '3m ago', '✕ 2']);
+test('the facts: failures, context, last event and turns, so a narrow tile drops the turns first', () => {
+  assert.deepEqual(factsOf(tileOf({ turns: 12, failedCalls: 2, context: context(0.41), last: ago(3.5 * MINUTE_MS) })), ['✕ 2', 'ctx 41%', '3m ago', '12 turns']);
 });
 
 test('the context is a badge: green, amber from 50%, red from 80%', () => {
@@ -20,9 +20,9 @@ test('the context is a badge: green, amber from 50%, red from 80%', () => {
 });
 
 test('what is not known has no fact, and no failure has no mark', () => {
-  assert.deepEqual(factsOf(tileOf({ context: null, turns: 1 })), ['1 turn', 'just now']);
+  assert.deepEqual(factsOf(tileOf({ context: null, turns: 1 })), ['just now', '1 turn']);
   assert.deepEqual(factsOf(tileOf({ context: null, turns: 0, last: ago(2 * HOUR_MS) })), []);
-  assert.deepEqual(factsOf(tileOf({ context: null, turns: 1, failures: 1 })), ['1 turn', 'just now']); // the turn hit a rate limit: no call failed
+  assert.deepEqual(factsOf(tileOf({ context: null, turns: 1, failures: 1 })), ['just now', '1 turn']); // the turn hit a rate limit: no call failed
 });
 
 test('an idle agent has its time in its state only', () => {

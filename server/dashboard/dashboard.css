@@ -713,7 +713,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .hdr-need { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 1px 8px; border: 1px solid var(--warn); border-radius: 10px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); font: inherit; font-weight: 600; cursor: pointer; }
 .home { height: 100%; overflow: auto; flex-direction: column; gap: 20px; }
 .home-heading { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
-.home-heading h2 { margin: 0; font-size: 20px; }
+.home-heading h3 { margin: 0; font-size: 20px; }
 .home-heading > .muted { font-size: 12px; }
 /* every Home section opens with the same heading (homeSectionHtml): chevron, title, count, then its own marks and tools */
 .home .hsec h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; }
@@ -1746,7 +1746,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
    heading is a round chevron, its name in bold and its count in grey; collapsed, a section is one line on a tile with
    a summary at the right. The Sessions section is a timeline (features/home/timeline.js). */
 .home {
-  --h-green: #1f9d55; --h-amber: #a35a00; --h-amber-fill: #e8a317; --h-amber-bg: #fff1dc; --h-ended: #8b97b2; --h-sub: #8b7cf6; --h-red: #cc2f2f;
+  --h-green: #1f9d55; --h-green-ink: #14713c; --h-red-ink: #b02020; --h-amber: #a35a00; --h-amber-fill: #e8a317; --h-amber-bg: #fff1dc; --h-ended: #8b97b2; --h-sub: #8b7cf6; --h-red: #cc2f2f;
   --h-grid: rgba(20, 30, 60, .09); --h-hover: rgba(20, 30, 60, .035); --h-proj: #f4f6fa; --h-link: rgba(20, 30, 60, .3);
   --h-live: rgba(31, 157, 85, .22); --h-ring-live: rgba(31, 157, 85, .18); --h-ring-need: rgba(232, 163, 23, .28);
   --h-card: rgba(255, 255, 255, .62); --h-card-rim: rgba(255, 255, 255, .8); --h-card-sh: inset 0 1px 0 #ffffff, 0 12px 32px rgba(20, 30, 60, .18);
@@ -1754,14 +1754,14 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .home {
-    --h-green: #3ccf6e; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
+    --h-green: #3ccf6e; --h-green-ink: #3ccf6e; --h-red-ink: #ff7676; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
     --h-grid: rgba(255, 255, 255, .08); --h-hover: rgba(255, 255, 255, .04); --h-proj: rgba(255, 255, 255, .035); --h-link: rgba(255, 255, 255, .28);
     --h-live: rgba(60, 207, 110, .25); --h-card: rgba(28, 31, 40, .6); --h-card-rim: rgba(255, 255, 255, .14);
     --h-card-sh: inset 0 1px 0 rgba(255, 255, 255, .18), 0 12px 32px rgba(0, 0, 0, .5); --h-seg-sh: 0 1px 3px rgba(0, 0, 0, .4);
   }
 }
 :root[data-theme="dark"] .home {
-  --h-green: #3ccf6e; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
+  --h-green: #3ccf6e; --h-green-ink: #3ccf6e; --h-red-ink: #ff7676; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
   --h-grid: rgba(255, 255, 255, .08); --h-hover: rgba(255, 255, 255, .04); --h-proj: rgba(255, 255, 255, .035); --h-link: rgba(255, 255, 255, .28);
   --h-live: rgba(60, 207, 110, .25); --h-card: rgba(28, 31, 40, .6); --h-card-rim: rgba(255, 255, 255, .14);
   --h-card-sh: inset 0 1px 0 rgba(255, 255, 255, .18), 0 12px 32px rgba(0, 0, 0, .5); --h-seg-sh: 0 1px 3px rgba(0, 0, 0, .4);
@@ -1772,7 +1772,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 
 /* a section's heading */
 .home .home-heading { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 4px 8px; }
-.home .home-heading h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.home .home-heading h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
 .home .hcount { padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; line-height: inherit; white-space: nowrap; }
 .home .hsec-tog { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .home .hsec-tog::after { content: none; }
@@ -1854,7 +1854,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .dot.on { background: transparent; box-shadow: inset 0 0 0 2px var(--h-green); }
 .home .mc-name { flex: 1; }
 .home .mc-state { font-size: 12px; color: var(--muted); }
-.home .mc-tile.act-working .mc-state, .home .mc-tile.act-yourTurn .mc-state { color: var(--h-green); }
+.home .mc-tile.act-working .mc-state, .home .mc-tile.act-yourTurn .mc-state { color: var(--h-green-ink); }
 .home .mc-tile.act-needsYou .mc-state { color: var(--h-amber); font-weight: 400; }
 /* Summary: a card in place of the window, its note and Focus at the bottom */
 .mc-card { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 16px 18px 12px; border-radius: 16px; background: var(--h-proj); }
@@ -1876,9 +1876,11 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .mc-facts > span + span::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 400; }
 /* how full the context is: a badge, green, amber from 50%, red from 80% (mission-control/render.js) */
 .mc-facts > .mc-ctx { height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
-.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green); }
+.mc-facts > span + .mc-ctx { margin-left: 8px; }
+.mc-facts > span + .mc-ctx::before { content: none; }
+.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green-ink); }
 .mc-facts > .mc-ctx.mid { background: var(--h-amber-bg); color: var(--h-amber); }
-.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red); }
+.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red-ink); }
 .mc-facts > .err { color: var(--h-red); font-weight: 600; }
 .home .mc-shot { aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #0f1116; }
 .home .mc-text { background: #0f1116; }
@@ -1918,7 +1920,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .hpins .hsess-main .hname { flex: 0 1 auto; max-width: 40%; font-weight: 600; }
 .home .hpins .hsess-meta { flex: 1; display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .home .hpins .hstate { flex: none; font-size: 12px; color: var(--muted); }
-.home .hpins .act-working .hstate, .home .hpins .act-yourTurn .hstate { color: var(--h-green); }
+.home .hpins .act-working .hstate, .home .hpins .act-yourTurn .hstate { color: var(--h-green-ink); }
 .home .hpins .act-needsYou .hstate { color: var(--h-amber); }
 .home .hpins .home-session-pin, .home .hpins .home-session-focus { position: static; flex: none; }
 
@@ -1935,6 +1937,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-key-working { background: var(--h-green); }
 .htl-key-yourTurn { background: var(--h-live); box-shadow: inset 0 0 0 1.5px var(--h-green); }
 .htl-key-needsYou { background: var(--h-amber-fill); }
+.htl-key-idle { background: color-mix(in srgb, var(--h-ended) 28%, transparent); box-shadow: inset 0 0 0 1.5px var(--h-ended); }
 .htl-key-ended { background: var(--h-ended); }
 .htl .htl-key-sub, .htl-key .htl-key-sub { height: 3px; background: var(--h-sub); }
 
@@ -1952,27 +1955,33 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-row { position: relative; }
 .htl-label { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 10px 0 12px; }
 .htl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.htl-agent { flex: none; font-size: 10.5px; font-weight: 600; color: var(--agent, var(--muted)); }
+.htl-agent { flex: none; font-size: 11px; font-weight: 600; color: var(--agent, var(--muted)); }
 .htl-from { font-size: 12px; color: var(--muted); }
 .htl-sess.started .htl-label { padding-left: 22px; }
 /* a project: a grey band with its name and how many sessions */
 .htl-proj { height: 26px; margin-bottom: 2px; border-radius: 10px; background: var(--h-proj); font-size: 12px; }
-.htl-proj .proj-count { font-size: 10.5px; font-weight: 600; }
+.htl-proj .proj-count { font-size: 11px; font-weight: 600; }
 .htl-proj .proj-need { padding: 0 8px; font-size: 11px; }
 /* a session: its state's dot, name and agent; its bar, its end marked while it runs (blinking when it needs you), its failures after the bar */
 .htl-open { width: 100%; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .htl-open:hover { background: var(--h-hover); }
+/* reached by the keyboard, its card under it is in view too */
+.htl-open { scroll-margin-bottom: 200px; }
 .htl-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .htl-sess.sel .htl-open { background: var(--accent-bg); }
 .htl-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .htl-sess.act-working .htl-dot { background: var(--h-green); box-shadow: none; }
 .htl-sess.act-yourTurn .htl-dot { box-shadow: inset 0 0 0 2px var(--h-green); }
 .htl-sess.act-needsYou .htl-dot { background: var(--h-amber-fill); box-shadow: 0 0 0 3px var(--h-ring-need); }
+/* idle: still open, so filled as on its card, and its bar outlined as your turn's is; ended is a hollow dot and a solid bar */
+.htl-sess.act-idle .htl-dot { background: var(--muted); box-shadow: none; }
 .htl-sess:is(.act-working, .act-yourTurn, .act-needsYou) .htl-name { font-weight: 600; }
 .htl-bar { position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 4px; border-radius: 999px; background: var(--h-ended); }
 .htl-sess.act-working .htl-bar { background: var(--h-green); }
 .htl-sess.act-needsYou .htl-bar { background: var(--h-amber-fill); }
 .htl-sess.act-yourTurn .htl-bar { background: var(--h-live); box-shadow: inset 0 0 0 1.5px var(--h-green); }
+.htl-sess.act-idle .htl-bar { background: color-mix(in srgb, var(--h-ended) 28%, transparent); box-shadow: inset 0 0 0 1.5px var(--h-ended); }
+.htl-gap { position: absolute; top: 50%; height: 14px; margin-top: -7px; background: color-mix(in srgb, var(--panel) 68%, transparent); }
 .htl-end { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--h-green);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-green) 25%, transparent); }
 .htl-sess.act-needsYou .htl-end { background: var(--h-amber-fill); animation: htl-blink 1.2s ease-in-out infinite; box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-amber) 30%, transparent); }
@@ -2085,7 +2094,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .swrap .filters > label.search { display: flex; flex-direction: row; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--well); }
 .swrap .filters > label.search > .ic { width: 13px; height: 13px; stroke-width: 2.6; color: var(--muted); }
 .swrap .filters > label.search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; outline: none; font-size: 13px; }
-.swrap .filters > label.search:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.swrap .filters > label.search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .swrap .filters > label.search > .khint { position: static; transform: none; font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 6px; color: var(--muted); background: var(--key); }
 /* Range and Order: a round well with a chevron; the select itself carries the text */
 .swrap .filters > label:not(.search) { position: relative; }
@@ -2575,16 +2584,21 @@ a.vrow { color: inherit; }
   .panels[data-sessions="overlay"] > .dwrap { grid-column: 3; }
   .panels:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr) min(var(--detail-w, 380px), 34vw); }
 }
-/* a narrow window: the header's groups scroll or wrap inside it, and on Home the sessions list is short, as the timeline
-   shows the same sessions, so what needs you is not far down */
+/* a narrow window: the header's groups scroll or wrap inside it */
 @media (max-width: 760px) {
   .topbar .layouts { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .topbar .views { min-width: 0; max-width: 100%; margin-left: 0; }
   .topbar .tools { flex-wrap: wrap; max-width: 100%; }
-  .panels:has(#alt > .home) #sessions { max-height: 150px; }
   .home .home-heading { flex-wrap: wrap; }
   .home .hneed > .hopen { display: none; }
 }
+/* the first Tab stop: past the header and the sessions, seen only while it has the focus */
+.skip { position: fixed; top: 10px; left: 50%; z-index: 100; padding: 10px 18px; border: 0; border-radius: 999px; background: #2f62f0; color: #ffffff; font: inherit; font-weight: 600; transform: translate(-50%, -80px); }
+.skip:focus { transform: translate(-50%, 0); outline: 2px solid var(--accent); outline-offset: 2px; }
+#center:focus { outline: none; }
+#center:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#sessions .all-name { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.htl-card-sub { display: block; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 /* read by a screen reader, not seen */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -2592,7 +2606,7 @@ a.vrow { color: inherit; }
    The rest is quiet: the numbers, a card per running agent, then a short timeline. */
 :root { --h-hot: #ffb938; --h-hot-ink: #241700; --h-hot-code: #1d1505; --h-hot-code-ink: #ffe9c2; }
 .home-body { gap: 24px; }
-.home .home-heading h2 { font-size: 17px; }
+.home .home-heading h3 { font-size: 17px; }
 .home .vhead-title { font-size: 30px; }
 
 .hnums { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 0 -14px; }
@@ -2607,13 +2621,18 @@ a.vrow { color: inherit; }
 .hnum:disabled b { color: var(--muted); font-weight: 400; }
 .hnum-needsYou:not(:disabled) b { color: var(--h-amber); }
 .hnum-working:not(:disabled):not([aria-pressed="true"]) b { color: var(--h-green); }
+/* your turn: the hollow green dot it has everywhere else */
+.hnum-yourTurn:not(:disabled) span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--h-green); }
+.hnum-yourTurn[aria-pressed="true"] span::before { box-shadow: inset 0 0 0 2px #ffffff; }
+.home.lost .hnum-yourTurn span::before { box-shadow: inset 0 0 0 2px var(--muted); }
 
 .home .hneeds.on:not(.shut) { padding: 18px 24px 8px; border-radius: 26px; background: var(--h-hot); color: var(--h-hot-ink); }
 .home .hneeds.on:not(.shut) > .home-heading { margin: 0 0 4px -8px; }
-.home .hneeds.on:not(.shut) > .home-heading :is(h2, .hcount) { color: inherit; font-size: 22px; font-weight: 700; }
+.home .hneeds.on:not(.shut) > .home-heading :is(h3, .hcount) { color: inherit; font-size: 22px; font-weight: 700; }
 .home .hneeds.on:not(.shut) .hsec-tog svg { stroke: var(--h-hot-ink); }
 .home .hneeds.on:not(.shut) .hsec-tog:hover { background: rgba(36, 23, 0, .12); }
 .home .hneeds.on:not(.shut) .hkey { margin-left: 4px; background: rgba(36, 23, 0, .12); color: inherit; }
+.home .hneeds.on:not(.shut) .hneed-focus .hkey { margin-left: 9px; background: color-mix(in srgb, currentColor 18%, transparent); }
 .home .hneeds.on :focus-visible { outline-color: var(--h-hot-ink); }
 .hneeds-list { gap: 0; }
 .home .hneed, .home .hneed:hover { gap: 14px 28px; padding: 16px 0 18px; border-radius: 0; background: none; }
@@ -2627,6 +2646,9 @@ a.vrow { color: inherit; }
 .home .hwait-text { display: block; margin-top: 8px; font-size: 17px; line-height: 1.4; }
 .home .hwait-text.mono { padding: 12px 16px; border-radius: 12px; background: var(--h-hot-code); color: var(--h-hot-code-ink); font-size: 13.5px; line-height: 1.55; }
 .home .hneed-focus { padding: 12px 22px; border-radius: 999px; background: var(--h-hot-ink); color: #ffffff; font-size: 14px; }
+.hneed-focus svg, .hot-btn svg { width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; }
+.hneed-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 260px; }
+.hneed-nowin { font-size: 12px; text-align: center; }
 .home .hneed-focus:hover { filter: none; background: #46300a; }
 .home .hmaybes { margin-top: -12px; }
 .home .hneeds.on.shut { background: var(--h-hot); color: var(--h-hot-ink); }
@@ -2639,15 +2661,20 @@ a.vrow { color: inherit; }
 .ac p { margin: 0; }
 .ac-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ac-state .dot { width: 9px; height: 9px; }
-.ac:is(.act-working, .act-yourTurn) .ac-state { color: color-mix(in srgb, var(--h-green) 72%, var(--text)); font-weight: 600; }
+.ac:is(.act-working, .act-yourTurn) .ac-state { color: var(--h-green-ink); font-weight: 600; }
 .ac-state > .ac-agent { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
 .home .ac-name { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .ac-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-tile); }
 .ac-name:focus-visible { outline: 0; }
 .ac-name:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ac-prompt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); overflow-wrap: anywhere; }
+/* what its turn ended with: the start of its last reply */
+.ac-reply { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .ac-call { overflow: hidden; padding: 7px 11px; border-radius: 10px; background: var(--h-proj); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .ac.act-idle .ac-call { color: var(--muted); }
+/* a working agent with no event for a while; in amber once it may be stuck */
+.ac-quiet { color: var(--muted); font-size: 13px; }
+.ac-quiet.long { color: var(--h-amber); font-weight: 600; }
 .ac-foot { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-top: auto; }
 .ac-foot .hneed-project { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; }
 .ac-foot .mc-facts { flex: 1; margin: 0; }
@@ -2675,6 +2702,21 @@ a.vrow { color: inherit; }
 .smore { display: block; margin: 0 0 2px 16px; padding: 3px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; line-height: 18px; }
 .smore:hover { background: var(--panel-2); }
 .smore:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* the connection was lost: Home shows its last state, so nothing on it looks live */
+.home .hneeds-lost { background: var(--h-amber-bg); color: var(--text); }
+.home .hneeds-lost .hneed-icon { background: transparent; }
+.home.lost .hnum:not([aria-pressed="true"]) b { color: var(--muted); }
+.home.lost :is(.dot, .htl-end) { animation: none; }
+.home.lost :is(.ac-state, .mc-state) { color: var(--muted); font-weight: 400; }
+.home.lost :is(.ac, .mc-tile) .dot { background: var(--muted); }
+.home.lost :is(.ac, .mc-tile) .dot.on { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.home.lost .hneeds.on { background: var(--panel); color: var(--text); }
+.home.lost .hneeds.on .hneed-focus { background: var(--panel-2); color: var(--text); }
+.home.lost .hneeds.on .hsec-tog svg { stroke: var(--text); }
+/* why Focus failed, under its button */
+.focus-failed { flex: 1 1 100%; margin: 0; font-size: 13px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.home .hsess:has(> .focus-failed) { flex-wrap: wrap; }
+.ac .focus-failed, .mc-tile .focus-failed, .hsess .focus-failed, .sess-list .focus-failed { padding: 8px 12px; border-radius: 10px; background: var(--h-amber-bg, var(--panel-2)); color: var(--text); }
 @media (max-width: 760px) {
   .hnum { padding: 4px 12px 6px 14px; }
   .hnum b { font-size: 32px; }
@@ -2880,3 +2922,48 @@ a.vrow { color: inherit; }
 .left-section.quiet + .left-section.quiet { margin-top: -12px; }
 .leftpage .stg-copy { min-height: 28px; }
 @media (max-width: 760px) { .left-section.quiet { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home beside the sessions list: Running and the timeline say what each agent does, so here a running one is one line */
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) { padding-block: 3px; }
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) .snow { display: none; }
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) .name { -webkit-line-clamp: 1; }
+.sect-toggle { display: none; }
+.hnums > .hreset { align-self: center; }
+/* the fourth wait and on: a line for each thing; the whole text is in its session */
+.home .hneed.compact { padding: 8px 0 10px; }
+.home .hneed.compact .hneed-title { font-size: 14px; }
+.home .hneed.compact .hwait { margin-top: 2px; }
+.home .hneed.compact .hwait-text { margin-top: 3px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.home .hneed.compact .hwait-text.mono { padding: 4px 10px; border-radius: 8px; font-size: 12px; }
+.home .hneed.compact .hneed-focus { padding: 7px 16px; font-size: 13px; }
+/* the mode switch ends where the cards under it do */
+.home .mc-running > .home-heading > .mc-mode { margin-right: -4px; }
+/* a narrow window: Home scrolls with the page, not inside it, and what is over it is short, so what needs you is near the top */
+@media (max-width: 760px) {
+  .panels[data-layout="home"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .panels[data-layout="home"] #alt { position: static; }
+  .home { height: auto; overflow: visible; }
+  .panels[data-layout="home"] .places { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .panels[data-layout="home"] .places .place { flex: 1 0 auto; width: auto; justify-content: center; }
+  .panels[data-layout="home"] .places kbd, .panels[data-layout="home"] .places svg { display: none; }
+  .panels[data-layout="home"] #sessions { max-height: 50vh; }
+  .panels[data-layout="home"] #sessions[data-list="shut"] > :not(.sect) { display: none; }
+  .panels[data-layout="home"] #sessions .sect-name { display: none; }
+  .panels[data-layout="home"] #sessions .sect-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sect-toggle::after { content: ''; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .sect-toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(225deg); }
+}
+/* a finger needs more room than a pointer */
+@media (pointer: coarse) {
+  .home :is(.session-focus, .ac-focus, .hreset, .htl-earlier, .htl-open, .htl-proj, .hsec-tog, .hrep), .home .mc-mode > button, .home .htl-spans > button, .places .place, #sessions .sect-toggle, .topbar .layouts button { min-height: 44px; }
+  .home .hsec-tog { min-width: 44px; }
+}
+/* a phone: the tools in one row (GitHub is in Settings, as in a compact window), and the four numbers in one, each over its name */
+@media (max-width: 520px) {
+  .tools #repoLink { display: none; }
+  .hmenu-box > #repoLinkMenu { display: flex; }
+  .hnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 12px 0 0 -8px; }
+  .hnums > .hreset { grid-column: 1 / -1; justify-self: start; margin-left: 8px; }
+  .hnum { flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 8px; text-align: left; }
+  .hnum span { font-size: 13px; }
+}

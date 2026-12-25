@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
+// Session Observer dashboard — Home, the controls: a session or a wait opens that session in the view used last; Focus brings its
 // agent's window to the front; a report opens in the Analyze view; a section's chevron or a
 // project's heading collapses or expands it; the timeline's span switch zooms it (home/timeline.js).
 function toggleHomeSection(section) {
@@ -34,6 +34,14 @@ function pickHomeState(activity) {
   markViewDirty();
 }
 
+// all states again; whether one was picked (Esc, features/shortcuts)
+function clearHomeState() {
+  if (state.view !== 'home' || !shownHomeState()) return false;
+  homeState = '';
+  markViewDirty();
+  return true;
+}
+
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const collapseButton = event.target.closest('[data-home-collapse]');
@@ -50,9 +58,14 @@ function initHomeControls() {
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
     }
+    if (event.target.closest('[data-home-range]')) { // every loaded session, whatever its age
+      elementById('range').value = '0';
+      return elementById('range').onchange({ target: { value: '0' } });
+    }
     if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
     const stateButton = event.target.closest('[data-home-state]');
     if (stateButton) return pickHomeState(stateButton.dataset.homeState);
+    if (event.target.closest('[data-home-state-all]')) return clearHomeState();
     if (event.target.closest('[data-home-ended]')) {
       homeAllEndedShown = !homeAllEndedShown;
       return markViewDirty();
@@ -75,8 +88,8 @@ function initHomeControls() {
     const row = event.target.closest('[data-home-session]');
     if (!row) return;
     if (sendLinkedSession(row.dataset.homeSession)) return; // a linked tab beside this one opens it (features/linked)
-    // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
-    openSessionView('route', row.dataset.homeSession);
+    // the view gets a history entry of its own first, so Back returns to Home as it was, without the session
+    openSessionViews(row.dataset.homeSession);
     void selectScope(row.dataset.homeSession);
   });
 }

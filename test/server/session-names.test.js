@@ -37,6 +37,35 @@ test('no name from the agent: the title is the start of the first prompt', () =>
   assert.equal(summary.agentTitle, null);
 });
 
+test('the first line of its last reply is kept while no turn runs', () => {
+  send('N-reply', 'claude', 'UserPromptSubmit', { prompt: 'fix it' });
+  send('N-reply', 'claude', 'Stop', { last_assistant_message: '\n---\n## **Fixed** the `cart`\nMore.' });
+  assert.equal(summaryOf('N-reply').lastReply, 'Fixed the cart');
+  send('N-reply', 'claude', 'UserPromptSubmit', { prompt: 'and the tests' });
+  assert.equal(summaryOf('N-reply').lastReply, null);
+});
+
+test('when it was active: a quarter of an hour without an event parts it, and a late event can join two parts', () => {
+  const at = minutes => new Date(Date.parse('2026-12-15T08:00:00Z') + minutes * 60e3).toISOString();
+  const sendAt = minutes => ingestEvent({ ts: at(minutes), event: 'Notification', session_id: 'N-spans', agent: 'claude', data: { hook_event_name: 'Notification' } });
+  const spans = () => summaryOf('N-spans').activeSpans.map(span => span.map(ms => (ms - Date.parse(at(0))) / 60e3));
+  [0, 10, 40, 45].forEach(sendAt);
+  assert.deepEqual(spans(), [[0, 10], [40, 45]]);
+  sendAt(25);
+  assert.deepEqual(spans(), [[0, 45]]);
+});
+
+test('Claude Code: a prompt it sends itself is not the one you sent', () => {
+  send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'review the page' });
+  for (const prompt of ['<task-notification>\n<task-id>b1</task-id>', '<agent-message from="a1">[Subagent hand-back] done</agent-message>']) {
+    send('N-own', 'claude', 'UserPromptSubmit', { prompt });
+    assert.equal(summaryOf('N-own').lastPrompt, 'review the page');
+  }
+  assert.equal(summaryOf('N-own').turns, 3, 'each one still starts a turn');
+  send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'what is <task-notification>?' });
+  assert.equal(summaryOf('N-own').lastPrompt, 'what is <task-notification>?');
+});
+
 test("Claude Code: the transcript's last ai-title line names the session, and a new one renames it", () => {
   const transcript = path.join(DIR, 'claude.jsonl');
   appendLines(transcript, [

@@ -27,11 +27,12 @@ function handleShortcutKey(event) {
   else if (event.key === 'k' || event.key === '[') selectAdjacentTurn(-1);
   else if (event.key === 'g') selectEdgeTurn(-1);
   else if (event.key === 'G') selectEdgeTurn(1);
-  else if (event.key === 'Escape') closeSelectedTurn();
+  else if (event.key === 'Escape') { if (!clearHomeState()) closeSelectedTurn(); }
   else if (event.key === 'J') selectAdjacentSession(1);
   else if (event.key === 'K') selectAdjacentSession(-1);
   else if (event.key === '0') selectSessionFromKeyboard(ALL_SESSIONS);
   else if (event.key === 'u') selectNextSessionNeedingYou();
+  else if (event.key === 'U') focusLongestWaiting();
   else if (event.key === '*') toggleSelectedSessionPin();
   else if (event.key === 'c' && isViewShown('compare') && state.sessions.has(state.scope)) toggleCompared(state.scope);
   else if (event.key === 's') toggleSessionsHidden();
