@@ -10,9 +10,8 @@ const MAIN_PORT = 4777; // the port of the main dashboard, the one the hooks sta
 const PORT = Number(process.env.OBSERVER_PORT || MAIN_PORT);
 const HOST = process.env.OBSERVER_HOST || '127.0.0.1'; // local only by default
 const DATA_DIR = process.env.OBSERVER_DATA_DIR || path.join(os.homedir(), '.claude', 'session-observer');
-const LOG_FILE = path.join(DATA_DIR, 'events.jsonl');
+const LOG_FILE = path.join(DATA_DIR, 'events.jsonl'); // the former combined log, no longer read
 const SESSION_LOG_DIR = path.join(DATA_DIR, 'sessions');
-const DELETED_SESSIONS_FILE = path.join(DATA_DIR, 'deleted-sessions.jsonl');
 const ANALYSES_DIR = path.join(DATA_DIR, 'analyses'); // the reports agents send back (features/analyses)
 // days of session folders read at start, today included; the dashboard can load older ones (0: every day)
 const LOAD_DAYS = (days => (Number.isFinite(days) && days >= 0 ? Math.floor(days) : 7))(Number(process.env.OBSERVER_LOAD_DAYS || 7));
@@ -50,7 +49,7 @@ function readPluginVersion() {
 const VERSION = readPluginVersion();
 
 module.exports = {
-  PORT, MAIN_PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, ANALYSES_DIR, LOAD_DAYS, KEEP_DAYS, SUMMARY_REFRESH_MS,
+  PORT, MAIN_PORT, HOST, DATA_DIR, LOG_FILE, SESSION_LOG_DIR, ANALYSES_DIR, LOAD_DAYS, KEEP_DAYS, SUMMARY_REFRESH_MS,
   MAX_EVENTS_PER_SESSION, MAX_ALL_EVENTS, CONTEXT_WINDOW, CONTEXT_FIELD_MAX,
   TOKEN, EXTRA_ALLOWED_HOSTS, DASHBOARD_PAGE, DASHBOARD_ASSETS_DIR, VERSION,
 };

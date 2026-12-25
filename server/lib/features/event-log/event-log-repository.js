@@ -4,19 +4,19 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { DATA_DIR, LOG_FILE, SESSION_LOG_DIR, DELETED_SESSIONS_FILE, LOAD_DAYS } = require('../../building-blocks/config');
+const { DATA_DIR, LOG_FILE, SESSION_LOG_DIR, LOAD_DAYS } = require('../../building-blocks/config');
 const {
-  MIGRATED_FIELD, sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession, readDeletedSessions, recordDeletedSession,
-  migrateLegacyLog,
+  sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession,
 } = require('../../building-blocks/session-logs');
 const { FileTail } = require('../../building-blocks/file-tail');
 
 const ALL_DAYS = '0000-00-00';
 const firstLoadedDay = () => (LOAD_DAYS ? addDays(today(), 1 - LOAD_DAYS) : ALL_DAYS);
-const COPY_FIELDS = [MIGRATED_FIELD, '_session_observer_legacy_offset'];
+// tags that earlier versions left on the lines they imported from the former combined log
+const COPY_FIELDS = ['_observer_migrated', '_session_observer_legacy_offset'];
+const LAST_IMPORTING_VERSION = '0.34.0'; // the last release that imports the former combined log
 const logTails = new Map(); // session file name → FileTail
 let loadedFrom = firstLoadedDay();
-let deletedSessions = new Map();
 let lastReadError = '';
 
 function parseEvent(line) {
@@ -82,7 +82,7 @@ function readNewEvents(olderSessionIds = []) {
     if (message !== lastReadError) console.error('session-observer: reading the event log failed:', message);
     lastReadError = message;
   }
-  // in time order: a session's lines imported from the former combined log can sit after its newer ones
+  // in time order: a session's lines that an earlier version imported from the former combined log can sit after its newer ones
   fresh.sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));
   return fresh;
 }
@@ -96,13 +96,12 @@ function loadOlderDayFolders(older) {
   loadedFrom = LOAD_DAYS ? older[Math.max(0, older.length - LOAD_DAYS)] : ALL_DAYS;
 }
 
-// a deleted session's log files, and its tail; its lines in the former combined log are skipped when that log is imported
+// a deleted session's log files, and its tail
 function removeSessionFiles(sessionId) {
   for (const file of filesOfSession(SESSION_LOG_DIR, sessionId)) {
     try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   logTails.delete(sessionLogName(sessionId));
-  recordDeletedSession(DELETED_SESSIONS_FILE, deletedSessions, sessionId);
 }
 
 // The session files in day folders before `day` (YYYY-MM-DD, a UTC day folder), but those named in keepNames (the
@@ -144,22 +143,20 @@ function removeDaysBefore(day, keepNames = new Set()) {
 
 // every log file, and what was read of them
 function removeAllFiles() {
-  try { fs.writeFileSync(LOG_FILE, ''); } catch { /* ignore */ }
+  try { fs.rmSync(LOG_FILE, { force: true }); } catch { /* ignore */ }
   let names = [];
   try { names = fs.readdirSync(SESSION_LOG_DIR); } catch { /* no sessions folder: nothing to remove */ }
   for (const name of names) {
     try { fs.rmSync(path.join(SESSION_LOG_DIR, name), { recursive: true, force: true }); } catch { /* ignore */ }
   }
-  try { fs.writeFileSync(DELETED_SESSIONS_FILE, ''); } catch { /* ignore */ }
-  // an interrupted import's leftovers, or the next start brings the cleared events back
-  let dataNames = [];
-  try { dataNames = fs.readdirSync(DATA_DIR); } catch { /* no data folder */ }
-  for (const name of dataNames) {
-    if (/^events[.][0-9]+[.]migrating$/.test(name)) try { fs.unlinkSync(path.join(DATA_DIR, name)); } catch { /* ignore */ }
-  }
-  deletedSessions = new Map();
   logTails.clear();
   loadedFrom = firstLoadedDay();
+}
+
+// the former combined log is left where it is: say how to keep its history
+function warnAboutFormerLog() {
+  try { if (!fs.statSync(LOG_FILE).size) return; } catch { return; /* none, as usual */ }
+  console.warn(`session-observer: this version no longer imports the former ${LOG_FILE}; install version ${LAST_IMPORTING_VERSION} first to keep that history.`);
 }
 
 // the log holds prompts, file contents and command output: readable by its owner only (no effect on Windows ACLs)
@@ -169,8 +166,7 @@ function protectDataDir() {
   try { fs.chmodSync(LOG_FILE, 0o600); } catch { /* not there yet */ }
   fs.mkdirSync(SESSION_LOG_DIR, { recursive: true, mode: 0o700 });
   try { fs.chmodSync(SESSION_LOG_DIR, 0o700); } catch { /* ignore */ }
-  deletedSessions = readDeletedSessions(DELETED_SESSIONS_FILE);
-  migrateLegacyLog({ legacyFile: LOG_FILE, sessionDirectory: SESSION_LOG_DIR, deleted: deletedSessions });
+  warnAboutFormerLog();
 }
 
 module.exports = {
