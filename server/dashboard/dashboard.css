@@ -2811,3 +2811,27 @@ a.vrow { color: inherit; }
 .chg-step:hover:not(:disabled) { background: var(--accent-bg); }
 .chg-code { font-size: 12.5px; }
 .chg-hunk { padding-block: 6px; }
+
+/* Analyze: the steps straight on the page, the prompts as rows of one tile */
+.anv .ansteps-tile { margin-top: 10px; padding: 0 4px 6px; background: none; }
+.anv .ansteps { gap: 10px 28px; }
+.ansteps li { padding: 0; border-radius: 0; background: none; font-size: 13.5px; }
+.ansn { width: 24px; height: 24px; background: #2f62f0; color: #ffffff; font-size: 12.5px; }
+.anv .anprimary.vbtn-primary { background: #2f62f0; white-space: nowrap; }
+.anpick select { background-image: var(--chev-grey); }
+.ancards { display: block; padding: 4px 22px; border-radius: var(--r-tile); background: var(--panel); }
+.ancards > .anc { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(180px, 1fr) minmax(200px, auto); grid-auto-rows: min-content; align-items: start; gap: 8px 28px; padding: 22px 0; border-radius: 0; background: none; box-shadow: none; }
+.ancards > .anc + .anc { border-top: 1px solid var(--line-2); }
+.anabout { grid-column: 1; grid-row: 1 / span 3; }
+.ancards .anc h3 { margin-bottom: 4px; font-size: 16px; }
+.ancards .anc p { max-width: 62ch; font-size: 13px; text-wrap: pretty; }
+.ancards .anpick, .ancards .cxnote { grid-column: 2; }
+.ancards .anact { grid-column: 3; grid-row: 1; margin: 0; flex-wrap: nowrap; }
+.ancards .anshow { white-space: nowrap; }
+.ancards .anstat { grid-column: 3; }
+.ancards .anstat:not(.wait, .ready) { min-height: 0; padding: 0 4px; background: none; }
+.ancards .anc.shown h3 { color: var(--accent); }
+@media (max-width: 1000px) {
+  .ancards > .anc { grid-template-columns: minmax(0, 1fr); }
+  .anabout, .ancards :is(.anpick, .cxnote, .anact, .anstat) { grid-column: 1; grid-row: auto; }
+}
