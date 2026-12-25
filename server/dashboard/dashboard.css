@@ -1746,7 +1746,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
    heading is a round chevron, its name in bold and its count in grey; collapsed, a section is one line on a tile with
    a summary at the right. The Sessions section is a timeline (features/home/timeline.js). */
 .home {
-  --h-green: #1f9d55; --h-amber: #a35a00; --h-amber-fill: #e8a317; --h-amber-bg: #fff1dc; --h-ended: #8b97b2; --h-sub: #8b7cf6; --h-red: #cc2f2f;
+  --h-green: #1f9d55; --h-green-ink: #14713c; --h-red-ink: #b02020; --h-amber: #a35a00; --h-amber-fill: #e8a317; --h-amber-bg: #fff1dc; --h-ended: #8b97b2; --h-sub: #8b7cf6; --h-red: #cc2f2f;
   --h-grid: rgba(20, 30, 60, .09); --h-hover: rgba(20, 30, 60, .035); --h-proj: #f4f6fa; --h-link: rgba(20, 30, 60, .3);
   --h-live: rgba(31, 157, 85, .22); --h-ring-live: rgba(31, 157, 85, .18); --h-ring-need: rgba(232, 163, 23, .28);
   --h-card: rgba(255, 255, 255, .62); --h-card-rim: rgba(255, 255, 255, .8); --h-card-sh: inset 0 1px 0 #ffffff, 0 12px 32px rgba(20, 30, 60, .18);
@@ -1754,14 +1754,14 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .home {
-    --h-green: #3ccf6e; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
+    --h-green: #3ccf6e; --h-green-ink: #3ccf6e; --h-red-ink: #ff7676; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
     --h-grid: rgba(255, 255, 255, .08); --h-hover: rgba(255, 255, 255, .04); --h-proj: rgba(255, 255, 255, .035); --h-link: rgba(255, 255, 255, .28);
     --h-live: rgba(60, 207, 110, .25); --h-card: rgba(28, 31, 40, .6); --h-card-rim: rgba(255, 255, 255, .14);
     --h-card-sh: inset 0 1px 0 rgba(255, 255, 255, .18), 0 12px 32px rgba(0, 0, 0, .5); --h-seg-sh: 0 1px 3px rgba(0, 0, 0, .4);
   }
 }
 :root[data-theme="dark"] .home {
-  --h-green: #3ccf6e; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
+  --h-green: #3ccf6e; --h-green-ink: #3ccf6e; --h-red-ink: #ff7676; --h-amber: #ffb340; --h-amber-fill: #ffb340; --h-amber-bg: rgba(255, 179, 64, .16); --h-ended: #69748f; --h-sub: #8f7cf6; --h-red: #ff7676;
   --h-grid: rgba(255, 255, 255, .08); --h-hover: rgba(255, 255, 255, .04); --h-proj: rgba(255, 255, 255, .035); --h-link: rgba(255, 255, 255, .28);
   --h-live: rgba(60, 207, 110, .25); --h-card: rgba(28, 31, 40, .6); --h-card-rim: rgba(255, 255, 255, .14);
   --h-card-sh: inset 0 1px 0 rgba(255, 255, 255, .18), 0 12px 32px rgba(0, 0, 0, .5); --h-seg-sh: 0 1px 3px rgba(0, 0, 0, .4);
@@ -1854,7 +1854,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .dot.on { background: transparent; box-shadow: inset 0 0 0 2px var(--h-green); }
 .home .mc-name { flex: 1; }
 .home .mc-state { font-size: 12px; color: var(--muted); }
-.home .mc-tile.act-working .mc-state, .home .mc-tile.act-yourTurn .mc-state { color: var(--h-green); }
+.home .mc-tile.act-working .mc-state, .home .mc-tile.act-yourTurn .mc-state { color: var(--h-green-ink); }
 .home .mc-tile.act-needsYou .mc-state { color: var(--h-amber); font-weight: 400; }
 /* Summary: a card in place of the window, its note and Focus at the bottom */
 .mc-card { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 16px 18px 12px; border-radius: 16px; background: var(--h-proj); }
@@ -1878,9 +1878,9 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .mc-facts > .mc-ctx { height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
 .mc-facts > span + .mc-ctx { margin-left: 8px; }
 .mc-facts > span + .mc-ctx::before { content: none; }
-.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green); }
+.mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green-ink); }
 .mc-facts > .mc-ctx.mid { background: var(--h-amber-bg); color: var(--h-amber); }
-.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red); }
+.mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red-ink); }
 .mc-facts > .err { color: var(--h-red); font-weight: 600; }
 .home .mc-shot { aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #0f1116; }
 .home .mc-text { background: #0f1116; }
@@ -1920,7 +1920,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home .hpins .hsess-main .hname { flex: 0 1 auto; max-width: 40%; font-weight: 600; }
 .home .hpins .hsess-meta { flex: 1; display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .home .hpins .hstate { flex: none; font-size: 12px; color: var(--muted); }
-.home .hpins .act-working .hstate, .home .hpins .act-yourTurn .hstate { color: var(--h-green); }
+.home .hpins .act-working .hstate, .home .hpins .act-yourTurn .hstate { color: var(--h-green-ink); }
 .home .hpins .act-needsYou .hstate { color: var(--h-amber); }
 .home .hpins .home-session-pin, .home .hpins .home-session-focus { position: static; flex: none; }
 
@@ -1937,6 +1937,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-key-working { background: var(--h-green); }
 .htl-key-yourTurn { background: var(--h-live); box-shadow: inset 0 0 0 1.5px var(--h-green); }
 .htl-key-needsYou { background: var(--h-amber-fill); }
+.htl-key-idle { background: color-mix(in srgb, var(--h-ended) 28%, transparent); box-shadow: inset 0 0 0 1.5px var(--h-ended); }
 .htl-key-ended { background: var(--h-ended); }
 .htl .htl-key-sub, .htl-key .htl-key-sub { height: 3px; background: var(--h-sub); }
 
@@ -1954,12 +1955,12 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-row { position: relative; }
 .htl-label { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 10px 0 12px; }
 .htl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.htl-agent { flex: none; font-size: 10.5px; font-weight: 600; color: var(--agent, var(--muted)); }
+.htl-agent { flex: none; font-size: 11px; font-weight: 600; color: var(--agent, var(--muted)); }
 .htl-from { font-size: 12px; color: var(--muted); }
 .htl-sess.started .htl-label { padding-left: 22px; }
 /* a project: a grey band with its name and how many sessions */
 .htl-proj { height: 26px; margin-bottom: 2px; border-radius: 10px; background: var(--h-proj); font-size: 12px; }
-.htl-proj .proj-count { font-size: 10.5px; font-weight: 600; }
+.htl-proj .proj-count { font-size: 11px; font-weight: 600; }
 .htl-proj .proj-need { padding: 0 8px; font-size: 11px; }
 /* a session: its state's dot, name and agent; its bar, its end marked while it runs (blinking when it needs you), its failures after the bar */
 .htl-open { width: 100%; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -1972,11 +1973,14 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-sess.act-working .htl-dot { background: var(--h-green); box-shadow: none; }
 .htl-sess.act-yourTurn .htl-dot { box-shadow: inset 0 0 0 2px var(--h-green); }
 .htl-sess.act-needsYou .htl-dot { background: var(--h-amber-fill); box-shadow: 0 0 0 3px var(--h-ring-need); }
+/* idle: still open, so filled as on its card, and its bar outlined as your turn's is; ended is a hollow dot and a solid bar */
+.htl-sess.act-idle .htl-dot { background: var(--muted); box-shadow: none; }
 .htl-sess:is(.act-working, .act-yourTurn, .act-needsYou) .htl-name { font-weight: 600; }
 .htl-bar { position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 4px; border-radius: 999px; background: var(--h-ended); }
 .htl-sess.act-working .htl-bar { background: var(--h-green); }
 .htl-sess.act-needsYou .htl-bar { background: var(--h-amber-fill); }
 .htl-sess.act-yourTurn .htl-bar { background: var(--h-live); box-shadow: inset 0 0 0 1.5px var(--h-green); }
+.htl-sess.act-idle .htl-bar { background: color-mix(in srgb, var(--h-ended) 28%, transparent); box-shadow: inset 0 0 0 1.5px var(--h-ended); }
 .htl-gap { position: absolute; top: 50%; height: 14px; margin-top: -7px; background: color-mix(in srgb, var(--panel) 68%, transparent); }
 .htl-end { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--h-green);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-green) 25%, transparent); }
@@ -2617,6 +2621,10 @@ a.vrow { color: inherit; }
 .hnum:disabled b { color: var(--muted); font-weight: 400; }
 .hnum-needsYou:not(:disabled) b { color: var(--h-amber); }
 .hnum-working:not(:disabled):not([aria-pressed="true"]) b { color: var(--h-green); }
+/* your turn: the hollow green dot it has everywhere else */
+.hnum-yourTurn:not(:disabled) span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--h-green); }
+.hnum-yourTurn[aria-pressed="true"] span::before { box-shadow: inset 0 0 0 2px #ffffff; }
+.home.lost .hnum-yourTurn span::before { box-shadow: inset 0 0 0 2px var(--muted); }
 
 .home .hneeds.on:not(.shut) { padding: 18px 24px 8px; border-radius: 26px; background: var(--h-hot); color: var(--h-hot-ink); }
 .home .hneeds.on:not(.shut) > .home-heading { margin: 0 0 4px -8px; }
@@ -2653,7 +2661,7 @@ a.vrow { color: inherit; }
 .ac p { margin: 0; }
 .ac-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ac-state .dot { width: 9px; height: 9px; }
-.ac:is(.act-working, .act-yourTurn) .ac-state { color: color-mix(in srgb, var(--h-green) 72%, var(--text)); font-weight: 600; }
+.ac:is(.act-working, .act-yourTurn) .ac-state { color: var(--h-green-ink); font-weight: 600; }
 .ac-state > .ac-agent { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
 .home .ac-name { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .ac-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-tile); }
@@ -2949,4 +2957,13 @@ a.vrow { color: inherit; }
 @media (pointer: coarse) {
   .home :is(.session-focus, .ac-focus, .hreset, .htl-earlier, .htl-open, .htl-proj, .hsec-tog, .hrep), .home .mc-mode > button, .home .htl-spans > button, .places .place, #sessions .sect-toggle, .topbar .layouts button { min-height: 44px; }
   .home .hsec-tog { min-width: 44px; }
+}
+/* a phone: the tools in one row (GitHub is in Settings, as in a compact window), and the four numbers in one, each over its name */
+@media (max-width: 520px) {
+  .tools #repoLink { display: none; }
+  .hmenu-box > #repoLinkMenu { display: flex; }
+  .hnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 12px 0 0 -8px; }
+  .hnums > .hreset { grid-column: 1 / -1; justify-self: start; margin-left: 8px; }
+  .hnum { flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 8px; text-align: left; }
+  .hnum span { font-size: 13px; }
 }
