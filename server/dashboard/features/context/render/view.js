@@ -62,7 +62,7 @@ function contextBodyHtml(data, searchText, efforts = [], session = null) {
   return `<div class="ctxv"><div class="cxs">${contextHeaderHtml(data, items, session, efforts)}${contextUsageHtml(data, '', efforts)}${contextPreludeTileHtml(data)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div>${contextOptionsHtml(items, compacted)}</div>`;
 }
 
-const contextMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
+const contextMessage = (text, session) => viewMessageHtml(text, session && { meta: TEXT.views.context, title: sessionName(session) });
 
 function contextViewHtml() {
   const sessionId = contextSessionId();
@@ -71,8 +71,8 @@ function contextViewHtml() {
   const version = session ? `${session.eventCount}:${session.usage?.turns}:${session.last}:${session.observedContext?.model}:${session.observedContext?.window}` : '';
   const isStale = contextView.version !== version && Date.now() - contextView.fetchedAt > CONTEXT_REFETCH_MS;
   if (contextView.sessionId !== sessionId || isStale) fetchContext(sessionId, version);
-  if (contextView.sessionId !== sessionId) return contextMessage(TEXT.readingTranscript);
-  if (!contextView.data) return contextMessage(contextView.missing ? TEXT.noTranscriptHere(agentName(session?.agent)) : TEXT.cantRead(contextView.error));
+  if (contextView.sessionId !== sessionId) return contextMessage(TEXT.readingTranscript, session);
+  if (!contextView.data) return contextMessage(contextView.missing ? TEXT.noTranscriptHere(agentName(session?.agent)) : TEXT.cantRead(contextView.error), session);
   const effort = sessionEffortText(session);
   const renderKey = [contextView.fetchedAt, effort, session?.title, contextRange, contextOrder, showBookkeeping, state.searchText, state.selectedTurnKey, allTurns.length,
     [...openContextCards].join(','), [...collapsedContextTurns].join(',')].join('|');

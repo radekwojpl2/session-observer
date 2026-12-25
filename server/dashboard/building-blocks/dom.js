@@ -29,6 +29,12 @@ const ANIMATION_PHASE = '__D__';
 const ANIMATION_PERIOD_MS = 1400;
 const withAnimationPhase = (html, now) => html.replaceAll(ANIMATION_PHASE, `-${Math.round(now % ANIMATION_PERIOD_MS)}ms`);
 
+// a view with nothing to show yet, or that cannot be read: its usual header, then what is the matter. meta: the grey line
+// over the title; place: the folder or file it is about
+const viewMessageHtml = (text, { meta = '', title = '', place = '' } = {}) => '<div class="ctxv">'
+  + (title ? `<header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(meta)}</div><h2 class="vhead-title">${escapeHtml(title)}</h2></div></header>` : '')
+  + `<div class="vempty" role="status"><p>${escapeHtml(text)}</p>${place ? `<code>${escapeHtml(place)}</code>` : ''}</div></div>`;
+
 // a select keeps a stored value only when it is one of its options
 function setSelectValue(id, value, fallback) {
   const select = elementById(id);
