@@ -297,6 +297,7 @@ function drawView(now) {
   if (pointerHeld) return; // a click in progress: drawn once it is released (rendering.js)
   viewNeedsDrawing = false;
   lastViewDrawAt = now;
+  renderSessionWaits();
   // a menu open in the view (Compare's session picker) would close under a redraw: drawn once it is left
   if (document.activeElement?.tagName === 'SELECT' && viewBox().contains(document.activeElement)) return;
   if (state.view === 'overview') return; // the overview is #mid, drawn by renderOverview

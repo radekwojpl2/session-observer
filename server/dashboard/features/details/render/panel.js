@@ -56,7 +56,7 @@ function turnStateWord(turn) {
 
 // the turn's state as the colour of the dot before its title
 function turnStateClass(turn) {
-  if (isTurnRunning(turn)) return 'run';
+  if (isTurnRunning(turn)) return waitsOf(state.sessions.get(turn.sessionId) || { ended: true }).length ? 'need' : 'run';
   if (turn.failed || turn.problemCount) return 'fail';
   return turn.done ? 'done' : 'open';
 }
@@ -93,12 +93,34 @@ function reopenCardBoxes(panel, keys) {
   }
 }
 
+// with no turn picked: the turns the views show, the latest first, to pick one from
+const DETAIL_TURNS_MAX = 60;
+function detailTurnsHtml() {
+  const turns = allTurns.filter(turnMatchesFilters).slice(-DETAIL_TURNS_MAX).reverse();
+  if (!turns.length) return `<p class="muted dpick">${escapeHtml(TEXT.noTurnsMatch)}</p>`;
+  const numbers = new Map(), counted = new Map(); // a turn's number is within its session
+  for (const turn of allTurns) {
+    counted.set(turn.sessionId, (counted.get(turn.sessionId) || 0) + 1);
+    numbers.set(turn, counted.get(turn.sessionId));
+  }
+  const rows = turns.map(turn => {
+    const running = isTurnRunning(turn), took = (running ? Date.now() : Date.parse(turn.end)) - Date.parse(turn.start);
+    const project = hasOneSession() ? '' : baseName(state.sessions.get(turn.sessionId)?.cwd);
+    const facts = [project, formatTime(turn.start), running ? turnStateClass(turn) === 'need' ? TEXT.sessionState.needsYou : TEXT.running : formatDuration(took), countOf(turn.toolCount, 'tool')].filter(Boolean).map(escapeHtml).join(' · ');
+    return `<button type="button" class="dturn" data-dturn="${escapeHtml(turn.key)}"><span class="ddot ${turnStateClass(turn)}"></span>`
+      + `<span class="dturn-name">${escapeHtml(turnNameOf(turn) || shorten(stripTags(turn.prompt ?? preludeTitle(turn)), 160))}</span><span class="dturn-n">${numbers.get(turn)}</span>`
+      + `<span class="dturn-facts">${facts}${turn.problemCount ? ` · <span class="err">${escapeHtml(countOf(turn.problemCount, 'problem'))}</span>` : ''}</span></button>`;
+  });
+  return `<div class="dturns" role="group" aria-label="${escapeHtml(TEXT.turns)}">${rows.join('')}</div><p class="muted dpick">${TEXT.pickTurn}</p>`;
+}
+
 function renderDetails() {
   const panel = elementById('detail'), scrollTop = panel.scrollTop, openBoxes = openCardBoxes(panel);
   const turn = selectedTurn();
   elementById('panels').toggleAttribute('data-no-turn', !turn); // a compact window shows Details only with a turn
   if (!turn) {
-    panel.innerHTML = `${detailsHeadingHtml(null)}<p class="muted dpick">${TEXT.pickTurn}</p>${colourKeyHtml(turn)}`;
+    panel.innerHTML = `${detailsHeadingHtml(null)}${detailTurnsHtml()}${colourKeyHtml(turn)}`;
+    panel.scrollTop = scrollTop;
     return;
   }
   const rows = eventRowsOfTurn(turn);

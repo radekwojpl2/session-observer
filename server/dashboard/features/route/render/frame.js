@@ -43,15 +43,9 @@ function routeNowHtml(model) {
   return `<div class="la"><b>${escapeHtml(TEXT.nowLbl)}</b> <span class="act">${escapeHtml(describeRouteActivity(model, now))}</span>${written}</div>`;
 }
 
-// what the session waits for you to answer, in full, with Focus where its window can come to the front
-function routeWaitsHtml(session, waits) {
-  return `<div class="rwait"><div class="rwait-asks">${waits.map(waitHtml).join('')}</div>`
-    + (canFocusHere(session) ? `<button class="session-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : '') + '</div>';
-}
-
 // The view's header, on the band: a meta line (agent, project, model, thinking level, state), the session's title, and
-// the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now, or
-// what it asks you.
+// the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now
+// (what it asks you is over the view: features/sessions/session-waits.js).
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const session = state.sessions.get(turn.sessionId);
   const waits = isLive && session ? waitsOf(session) : [];
@@ -70,9 +64,9 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
     model.problemCount ? chip(escapeHtml(countOf(model.problemCount, 'problem')), ' err') : '',
   ].join('');
   return `<header class="vhead rhead${isLive ? ' live' : ''}"><div class="vhead-main">`
-    + `<div class="vhead-meta">${meta}${meta ? ' · ' : ''}<span class="state">${routeStateHtml(isLive, model.endEvent, turn, waits.length > 0)}</span></div>`
+    + `<div class="vhead-meta">${meta}${meta ? ' ·&nbsp;' : ''}<span class="state">${routeStateHtml(isLive, model.endEvent, turn, waits.length > 0)}</span></div>`
     + `<h2 class="vhead-title">${escapeHtml(title || shorten(stripTags(turn.prompt ?? preludeTitle(turn)), 120))}</h2>`
-    + (waits.length ? routeWaitsHtml(session, waits) : isLive ? `<div class="vhead-sub">${routeNowHtml(model)}</div>` : '')
+    + (isLive && !waits.length ? `<div class="vhead-sub">${routeNowHtml(model)}</div>` : '')
     + `<div class="vhead-chips">${chips}</div></div></header>`;
 }
 

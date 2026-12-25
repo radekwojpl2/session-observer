@@ -16,6 +16,7 @@ function initControls() {
   initDetailsControls();
   initLinkedControls(); // before the views' and sessions' handlers: it decides which clicks on a link they see
   initSessionsControls();
+  initSessionWaitsControls();
   initOverviewControls();
   initProcessesControls();
   initHomeControls();

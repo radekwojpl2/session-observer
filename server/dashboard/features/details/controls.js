@@ -36,6 +36,8 @@ function initDetailsPanel() {
     if (event.target.closest('#closeTurn')) return closeSelectedTurn();
     if (event.target.closest('#prevTurn')) return selectAdjacentTurn(-1);
     if (event.target.closest('#nextTurn')) return selectAdjacentTurn(1);
+    const turnRow = event.target.closest('[data-dturn]');
+    if (turnRow) { viewNeedsDrawing = true; return selectTurn(turnRow.dataset.dturn); }
     if (event.target.closest('pre.raw, .evx')) return; // inside an open card
     const row = event.target.closest('.erow');
     if (!row) return;

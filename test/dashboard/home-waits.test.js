@@ -72,11 +72,13 @@ test('a new wait is said to a screen reader, one that was there is not', () => {
   assert.equal(news(), 'two needs you');
 });
 
-test('the Route says what its session asks, with Focus, in place of "running"', () => {
+test('each view of a waiting session says what it asks, with Focus, and the Route no longer says "running"', () => {
   const page = openHome([homeSession('one', { needsYou: [permission()], last: ago(MINUTE_MS) })]);
-  const html = page.run("routeWaitsHtml(state.sessions.get('one'), waitsOf(state.sessions.get('one')))");
+  const html = page.run("sessionWaitsHtml(state.sessions.get('one'))");
   assert.ok(html.includes('--timeout=120s') && html.includes('data-focus-session="one"'));
   assert.match(page.run('routeStateHtml(true, null, {}, true)'), /needs you/);
+  assert.equal(page.run("state.scope = 'one'; state.view = 'chat'; bannerSession().id"), 'one');
+  assert.equal(page.run("state.view = 'usage'; bannerSession()"), null);
 });
 
 test('with a filter that leaves nothing, Home offers to reset it', () => {
