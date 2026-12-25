@@ -2629,6 +2629,9 @@ a.vrow { color: inherit; }
 .home .hwait-text { display: block; margin-top: 8px; font-size: 17px; line-height: 1.4; }
 .home .hwait-text.mono { padding: 12px 16px; border-radius: 12px; background: var(--h-hot-code); color: var(--h-hot-code-ink); font-size: 13.5px; line-height: 1.55; }
 .home .hneed-focus { padding: 12px 22px; border-radius: 999px; background: var(--h-hot-ink); color: #ffffff; font-size: 14px; }
+.hneed-focus svg, .hot-btn svg { width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; }
+.hneed-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 260px; }
+.hneed-nowin { font-size: 12px; text-align: center; }
 .home .hneed-focus:hover { filter: none; background: #46300a; }
 .home .hmaybes { margin-top: -12px; }
 .home .hneeds.on.shut { background: var(--h-hot); color: var(--h-hot-ink); }
@@ -2648,6 +2651,8 @@ a.vrow { color: inherit; }
 .ac-name:focus-visible { outline: 0; }
 .ac-name:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ac-prompt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); overflow-wrap: anywhere; }
+/* what its turn ended with: the start of its last reply */
+.ac-reply { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .ac-call { overflow: hidden; padding: 7px 11px; border-radius: 10px; background: var(--h-proj); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .ac.act-idle .ac-call { color: var(--muted); }
 /* a working agent with no event for a while; in amber once it may be stuck */

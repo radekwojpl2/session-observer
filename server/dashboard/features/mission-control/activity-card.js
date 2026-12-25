@@ -35,11 +35,12 @@ function cardCallHtml(session) {
 // a click anywhere on the card opens its session; Focus brings its window to the front
 function activityCardHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
-  const prompt = stripTags(session.lastPrompt || '').trim();
+  const prompt = stripTags(session.lastPrompt || '').trim(), folder = baseName(session.cwd) || session.cwd || '';
+  const reply = !session.busy && activity !== 'working' && session.lastReply ? session.lastReply : ''; // what its turn ended with
   return `<li class="ac act-${activity}" data-item="${id}">
       <p class="ac-state"><span class="${HOME_DOT[activity]}"></span>${escapeHtml(cardStateText(session, activity))}<span class="ac-agent">${escapeHtml(agentShortName(session.agent))}</span></p>${cardQuietHtml(session, activity)}
       <button class="ac-name" type="button" ${openAttributes(session)}>${escapeHtml(name)}</button>
-      ${prompt && prompt !== name ? `<p class="ac-prompt">${escapeHtml(prompt)}</p>` : ''}${summaryLineHtml(session)}${cardCallHtml(session)}
-      <div class="ac-foot">${waitProjectHtml(session)}${tileFactsHtml(session, 'idle')}${canFocusHere(session)
+      ${session.turns ? '' : `<p class="ac-prompt">${escapeHtml(TEXT.home.noPrompt)}${session.started ? ` · ${escapeHtml(TEXT.startedAt(cardTime(Date.parse(session.started))))}` : ''}</p>`}${prompt && prompt !== name ? `<p class="ac-prompt">${escapeHtml(prompt)}</p>` : ''}${summaryLineHtml(session)}${reply ? `<p class="ac-reply">${escapeHtml(reply)}</p>` : cardCallHtml(session)}
+      <div class="ac-foot">${folder === name ? '' : waitProjectHtml(session)}${tileFactsHtml(session, 'idle')}${canFocusHere(session)
     ? `<button class="ac-focus" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</button>` : ''}</div>${focusFailureHtml(session, 'view')}</li>`;
 }

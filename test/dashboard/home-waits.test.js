@@ -41,7 +41,9 @@ test('without its connection, Home does not say that nothing needs you', () => {
   assert.doesNotMatch(box.textContent, /Nothing needs you/);
   assert.ok(box.querySelector('.home.lost'));
   page.run('state.connected = true; state.connectionLostAt = null');
-  assert.match(page.draw().querySelector('.hneeds-empty').textContent, /Nothing needs you/);
+  assert.match(page.draw().querySelector('.hneeds-empty').textContent, /No questions or permissions waiting. 1 agent finished its turn./);
+  page.setSessions([homeSession('one', { last: ago(HOUR_MS) })]);
+  assert.match(page.draw().querySelector('.hneeds-empty').textContent, /Nothing needs you right now/);
 });
 
 test('without its connection, what waited still shows, under a line that says it may be out of date', () => {
@@ -141,7 +143,21 @@ test('each view of a waiting session says what it asks, with Focus, and the Rout
 test('with a filter that leaves nothing, Home offers to reset it', () => {
   const page = openHome([homeSession('one')]);
   page.run("state.searchText = 'no such text'");
-  assert.ok(page.draw().querySelector('.hsessions [data-home-reset]'));
+  const box = page.draw();
+  assert.ok(box.querySelector('.hsessions [data-home-reset]'));
+  assert.match(box.querySelector('.hsessions').textContent, /No sessions match “no such text”/);
+  assert.match(box.querySelector('.vhead-sub').textContent, /0 of 1 sessions match/);
   page.run("state.searchText = ''");
   assert.equal(page.draw().querySelector('[data-home-reset]'), null);
+});
+
+test('sessions older than the range: Home offers to show them all; with none at all it says how to start', () => {
+  const page = openHome([homeSession('old', { last: ago(48 * HOUR_MS), agentOpen: false, canFocus: false, canPicture: false })]);
+  const section = page.draw().querySelector('.hsessions');
+  assert.match(section.textContent, /No sessions in this range\./);
+  assert.equal(section.querySelector('[data-home-range]').textContent, '1 earlier session: show all');
+  page.setSessions([]);
+  const box = page.draw();
+  assert.match(box.textContent, /No sessions yet\. Start an agent/);
+  assert.equal(box.querySelector('.hnums'), null);
 });

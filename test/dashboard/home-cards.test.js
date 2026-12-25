@@ -35,6 +35,15 @@ test('a working agent with no event for a while says for how long, in amber from
   }
 });
 
+test('a card of a finished turn shows its reply in place of its last tool call; one with no prompt says so', () => {
+  const box = openHome([working('one', { busy: false, lastReply: 'Fixed the cart total.' }), homeSession('shop', { turns: 0, lastPrompt: null })], { store: { ...CARDS } }).draw();
+  const [one, empty] = ['one', 'shop'].map(id => box.querySelectorAll('.ac').find(card => card.dataset.item === id));
+  assert.equal(one.querySelector('.ac-reply').textContent, 'Fixed the cart total.');
+  assert.equal(one.querySelector('.ac-call'), null);
+  assert.match(empty.querySelector('.ac-prompt').textContent, /^No prompt yet · started /);
+  assert.equal(empty.querySelector('.hneed-project'), null, 'its name is its folder already');
+});
+
 test('a session whose turn ended works on while its subagents run', () => {
   const subagent = fields => ({ id: 'a', type: 'Explore', started: ago(MINUTE_MS), ended: null, background: true, ...fields });
   const page = openHome([homeSession('one', { subagentList: [subagent(), subagent({ id: 'b' }), subagent({ id: 'c', ended: ago(1000) })] })], { store: { ...CARDS } });
@@ -79,7 +88,7 @@ test('the timeline folds the older finished sessions, but not with a filter on',
   const page = openHome([working('one'), ...[1, 2, 3, 4, 5].map(ended)], { store: { ...CARDS } });
   const rows = () => page.draw().querySelectorAll('.htl-sess').length;
   assert.equal(rows(), 4);
-  assert.equal(page.box.querySelector('[data-home-ended]').textContent, '+2 more');
+  assert.equal(page.box.querySelector('[data-home-ended]').textContent, '+2 ended sessions');
   page.run('homeAllEndedShown = true');
   assert.equal(rows(), 6);
   page.run("homeAllEndedShown = false; state.agent = 'claude'");

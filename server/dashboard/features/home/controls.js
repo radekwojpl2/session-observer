@@ -50,6 +50,10 @@ function initHomeControls() {
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
     }
+    if (event.target.closest('[data-home-range]')) { // every loaded session, whatever its age
+      elementById('range').value = '0';
+      return elementById('range').onchange({ target: { value: '0' } });
+    }
     if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
     const stateButton = event.target.closest('[data-home-state]');
     if (stateButton) return pickHomeState(stateButton.dataset.homeState);

@@ -157,9 +157,18 @@ function foldEnded(shown) {
   return { kept: shown.filter(session => !folded.has(session)), folded: folded.size };
 }
 
+// why no session shows: the search, the filters, or the range, with a way out of each
+function noTimelineHtml() {
+  if (state.searchText) return `<div class="cempty">${escapeHtml(TEXT.home.noMatchText(state.searchText))}${homeResetHtml()}</div>`;
+  if (filtersActive()) return `<div class="cempty">${escapeHtml(TEXT.home.noMatchFilters)}${homeResetHtml()}</div>`;
+  const earlier = homeSessions().length;
+  const wider = earlier ? ` <button class="hreset" type="button" data-home-range>${escapeHtml(TEXT.home.timeline.earlier(earlier))}</button>` : '';
+  return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}${wider}</div>`;
+}
+
 function homeTimelineHtml(all) {
   const { kept: shown, folded } = foldEnded(all);
-  if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}${homeResetHtml()}</div>`;
+  if (!shown.length) return noTimelineHtml();
   const now = Date.now();
   const axis = homeAxis(shown, now);
   const inView = shown.filter(session => sessionSpanMs(session, now).end >= axis.from);
@@ -179,7 +188,7 @@ function homeTimelineHtml(all) {
   const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');
   const lines = axis.marks.map(mark => `<i style="left:${pctText(axisPct(axis, mark.at))}"></i>`).join('');
   const more = earlier ? `<button class="htl-earlier" type="button" data-home-span="all">${escapeHtml(TEXT.home.timeline.earlier(earlier))}</button>` : '';
-  const ended = folded || homeAllEndedShown ? `<button class="htl-earlier htl-ended" type="button" data-home-ended aria-expanded="${homeAllEndedShown}">${escapeHtml(folded ? TEXT.home.more(folded) : TEXT.collapse)}</button>` : '';
+  const ended = folded || homeAllEndedShown ? `<button class="htl-earlier htl-ended" type="button" data-home-ended aria-expanded="${homeAllEndedShown}">${escapeHtml(folded ? TEXT.home.endedMore(folded) : TEXT.collapse)}</button>` : '';
   return `<div class="htl"><div class="htl-axis"><span class="htl-label"></span>`
     + `<span class="htl-track">${marks}<b class="htl-now">${escapeHtml(TEXT.home.timeline.now)}</b></span></div>`
     + `<div class="htl-body"><div class="htl-grid" aria-hidden="true">${lines}<b class="htl-nowline"></b></div><ul class="htl-rows">${rows}</ul></div>${more}${ended}</div>`;

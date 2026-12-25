@@ -123,8 +123,8 @@ function runningTilesHtml() {
   if (!shown.length && !running) return '';
   // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
-    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
+    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl[{ cards: 'introCards', summary: 'introSummary' }[shownScreenMode()] || 'intro'],
     summary: shown.map(homeSessionName).join(' · '),
   }, () => (shown.length && cards ? `<ul class="ac-grid">${shown.map(activityCardHtml).join('')}</ul>` : shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
-    : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
+    : `<p class="mc-none">${escapeHtml(cards ? TEXT.missionControl.allHidden(running) : TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
 }

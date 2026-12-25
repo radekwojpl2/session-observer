@@ -227,7 +227,7 @@ function renderSessions() {
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
     <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
-    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
+    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(state.searchText ? TEXT.home.noMatchText(state.searchText) : filtersActive() ? TEXT.home.noMatchFilters : TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedControl) panel.querySelector(focusedControl)?.focus({ preventScroll: true });
   renderSessionHoverCard(); // the list was rebuilt: refresh (or hide) the hover card
