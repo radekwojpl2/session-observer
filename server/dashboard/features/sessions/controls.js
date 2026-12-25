@@ -54,11 +54,22 @@ const sessionsBeingFocused = new Set();
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
 /** @param {HTMLElement} pressed a button, or a whole card of Mission control */
 async function focusSessionWindow(pressed) {
-  const id = dataOf(pressed, 'focusSession'), button = pressed instanceof HTMLButtonElement ? pressed : null;
+  const button = pressed instanceof HTMLButtonElement ? pressed : null;
+  if (button) button.disabled = true;
+  try {
+    await focusWindowOf(dataOf(pressed, 'focusSession'), pressed.closest('#sessions') ? 'list' : pressed.closest('.hpins') ? 'pin' : 'view');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+/**
+ * @param {string} id
+ * @param {FocusPlace} place
+ */
+async function focusWindowOf(id, place) {
   if (sessionsBeingFocused.has(id)) return;
   sessionsBeingFocused.add(id);
-  if (button) button.disabled = true;
-  const place = pressed.closest('#sessions') ? 'list' : pressed.closest('.hpins') ? 'pin' : 'view';
   if (focusFailure) showFocusFailure(null);
   let failure;
   try {
@@ -70,7 +81,6 @@ async function focusSessionWindow(pressed) {
     failure = TEXT.home.focusFailed.other(/** @type {Error} */ (error).message);
   } finally {
     sessionsBeingFocused.delete(id);
-    if (button) button.disabled = false;
   }
   showFocusFailure({ id, place, text: failure });
 }
@@ -118,8 +128,8 @@ function revealSelectedSession() {
 
 /** @param {string} id */
 function selectSessionFromKeyboard(id) {
-  if (id === state.scope) return;
   openSessionViews(id); // from Home, Usage or Compare, on to the session's views (app/views.js)
+  if (id === state.scope) return;
   void selectScope(id);
   revealSelectedSession();
 }
@@ -138,6 +148,13 @@ function selectNextSessionNeedingYou() {
   const ids = sessionsNeedingYou([...state.sessions.values()]).map(session => session.id);
   if (!ids.length) return;
   selectSessionFromKeyboard(ids[(ids.indexOf(state.scope) + 1) % ids.length]);
+}
+
+// the window that waits on you the longest, of those Focus can bring to the front
+const longestWaitingWindow = () => sessionsNeedingYou([...state.sessions.values()]).find(canFocusHere);
+function focusLongestWaiting() {
+  const session = longestWaitingWindow();
+  if (session) void focusWindowOf(session.id, state.view === 'home' ? 'view' : 'list'); // where a failure is seen
 }
 
 function initSessionsControls() {

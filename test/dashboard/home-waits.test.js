@@ -161,3 +161,19 @@ test('sessions older than the range: Home offers to show them all; with none at 
   assert.match(box.textContent, /No sessions yet\. Start an agent/);
   assert.equal(box.querySelector('.hnums'), null);
 });
+
+test('Shift+U focuses the window that waits the longest, and its button shows the key', async () => {
+  const wait = minutes => [permission({ since: ago(minutes * MINUTE_MS) })];
+  const page = openHome([homeSession('new', { needsYou: wait(1) }), homeSession('old', { needsYou: wait(9) }), homeSession('nowhere', { needsYou: wait(20), canFocus: false })]);
+  const box = page.draw();
+  const keyed = box.querySelectorAll('.hneed-focus').filter(button => button.hasAttribute('aria-keyshortcuts'));
+  assert.deepEqual(keyed.map(button => button.dataset.focusSession), ['old']);
+  page.run('focusLongestWaiting()');
+  assert.deepEqual(page.requests.filter(url => url.endsWith('/focus')), ['/api/sessions/old/focus']);
+});
+
+test("a session's hover card names its subagents, those that run first", () => {
+  const subagent = fields => ({ id: 'a', started: ago(9 * MINUTE_MS), ended: ago(7 * MINUTE_MS), type: 'Explore', description: 'find it', ...fields });
+  const box = openHome([homeSession('one', { subagentList: [subagent(), subagent({ id: 'b', type: 'Plan', ended: null })] })]).draw();
+  assert.deepEqual(box.querySelectorAll('.htl-card-sub').map(line => line.textContent), ['Plan · find it · working', 'Explore · find it · 2m 00s']);
+});

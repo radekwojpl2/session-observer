@@ -367,7 +367,7 @@ Choose **Notify** under **⚙ Settings** in the header to get a desktop notifica
 Press **?** (or the **?** button in the header) for the list.
 
 - **Turns:** **j** / **k** (or **]** / **[**) step through them, **g** / **Shift+G** go to the first / last, **Esc** closes the turn.
-- **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
+- **Sessions:** **Shift+J** / **Shift+K** step through them, **0** goes to All activity, **u** to the next session that needs you, **Shift+U** brings the window that waits the longest to the front, **`*`** pins or unpins the selected session, **c** adds it to Compare or takes it out.
 - **Views and panels:** **1**–**9** switch between Home, Usage, Compare, Overview, Route, Chat, Changes, Context and Analyze, and **b** opens Left behind (also in the sidebar and the toolbar); **s** hides or shows the sessions list, **d** Details, **w** widens Details over the view; **f** puts Compare in full width.
 - **Other:** **/** goes to the search, **p** freezes the live updates.
 
