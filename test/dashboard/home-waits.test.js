@@ -17,7 +17,7 @@ test('a wait stays for as long as its agent is open, and alerts once', () => {
   const box = page.draw();
   assert.equal(box.querySelectorAll('.hneed').length, 1);
   assert.equal(box.querySelector('.hneeds-empty'), null);
-  assert.match(box.querySelector('.vhead-sub').textContent, /1 waiting for you/);
+  assert.equal(box.querySelector('[data-home-state="needsYou"] b').textContent, '1');
   assert.deepEqual([alertsOf(page), alertsOf(page)], [0, 0], 'it waited when the page opened');
 });
 
@@ -43,9 +43,9 @@ test('without its connection, Home does not say that nothing needs you', () => {
 
 test('the whole command is on its tile; one the server cut ends with "…"', () => {
   const page = openHome([homeSession('one', { needsYou: [permission()] })]);
-  assert.equal(page.draw().querySelector('.hwait .mono').textContent, COMMAND);
+  assert.equal(page.draw().querySelector('.hwait-text.mono').textContent, COMMAND);
   page.setSessions([homeSession('one', { needsYou: [permission({ text: 'x'.repeat(300) })] })]);
-  assert.equal(page.draw().querySelector('.hwait .mono').textContent, 'x'.repeat(300) + '…');
+  assert.equal(page.draw().querySelector('.hwait-text.mono').textContent, 'x'.repeat(300) + '…');
 });
 
 test('collapsed, "Needs you" opens again when another wait comes, and on the next visit', () => {
