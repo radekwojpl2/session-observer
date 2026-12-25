@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "es2022",
+    "module": "nodenext",
+    "typeRoots": ["tools/typecheck/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["server/lib/building-blocks/"]
+}

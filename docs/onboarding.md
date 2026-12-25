@@ -22,7 +22,7 @@ cd session-observer
 git remote add upstream https://github.com/radekwojpl2/session-observer.git
 ~~~
 
-There is no `npm install`. The project has no dependencies and no build step.
+The project has no dependencies and no build step, so it runs as it is. Only the type check needs an install (step 3).
 
 ### 2. See the dashboard
 
@@ -41,10 +41,12 @@ PowerShell: `$env:OBSERVER_PORT=4778; node server/server.js`
 
 ~~~sh
 node test/check.js            # JSON, JS syntax, hooks, dashboard file list, layer rules
+npm install --prefix tools/typecheck  # once, for the type check
+node scripts/typecheck.js     # JSDoc types, checked by TypeScript
 node --test test/*/*.test.js  # hook → log → server → HTTP API
 ~~~
 
-Both must pass before each push.
+All must pass before each push.
 
 ### 4. Pick an issue
 

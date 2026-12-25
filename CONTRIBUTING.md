@@ -52,6 +52,8 @@ All changes come in through forks.
 
 ~~~sh
 node test/check.js            # JSON parses, JS compiles, hooks and dashboard files line up
+npm install --prefix tools/typecheck  # once: the type checker, a development tool only
+node scripts/typecheck.js     # the JSDoc types, checked by TypeScript
 node --test test/*/*.test.js  # smoke tests: hook → log → server → HTTP API
 ~~~
 
