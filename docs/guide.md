@@ -255,7 +255,9 @@ The demo opens at http://localhost:4800.
 
 ### Filter the sessions
 
-**Filters** above the sessions list narrows what the views show. **Agent** and **Project** show the sessions of one agent or one project folder, in the sessions list, Home, Usage and All activity. Each shows only when the loaded sessions have more than one to choose from. A project is the session's folder, as in the headings of the sessions list. Two folders with the same name show their path. The session that is open stays in the list. The page keeps both choices when you reload it. **Reset filters** clears them.
+The sessions list starts with the sessions that need you, the longest waiting first, then the other running ones, each with what it does and for how long. The rest stand under their project folder, which shows its newest three: **+n more** shows the others. A session moves only when it starts to wait, runs or ends.
+
+**Filters** above the sessions list holds the time range and the order of the list, and narrows what the views show. **Agent** and **Project** show the sessions of one agent or one project folder, in the sessions list, Home, Usage and All activity. Each shows only when the loaded sessions have more than one to choose from. A project is the session's folder, as in the headings of the sessions list. Two folders with the same name show their path. The session that is open stays in the list. The page keeps both choices when you reload it. **Reset filters** clears them.
 
 ### Export a session for an agent to analyse
 
