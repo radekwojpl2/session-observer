@@ -2721,3 +2721,26 @@ a.vrow { color: inherit; }
 .vhead .tile.bad .v { color: var(--err); }
 .ofacts { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 14px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ofacts > span + span::before { content: '·'; margin: 0 8px; }
+
+/* Overview: cards in pairs, and the tool groups as rows that line up instead of a box each */
+.viz > .vpair { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.vpair > .vcard { flex: 1 1 320px; }
+.vchart .took { fill: var(--text); font-size: 11.5px; font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.vchart .took .x { font-size: 11px; }
+.sgrid { display: flex; flex-direction: column; gap: 0; margin: 0 -8px; }
+.sgrid .bcard { display: grid; grid-template-columns: 116px 40px 34px 120px minmax(0, 1fr); align-items: center; gap: 12px; height: 34px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; }
+.sgrid .bcard:nth-child(even) { background: var(--row-alt); }
+.sgrid .bcard:hover { background: var(--panel-2); }
+.sgrid .bcard:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sgrid .bcard.hot { background: color-mix(in srgb, var(--c) 10%, transparent); }
+.sgrid .bcard.sel { box-shadow: none; background: var(--accent-bg); }
+.sgrid .bcard > .n { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.sgrid .bcard > .x { color: var(--err); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sgrid .bcard .spark { height: 20px; min-height: 0; }
+.sgrid .bcard .ft { font-size: 12px; }
+@media (max-width: 760px) {
+  .vhead .tiles, .ovhead .tiles, .usage .vhead .tiles { gap: 12px 26px; }
+  .vhead .tile .v, .ovhead .tile .v, .usage .vhead .tile .v { font-size: 24px; }
+  .sgrid .bcard { grid-template-columns: 100px 32px 30px minmax(0, 1fr); }
+  .sgrid .bcard .spark { display: none; }
+}
