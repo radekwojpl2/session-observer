@@ -2,6 +2,7 @@
 // (<feature>-endpoints.js), the rules behind them (<feature>-service.js) and its storage (<feature>-repository.js)
 // together in its folder. A request passes the checks in request-guard.js first.
 'use strict';
+/** @import { Endpoint, Handler, Request, Response } from './web-types' */
 const guard = require('./request-guard');
 const { sendError } = require('./http');
 const dashboard = require('./dashboard-endpoints');
@@ -23,6 +24,7 @@ const leftBehind = require('../left-behind/left-behind-endpoints');
 const processes = require('../processes/processes-endpoints');
 
 // one path, any method: path → endpoint(request, response, url)
+/** @type {Record<string, Endpoint>} */
 const ROUTES = {
   '/': dashboard.getDashboardPage,
   '/index.html': dashboard.getDashboardPage,
@@ -59,6 +61,7 @@ const ROUTES = {
 //   GET /api/sessions/<id>/processes, GET /api/processes/left-running   processes-endpoints.js
 //   PUT|DELETE /api/sessions/<id>/pin, DELETE …/<id>,
 //   POST /api/sessions/<id>/focus, GET …/<id>/picture, …/<id>/text   sessions-endpoints.js
+/** @type {Handler[]} */
 const HANDLERS = [
   dashboard.handleDashboardAsset,
   eventLog.handleLogChanges,
@@ -72,13 +75,14 @@ const HANDLERS = [
   sessions.handleSessionChanges,
 ];
 
+/** @type {(request: Request, response: Response) => void | Promise<void>} */
 function handleRequest(request, response) {
   for (const [header, value] of Object.entries(guard.SECURITY_HEADERS)) response.setHeader(header, value);
   const refusal = guard.foreignRequestRefusal(request);
   if (refusal) return sendError(response, 403, refusal);
   // a fixed base: the Host header is never parsed as part of the URL (a malformed one used to crash the server)
   let url;
-  try { url = new URL(request.url, 'http://localhost'); } catch { return sendError(response, 400, 'bad request'); }
+  try { url = new URL(String(request.url), 'http://localhost'); } catch { return sendError(response, 400, 'bad request'); }
   if (guard.answeredPeerWithoutToken(request, response, url)) return;
 
   for (const handle of HANDLERS) if (handle(request, response, url)) return;

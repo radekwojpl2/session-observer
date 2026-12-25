@@ -1,6 +1,10 @@
 // Event log service: takes the log's new events into the sessions in memory (features/sessions), tells the open pages,
 // loads older days, deletes a session and clears the log, with everything kept beside them.
 'use strict';
+/**
+ * @import { DeletedDays, LogHistory } from './event-log-types'
+ * @import { Session } from '../sessions/session-types'
+ */
 const { LOAD_DAYS, KEEP_DAYS } = require('../../building-blocks/config');
 const { sessionLogName, today, addDays } = require('../../building-blocks/session-logs');
 const { broadcast, startBroadcasting, withoutBroadcasting, isLive } = require('../../building-blocks/live-updates');
@@ -21,6 +25,7 @@ const repository = require('./event-log-repository');
 function readNewLogEvents(includeOlderPins = false) {
   const fresh = repository.readNewEvents(includeOlderPins ? pinnedIds() : []);
   for (const event of fresh) transcripts.ingestEvent(event);
+  /** @type {Set<Session>} */
   const touched = new Set();
   for (const event of fresh) {
     broadcast('event', event);
@@ -30,7 +35,10 @@ function readNewLogEvents(includeOlderPins = false) {
     // task): the parent's summary changes too
     if (session?.parentsChanged) {
       session.parentsChanged = false;
-      for (const parent of session.parentCandidates || []) if (sessions.has(parent.id)) touched.add(sessions.get(parent.id));
+      for (const { id } of session.parentCandidates || []) {
+        const parent = sessions.get(id);
+        if (parent) touched.add(parent);
+      }
     }
   }
   for (const session of touched) broadcast('session', sessionSummary(session));
@@ -65,11 +73,13 @@ function pollBusyTranscripts() {
 }
 
 // what is loaded, and whether older days are left
+/** @type {() => LogHistory} */
 function logHistory() {
   return { loadedFrom: repository.loadedFromDay(), olderDays: repository.olderDays().length, loadDays: LOAD_DAYS };
 }
 
 // the next LOAD_DAYS day folders (that exist) before the loaded ones
+/** @type {() => LogHistory} */
 function loadOlderDays() {
   const older = repository.olderDays();
   if (!older.length) return logHistory();
@@ -105,6 +115,7 @@ function clearLog() {
 }
 
 // one session, its files and what is kept beside it; false when the server holds no such session
+/** @type {(sessionId: string) => boolean} */
 function deleteSession(sessionId) {
   const session = sessions.get(sessionId);
   if (!session) return false;
@@ -128,6 +139,7 @@ function deleteSession(sessionId) {
 // hold went, or else hear the history changed, when anything did. Only the sessions with no file left go from memory,
 // with their reports and context windows. Returns { days, sessions, bytes, keptPinned, failed }. readFirst: false at
 // start, where nothing is read yet (the old days are deleted unread).
+/** @type {(day: string, options?: { readFirst?: boolean }) => DeletedDays} */
 function deleteDaysBefore(day, { readFirst = true } = {}) {
   if (readFirst) readNewLogEvents(); // take in what was appended just before, so it isn't read again afterwards
   const keep = new Set(pinnedIds().map(sessionLogName));
@@ -157,6 +169,7 @@ function deleteDaysBefore(day, { readFirst = true } = {}) {
 
 // OBSERVER_KEEP_DAYS: the day folders older than that many days go (at start, before they are read, and once a day)
 const keptFromDay = () => (KEEP_DAYS ? addDays(today(), 1 - KEEP_DAYS) : null);
+/** @type {(options?: { atStart?: boolean }) => DeletedDays | null} */
 function applyRetention({ atStart = false } = {}) {
   const from = keptFromDay();
   if (!from) return null;
@@ -165,7 +178,7 @@ function applyRetention({ atStart = false } = {}) {
     if (result.sessions) console.log(`session-observer: removed ${result.sessions} sessions logged before ${from} (OBSERVER_KEEP_DAYS=${KEEP_DAYS})`);
     return result;
   } catch (error) {
-    console.error('session-observer: removing old days failed:', error.message);
+    console.error('session-observer: removing old days failed:', /** @type {Error} */ (error).message);
     return null;
   }
 }

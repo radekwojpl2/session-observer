@@ -3,6 +3,7 @@
 // has dropped events of (OBSERVER_MAX_EVENTS) is read from its log files on disk, in a process of its own
 // (log-export.js). One with no log files starts no process: any page may send this GET, as a navigation, with any id.
 'use strict';
+/** @import { ExportResult } from './export-types' */
 const { SESSION_LOG_DIR } = require('../../building-blocks/config');
 const { filesOfSession } = require('../../building-blocks/session-logs');
 const { sessionSummary } = require('../sessions/sessions');
@@ -12,6 +13,7 @@ const { exportFromLogProcess } = require('./log-export');
 
 // params: the request's query (?session=…&turns=…&compaction=…&output=…). Resolves { status: 200, document } or
 // { status, error } to answer with; rejects on a failure of the server's.
+/** @type {(params: URLSearchParams) => Promise<ExportResult>} */
 async function exportSession(params) {
   const sessionId = params.get('session');
   if (!sessionId) return { status: 400, error: 'session: its id' };

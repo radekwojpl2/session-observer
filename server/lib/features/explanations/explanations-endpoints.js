@@ -6,6 +6,10 @@
 //                                       { type: 'done' } or { type: 'error', kind, message }
 // Closing the request (Stop on the page) ends the model's answer. A request that is not right gets a JSON error first.
 'use strict';
+/**
+ * @import { Handler, Request, Response } from '../web/web-types'
+ * @import { Failure } from '../model/model-types'
+ */
 const { sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./explanations-service');
@@ -13,6 +17,7 @@ const service = require('./explanations-service');
 const EXPLAIN_PATH = /^\/api\/sessions\/([^/]+)\/explain$/;
 const MAX_BODY_BYTES = 1024;
 
+/** @type {(request: Request, response: Response, sessionId: string) => Promise<void>} */
 async function postExplanation(request, response, sessionId) {
   const text = await readBody(request, MAX_BODY_BYTES);
   if (text === null) return sendError(response, 413, 'the body is too long');
@@ -21,20 +26,23 @@ async function postExplanation(request, response, sessionId) {
   const ended = new AbortController();
   response.on('close', () => { if (!response.writableFinished) ended.abort(); });
   const started = service.startExplanation(sessionId, ask, ended.signal);
-  if (started.error) return sendError(response, started.status, started.error);
+  if ('error' in started) return sendError(response, started.status, started.error);
   response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
+  /** @type {(line: object) => void} */
   const send = line => { if (!response.writableEnded) response.write(JSON.stringify(line) + '\n'); };
   send({ type: 'start', model: started.model, cut: started.cut });
   try {
     await started.answer(text => send({ type: 'text', text }));
     send({ type: 'done' });
   } catch (error) {
-    if (!ended.signal.aborted) send({ type: 'error', kind: error.kind || 'error', message: String(error.message || '').slice(0, 300) });
+    const { kind, message } = /** @type {Failure} */ (error);
+    if (!ended.signal.aborted) send({ type: 'error', kind: kind || 'error', message: String(message || '').slice(0, 300) });
   }
   response.end();
 }
 
 // POST /api/sessions/<id>/explain. Returns false when the request is not one.
+/** @type {Handler} */
 function handleExplanations(request, response, url) {
   const match = EXPLAIN_PATH.exec(url.pathname);
   if (!match) return false;

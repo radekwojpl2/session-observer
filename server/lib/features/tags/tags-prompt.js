@@ -4,11 +4,18 @@
 // request: each one's name, first prompt and newest work (the export with output=none, secrets hidden), cut to about
 // SESSION_TOKENS. It answers with JSON: 1 or 2 tag ids per session. An id it makes up becomes "other".
 'use strict';
+/**
+ * @import { Session } from '../sessions/session-types'
+ * @import { Message } from '../model/model-types'
+ * @import { TagDefinition } from './tag-types'
+ */
 const { redactSecrets } = require('../../building-blocks/redact');
+const { isRecord, record } = require('../../building-blocks/json-guards');
 const { sessionLines } = require('../summaries/summaries-prompt');
 const { CHARS_PER_TOKEN, REPLY_TOKENS_SPARE } = require('../model/prompt-text');
 
 // the built-in tags, in the order of the radar's spokes, and the definition the model reads
+/** @type {TagDefinition[]} */
 const BUILT_IN_TAGS = [
   { id: 'feature', definition: 'Build something new or extend what exists' },
   { id: 'bug fix', definition: 'Find and fix something that does not work' },
@@ -33,12 +40,16 @@ const MAX_BATCH = 5;            // sessions in one request: a small model on the
 const NAME_MAX = 200;           // characters of a session's name
 
 // "Bug-fix", "CI/deploy", "bugfix" → the id they mean, or null
+/** @type {(text: unknown) => string} */
 const loose = text => String(text ?? '').toLowerCase().replace(/[^a-z]/g, '');
 const BY_LOOSE = new Map(TAG_IDS.map(id => [loose(id), id]));
+/** @type {(text: unknown) => string | null} */
 const canonicalId = text => BY_LOOSE.get(loose(text)) || null;
 
 // The tags as they are kept: known ids, at most MAX_TAGS, in order, no repeats. "other" stays only alone.
+/** @type {(list: unknown, offered?: string[]) => string[]} */
 function checkedTags(list, offered = TAG_IDS) {
+  /** @type {string[]} */
   const ids = [];
   for (const item of Array.isArray(list) ? list : [list]) {
     const id = canonicalId(item);
@@ -50,6 +61,7 @@ function checkedTags(list, offered = TAG_IDS) {
 }
 
 // how many sessions one request can carry, and how much of each, for the model's context window
+/** @type {(contextTokens: number) => { size: number, sessionChars: number }} */
 function batchShape(contextTokens) {
   const room = contextTokens - PROMPT_TOKENS - REPLY_TOKENS_SPARE;
   const perSession = Math.max(MIN_SESSION_TOKENS, Math.min(SESSION_TOKENS, room));
@@ -58,6 +70,7 @@ function batchShape(contextTokens) {
 }
 
 // one session as the model reads it, or null for a session with no prompt
+/** @type {(session: Session, number: number, maxChars: number) => string | null} */
 function sessionBlock(session, number, maxChars) {
   const name = session.agentTitle ? 'Name: ' + redactSecrets(String(session.agentTitle).replace(/\s+/g, ' ').slice(0, NAME_MAX)) : '';
   const lines = sessionLines(session, maxChars - name.length);
@@ -67,9 +80,12 @@ function sessionBlock(session, number, maxChars) {
 
 // The messages for these sessions → { messages, numbers: [session id by number - 1] }, or null when none has a prompt.
 // offered: the tag ids the model may give (the hidden ones are left out).
+/** @type {(sessions: Session[], options: { contextTokens: number, offered: string[] }) => { messages: Message[], numbers: string[] } | null} */
 function tagMessages(sessions, { contextTokens, offered }) {
   const { sessionChars } = batchShape(contextTokens);
-  const blocks = [], numbers = [];
+  const blocks = [];
+  /** @type {string[]} */
+  const numbers = [];
   for (const session of sessions) {
     const block = sessionBlock(session, numbers.length + 1, sessionChars);
     if (!block) continue;
@@ -93,16 +109,18 @@ function tagMessages(sessions, { contextTokens, offered }) {
   return { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], numbers };
 }
 
+/** @type {(count: number) => number} */
 const replyTokens = count => count * REPLY_TOKENS_PER_SESSION + REPLY_TOKENS_SPARE;
 
 // The JSON object of an answer, or null: code fences and text around it are left out
+/** @type {(text: string) => Record<string, unknown> | null} */
 function jsonOf(text) {
   const clean = String(text || '').replace(/```(?:json)?/gi, '');
   const start = clean.indexOf('{'), end = clean.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
   try {
     const value = JSON.parse(clean.slice(start, end + 1));
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
@@ -110,6 +128,7 @@ function jsonOf(text) {
 
 // The answer → Map(session id → tag ids). A session the answer leaves out is not in the map. With no JSON, lines like
 // "1: feature, tests" are read.
+/** @type {(text: string, numbers: string[], offered?: string[]) => Map<string, string[]>} */
 function tagsFromAnswer(text, numbers, offered = TAG_IDS) {
   const found = new Map();
   let answer = jsonOf(text);
@@ -124,7 +143,8 @@ function tagsFromAnswer(text, numbers, offered = TAG_IDS) {
     const number = Number(String(key).replace(/\D/g, ''));
     const sessionId = numbers[number - 1];
     if (!sessionId || found.has(sessionId)) continue;
-    const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\s*[,;]\s*/) : Array.isArray(value?.tags) ? value.tags : [];
+    /** @type {unknown[]} */
+    const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\s*[,;]\s*/) : Array.isArray(record(value).tags) ? /** @type {unknown[]} */ (record(value).tags) : [];
     const tags = checkedTags(list.filter(item => typeof item === 'string' && item.trim()), offered);
     if (tags.length) found.set(sessionId, tags);
   }

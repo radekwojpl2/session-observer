@@ -8,16 +8,21 @@
 // its tags without knowing the session ids. turn is the turn the tags were made at; stage says whether the model has
 // read the ended session ("end", up to that turn) or only its first turns ("first"). Tags you set (by "you") are never changed by the model.
 'use strict';
+/** @import { StoredTags, TagEntry, TagSettings } from './tag-types' */
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../../building-blocks/config');
 const { sessionLogKey } = require('../../building-blocks/session-logs');
+const { isRecord, record } = require('../../building-blocks/json-guards');
 
 const file = path.join(DATA_DIR, 'tags.json');
+/** @type {StoredTags | null} */
 let stored = null; // { on, hidden, since, sessions: Map(log key → entry) }, read from disk once
 
-const isEntry = entry => typeof entry?.id === 'string' && Array.isArray(entry.tags) && (entry.by === 'model' || entry.by === 'you');
+/** @param {unknown} entry @returns {entry is TagEntry} */
+const isEntry = entry => isRecord(entry) && typeof entry.id === 'string' && Array.isArray(entry.tags) && (entry.by === 'model' || entry.by === 'you');
 
+/** @type {() => StoredTags} */
 function loaded() {
   if (stored) return stored;
   stored = { on: true, hidden: [], since: null, sessions: new Map() };
@@ -25,14 +30,15 @@ function loaded() {
   try {
     saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (error) {
-    if (error.code !== 'ENOENT') console.error('session-observer: could not load the tags:', error.message);
+    const { code, message } = /** @type {NodeJS.ErrnoException} */ (error);
+    if (code !== 'ENOENT') console.error('session-observer: could not load the tags:', message);
     return stored;
   }
-  if (!saved || typeof saved !== 'object') return stored;
+  if (!isRecord(saved)) return stored;
   if (typeof saved.on === 'boolean') stored.on = saved.on;
   if (Array.isArray(saved.hidden)) stored.hidden = saved.hidden.filter(id => typeof id === 'string');
   if (typeof saved.since === 'string') stored.since = saved.since;
-  for (const [key, entry] of Object.entries(saved.sessions && typeof saved.sessions === 'object' ? saved.sessions : {})) {
+  for (const [key, entry] of Object.entries(record(saved.sessions))) {
     if (/^[a-f0-9]{64}$/.test(key) && isEntry(entry)) stored.sessions.set(key, entry);
   }
   return stored;
@@ -47,8 +53,10 @@ function save() {
 }
 
 // { on, hidden }
+/** @type {() => TagSettings} */
 const tagSettings = () => ({ on: loaded().on, hidden: [...loaded().hidden] });
 
+/** @type {(settings: TagSettings) => void} */
 function saveTagSettings({ on, hidden }) {
   Object.assign(loaded(), { on, hidden: [...hidden] });
   save();
@@ -56,6 +64,7 @@ function saveTagSettings({ on, hidden }) {
 
 // when tagging was last turned on (ISO time), or null while it is off
 const taggingSince = () => loaded().since;
+/** @type {(since: string | null) => void} */
 function saveTaggingSince(since) {
   if (loaded().since === since) return;
   loaded().since = since;
@@ -63,19 +72,23 @@ function saveTaggingSince(since) {
 }
 
 // the session's entry, or null
+/** @type {(sessionId: string) => TagEntry | null} */
 const tagsOf = sessionId => loaded().sessions.get(sessionLogKey(sessionId)) || null;
 
 // entry: { tags, by, turn, stage, model }
+/** @type {(sessionId: string, entry: Omit<TagEntry, 'id' | 'at' | 'model'> & { model?: string | null }) => void} */
 function saveTags(sessionId, entry) {
   loaded().sessions.set(sessionLogKey(sessionId), { id: sessionId, ...entry, at: new Date().toISOString() });
   save();
 }
 
+/** @type {(sessionId: string) => void} */
 function removeTagsOf(sessionId) {
   if (loaded().sessions.delete(sessionLogKey(sessionId))) save();
 }
 
 // the tags under these log keys (the log files removed with old days)
+/** @type {(keys: string[]) => void} */
 function removeTagsOfKeys(keys) {
   let removed = false;
   for (const key of keys) removed = loaded().sessions.delete(key) || removed;

@@ -5,6 +5,10 @@
 // PostCompact. Every timeline node carries its turn, so a reader (or ?turns= and ?compaction=) can take the turns
 // either side of a compaction, and ?output=none leaves the tool output out.
 'use strict';
+/**
+ * @import { Session, SessionEvent, SessionEventData, SessionSummary, Subagent } from '../sessions/session-types'
+ * @import { CompactionFields, CompactionNode, ExportDocument, ExportOptions, Known, NodeFields, TimelineNode, TokenCounts } from './export-types'
+ */
 const { VERSION } = require('../../building-blocks/config');
 const { sessionSummary } = require('../sessions/sessions');
 const { agentById } = require('../../agents/registry');
@@ -24,13 +28,21 @@ const REPEATS = new Set(['MessageDisplay', 'PostToolBatch']);
 const ENVELOPE_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'scratchpad_dir', 'hook_event_name', 'prompt_id', 'permission_mode', 'effort', 'model']);
 
 // drops undefined and null fields, so the document lists only what is known
+/**
+ * @template {object} Node
+ * @param {Node} node
+ * @returns {Known<Node>}
+ */
 function compact(node) {
-  for (const key of Object.keys(node)) if (node[key] === undefined || node[key] === null) delete node[key];
-  return node;
+  const fields = /** @type {Record<string, unknown>} */ (node);
+  for (const key of Object.keys(fields)) if (fields[key] === undefined || fields[key] === null) delete fields[key];
+  return /** @type {Known<Node>} */ (node);
 }
 
+/** @type {(data: SessionEventData) => Record<string, unknown>} */
 const withoutEnvelope = data => Object.fromEntries(Object.entries(data || {}).filter(([key]) => !ENVELOPE_FIELDS.has(key)));
 
+/** @type {(tokens: TokenCounts | null | undefined) => { contextTokens?: unknown } | null} */
 function tokenUsage(tokens) {
   if (!tokens) return null;
   return compact({
@@ -39,6 +51,7 @@ function tokenUsage(tokens) {
   });
 }
 
+/** @type {(event: SessionEvent, data: SessionEventData) => NodeFields} */
 function toolCallNode(event, data) {
   return compact({
     type: 'ToolCall',
@@ -52,6 +65,7 @@ function toolCallNode(event, data) {
 }
 
 // a tool call's result, on the node its PreToolUse made (or on a node of its own when that start is missing)
+/** @type {(node: NodeFields, event: SessionEvent, data: SessionEventData) => NodeFields} */
 function addToolResult(node, event, data) {
   const failed = event.event === 'PostToolUseFailure';
   node.endTime = event.ts;
@@ -65,6 +79,7 @@ function addToolResult(node, event, data) {
   return compact(node);
 }
 
+/** @type {(event: SessionEvent, data: SessionEventData) => NodeFields} */
 function modelStepNode(event, data) {
   return compact({
     type: 'ModelStep',
@@ -81,6 +96,7 @@ function modelStepNode(event, data) {
   });
 }
 
+/** @type {(event: SessionEvent, data: SessionEventData) => NodeFields} */
 function eventNode(event, data) {
   const details = withoutEnvelope(data);
   return compact({
@@ -89,6 +105,7 @@ function eventNode(event, data) {
   });
 }
 
+/** @type {(index: number, event: SessionEvent, data: SessionEventData, turn: number, contextBefore: unknown) => CompactionFields} */
 function compactionNode(index, event, data, turn, contextBefore) {
   return compact({
     type: 'Compaction',
@@ -102,10 +119,11 @@ function compactionNode(index, event, data, turn, contextBefore) {
 }
 
 // a compaction's end: its PostCompact, with the summary the agent made (Claude Code's compact_summary)
+/** @type {(node: CompactionNode, event: SessionEvent, data: SessionEventData, contextBefore: unknown) => object} */
 function endCompaction(node, event, data, contextBefore) {
   if (node.startTime !== event.ts) {
     node.endTime = event.ts;
-    node.durationMs = Date.parse(event.ts) - Date.parse(node.startTime);
+    node.durationMs = Date.parse(event.ts) - Date.parse(node.startTime ?? '');
   }
   node.trigger ??= data.trigger ?? undefined;
   if (data.tokens_before != null) node.tokensBefore = data.tokens_before; // what the agent reports, over the last step's
@@ -116,14 +134,26 @@ function endCompaction(node, event, data, contextBefore) {
 
 // the timeline, and the compactions in it. A compaction's turnBefore is the turn it came in (0 before the first
 // prompt) and its turnAfter the first turn after it; a compaction inside a turn has the rest of that turn after it too.
+/** @type {(session: Session) => { timeline: TimelineNode[], compactions: CompactionNode[] }} */
 function timelineOf(session) {
-  const timeline = [], compactions = [];
+  /** @type {TimelineNode[]} */
+  const timeline = [];
+  /** @type {CompactionNode[]} */
+  const compactions = [];
+  /** @type {Map<string, NodeFields>} */
   const openCalls = new Map(); // tool_use_id → its node, until its result
   let turn = 0;
+  /** @type {unknown} */
   let context = null; // the context the main agent's last step read
+  /** @type {CompactionNode | null} */
   let compacting = null; // the compaction between its PreCompact and its PostCompact
-  const beforeTurn = [], beforeStep = []; // compactions waiting for the next prompt, and for the next step's context
-  const add = node => { node.turn = turn; timeline.push(node); return node; };
+  /** @type {CompactionNode[]} */
+  const beforeTurn = []; // compactions waiting for the next prompt
+  /** @type {CompactionNode[]} */
+  const beforeStep = []; // and for the next step's context
+  /** @type {<Fields extends NodeFields>(fields: Fields) => Fields & { turn: number }} */
+  const add = fields => { const node = Object.assign(fields, { turn }); timeline.push(node); return node; };
+  /** @type {(event: SessionEvent, data: SessionEventData) => CompactionNode} */
   const startCompaction = (event, data) => {
     const node = add(compactionNode(compactions.length + 1, event, data, turn, context));
     compactions.push(node);
@@ -159,7 +189,7 @@ function timelineOf(session) {
       case 'PostToolUse':
       case 'PostToolUseFailure': {
         const open = data.tool_use_id && openCalls.get(data.tool_use_id);
-        if (open) {
+        if (data.tool_use_id && open) {
           openCalls.delete(data.tool_use_id);
           addToolResult(open, event, data);
         } else add(addToolResult(toolCallNode(event, data), event, data));
@@ -181,8 +211,10 @@ function timelineOf(session) {
 
 // ?turns=4, ?turns=3-5, ?turns=3- (to the end), or ?compaction=2 (the turn it came in to the turn after it): which
 // part of the timeline to export; ?output=none: without the tool output. { error } when the query is malformed.
+/** @type {(params: URLSearchParams) => ExportOptions & { error?: string }} */
 function exportOptions(params) {
   const turns = params.get('turns'), compaction = params.get('compaction'), output = params.get('output');
+  /** @type {ExportOptions} */
   const options = {};
   if (output !== null) {
     if (output !== 'none' && output !== 'full') return { error: 'output: none or full' };
@@ -206,6 +238,7 @@ function exportOptions(params) {
 
 // the part of the timeline the options ask for, and what the document says about it; null for a compaction the
 // session does not have
+/** @type {(timeline: TimelineNode[], compactions: CompactionNode[], options: ExportOptions) => { timeline: TimelineNode[], selection?: object } | null} */
 function selectionOf(timeline, compactions, options) {
   let range = options.turns, compaction;
   if (options.compaction) {
@@ -228,6 +261,7 @@ function selectionOf(timeline, compactions, options) {
 }
 
 // ?output=none: each tool call's output gives way to its length, so a reader sees which ones to fetch whole
+/** @type {(timeline: TimelineNode[]) => void} */
 function withoutToolOutput(timeline) {
   for (const node of timeline) {
     if (node.type !== 'ToolCall' || node.output === undefined) continue;
@@ -236,6 +270,7 @@ function withoutToolOutput(timeline) {
   }
 }
 
+/** @type {(subagent: Subagent) => object} */
 function subagentNode(subagent) {
   return compact({
     id: subagent.id, agentType: subagent.type || undefined, description: subagent.description || undefined,
@@ -244,6 +279,7 @@ function subagentNode(subagent) {
 }
 
 // the turn each event is in, by its seq (0 before the first prompt)
+/** @type {(session: Session) => Map<number, number>} */
 function turnsBySeq(session) {
   const turns = new Map();
   let turn = 0;
@@ -256,6 +292,7 @@ function turnsBySeq(session) {
 
 // the commits it made and the PRs it worked on (features/git), each with the turn that made it; a commit's folder only
 // when it is not the working directory
+/** @type {(session: Session, summary: SessionSummary) => object | undefined} */
 function gitWorkOf(session, summary) {
   const git = summary.git;
   if (!git || (!git.commits.length && !git.prs.length)) return undefined;
@@ -271,9 +308,11 @@ function gitWorkOf(session, summary) {
   });
 }
 
+/** @type {(map: Record<string, number>) => Record<string, number> | undefined} */
 const nonEmpty = map => (map && Object.keys(map).length ? map : undefined);
 
 // the document, or null when the options name a compaction the session does not have
+/** @type {(session: Session, options?: ExportOptions) => ExportDocument | null} */
 function sessionExport(session, options = {}) {
   const { timeline: whole, compactions } = timelineOf(session);
   const selected = selectionOf(whole, compactions, options);
@@ -334,6 +373,7 @@ function sessionExport(session, options = {}) {
 // Where the dashboard shows a turn or a tool call: link templates a reader fills with a node's turn or id, to give its
 // evidence as links a person can open. Said once, in the header, so no node pays for it. The server adds them as it
 // answers (export-endpoints.js), as only it knows the address it was asked on.
+/** @type {(document: ExportDocument, origin: string) => object} */
 function withInspectLinks(document, origin) {
   const page = `${origin}/?layout=route#session=${encodeURIComponent(document.id)}`;
   const { format, about, docs, ...rest } = document;
