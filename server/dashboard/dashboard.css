@@ -2847,3 +2847,28 @@ a.vrow { color: inherit; }
 .ulists .uval { min-width: 48px; text-align: right; }
 .usess { min-height: 34px; }
 .usess .uproj { font-size: 12.5px; }
+
+/* Compare: each row's line goes across all sessions; titles and numbers easier to find */
+.cmp-tile.vtile { padding: 18px 10px 14px; }
+.cmp-tile > .vh { padding-bottom: 10px; }
+.cmp-tile > .vh .vt { font-size: 16px; }
+.cmp-tile .cmp-grid > .cmp-l { overflow: visible; }
+.cmp-tile .cmp-grid > .cmp-l::before { border-top-color: color-mix(in srgb, var(--text) 9%, transparent); }
+.cmp-tile .cmp-v b { font-size: 14px; font-weight: 700; }
+.cmp-tile .cmp-grid > .cmp-v.best b { color: var(--cmp-green); }
+.cmp-base { color: color-mix(in srgb, var(--accent) 82%, var(--text)); }
+.cmp-d.better { color: color-mix(in srgb, var(--cmp-green) 86%, var(--text)); }
+.cmp-col.cmp-0 .cmp-letter { background: #2f62f0; }
+.cmp-col .cmp-name { min-height: 24px; font-size: 15px; font-weight: 700; }
+.cmp-col .cmp-mini, .cmp-base { padding-block: 4px; }
+.cmp-add select { -webkit-appearance: none; appearance: none; height: 34px; padding: 0 30px 0 14px; background: var(--panel) var(--chev-grey) right 12px center / 9px no-repeat; }
+
+.session-compare[aria-pressed="true"]:is(.cmp-1, .cmp-2), .cmp-letter:is(.cmp-1, .cmp-2) { color: #ffffff; }
+@media (max-width: 760px) {
+  /* on a phone a row's label stands over its values, which get the whole width */
+  .cmp-grid { grid-template-columns: repeat(var(--cmp-n), minmax(0, 1fr)); }
+  .cmp-tile .cmp-grid > .cmp-l, .cmp-grid > .cmp-l { grid-column: 1 / -1; padding: 8px 0 0; }
+  .cmp-grid > .cmp-l:empty { display: none; }
+  .cmp-col { padding: 10px; }
+  .cmp-col .cmp-top { flex-wrap: wrap; }
+}
