@@ -3,17 +3,20 @@
 //   GET /favicon.ico                         nothing (204)
 //   GET /dashboard/<path>.css|.js|.png       one of its files
 'use strict';
+/** @import { Endpoint, Handler, Response } from './web-types' */
 const fs = require('fs');
 const path = require('path');
 const { DASHBOARD_PAGE, DASHBOARD_ASSETS_DIR } = require('../../building-blocks/config');
 const guard = require('./request-guard');
 const { sendError } = require('./http');
 
+/** @type {Record<string, string>} */
 const ASSET_CONTENT_TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 // a file in the dashboard folder or its subfolders: every part of the path is a plain name (letters, digits, - and _,
 // never a dot), and the file has a known extension, so a request can't leave the folder
 const ASSET_PATH = /^\/dashboard\/((?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+)([.]css|[.]js|[.]png)$/;
 
+/** @type {Endpoint} */
 function getDashboardPage(request, response) {
   let html;
   try { html = fs.readFileSync(DASHBOARD_PAGE, 'utf8'); } catch { return sendError(response, 500, 'dashboard missing'); }
@@ -25,11 +28,13 @@ function getDashboardPage(request, response) {
   response.end(html);
 }
 
+/** @type {Endpoint} */
 function getFavicon(request, response) {
   response.writeHead(204);
   response.end();
 }
 
+/** @type {(response: Response, asset: string[]) => void} */
 function serveDashboardAsset(response, [, relativePath, extension]) {
   fs.readFile(path.join(DASHBOARD_ASSETS_DIR, ...relativePath.split('/')) + extension, (error, body) => {
     if (error) return sendError(response, 404, 'not found');
@@ -42,6 +47,7 @@ function serveDashboardAsset(response, [, relativePath, extension]) {
 }
 
 // a file of the dashboard's. Returns false when the path is not one.
+/** @type {Handler} */
 function handleDashboardAsset(request, response, url) {
   const asset = ASSET_PATH.exec(url.pathname);
   if (!asset) return false;

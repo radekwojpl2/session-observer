@@ -6,9 +6,11 @@
 //       are loaded (GET /api/history). tags: the session's tags (features/tags); the dashboard groups by them (Topic):
 //       a session with 2 tags gives half of its prompts, cost and tokens to each.
 'use strict';
+/** @import { Endpoint } from '../web/web-types' */
 const { sendJson, sendError } = require('../web/http');
 const service = require('./usage-service');
 
+/** @type {Endpoint} */
 function getUsage(request, response, url) {
   const params = url.searchParams;
   const usage = service.usageByDay({ from: params.get('from'), to: params.get('to'), timeZone: params.get('tz') });

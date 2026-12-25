@@ -3,13 +3,16 @@
 // offset from UTC (+5:45 too), so a slot never straddles a midnight. The slots are kept as the events arrive, so the
 // events dropped to keep MAX_EVENTS_PER_SESSION still count.
 'use strict';
+/** @import { ModelUsage, Session, SessionEvent, UsageSlot } from '../session-types' */
 
 const SLOT_MS = 15 * 60000;
 const NO_MODEL = '?';
 
+/** @type {() => ModelUsage} */
 const newModelUsage = () => ({ usd: 0, unpriced: 0, steps: 0, input: 0, output: 0, cache_read: 0, cache_write: 0 });
 
 // the slot an event falls in (its start, in ms since 1970), or null for an event without a readable time
+/** @type {(session: Session, event: SessionEvent) => UsageSlot | null} */
 function slotOf(session, event) {
   const time = Date.parse(event.ts);
   if (!Number.isFinite(time)) return null;
@@ -17,9 +20,11 @@ function slotOf(session, event) {
   return (session.usageSlots[start] ||= { prompts: 0, models: {} });
 }
 
+/** @type {(value: unknown) => number} */
 const count = value => (Number(value) > 0 ? Number(value) : 0);
 
 // a model step: its tokens, and its cost as step-cost.js set it (cost_usd null: its model has no price)
+/** @type {(session: Session, step: SessionEvent) => void} */
 function addStepToSlot(session, step) {
   const slot = slotOf(session, step);
   if (!slot) return;
@@ -36,6 +41,7 @@ function addStepToSlot(session, step) {
   else usage.usd += step.cost_usd;
 }
 
+/** @type {(session: Session, event: SessionEvent) => void} */
 function addPromptToSlot(session, event) {
   const slot = slotOf(session, event);
   if (slot) slot.prompts++;

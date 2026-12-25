@@ -6,15 +6,18 @@
 //   DELETE /api/sessions/<id>/analyses/<kind>      remove one
 // <kind> is "session", "context", "compaction-<n>" or "turn-<n>". Open pages hear of each change.
 'use strict';
+/** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
 const { sendJson, sendError, sendServerError, readBody, originOf } = require('../web/http');
 const service = require('./analyses-service');
 
 const SESSION_REPORTS_PATH = /^\/api\/sessions\/([^/]+)\/analyses(?:\/([^/]+))?$/;
 
+/** @type {Endpoint} */
 function getAllReports(request, response) {
   sendJson(response, 200, service.listAllReports());
 }
 
+/** @type {(response: Response, sessionId: string, kind: string) => void} */
 function getReport(response, sessionId, kind) {
   const html = service.readReport(sessionId, kind);
   if (html === null) return sendError(response, 404, 'no such report');
@@ -23,11 +26,13 @@ function getReport(response, sessionId, kind) {
   response.end(service.reportAsShown(html));
 }
 
+/** @type {(response: Response, sessionId: string, kind: string) => void} */
 function deleteReport(response, sessionId, kind) {
   if (!service.removeReport(sessionId, kind)) return sendError(response, 404, 'no such report');
   sendJson(response, 200, { ok: true });
 }
 
+/** @type {(request: Request, response: Response, sessionId: string, kind: string) => Promise<void>} */
 async function putReport(request, response, sessionId, kind) {
   if (!service.isKnownSession(sessionId)) return sendError(response, 404, 'unknown session');
   const html = await readBody(request, service.MAX_REPORT_BYTES);
@@ -38,6 +43,7 @@ async function putReport(request, response, sessionId, kind) {
   sendJson(response, 201, { ok: true, kind, view });
 }
 
+/** @type {(request: Request, response: Response, sessionId: string, kind: string | undefined) => Promise<void>} */
 async function serveSessionReports(request, response, sessionId, kind) {
   if (kind === undefined) {
     if (request.method !== 'GET') return sendError(response, 405, 'GET the list; PUT or DELETE one report');
@@ -51,6 +57,7 @@ async function serveSessionReports(request, response, sessionId, kind) {
 }
 
 // /api/sessions/<id>/analyses[/<kind>], any method. Returns false when the path is not one of these.
+/** @type {Handler} */
 function handleSessionReports(request, response, url) {
   const match = SESSION_REPORTS_PATH.exec(url.pathname);
   if (!match) return false;

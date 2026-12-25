@@ -52,3 +52,11 @@ export type LoggedEvent = Omit<FieldsOf<typeof ENVELOPE>, 'parents'> & { parents
 export type KnownEvent<Name extends EventName = EventName> = {
   [Each in Name]: Omit<LoggedEvent, 'event' | 'data'> & { event: Each; data: EventData<Each> };
 }[Name];
+
+// every field of every event, each optional: what code that takes events of any kind can read
+type AllFields = {
+  [Name in EventName]: (typeof EVENTS)[Name]['fields'];
+}[EventName] | typeof COMMON;
+type NameOf<Specs> = Specs extends unknown ? keyof Specs : never;
+type ValueIn<Specs, Name extends PropertyKey> = Specs extends unknown ? (Name extends keyof Specs ? ValueOf<Specs[Name]> : never) : never;
+export type AnyEventData = { [Name in NameOf<AllFields>]?: ValueIn<AllFields, Name> | null };

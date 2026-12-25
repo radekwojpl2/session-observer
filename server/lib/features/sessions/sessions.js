@@ -1,8 +1,10 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
 // ingest() takes each event in and calls the trackers in tracking/, which each keep one part of the session up to date.
 'use strict';
+/** @import { ModelSummary, ObservedContext, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
 const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
+const { record, str } = require('../../building-blocks/json-guards');
 const { DEFAULT_AGENT, toolsWithRole, agentServer } = require('../../agents/registry');
 const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
@@ -19,11 +21,13 @@ const { trackGitWork } = require('../git/git-calls');
 const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters kept of the session's names: the first prompt's start, and the agent's name
+/** @type {Sessions} */
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
 // the tools that start a subagent; omp's task runs each one in a session of its own, linked to the call
 const SUBAGENT_CALL_TOOLS = toolsWithRole('subagentCall');
 
+/** @type {(id: string) => Session} */
 function newSession(id) {
   return {
     // scratchpad: the agent's own folder for the session's temporary files, when it names one (features/left-behind)
@@ -66,6 +70,7 @@ function newSession(id) {
   };
 }
 
+/** @type {(id: string) => Session} */
 function sessionFor(id) {
   let session = sessions.get(id);
   if (!session) {
@@ -75,21 +80,25 @@ function sessionFor(id) {
   return session;
 }
 
+/** @type {(counts: Record<string, number>, key: string) => void} */
 const increment = (counts, key) => { counts[key] = (counts[key] || 0) + 1; };
 
 // the most telling argument of a tool call, for the sessions list's "last:" line
+/** @type {(data: SessionEventData) => unknown} */
 function mainToolArgument(data) {
-  const input = data.tool_input || {};
+  const input = record(data.tool_input);
   return input.command || input.file_path || input.path || input.pattern || input.url || input.query || input.skill || input.description || '';
 }
 
 // events almost always arrive in order; model steps from the transcript can be slightly late
+/** @type {(events: SessionEvent[], event: SessionEvent) => void} */
 function insertByTime(events, event) {
   let index = events.length;
   while (index > 0 && events[index - 1].ts > event.ts) index--;
   events.splice(index, 0, event);
 }
 
+/** @type {(session: Session, event: SessionEvent, data: SessionEventData) => void} */
 function updateSessionFields(session, event, data) {
   if (!session.started || event.ts < session.started) session.started = event.ts;
   if (!session.last || event.ts > session.last) session.last = event.ts;
@@ -100,7 +109,7 @@ function updateSessionFields(session, event, data) {
   if (data.transcript_path && (!data.agent_transcript_path || !session.transcript_path)) session.transcript_path = data.transcript_path;
   if (data.permission_mode) session.permission_mode = data.permission_mode;
   // a subagent's model request names the subagent's model, not the session's
-  if (data.model && data.agent_id == null) session.model = typeof data.model === 'string' ? data.model : (data.model.id || data.model.display_name || session.model);
+  if (data.model && data.agent_id == null) session.model = typeof data.model === 'string' ? data.model : (str(record(data.model).id) || str(record(data.model).display_name) || session.model);
   if (data.to_model) session.model = data.to_model;
   // the thinking level the main agent runs at (a subagent can run at its own)
   // (effort: null says it runs at the model's default; no effort at all says nothing)
@@ -110,10 +119,12 @@ function updateSessionFields(session, event, data) {
   }
 }
 
+/** @type {(text: unknown) => string} */
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
 
 // the name the agent gave the session (a SessionTitle event, or the agent's own file: agents/kit/sessions.js). The
 // newest one counts; an empty one changes nothing. Returns whether the name changed.
+/** @type {(session: Session, title: unknown) => boolean} */
 function setAgentTitle(session, title) {
   const name = typeof title === 'string' ? oneLine(title) : '';
   if (!name || name === session.agentTitle) return false;
@@ -121,6 +132,7 @@ function setAgentTitle(session, title) {
   return true;
 }
 
+/** @type {(session: Session, event: SessionEvent, data: SessionEventData) => void} */
 function updateLifecycle(session, event, data) {
   switch (event.event) {
     case 'SessionStart':
@@ -164,29 +176,31 @@ function updateLifecycle(session, event, data) {
   }
 }
 
-function countToolCall(session, event, data) {
-  const tool = data.tool_name;
-  const input = data.tool_input;
+/** @type {(session: Session, event: SessionEvent, data: SessionEventData, tool: string) => void} */
+function countToolCall(session, event, data, tool) {
+  const input = record(data.tool_input);
   session.toolCalls++;
   increment(session.tools, tool);
   session.lastTool = { name: tool, arg: String(mainToolArgument(data)).slice(0, 200), ts: event.ts };
-  if (tool === 'Skill') increment(session.skills, (input && (input.skill || input.name)) || '?');
+  if (tool === 'Skill') increment(session.skills, String(input.skill || input.name || '?'));
   if (tool.startsWith('mcp__')) increment(session.mcp, tool.split('__')[1] || '?');
-  if (SUBAGENT_TOOLS.has(tool)) increment(session.agents, (input && (input.subagent_type || input.description)) || tool);
+  if (SUBAGENT_TOOLS.has(tool)) increment(session.agents, String(input.subagent_type || input.description || tool));
   if (data.tool_use_id) session.pendingToolStarts.set(data.tool_use_id, Date.parse(event.ts));
   if (data.tool_use_id && SUBAGENT_CALL_TOOLS.has(tool)) session.subagentCalls.add(data.tool_use_id);
 }
 
 // a tool result: how long the call took, from its PreToolUse
-function timeToolResult(session, event, data) {
-  const startedAt = session.pendingToolStarts.get(data.tool_use_id);
+/** @type {(session: Session, event: SessionEvent, toolUseId: string) => void} */
+function timeToolResult(session, event, toolUseId) {
+  const startedAt = session.pendingToolStarts.get(toolUseId);
   if (!startedAt) return;
   event.duration_ms = Date.parse(event.ts) - startedAt;
   session.toolMs += event.duration_ms;
-  session.pendingToolStarts.delete(data.tool_use_id);
+  session.pendingToolStarts.delete(toolUseId);
 }
 
 // takes one event into its session; returns the session
+/** @type {(event: SessionEvent) => Session} */
 function ingest(event) {
   event.seq = ++lastSeq;
   event.category = categoryOf(event);
@@ -208,15 +222,15 @@ function ingest(event) {
     addStepToSlot(session, event);
   }
   if (event.event === 'UserPromptSubmit') addPromptToSlot(session, event);
-  if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data);
-  if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data);
+  if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data, data.tool_name);
+  if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data.tool_use_id);
   if (event.category === 'error') session.failures++; // a failed call, or a turn that ended with an error
   if (event.event === 'PostToolUseFailure') session.failedCalls++;
   trackNeedsYou(session, event, data);
   trackSubagents(session, event, data);
   trackGitWork(session, event, data);
   if (trackParents(session, event)) session.parentsChanged = true; // the server sends its parents' summaries again
-  if (event.event === 'InstructionsLoaded' && !(session.latestInstructions?.ts > event.ts)) session.latestInstructions = event;
+  if (event.event === 'InstructionsLoaded' && !(session.latestInstructions && session.latestInstructions.ts > event.ts)) session.latestInstructions = event;
 
   insertByTime(session.events, event);
   if (session.events.length > MAX_EVENTS_PER_SESSION) session.droppedEvents += session.events.splice(0, session.events.length - MAX_EVENTS_PER_SESSION).length;
@@ -225,25 +239,29 @@ function ingest(event) {
 
 // the subagents a session started that run in sessions of their own (omp): the sessions one of its subagent calls
 // started. A session started from a shell call (claude -p from Codex) is no subagent.
+/** @type {(session: Session) => number} */
 function subagentSessionCount(session) {
   if (!session.subagentCalls.size) return 0;
   let count = 0;
   for (const other of sessions.values()) {
-    if (other !== session && (other.parentCandidates || []).some(parent => parent.id === session.id && session.subagentCalls.has(parent.callId))) count++;
+    if (other !== session && (other.parentCandidates || []).some(parent => parent.id === session.id && parent.callId !== null && session.subagentCalls.has(parent.callId))) count++;
   }
   return count;
 }
 
 // what the model said of the session, as the page shows it, or null: { model, result: { turn, at, outcome, line, about },
 // progress: { turn, at, headline, task, steps: [{ text, now }] }, turns: [{ promptAt, name }] } (features/summaries)
+/** @type {(sessionId: string) => ModelSummary | null} */
 function modelSummaryOf(sessionId) {
   const summary = summaryOf(sessionId);
   if (!summary) return null;
+  /** @type {<Part extends { upTo: string | null }>(value?: Part) => Omit<Part, 'upTo'> | null} */
   const part = value => { if (!value) return null; const { upTo: _upTo, ...shown } = value; return shown; };
-  return { model: summary.model, result: part(summary.result), progress: part(summary.progress), turns: (summary.turns || []).map(({ promptAt, name }) => ({ promptAt, name })) };
+  return { model: summary.model ?? null, result: part(summary.result), progress: part(summary.progress), turns: (summary.turns || []).map(({ promptAt, name }) => ({ promptAt, name })) };
 }
 
 // the kind of work it is (features/tags): { tags: [<tag id>], tagInfo: { by, turn, at, model } | null }
+/** @type {(sessionId: string) => TagFields} */
 function tagFieldsOf(sessionId) {
   const entry = tagsOf(sessionId);
   if (!entry) return { tags: [], tagInfo: null };
@@ -251,9 +269,11 @@ function tagFieldsOf(sessionId) {
 }
 
 // its agent's process is known and still open: not ended, not gone, and not taken over by a newer session
+/** @type {(session: Session) => boolean} */
 const isAgentOpen = session => !!session.pid && !!session.pidStarted && !session.processGone && !session.processTakenOver && !session.ended;
 
 // what the API sends for a session: everything but its events and the calls in flight, with the session that started it
+/** @type {(session: Session) => SessionSummary} */
 function sessionSummary(session) {
   const { events, usageSlots, latestInstructions, pendingToolStarts, subagentDescriptionsWaiting, parentCandidates, subagentCalls, parentsChanged, gitCalls, gitLookups, pid, pidStarted, pidAt, processGone, processTakenOver, endedAt, leftRunning, ...fields } = session;
   const agentOpen = isAgentOpen(session);

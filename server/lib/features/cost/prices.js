@@ -7,22 +7,28 @@
 // A price: { input, output, cache_read, cache_write (the 5-minute cache), cache_write_1h, long? }. `long` is what the
 // model costs when a request's prompt (its input, cache reads and cache writes) is over `long.above` tokens.
 'use strict';
+/** @import { Price, Rates } from './cost-types' */
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR } = require('../../building-blocks/config');
+const { isRecord } = require('../../building-blocks/json-guards');
 
 const PRICES_FILE = path.join(DATA_DIR, 'prices.json');
 
 // Anthropic: a cache write costs 1.25× the input price for 5 minutes and 2× for an hour; reads differ by model
+/** @type {(input: number, output: number, cacheRead: number) => Rates} */
 const anthropic = (input, output, cacheRead) => ({ input, output, cache_read: cacheRead, cache_write: input * 1.25, cache_write_1h: input * 2 });
 // OpenAI: cached input is cheaper, writing the cache costs nothing extra; prompts over 272K tokens cost more
 const OPENAI_LONG_ABOVE = 272000;
+/** @type {(input: number, cachedInput: number, output: number, long?: [input: number, cachedInput: number, output: number]) => Price} */
 const openai = (input, cachedInput, output, long) => ({
   input, output, cache_read: cachedInput, cache_write: 0, cache_write_1h: 0,
   ...(long && { long: { above: OPENAI_LONG_ABOVE, ...openai(...long) } }),
 });
+/** @type {(input: number) => number} */
 const NO_CACHE_DISCOUNT = input => input; // models whose page lists no cached-input price
 
+/** @type {Record<string, Price>} */
 const BUILT_IN_PRICES = {
   // Anthropic: Fable and Mythos, Opus, Sonnet, Haiku
   'claude-fable-5-2': anthropic(8, 40, 0.20), 'claude-mythos-5-2': anthropic(8, 40, 0.20),
@@ -54,9 +60,10 @@ const BUILT_IN_PRICES = {
 
 // a model id as the table writes it: without a provider prefix ("openai/…", Bedrock's "us.anthropic.…"), a date or
 // version suffix ("-20250514", "@20250514", "-v1:0"), or the 1M-window mark ("[1m]")
+/** @type {(model: unknown) => string} */
 function priceKey(model) {
   if (typeof model !== 'string') return '';
-  return model.trim().toLowerCase().split('/').pop()
+  return model.trim().toLowerCase().split('/').slice(-1)[0]
     .replace(/^(?:[a-z]{2,4}\.)?anthropic\./, '')
     .replace(/\[1m]$/, '')
     .replace(/-v\d+(?::\d+)?$/, '') // (the version comes after the date: "…-20251001-v1:0")
@@ -64,38 +71,48 @@ function priceKey(model) {
 }
 
 const PRICE_FIELDS = ['input', 'output', 'cache_read', 'cache_write', 'cache_write_1h'];
-const isPrice = value => !!value && typeof value === 'object' && ['input', 'output'].every(name => Number.isFinite(value[name]) && value[name] >= 0);
+/** @param {unknown} value @returns {value is number} */
+const isRate = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const isPrice = value => isRecord(value) && ['input', 'output'].every(name => isRate(value[name]));
 
 // a price from prices.json: input and output are needed; a missing cache price is the input price (no discount, no
 // write premium), a missing 1-hour write the 5-minute one
+/** @type {(value: Record<string, unknown>) => Price} */
 function priceFromFile(value) {
-  const price = Object.fromEntries(PRICE_FIELDS.filter(name => Number.isFinite(value[name]) && value[name] >= 0).map(name => [name, value[name]]));
+  const price = /** @type {Price} */ (/** @type {unknown} */ (Object.fromEntries(PRICE_FIELDS.filter(name => isRate(value[name])).map(name => [name, value[name]]))));
   price.cache_read ??= price.input;
   price.cache_write ??= price.input;
   price.cache_write_1h ??= price.cache_write;
-  if (isPrice(value.long) && Number.isFinite(value.long.above)) price.long = { above: value.long.above, ...priceFromFile(value.long) };
+  if (isPrice(value.long) && typeof value.long.above === 'number' && Number.isFinite(value.long.above)) price.long = { above: value.long.above, ...priceFromFile(value.long) };
   return price;
 }
 
 // the built-in table with prices.json on top (read once; a broken file is ignored and said in the server's log)
+/** @type {Record<string, Price> | null} */
 let prices = null;
+/** @type {() => Record<string, Price>} */
 function priceTable() {
   if (prices) return prices;
   prices = { ...BUILT_IN_PRICES };
   try {
     const file = JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8'));
-    for (const [model, value] of Object.entries(file)) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
+    for (const [model, value] of Object.entries(/** @type {object} */ (file))) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
   } catch (error) {
-    if (error.code !== 'ENOENT') console.error(`prices.json was not read: ${error.message}`);
+    const { code, message } = /** @type {NodeJS.ErrnoException} */ (error);
+    if (code !== 'ENOENT') console.error(`prices.json was not read: ${message}`);
   }
   return prices;
 }
 
+/** @type {(model: unknown) => Price | null} */
 const priceOf = model => priceTable()[priceKey(model)] || null;
+/** @type {(value: unknown) => number} */
 const count = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0);
 const TOKENS_PER_PRICE = 1000000;
 
 // what one model response cost at the model's API prices, in USD; null when the model has no price
+/** @type {(model: unknown, tokens: Record<string, unknown> | null | undefined) => number | null} */
 function estimateStepCost(model, tokens) {
   const price = priceOf(model);
   if (!price || !tokens) return null;
