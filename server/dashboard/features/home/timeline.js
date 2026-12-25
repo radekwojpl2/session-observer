@@ -167,7 +167,7 @@ function homeTimelineToolsHtml(sessions) {
   const spans = `<span class="vseg htl-spans" role="group" aria-label="${escapeHtml(TEXT.home.timeline.span)}">${homeSpans().map(span =>
     `<button type="button" data-home-span="${span}" aria-pressed="${span === current}">${escapeHtml(spanLabel(span))}</button>`).join('')}</span>`;
   const legend = [['working', TEXT.sessionState.working], ['yourTurn', TEXT.sessionState.yourTurn], ['needsYou', TEXT.sessionState.needsYou],
-    ['ended', TEXT.sessionState.ended], ['sub', TEXT.home.timeline.subagents]]
+    ['idle', TEXT.sessionState.idle], ['ended', TEXT.sessionState.ended], ['sub', TEXT.home.timeline.subagents]]
     .map(([key, text]) => `<span class="htl-key"><i class="htl-key-${key}"></i>${escapeHtml(text)}</span>`).join('');
   return `<span class="grow"></span>${spans}<span class="htl-legend">${legend}</span>`;
 }

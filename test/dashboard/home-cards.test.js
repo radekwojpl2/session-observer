@@ -132,3 +132,12 @@ test('on Home the toolbar has only the views that show something with no session
   assert.match(html, /data-layout="route"/);
   assert.doesNotMatch(html, /data-layout="changes"/);
 });
+
+test('the timeline tells an idle session from an ended one, and the legend names both', () => {
+  const quiet = fields => homeSession('s', { last: ago(HOUR_MS), started: ago(2 * HOUR_MS), ...fields });
+  const row = fields => openHome([quiet(fields)]).draw().querySelector('.htl-sess');
+  assert.ok(row({}).classList.contains('act-idle'));
+  assert.ok(row({ ended: true, agentOpen: false }).classList.contains('act-ended'));
+  const box = openHome([quiet({})]).draw();
+  assert.ok(box.querySelector('.htl-key-idle') && box.querySelector('.htl-key-ended'));
+});
