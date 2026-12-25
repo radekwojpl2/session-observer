@@ -11,12 +11,17 @@ const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../server/dashboard/building-blocks/redact.js'), 'utf8'), context);
 const redact = text => vm.runInContext(`redactSecrets(${JSON.stringify(text)})`, context);
 
+// made-up example credentials in each provider's format, so the tests read real-looking input; none of them is real
+const ANTHROPIC_KEY = 'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx';
+const GITHUB_TOKEN = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
+const AWS_KEY_ID = 'AKIAABCDEFGHIJKLMNOP'; // (an example too)
+
 test('known key and token formats keep their prefix and lose their value', () => {
   const cases = [
-    ['export ANTHROPIC_API_KEY=sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx', 'export ANTHROPIC_API_KEY=•••'],
-    ['key sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx here', 'key sk-ant-api03-••• here'],
-    ['gh auth login --with-token ghp_abcdefghijklmnopqrstuvwxyz0123456789', 'gh auth login --with-token ghp_•••'],
-    ['AKIAABCDEFGHIJKLMNOP', 'AKIAABCD•••'],
+    [`export ANTHROPIC_API_KEY=${ANTHROPIC_KEY}`, 'export ANTHROPIC_API_KEY=•••'],
+    [`key ${ANTHROPIC_KEY} here`, 'key sk-ant-api03-••• here'],
+    [`gh auth login --with-token ${GITHUB_TOKEN}`, 'gh auth login --with-token ghp_•••'],
+    [AWS_KEY_ID, 'AKIAABCD•••'],
     ['curl -H "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345" x', 'curl -H "Authorization: Bearer •••" x'],
     ['git clone https://me:hunter2secret@github.com/a/b', 'git clone https://me:•••@github.com/a/b'],
     ['{"client_secret": "s3cr3t-value-123"}', '{"client_secret": "•••"}'],
@@ -26,7 +31,7 @@ test('known key and token formats keep their prefix and lose their value', () =>
     ['{"cookie":"sid=abcdef123456","x":1}', '{"cookie":"•••","x":1}'],
     ['Authorization: abcdef123456', 'Authorization: •••'],
     ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.abcdefghijklmnop', 'JWT •••'],
-    ['-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----', '-----PRIVATE KEY •••-----'],
+    ['-----BEGIN RSA PRIVATE KEY-----\nMII...\n-----END RSA PRIVATE KEY-----', '-----PRIVATE KEY •••-----'],
   ];
   for (const [text, expected] of cases) assert.equal(redact(text), expected, text);
 });

@@ -3,6 +3,7 @@
 // the dashboard reads Codex's tool names; the Context view reads Codex's session file.
 // Zero dependencies — run with `node --test test/agents/codex.test.js`.
 'use strict';
+const vm = require('vm');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
@@ -338,8 +339,8 @@ const SCRIPTS = [
   'features/events/model/meaning.js',
 ];
 // the agents as the server lists them (/api/agents)
-const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n')
-  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall, isPatchCall, textEditsOf };')(
+const dashboard = vm.compileFunction(SCRIPTS.map(source).join('\n')
+  + '\nsetAgents(AGENT_LIST);\nreturn { patchedFiles, filesOfToolCall, toolGroupOf, toolArgument, firstTechOfToolCall, isSubagentCall, isPatchCall, textEditsOf };', ['AGENT_LIST'])(
   require('../../server/lib/agents/registry').publicAgents());
 
 test("the dashboard reads omp's hashline patches and pi's text edits, both from a tool named edit", () => {

@@ -5,6 +5,7 @@
 // the page's order.
 // Run with `node --test test/dashboard/summaries.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -17,7 +18,7 @@ const SCRIPTS = [
   'features/overview/render/page.js', 'features/summaries/render.js',
 ];
 const state = { sessions: new Map() };
-const { summaryLineHtml, summaryCardHtml, turnNameOf } = new Function('state', SCRIPTS.map(source).join('\n') + '\nreturn { summaryLineHtml, summaryCardHtml, turnNameOf };')(state);
+const { summaryLineHtml, summaryCardHtml, turnNameOf } = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { summaryLineHtml, summaryCardHtml, turnNameOf };', ['state'])(state);
 
 const at = new Date().toISOString();
 const result = fields => ({ turn: 3, at, outcome: 'finished', line: 'Fixed the cart total', about: 'The person asked for a cart. It works.', ...fields });

@@ -5,6 +5,7 @@
 // fetch and the redraws recorded.
 // Run with `node --test test/dashboard/explanations.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -35,8 +36,7 @@ function page({ modelOn = true, host = '127.0.0.1' } = {}) {
     },
   };
   const document = { querySelectorAll: () => [], documentElement: {} };
-  const run = new Function('fetch', 'location', 'document', 'scheduleRender', 'tagsShownChanged', 'localStorage',
-    `let viewNeedsDrawing = false;\n${SCRIPTS.map(source).join('\n')}\nreturn { ${NAMES.join(', ')} };`);
+  const run = vm.compileFunction(`let viewNeedsDrawing = false;\n${SCRIPTS.map(source).join('\n')}\nreturn { ${NAMES.join(', ')} };`, ['fetch', 'location', 'document', 'scheduleRender', 'tagsShownChanged', 'localStorage']);
   const scripts = run(env.fetch, { hostname: host }, document, (...parts) => { env.redraws++; env.redrawn.push(...parts); }, () => {}, { getItem: () => null });
   scripts.modelConnectionView.answer = { on: modelOn };
   return Object.assign(env, scripts);

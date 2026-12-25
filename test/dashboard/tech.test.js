@@ -3,6 +3,7 @@
 // with the building blocks they read (the English text table, formatting, tool groups).
 // Zero dependencies — run with `node --test test/dashboard/tech.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,7 +17,7 @@ const SCRIPTS = [
 const EXPORTS = 'TECH_BADGES, BADGE_SHAPES, TECH_BY_EXTENSION, TECH_BY_PROGRAM, TECH_BY_FILE_NAME, techOfFile, techOfProgram, splitShellCommands, '
   + 'programOfCommand, techsOfToolCall, firstTechOfToolCall, techBadgeMark, techBadgeIcon, techBadgeIcons';
 // the agents as the server lists them (/api/agents)
-const dashboard = new Function('AGENT_LIST', SCRIPTS.map(source).join('\n') + `\nsetAgents(AGENT_LIST);\nreturn { ${EXPORTS} };`)(
+const dashboard = vm.compileFunction(SCRIPTS.map(source).join('\n') + `\nsetAgents(AGENT_LIST);\nreturn { ${EXPORTS} };`, ['AGENT_LIST'])(
   require('../../server/lib/agents/registry').publicAgents());
 
 const techOfCommand = (command, tool = 'Bash') => dashboard.firstTechOfToolCall(tool, { command });

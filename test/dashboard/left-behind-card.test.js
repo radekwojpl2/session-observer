@@ -3,6 +3,7 @@
 // plain browser scripts, so this evaluates the ones they read in the page's order.
 // Run with `node --test test/dashboard/left-behind-card.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -26,7 +27,7 @@ const WORKTREE = { folder: 'D:\\git\\wt-<83>', branch: 'fix/route-gap', head: '1
 function newPage(answer, packages = [], running = { supported: true, sessions: [] }) {
   const asked = [];
   const readJson = async url => { if (url.endsWith('/packages')) { if (packages instanceof Error) throw packages; return packages; } if (url === '/api/processes/left-running') return running; asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const page = new Function('readJson', 'markViewDirty', 'scheduleRender', 'state', 'sessionName', SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadLeftBehindPage, leftBehindViewHtml, storageLeftBehindHtml, allLeftBehindView };')(readJson, () => {}, () => {}, { frozen: false, scope: 's1', sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
+  const page = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadLeftBehindPage, leftBehindViewHtml, storageLeftBehindHtml, allLeftBehindView };', ['readJson', 'markViewDirty', 'scheduleRender', 'state', 'sessionName'])(readJson, () => {}, () => {}, { frozen: false, scope: 's1', sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
   return { ...page, asked };
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));

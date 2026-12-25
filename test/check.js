@@ -3,6 +3,7 @@
 // every hook command points at a script that exists, and versions are sane.
 // Zero dependencies. Exit 1 on any failure.
 'use strict';
+const vm = require('vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -37,7 +38,7 @@ for (const f of files.filter(f => f.endsWith('.js'))) {
 // 3. Inline <script> in the dashboard compiles, and the files it loads are the ones in server/dashboard
 const html = fs.readFileSync(path.join(ROOT, 'server', 'dashboard.html'), 'utf8');
 [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m, i) => {
-  try { new Function(m[1]); } catch (e) { fail(`server/dashboard.html: inline script #${i + 1} does not parse (${e.message})`); }
+  try { vm.compileFunction(m[1]); } catch (e) { fail(`server/dashboard.html: inline script #${i + 1} does not parse (${e.message})`); }
 });
 
 // data: URIs (the inline tab icon) are not files
@@ -153,7 +154,7 @@ for (const [name, bin] of Object.entries(pkg.bin || {})) {
   const dir = path.join(ROOT, 'server', 'dashboard', 'building-blocks', 'language');
   const tables = fs.readdirSync(path.join(dir, 'translations')).filter(f => /^[a-z]{2}\.js$/.test(f)).map(f => 'translations/' + f);
   let got = null;
-  try { got = new Function(['i18n.js', ...tables].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\nreturn { TRANSLATIONS, LANGUAGE_NAMES };')(); }
+  try { got = vm.compileFunction(['i18n.js', ...tables].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\nreturn { TRANSLATIONS, LANGUAGE_NAMES };')(); }
   catch (e) { fail(`server/dashboard/building-blocks/language: the language tables do not load (${e.message})`); }
   if (got) {
     const { TRANSLATIONS, LANGUAGE_NAMES } = got;

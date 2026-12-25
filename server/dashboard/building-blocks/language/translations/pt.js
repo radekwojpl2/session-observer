@@ -344,7 +344,7 @@ TRANSLATIONS.pt = (() => {
       reading: 'Lendo as mudanças…', readingDiff: 'Lendo o diff…', cantRead: error => `Não foi possível ler as mudanças: ${error}`,
       notCommitted: 'Sem commit', notCommittedCount: files => `${files} sem commit`, branch: name => `branch ${name}`,
       noChanges: 'sem mudanças', noRepository: 'esta pasta não é um repositório git', folderGone: 'a pasta não existe mais', commitGone: 'não está mais no repositório',
-      added: 'novo', deleted: 'excluído', renamed: 'renomeado', secret: 'pode conter segredos', secretTitle: 'Este tipo de arquivo pode conter segredos, por isso o conteúdo não é mostrado.', binary: 'arquivo binário', before: 'Antes', after: 'Depois', noPreview: 'Sem pré-visualização para este tipo de arquivo.', tooLarge: 'Grande demais para pré-visualizar.', cantReadFile: 'Não foi possível ler este arquivo.',
+      added: 'novo', deleted: 'excluído', renamed: 'renomeado', secretTag: 'pode conter segredos', secretTitle: 'Este tipo de arquivo pode conter segredos, por isso o conteúdo não é mostrado.', binary: 'arquivo binário', before: 'Antes', after: 'Depois', noPreview: 'Sem pré-visualização para este tipo de arquivo.', tooLarge: 'Grande demais para pré-visualizar.', cantReadFile: 'Não foi possível ler este arquivo.',
       turnNotKnown: 'turno desconhecido', turnNotKnownTitle: 'Nenhuma chamada desta sessão cita este arquivo. Um script, outra sessão ou você pode ter feito a mudança.',
       likely: 'provável', likelyTitle: 'O log não diz que este turno mudou o arquivo: um comando de shell dele cita o arquivo, ou o turno fez o commit.', openTurn: 'Abrir este turno na Rota',
       fileOf: (index, total) => `Arquivo ${index} de ${total}`, previousFile: 'Arquivo anterior', nextFile: 'Próximo arquivo',
