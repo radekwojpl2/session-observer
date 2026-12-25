@@ -37,6 +37,14 @@ test('no name from the agent: the title is the start of the first prompt', () =>
   assert.equal(summary.agentTitle, null);
 });
 
+test('the first line of its last reply is kept while no turn runs', () => {
+  send('N-reply', 'claude', 'UserPromptSubmit', { prompt: 'fix it' });
+  send('N-reply', 'claude', 'Stop', { last_assistant_message: '\n---\n## **Fixed** the `cart`\nMore.' });
+  assert.equal(summaryOf('N-reply').lastReply, 'Fixed the cart');
+  send('N-reply', 'claude', 'UserPromptSubmit', { prompt: 'and the tests' });
+  assert.equal(summaryOf('N-reply').lastReply, null);
+});
+
 test('Claude Code: a prompt it sends itself is not the one you sent', () => {
   send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'review the page' });
   for (const prompt of ['<task-notification>\n<task-id>b1</task-id>', '<agent-message from="a1">[Subagent hand-back] done</agent-message>']) {

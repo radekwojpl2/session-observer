@@ -21,6 +21,7 @@ const { trackGitWork } = require('../git/git-calls');
 const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters kept of the session's names: the first prompt's start, and the agent's name
+const REPLY_MAX = 240; // characters kept of its last reply's first line
 /** @type {Sessions} */
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
@@ -40,6 +41,7 @@ function newSession(id) {
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     lastPrompt: null, // the start of the newest prompt you sent (its agent can start a turn itself: promptAt is that one's too)
+    lastReply: null, // the first line of the reply its last turn ended with; none while a turn runs
     // its names: the start of its first prompt, and the name its agent gave it (setAgentTitle). The API's `title` is
     // the agent's name, or else the first prompt (sessionSummary).
     firstPrompt: null, agentTitle: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -122,6 +124,13 @@ function updateSessionFields(session, event, data) {
 /** @type {(text: unknown) => string} */
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
 
+// the first line of a reply with words in it, without its markdown marks; null: none
+function firstLine(text) {
+  if (typeof text !== 'string') return null;
+  const lines = text.split('\n').map(line => line.replace(/^\s*(?:#+|[-*>]|\d+\.)\s+/, '').replace(/\*\*|__|`/g, '').trim());
+  return lines.find(line => /[\p{L}\p{N}]/u.test(line))?.slice(0, REPLY_MAX) || null;
+}
+
 // the name the agent gave the session (a SessionTitle event, or the agent's own file: agents/kit/sessions.js). The
 // newest one counts; an empty one changes nothing. Returns whether the name changed.
 /** @type {(session: Session, title: unknown) => boolean} */
@@ -154,6 +163,7 @@ function updateLifecycle(session, event, data) {
       session.busy = true;
       if (!session.promptAt || event.ts > session.promptAt) {
         session.promptAt = event.ts;
+        session.lastReply = null;
         if (!data.prompt || !agentServer(session.agent)?.isOwnPrompt?.(String(data.prompt))) session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
       }
       if (!session.firstPrompt && data.prompt) session.firstPrompt = oneLine(data.prompt);
@@ -161,6 +171,7 @@ function updateLifecycle(session, event, data) {
     case 'SessionTitle': setAgentTitle(session, data.title); break;
     case 'Stop':
     case 'StopFailure':
+      if (!session.promptAt || event.ts >= session.promptAt) session.lastReply = firstLine(data.last_assistant_message);
       session.busy = false;
       session.pendingToolStarts.clear();
       break;
