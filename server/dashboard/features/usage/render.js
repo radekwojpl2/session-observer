@@ -132,8 +132,8 @@ function usageChartSvg(summary, width) {
         ? `<path ${attributes} d="${roundTopPath(x, stackTop, barWidth, drawn, radius)}"/>`
         : `<rect ${attributes} x="${x.toFixed(1)}" y="${stackTop.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${drawn.toFixed(1)}"/>`;
     });
-    // a day without usage: an empty column, the height of the chart
-    const empty = drawnSeries.length ? '' : `<path class="uempty" d="${roundTopPath(x, top, barWidth, plotHeight, radius)}"/>`;
+    // a day without usage: a flat mark on the axis, so the days with usage stand out
+    const empty = drawnSeries.length ? '' : `<path class="uempty" d="${roundTopPath(x, plotBottom - 3, barWidth, 3, 1)}"/>`;
     const isToday = index === count - 1;
     svg += `<g class="ucol" data-usage-day="${index}" aria-label="${escapeHtml(usageDayLabel(summary, entry))}"><rect class="hit" x="${columnLeft.toFixed(1)}" y="0" width="${columnWidth.toFixed(1)}" height="${plotBottom}"/>${empty}${segments}</g>`;
     if ((count - 1 - index) % labelEvery === 0) {
@@ -186,9 +186,10 @@ function usageListHtml(summary, grouping) {
 }
 
 function usageTopSessionsHtml(summary) {
+  const agents = new Set(summary.topSessions.map(({ session }) => session.agent || DEFAULT_AGENT)); // named only when they differ
   const rows = summary.topSessions.map(({ session, totals }) => `<button type="button" class="urow usess" data-usage-session="${escapeHtml(session.id)}" ${tooltipAttribute(`${sessionName(session)}\n${session.cwd || ''}\n${TEXT.usage.openSession}`)}>
-      <span class="uname">${agentBadgeHtml(session.agent, 'agent-tag')}<span>${escapeHtml(shorten(sessionName(session), 90))}</span></span>
-      <span class="muted mono uproj">${escapeHtml(baseName(projectKey(session.cwd)))}</span>
+      <span class="uname">${agents.size > 1 ? agentBadgeHtml(session.agent, 'agent-tag') : ''}<span>${escapeHtml(shorten(sessionName(session), 90))}</span></span>
+      <span class="muted uproj">${escapeHtml(baseName(projectKey(session.cwd)))}</span>
       <span class="uval">${escapeHtml(formatUsageValue(usageValue(totals)))}${totals.unpriced && usageView.measure === 'cost' ? '*' : ''}</span>
     </button>`).join('');
   return usageTileCardHtml(TEXT.usage.topSessions[usageView.measure], escapeHtml(TEXT.usage.topSessionsNote), '', rows || `<div class="none">${escapeHtml(TEXT.usage.nothing)}</div>`);
