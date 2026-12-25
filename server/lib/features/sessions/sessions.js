@@ -264,6 +264,7 @@ function sessionSummary(session) {
     ...tagFieldsOf(session.id), // what kind of work it is (features/tags)
     leftRunning: leftRunning.length, // how many programs it left running
     agentOpen, // false: closed, or not known (no process on Linux)
+    agentGone: !!session.processGone || !!session.processTakenOver, // known to be closed
     canFocus: canFocusWindows && agentOpen, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && agentOpen, // its window on Home (the same)
   };

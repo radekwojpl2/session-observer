@@ -280,14 +280,14 @@ TRANSLATIONS.ja = (() => {
       startedSession: '開始', createdWorktree: '作成', changedConfig: '変更',
     },
 
-    sessionState: { needsYou: '対応待ち', yourTurn: 'あなたの番', ended: '終了', working: '作業中', live: 'アクティブ', inactive: '非アクティブ', idle: '待機中' },
+    sessionState: { needsYou: '対応待ち', yourTurn: 'あなたの番', ended: '終了', working: '作業中', inactive: '非アクティブ', idle: '待機中' },
     needYouN: n => `対応待ち ${n}`,
     home: {
       pinned: 'ピン留めしたセッション', pinSession: 'セッションをピン留め', unpinSession: 'ピン留めを解除',
       pinFailed: reason => `セッションのピン留めを更新できませんでした: ${reason}`,
       focus: '前面に表示', focusTitle: 'このエージェントのウィンドウを前面に表示',
       focusFailed: { notAllowed: 'macOS が Session Observer によるターミナルの操作を許可しませんでした。システム設定 → プライバシーとセキュリティ → オートメーションで許可してください。', gone: 'エージェントはもう実行されていません。', unknown: 'このセッションはウィンドウを特定できるようになる前に開始されました。もう一度開始または再開してください。', nowindow: 'エージェントのウィンドウが見つかりません。', refused: 'Windows がウィンドウを前面に出すことを許可しませんでした。', failed: 'ウィンドウを前面に表示する途中で問題が発生しました。', unsupported: 'この機能は Windows と macOS でのみ動作します。', remote: 'このページは別のマシンから開かれています。ウィンドウの表示はエージェントのマシン上でのみ動作します。', other: r => `ウィンドウを前面に表示できませんでした: ${r}` },
-      needsYou: '対応待ち', allClear: '今は対応待ちのものはありません。',
+      needsYou: '対応待ち', allClear: '今は対応待ちのものはありません。', mayWait: name => `「${name}」はまだ対応を待っているかもしれません`,
       running: n => `実行中のエージェント ${n} 件`, noneRunning: '実行中のエージェントはありません', working: n => `作業中 ${n} 件`, partOf: (n, all) => `${all} 件中 ${n} 件`, waiting: n => `対応待ち ${n} 件`,
       sessionsIn: (n, range) => `${range}のセッション ${n} 件`, sessionsAll: n => `セッション ${n} 件`,
       waitingIn: (agent, name) => `${agent} が「${name}」で対応を待っています`, bringToFront: 'ウィンドウを前面に表示', newest: (name, ago) => `最新: ${name} · ${ago}`,

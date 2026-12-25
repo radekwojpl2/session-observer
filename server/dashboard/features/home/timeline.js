@@ -49,7 +49,7 @@ function homeAxis(sessions, now) {
     marks.push({ at, label });
   }
   // no mark so close to either edge that it runs into the labels or 'now'
-  return { from, to: now, marks: marks.filter(mark => (now - mark.at) / (now - from) > 0.06 && (mark.at - from) / (now - from) > 0.02) };
+  return { from, to: now, marks: marks.filter(mark => (now - mark.at) / (now - from) > 0.085 && (mark.at - from) / (now - from) > 0.02) };
 }
 
 const axisPct = (axis, ms) => (Math.min(Math.max(ms, axis.from), axis.to) - axis.from) / (axis.to - axis.from) * 100;
@@ -72,8 +72,8 @@ function timelineCardHtml(session, span, parent, id, place) {
     + `<span class="htl-card-meta">${escapeHtml(facts.join(' · '))}</span>`
     + (parent ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.timeline.startedBy(homeSessionName(parent)))}</span>` : '')
     + failed
-    + waits.map(wait => `<span class="htl-card-need">${escapeHtml(`${TEXT.home.needsYou}: ${waitTitle(wait)}`)}</span>`).join('')
-    + `<span class="htl-card-meta">${escapeHtml(TEXT.sessionState[sessionActivity(session)])}</span></span>`;
+    + waits.map(wait => `<span class="htl-card-need">${escapeHtml(`${TEXT.home.needsYou}: ${waitTitle(wait)}`)}</span>${wait.text ? `<span class="htl-card-ask mono">${escapeHtml(wait.text)}</span>` : ''}`).join('')
+    + (waits.length ? '' : `<span class="htl-card-meta">${escapeHtml(TEXT.sessionState[sessionActivity(session)])}</span>`) + '</span>';
 }
 
 // a session's subagents, on one row under it: each a thin line from its start to its end, in as few lines as they fit
@@ -147,7 +147,7 @@ function homeTimelineToolsHtml() {
 
 // the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
 function homeTimelineHtml(shown) {
-  if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
+  if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}${homeResetHtml()}</div>`;
   const now = Date.now();
   const axis = homeAxis(shown, now);
   const inView = shown.filter(session => sessionSpanMs(session, now).end >= axis.from);

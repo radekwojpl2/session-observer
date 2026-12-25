@@ -284,14 +284,14 @@ TRANSLATIONS.pl = (() => {
       startedSession: 'start', createdWorktree: 'utworzono', changedConfig: 'zmieniono',
     },
 
-    sessionState: { needsYou: 'czeka na Ciebie', yourTurn: 'Twoja kolej', ended: 'zakończona', working: 'pracuje', live: 'aktywna', inactive: 'nieaktywna', idle: 'bezczynna' },
+    sessionState: { needsYou: 'czeka na Ciebie', yourTurn: 'Twoja kolej', ended: 'zakończona', working: 'pracuje', inactive: 'nieaktywna', idle: 'bezczynna' },
     needYouN: n => `Czeka na Ciebie: ${n}`,
     home: {
       pinned: 'Przypięte sesje', pinSession: 'Przypnij sesję', unpinSession: 'Odepnij sesję',
       pinFailed: reason => `Nie udało się zmienić przypięcia sesji: ${reason}`,
       focus: 'Pokaż okno', focusTitle: 'Przenieś okno tego agenta na wierzch',
       focusFailed: { notAllowed: 'macOS nie pozwolił Session Observer sterować terminalem. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', gone: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim dało się znaleźć jej okno: uruchom ją lub wznów ponownie.', nowindow: 'Nie znaleziono okna agenta.', refused: 'Windows nie pozwolił przenieść okna na wierzch.', failed: 'Coś poszło nie tak przy przenoszeniu okna na wierzch.', unsupported: 'Pokazywanie okna działa tylko w Windows i macOS.', remote: 'Ta strona jest otwarta z innego komputera: okno da się pokazać tylko na komputerze agenta.', other: r => `Nie udało się pokazać okna: ${r}` },
-      needsYou: 'Czeka na Ciebie', allClear: 'Nic teraz na Ciebie nie czeka.',
+      needsYou: 'Czeka na Ciebie', allClear: 'Nic teraz na Ciebie nie czeka.', mayWait: name => `„${name}” może nadal na Ciebie czekać`,
       running: n => `${n} ${noun('agent działa', 'agenty działają', 'agentów działa')(n)}`, noneRunning: 'Żaden agent nie działa', working: n => `${n} ${noun('pracuje', 'pracują', 'pracuje')(n)}`, partOf: (n, all) => `${n} z ${all}`, waiting: n => `${n} ${noun('czeka', 'czekają', 'czeka')(n)} na Ciebie`,
       sessionsIn: (n, range) => `${n} ${noun('sesja', 'sesje', 'sesji')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sesja', 'sesje', 'sesji')(n)}`,
       waitingIn: (agent, name) => `${agent} czeka na Ciebie w „${name}”`, bringToFront: 'Pokaż okno na wierzchu', newest: (name, ago) => `najnowszy: ${name} · ${ago}`,

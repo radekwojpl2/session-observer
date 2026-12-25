@@ -282,14 +282,14 @@ TRANSLATIONS.es = (() => {
       startedSession: 'iniciada', createdWorktree: 'creado', changedConfig: 'cambiada',
     },
 
-    sessionState: { needsYou: 'te espera', yourTurn: 'tu turno', ended: 'terminada', working: 'trabajando', live: 'activa', inactive: 'inactiva', idle: 'en reposo' },
+    sessionState: { needsYou: 'te espera', yourTurn: 'tu turno', ended: 'terminada', working: 'trabajando', inactive: 'inactiva', idle: 'en reposo' },
     needYouN: n => `Te esperan: ${n}`,
     home: {
       pinned: 'Sesiones fijadas', pinSession: 'Fijar sesión', unpinSession: 'Desfijar sesión',
       pinFailed: reason => `No se pudo actualizar la fijación de la sesión: ${reason}`,
       focus: 'Enfocar', focusTitle: 'Traer al frente la ventana de este agente',
       focusFailed: { notAllowed: 'macOS no dejó que Session Observer controle tu terminal. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Automatización.', gone: 'El agente ya no se está ejecutando.', unknown: 'Esta sesión empezó antes de que Enfocar pudiera encontrar su ventana: iníciala o reanúdala de nuevo.', nowindow: 'No se encontró la ventana del agente.', refused: 'Windows no dejó que la ventana pasara al frente.', failed: 'Algo salió mal al traer la ventana al frente.', unsupported: 'Enfocar solo funciona en Windows y macOS.', remote: 'Esta página está abierta desde otro equipo: Enfocar solo funciona en el equipo del agente.', other: r => `No se pudo enfocar la ventana: ${r}` },
-      needsYou: 'Te espera', allClear: 'Ahora mismo nada te espera.',
+      needsYou: 'Te espera', allClear: 'Ahora mismo nada te espera.', mayWait: name => `Puede que «${name}» aún te espere`,
       running: n => `${n} ${noun('agente en marcha', 'agentes en marcha')(n)}`, noneRunning: 'Ningún agente en marcha', working: n => `${n} trabajando`, partOf: (n, all) => `${n} de ${all}`, waiting: n => `${n} ${noun('te espera', 'te esperan')(n)}`,
       sessionsIn: (n, range) => `${n} ${noun('sesión', 'sesiones')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sesión', 'sesiones')(n)}`,
       waitingIn: (agent, name) => `${agent} te espera en «${name}»`, bringToFront: 'Traer la ventana al frente', newest: (name, ago) => `el más reciente: ${name} · ${ago}`,

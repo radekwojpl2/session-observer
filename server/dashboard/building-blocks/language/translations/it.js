@@ -282,14 +282,14 @@ TRANSLATIONS.it = (() => {
       startedSession: 'avviata', createdWorktree: 'creato', changedConfig: 'modificata',
     },
 
-    sessionState: { needsYou: 'ti aspetta', yourTurn: 'tocca a te', ended: 'terminata', working: 'al lavoro', live: 'attiva', inactive: 'inattiva', idle: 'a riposo' },
+    sessionState: { needsYou: 'ti aspetta', yourTurn: 'tocca a te', ended: 'terminata', working: 'al lavoro', inactive: 'inattiva', idle: 'a riposo' },
     needYouN: n => `Ti aspettano: ${n}`,
     home: {
       pinned: 'Sessioni fissate', pinSession: 'Fissa sessione', unpinSession: 'Rimuovi la sessione dalle fissate',
       pinFailed: reason => `Impossibile aggiornare il contrassegno della sessione: ${reason}`,
       focus: 'Mostra', focusTitle: 'Porta in primo piano la finestra di questo agente',
       focusFailed: { notAllowed: 'macOS non ha permesso a Session Observer di controllare il terminale. Consentilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione.', gone: 'L’agente non è più in esecuzione.', unknown: 'Questa sessione è iniziata prima che Mostra potesse trovarne la finestra: avviala o riprendila di nuovo.', nowindow: 'Finestra dell’agente non trovata.', refused: 'Windows non ha lasciato passare la finestra in primo piano.', failed: 'Qualcosa è andato storto nel portare la finestra in primo piano.', unsupported: 'Mostra funziona solo su Windows e macOS.', remote: 'Questa pagina è aperta da un altro computer: Mostra funziona solo sul computer dell’agente.', other: r => `Impossibile mostrare la finestra: ${r}` },
-      needsYou: 'Ti aspetta', allClear: 'Al momento niente ti aspetta.',
+      needsYou: 'Ti aspetta', allClear: 'Al momento niente ti aspetta.', mayWait: name => `«${name}» forse ti aspetta ancora`,
       running: n => `${n} ${noun('agente in esecuzione', 'agenti in esecuzione')(n)}`, noneRunning: 'Nessun agente in esecuzione', working: n => `${n} al lavoro`, partOf: (n, all) => `${n} di ${all}`, waiting: n => `${n} ${noun('ti aspetta', 'ti aspettano')(n)}`,
       sessionsIn: (n, range) => `${n} ${noun('sessione', 'sessioni')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sessione', 'sessioni')(n)}`,
       waitingIn: (agent, name) => `${agent} ti aspetta in «${name}»`, bringToFront: 'Porta la finestra in primo piano', newest: (name, ago) => `il più recente: ${name} · ${ago}`,

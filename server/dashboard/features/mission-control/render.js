@@ -118,5 +118,5 @@ function runningTilesHtml() {
     title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
     summary: shown.map(homeSessionName).join(' · '),
   }, () => (shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
-    : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}</p>`));
+    : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
 }

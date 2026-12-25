@@ -282,14 +282,14 @@ TRANSLATIONS.pt = (() => {
       startedSession: 'iniciada', createdWorktree: 'criado', changedConfig: 'alterada',
     },
 
-    sessionState: { needsYou: 'espera por você', yourTurn: 'sua vez', ended: 'encerrada', working: 'trabalhando', live: 'ativa', inactive: 'inativa', idle: 'em repouso' },
+    sessionState: { needsYou: 'espera por você', yourTurn: 'sua vez', ended: 'encerrada', working: 'trabalhando', inactive: 'inativa', idle: 'em repouso' },
     needYouN: n => `Esperando por você: ${n}`,
     home: {
       pinned: 'Sessões fixadas', pinSession: 'Fixar sessão', unpinSession: 'Desafixar sessão',
       pinFailed: reason => `Não foi possível atualizar a fixação da sessão: ${reason}`,
       focus: 'Focar', focusTitle: 'Trazer a janela deste agente para a frente',
       focusFailed: { notAllowed: 'O macOS não deixou o Session Observer controlar seu terminal. Permita em Ajustes do Sistema → Privacidade e Segurança → Automação.', gone: 'O agente não está mais em execução.', unknown: 'Esta sessão começou antes que Focar pudesse encontrar sua janela: inicie-a ou retome-a de novo.', nowindow: 'A janela do agente não foi encontrada.', refused: 'O Windows não deixou a janela vir para a frente.', failed: 'Algo deu errado ao trazer a janela para a frente.', unsupported: 'Focar funciona só no Windows e no macOS.', remote: 'Esta página está aberta de outra máquina: Focar funciona só na máquina do agente.', other: r => `Não foi possível focar a janela: ${r}` },
-      needsYou: 'Esperando por você', allClear: 'Nada está esperando por você agora.',
+      needsYou: 'Esperando por você', allClear: 'Nada está esperando por você agora.', mayWait: name => `“${name}” talvez ainda espere por você`,
       running: n => `${n} ${noun('agente rodando', 'agentes rodando')(n)}`, noneRunning: 'Nenhum agente rodando', working: n => `${n} trabalhando`, partOf: (n, all) => `${n} de ${all}`, waiting: n => `${n} ${noun('espera', 'esperam')(n)} por você`,
       sessionsIn: (n, range) => `${n} ${noun('sessão', 'sessões')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sessão', 'sessões')(n)}`,
       waitingIn: (agent, name) => `${agent} espera por você em “${name}”`, bringToFront: 'Trazer a janela para a frente', newest: (name, ago) => `mais recente: ${name} · ${ago}`,

@@ -289,14 +289,14 @@ TRANSLATIONS.en = (() => {
     },
 
     // sessions panel
-    sessionState: { needsYou: 'needs you', yourTurn: 'your turn', ended: 'ended', working: 'working', live: 'live', inactive: 'inactive', idle: 'idle' },
+    sessionState: { needsYou: 'needs you', yourTurn: 'your turn', ended: 'ended', working: 'working', inactive: 'inactive', idle: 'idle' },
     needYouN: n => `Needs you: ${n}`,
     home: {
       pinned: 'Pinned sessions', pinSession: 'Pin session', unpinSession: 'Unpin session',
       pinFailed: reason => `Could not update the session pin: ${reason}`,
       focus: 'Focus', focusTitle: 'Bring this agent\'s window to the front',
       focusFailed: { notAllowed: 'macOS did not let Session Observer control your terminal. Allow it in System Settings → Privacy & Security → Automation.', gone: 'The agent is no longer running.', unknown: 'This session started before Focus could find its window: start or resume it again.', nowindow: 'Could not find the agent\'s window.', refused: 'Windows did not let the window come to the front.', failed: 'Something went wrong while bringing the window to the front.', unsupported: 'Focus works only on Windows and macOS.', remote: 'This page is open from another machine: Focus works only on the agent\'s own machine.', other: r => `Could not focus the window: ${r}` },
-      needsYou: 'Needs you', allClear: 'Nothing needs you right now.',
+      needsYou: 'Needs you', allClear: 'Nothing needs you right now.', mayWait: name => `“${name}” may still be waiting for you`,
       running: n => `${n} ${noun('agent', 'agents')(n)} running`, noneRunning: 'No agent running', working: n => `${n} working`, partOf: (n, all) => `${n} of ${all}`, waiting: n => `${n} waiting for you`,
       sessionsIn: (n, range) => `${n} ${noun('session', 'sessions')(n)} in the ${range}`, sessionsAll: n => `${n} ${noun('session', 'sessions')(n)}`,
       waitingIn: (agent, name) => `${agent} is waiting for you in “${name}”`, bringToFront: 'Bring window to front', newest: (name, ago) => `newest: ${name} · ${ago}`,

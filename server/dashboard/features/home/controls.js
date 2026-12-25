@@ -4,6 +4,7 @@
 // project's heading collapses or expands it; the timeline's span switch zooms it (home/timeline.js).
 function toggleHomeSection(section) {
   if (!homeCollapsed.delete(section)) homeCollapsed.add(section);
+  if (section === 'needs') waitsWhenCollapsed = waitKeysOf([...state.sessions.values()]);
   storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
   markViewDirty();
 }
@@ -13,6 +14,17 @@ function toggleHomeProject(section, path) {
   if (!homeProjectsCollapsed.delete(key)) homeProjectsCollapsed.add(key);
   storage.set(SETTING_KEYS.homeProjectsCollapsed, JSON.stringify([...homeProjectsCollapsed]));
   markViewDirty();
+}
+
+// Home, at the first session that waits for you (the header's "Needs you")
+function goToWaits() {
+  setView('home');
+  if (homeCollapsed.delete('needs')) storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
+  viewNeedsDrawing = true;
+  drawView(Date.now());
+  const first = viewBox().querySelector('.hneed-open');
+  first?.focus();
+  first?.scrollIntoView({ block: 'center' });
 }
 
 function initHomeControls() {
@@ -31,6 +43,7 @@ function initHomeControls() {
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
     }
+    if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
     const spanButton = event.target.closest('[data-home-span]');
     if (spanButton) return setHomeSpan(spanButton.dataset.homeSpan);
     if (event.target.closest('details[data-home-reports] > summary')) {

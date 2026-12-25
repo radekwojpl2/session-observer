@@ -1,25 +1,31 @@
 'use strict';
 // Session Observer dashboard — what a session is doing now, shared by the sessions list, the header and Home:
-//   needsYou — waiting on you: a permission, a question, an MCP server asking (the server tracks these). A wait in a
-//              session silent for LIVE_SESSION_MS no longer counts: a session closed mid-wait sends no end.
+//   needsYou — waiting on you: a permission, a question, an MCP server asking (the server tracks these). It counts
+//              for as long as its agent is open. With no open agent known (always so on Linux) it counts for
+//              LIVE_SESSION_MS, as a session closed mid-wait sends no end; after that Home says it may still wait.
 //   working  — a turn is running
 //   yourTurn — the turn is done and the session is still open: it waits for your next prompt
-//   idle     — nothing happened for LIVE_SESSION_MS, but its agent is open (the server knows its process: agentOpen)
+//   idle     — nothing happened for LIVE_SESSION_MS, but its agent is open and asks nothing (the server knows its process: agentOpen)
 //   inactive — nothing happened for LIVE_SESSION_MS, and no open agent is known
 //   ended    — the session ended
 // A session in any of the first four is running.
 const LIVE_SESSION_MS = 30 * 60000; // a session with an event this recent counts as live
+const MAYBE_WAITING_MS = 12 * 3600e3; // how long Home says that a quiet session may still wait on you
 const SESSION_ACTIVITY_ORDER = ['needsYou', 'working', 'yourTurn', 'idle', 'inactive', 'ended']; // most urgent first
 
 const isLive = session => Date.now() - Date.parse(session.last) < LIVE_SESSION_MS;
-const waitsOf = session => (session.ended || !isLive(session) ? [] : session.needsYou || []);
+const waitsOf = session => (session.ended || !(isLive(session) || session.agentOpen) ? [] : session.needsYou || []);
+
+// it asked you something and went quiet, and nobody knows whether its agent is still open
+const isMaybeWaiting = session => !session.ended && !isLive(session) && !session.agentOpen && !session.agentGone
+  && !!session.needsYou?.length && Date.now() - Date.parse(session.last) < MAYBE_WAITING_MS;
 
 function sessionActivity(session) {
   if (session.ended) return 'ended';
-  // A closed CLI can miss its Stop/answer hook, leaving busy or needsYou set in the log.
-  // Only recent activity should keep a session in the live sections of Home.
-  if (!isLive(session)) return session.agentOpen ? 'idle' : 'inactive';
   if (waitsOf(session).length) return 'needsYou';
+  // A closed CLI can miss its Stop/answer hook, leaving busy or needsYou set in the log.
+  // Only recent activity, or an open agent, should keep a session in the live sections of Home.
+  if (!isLive(session)) return session.agentOpen ? 'idle' : 'inactive';
   if (session.busy) return 'working';
   return 'yourTurn';
 }

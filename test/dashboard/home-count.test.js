@@ -18,14 +18,13 @@ test('the header and Running count the same agents, and the header says how many
   assert.equal(runningCount(box), '3');
 });
 
-test('a quiet open agent is idle, for as long as it is quiet; it needs nobody', () => {
-  const page = openHome([idle('two', { busy: true, needsYou: [{ kind: 'question', text: 'Which one?', since: ago(2 * HOUR_MS) }] })]);
+test('a quiet open agent that asks nothing is idle, for as long as it is quiet', () => {
+  const page = openHome([idle('two', { busy: true })]);
   const box = page.draw();
   assert.equal(box.querySelector('.mc-state').textContent, 'idle · 2h');
   assert.match(box.querySelector('.mc-tile').getAttribute('class'), /act-idle/);
   assert.ok(box.querySelector('.hneeds-empty'));
   assert.doesNotMatch(header(box), /working|waiting/);
-  assert.equal(page.run('newAlerts([...state.sessions.values()]).concat(newAlerts([...state.sessions.values()])).length'), 0);
 });
 
 test('a quiet session with no open agent is inactive: not in Running and not counted', () => {

@@ -2,14 +2,20 @@
 // Session Observer dashboard — Home: its header (how many agents run, wait on you, and sessions the range holds), what
 // waits on you, then the live windows of the running agents (features/mission-control), the reports agents sent back,
 // your pinned sessions, and when each session ran, as a timeline (home/timeline.js). A row opens its session.
-const WAIT_TEXT_MAX = 160;
+const WAIT_TEXT_MAX = 300; // the server keeps no more of a wait's text (tracking/needs-you.js)
 const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', idle: 'dot', inactive: 'dot', ended: 'dot' };
 const HOME_RANGE_TEXT = { 3600000: 'range1h', 21600000: 'range6h', 86400000: 'range24h', 604800000: 'range7d' };
 const HOME_CHEVRON = { open: 'M3 6l5 5 5-5', shut: 'M6 3l5 5-5 5' };
 const HOME_ALERT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5v4.5M8 11.5v.2"/><circle cx="8" cy="8" r="6.5"/></svg>';
+const HOME_OPEN_SVG = `<svg class="hopen" viewBox="0 0 16 16" aria-hidden="true"><path d="${HOME_CHEVRON.shut}"/></svg>`;
+// Reset filters, where the filters or the search leave nothing to show
+const homeResetHtml = () => (filtersActive() ? ` <button class="hreset" type="button" data-home-reset>${escapeHtml(TEXT.resetFilters)}</button>` : '');
 // the Home sections you collapsed ('needs', 'running', 'reports', 'pinned', 'sessions'), kept across visits;
 // home/controls.js toggles them
 const homeCollapsed = new Set(String(storage.get(SETTING_KEYS.homeCollapsed, '')).split(',').filter(Boolean));
+homeCollapsed.delete('needs'); // a new visit always starts with what needs you open
+let waitsWhenCollapsed = new Set(); // what waited when you collapsed Needs you: a new wait opens it again
+const waitKeysOf = sessions => new Set(sessions.flatMap(session => waitsOf(session).map(wait => alertWaitKey(session, wait))));
 
 // every Home section opens the same way: a round chevron, its title in bold, how many it holds in grey, then what else
 // it shows (extra, such as a "new" mark or the Picture | Text switch). Collapsed, it is one line on a tile, with a
@@ -58,9 +64,10 @@ function waitTitle(wait) {
 // in which subagent a wait is, or ''
 const waitPlaceHtml = wait => (wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '');
 
-// one wait, on the grey line under the session's name: what it asks, its command or question, in which subagent, since when
+// one wait, under the session's name: what it asks, its command or question, in which subagent, since when. The text is
+// all there, over as many lines as it needs, as you decide on it; "…" when the server cut it.
 function waitHtml(wait) {
-  const text = wait.text ? `: <span class="mono">${escapeHtml(shorten(wait.text, WAIT_TEXT_MAX))}</span>` : '';
+  const text = wait.text ? `: <span class="mono">${escapeHtml(wait.text)}${wait.text.length >= WAIT_TEXT_MAX ? '…' : ''}</span>` : '';
   return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${escapeHtml(waitTitle(wait))}${text}${waitPlaceHtml(wait)}`
     + `${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</div>`;
 }
@@ -68,20 +75,38 @@ function waitHtml(wait) {
 // one tile per session waiting on you, with everything it waits for: every loaded session, whatever the range, agent
 // filter or search (as the header counts them), so a wait is never hidden
 function needsYouHtml(sessions) {
-  const waiting = sessionsNeedingYou(sessions);
+  const waiting = sessionsNeedingYou(sessions), maybe = maybeWaitingHtml(sessions.filter(isMaybeWaiting));
+  if (homeCollapsed.has('needs') && [...waitKeysOf(waiting)].some(key => !waitsWhenCollapsed.has(key))) homeCollapsed.delete('needs');
   if (!waiting.length) {
+    if (maybe) return maybe;
+    // the connection was lost: the page cannot know that nothing waits
+    if (!state.connected && state.lastUpdateAt) {
+      return `<section class="hsec hneeds hneeds-empty hneeds-lost" data-item="clear"><span class="hneed-icon">${HOME_ALERT_SVG}</span><span>${escapeHtml(TEXT.disconnected + TEXT.lastUpdate(formatTime(state.lastUpdateAt)))}</span></section>`;
+    }
     return `<section class="hsec hneeds hneeds-empty" data-item="clear"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(TEXT.home.allClear)}</span></section>`;
   }
   const tiles = waiting.map(session => `<div class="hneed" data-item="${escapeHtml(session.id)}">
       <span class="hneed-icon">${HOME_ALERT_SVG}</span>
       <button class="hneed-open" type="button" ${openAttributes(session)}>
-        <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>
+        <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>${waitProjectHtml(session)}
         ${session.needsYou.map(waitHtml).join('')}
       </button>
-      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : ''}
+      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : HOME_OPEN_SVG}
     </div>`).join('');
-  return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · ') },
-    () => `<div class="hneeds-list">${tiles}</div>`);
+  return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · '),
+    extra: `<kbd class="hkey" title="${escapeHtml(TEXT.shortcuts.needsYouSession)}">u</kbd>` },
+    () => `<div class="hneeds-list">${tiles}</div>`) + maybe;
+}
+
+// the folder of a waiting session, beside its name
+const waitProjectHtml = session => (session.cwd ? `<span class="hneed-project" title="${escapeHtml(session.cwd)}">${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '');
+
+// sessions that asked you something and went quiet, whose agent may or may not be open: one quiet line each
+function maybeWaitingHtml(sessions) {
+  if (!sessions.length) return '';
+  const rows = sessions.sort((a, b) => (b.last || '').localeCompare(a.last || '')).map(session => `<button class="hmaybe" type="button" data-item="${escapeHtml(session.id)}" ${openAttributes(session)}>
+      <span>${escapeHtml(TEXT.home.mayWait(homeSessionName(session)))}</span>${waitProjectHtml(session)}<span class="hmaybe-when">${escapeHtml(formatAgo(session.last))}</span>${HOME_OPEN_SVG}</button>`).join('');
+  return `<section class="hsec hmaybes" data-item="maybe">${rows}</section>`;
 }
 
 // a pinned session's row: its state, name and agent, then its turns, when it was last active and its project
@@ -157,7 +182,7 @@ function homeViewHtml(running = '') {
       () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
   const sessions = homeSectionHtml('sessions', 'hsessions', {
     title: TEXT.sessions, count: shown.length, summary: TEXT.home.timeline.hint,
-    extra: (shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>` : '') + homeTimelineToolsHtml(),
+    extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml()}` : '',
   }, () => homeTimelineHtml(shown));
   return `<div class="home">${homeHeaderHtml(shown.length)}<div class="home-body">${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

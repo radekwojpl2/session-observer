@@ -4,7 +4,7 @@
 const SESSION_STATUS = {
   needsYou: () => [TEXT.sessionState.needsYou, 'dot need'],
   working: () => [TEXT.sessionState.working, 'dot busy'],
-  yourTurn: () => [TEXT.sessionState.live, 'dot on'],
+  yourTurn: () => [TEXT.sessionState.yourTurn, 'dot on'],
   idle: () => [TEXT.sessionState.idle, 'dot'],
   inactive: () => [TEXT.sessionState.inactive, 'dot'],
   ended: () => [TEXT.sessionState.ended, 'dot ended'],
@@ -110,7 +110,7 @@ function sessionCardHtml(session, show) {
   const compared = compareSlotOf(session.id) >= 0, pin = sessionPinHtml(session, 'sidebar-session-pin');
   const deleteButton = `<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">${iconSvg('trash')}</button>`;
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}" data-id="${escapeHtml(session.id)}">
-        <div class="row1"><span class="${dotClass}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<a class="name" ${sessionLinkAttributes(session.id)}>${name}</a>${leftRunningBadgeHtml(session, true)}${agentTag}<span class="sacts"><span class="sacts-pill">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>
+        <div class="row1"><span class="${dotClass}" role="img" aria-label="${status}" title="${status}"></span>${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<a class="name" ${sessionLinkAttributes(session.id)}>${name}</a>${leftRunningBadgeHtml(session, true)}${agentTag}<span class="sacts"><span class="sacts-pill">${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
         ${firstPrompt}<div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>
@@ -137,6 +137,14 @@ function sessionListHtml(sessions, show) {
     + members.map(session => sessionCardHtml(session, show)).join('')).join('');
 }
 
+// what can hold the keyboard focus in a session's row, so it is found again when the list is drawn anew
+const ROW_CONTROLS = ['a.name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
+function focusedRowControl(panel) {
+  const focused = document.activeElement, row = panel.contains(focused) && focused.closest('.card[data-id]');
+  const control = row && ROW_CONTROLS.find(selector => focused.matches(selector));
+  return control ? `.card[data-id="${CSS.escape(row.dataset.id)}"] ${control}` : null;
+}
+
 function renderSessions() {
   // the agent filter shows once there is more than one agent to choose from (or one is chosen)
   elementById('agentFilter').style.display = seesSeveralAgents() || state.agent ? '' : 'none';
@@ -144,7 +152,7 @@ function renderSessions() {
   const sessions = visibleSessions();
   const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;
-  const focusedPin = panel.contains(document.activeElement) && document.activeElement.dataset.pinSession;
+  const focusedControl = focusedRowControl(panel);
   panel.innerHTML = `
     <div class="card ${state.scope === ALL_SESSIONS ? 'sel' : ''}" data-id="all">
       <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
@@ -153,7 +161,7 @@ function renderSessions() {
     <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
     <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
-  if (focusedPin) panel.querySelector(`[data-pin-session="${CSS.escape(focusedPin)}"]`)?.focus({ preventScroll: true });
+  if (focusedControl) panel.querySelector(focusedControl)?.focus({ preventScroll: true });
   renderSessionHoverCard(); // the list was rebuilt: refresh (or hide) the hover card
 }
 
