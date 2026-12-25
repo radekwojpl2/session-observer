@@ -32,6 +32,7 @@ function handleShortcutKey(event) {
   else if (event.key === 'K') selectAdjacentSession(-1);
   else if (event.key === '0') selectSessionFromKeyboard(ALL_SESSIONS);
   else if (event.key === 'u') selectNextSessionNeedingYou();
+  else if (event.key === 'U') focusLongestWaiting();
   else if (event.key === '*') toggleSelectedSessionPin();
   else if (event.key === 'c' && isViewShown('compare') && state.sessions.has(state.scope)) toggleCompared(state.scope);
   else if (event.key === 's') toggleSessionsHidden();

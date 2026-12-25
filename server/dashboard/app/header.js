@@ -146,6 +146,9 @@ function initHeaderButtons() {
     storage.set(SETTING_KEYS.glass, event.target.checked ? 'on' : 'off');
     applyGlass();
   };
+  // past the header and the sessions, to the view (a link would change the address, which holds the session)
+  elementById('skipToContent').onclick = () => elementById('center').focus();
+  elementById('places').setAttribute('aria-label', TEXT.viewGroups.workspace);
   elementById('pause').onclick = toggleFrozen;
   // the same in Settings, for a compact window (dashboard.html)
   elementById('pauseMenu').onclick = toggleFrozen;

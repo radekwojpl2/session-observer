@@ -713,7 +713,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .hdr-need { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 1px 8px; border: 1px solid var(--warn); border-radius: 10px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); font: inherit; font-weight: 600; cursor: pointer; }
 .home { height: 100%; overflow: auto; flex-direction: column; gap: 20px; }
 .home-heading { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
-.home-heading h2 { margin: 0; font-size: 20px; }
+.home-heading h3 { margin: 0; font-size: 20px; }
 .home-heading > .muted { font-size: 12px; }
 /* every Home section opens with the same heading (homeSectionHtml): chevron, title, count, then its own marks and tools */
 .home .hsec h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; }
@@ -1772,7 +1772,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 
 /* a section's heading */
 .home .home-heading { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 4px 8px; }
-.home .home-heading h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.home .home-heading h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
 .home .hcount { padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; line-height: inherit; white-space: nowrap; }
 .home .hsec-tog { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .home .hsec-tog::after { content: none; }
@@ -1964,6 +1964,8 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 /* a session: its state's dot, name and agent; its bar, its end marked while it runs (blinking when it needs you), its failures after the bar */
 .htl-open { width: 100%; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .htl-open:hover { background: var(--h-hover); }
+/* reached by the keyboard, its card under it is in view too */
+.htl-open { scroll-margin-bottom: 200px; }
 .htl-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .htl-sess.sel .htl-open { background: var(--accent-bg); }
 .htl-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
@@ -2087,7 +2089,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .swrap .filters > label.search { display: flex; flex-direction: row; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--well); }
 .swrap .filters > label.search > .ic { width: 13px; height: 13px; stroke-width: 2.6; color: var(--muted); }
 .swrap .filters > label.search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; outline: none; font-size: 13px; }
-.swrap .filters > label.search:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.swrap .filters > label.search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .swrap .filters > label.search > .khint { position: static; transform: none; font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 6px; color: var(--muted); background: var(--key); }
 /* Range and Order: a round well with a chevron; the select itself carries the text */
 .swrap .filters > label:not(.search) { position: relative; }
@@ -2587,6 +2589,13 @@ a.vrow { color: inherit; }
   .home .home-heading { flex-wrap: wrap; }
   .home .hneed > .hopen { display: none; }
 }
+/* the first Tab stop: past the header and the sessions, seen only while it has the focus */
+.skip { position: fixed; top: 10px; left: 50%; z-index: 100; padding: 10px 18px; border: 0; border-radius: 999px; background: #2f62f0; color: #ffffff; font: inherit; font-weight: 600; transform: translate(-50%, -80px); }
+.skip:focus { transform: translate(-50%, 0); outline: 2px solid var(--accent); outline-offset: 2px; }
+#center:focus { outline: none; }
+#center:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#sessions .all-name { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.htl-card-sub { display: block; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 /* read by a screen reader, not seen */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -2594,7 +2603,7 @@ a.vrow { color: inherit; }
    The rest is quiet: the numbers, a card per running agent, then a short timeline. */
 :root { --h-hot: #ffb938; --h-hot-ink: #241700; --h-hot-code: #1d1505; --h-hot-code-ink: #ffe9c2; }
 .home-body { gap: 24px; }
-.home .home-heading h2 { font-size: 17px; }
+.home .home-heading h3 { font-size: 17px; }
 .home .vhead-title { font-size: 30px; }
 
 .hnums { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 0 -14px; }
@@ -2612,10 +2621,11 @@ a.vrow { color: inherit; }
 
 .home .hneeds.on:not(.shut) { padding: 18px 24px 8px; border-radius: 26px; background: var(--h-hot); color: var(--h-hot-ink); }
 .home .hneeds.on:not(.shut) > .home-heading { margin: 0 0 4px -8px; }
-.home .hneeds.on:not(.shut) > .home-heading :is(h2, .hcount) { color: inherit; font-size: 22px; font-weight: 700; }
+.home .hneeds.on:not(.shut) > .home-heading :is(h3, .hcount) { color: inherit; font-size: 22px; font-weight: 700; }
 .home .hneeds.on:not(.shut) .hsec-tog svg { stroke: var(--h-hot-ink); }
 .home .hneeds.on:not(.shut) .hsec-tog:hover { background: rgba(36, 23, 0, .12); }
 .home .hneeds.on:not(.shut) .hkey { margin-left: 4px; background: rgba(36, 23, 0, .12); color: inherit; }
+.home .hneeds.on:not(.shut) .hneed-focus .hkey { margin-left: 9px; background: color-mix(in srgb, currentColor 18%, transparent); }
 .home .hneeds.on :focus-visible { outline-color: var(--h-hot-ink); }
 .hneeds-list { gap: 0; }
 .home .hneed, .home .hneed:hover { gap: 14px 28px; padding: 16px 0 18px; border-radius: 0; background: none; }

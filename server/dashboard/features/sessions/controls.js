@@ -49,7 +49,14 @@ const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id ==
 async function focusSessionWindow(button) {
   if (button.disabled) return;
   button.disabled = true;
-  const id = button.dataset.focusSession, place = button.closest('#sessions') ? 'list' : button.closest('.hpins') ? 'pin' : 'view';
+  try {
+    await focusWindowOf(button.dataset.focusSession, button.closest('#sessions') ? 'list' : button.closest('.hpins') ? 'pin' : 'view');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function focusWindowOf(id, place) {
   if (focusFailure) showFocusFailure(null);
   let failure;
   try {
@@ -60,8 +67,6 @@ async function focusSessionWindow(button) {
     failure = TEXT.home.focusFailed[reason] || TEXT.home.focusFailed.other(reason || result.error || `HTTP ${response.status}`);
   } catch (error) {
     failure = TEXT.home.focusFailed.other(error.message);
-  } finally {
-    button.disabled = false;
   }
   showFocusFailure({ id, place, text: failure });
 }
@@ -106,8 +111,8 @@ function revealSelectedSession() {
 }
 
 function selectSessionFromKeyboard(id) {
-  if (id === state.scope) return;
   openSessionViews(id); // from Home, Usage or Compare, on to the session's views (app/views.js)
+  if (id === state.scope) return;
   void selectScope(id);
   revealSelectedSession();
 }
@@ -125,6 +130,13 @@ function selectNextSessionNeedingYou() {
   const ids = sessionsNeedingYou([...state.sessions.values()]).map(session => session.id);
   if (!ids.length) return;
   selectSessionFromKeyboard(ids[(ids.indexOf(state.scope) + 1) % ids.length]);
+}
+
+// the window that waits on you the longest, of those Focus can bring to the front
+const longestWaitingWindow = () => sessionsNeedingYou([...state.sessions.values()]).find(canFocusHere);
+function focusLongestWaiting() {
+  const session = longestWaitingWindow();
+  if (session) void focusWindowOf(session.id, state.view === 'home' ? 'view' : 'list'); // where a failure is seen
 }
 
 function initSessionsControls() {

@@ -205,7 +205,7 @@ function sessionListHtml(sessions, show) {
 }
 
 // what can hold the keyboard focus in a session's row, so it is found again when the list is drawn anew
-const ROW_CONTROLS = ['a.name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
+const ROW_CONTROLS = ['a.name', '.all-name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
 function focusedRowControl(panel) {
   const focused = document.activeElement, row = panel.contains(focused) && focused.closest('.card[data-id]');
   if (panel.contains(focused) && focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
@@ -223,7 +223,7 @@ function renderSessions() {
   const focusedControl = focusedRowControl(panel);
   panel.innerHTML = `
     <div class="card ${state.scope === ALL_SESSIONS ? 'sel' : ''}" data-id="all">
-      <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
+      <div class="row1"><button class="name all-name" type="button"${state.scope === ALL_SESSIONS ? ' aria-current="true"' : ''}>${escapeHtml(TEXT.allActivity)}</button></div>
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
     <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>

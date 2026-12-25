@@ -62,6 +62,20 @@ function cardTime(ms) {
   return date.toDateString() === new Date().toDateString() ? clock : `${date.toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric' })} ${clock}`;
 }
 
+// its subagents on the hover card, which the keyboard opens too: the ones that run first, then the newest
+const CARD_SUBAGENTS_MAX = 6;
+function cardSubagentsHtml(session) {
+  const list = (session.subagentList || []).filter(subagent => subagent.started)
+    .sort((a, b) => !!a.ended - !!b.ended || b.started.localeCompare(a.started));
+  if (!list.length) return '';
+  const rest = list.length - CARD_SUBAGENTS_MAX;
+  return list.slice(0, CARD_SUBAGENTS_MAX).map(subagent => `<span class="htl-card-sub">${escapeHtml(subagentText(subagent, 60))}</span>`).join('')
+    + (rest > 0 ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.more(rest))}</span>` : '');
+}
+// a subagent in one line: its type, what it was asked, and how long it took
+const subagentText = (subagent, descriptionMax) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', descriptionMax),
+  subagent.ended ? formatDuration(timeMs(subagent.ended) - timeMs(subagent.started)) : TEXT.sessionState.working].filter(Boolean).join(' · ');
+
 // the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
 function timelineCardHtml(session, span, parent, id, place) {
   const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
@@ -73,7 +87,7 @@ function timelineCardHtml(session, span, parent, id, place) {
     + (parent ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.timeline.startedBy(homeSessionName(parent)))}</span>` : '')
     + failed
     + waits.map(wait => `<span class="htl-card-need">${escapeHtml(`${TEXT.home.needsYou}: ${waitTitle(wait)}`)}</span>${wait.text ? `<span class="htl-card-ask mono">${escapeHtml(wait.text)}</span>` : ''}`).join('')
-    + (waits.length ? '' : `<span class="htl-card-meta">${escapeHtml(TEXT.sessionState[sessionActivity(session)])}</span>`) + '</span>';
+    + (waits.length ? '' : `<span class="htl-card-meta">${escapeHtml(TEXT.sessionState[sessionActivity(session)])}</span>`) + cardSubagentsHtml(session) + '</span>';
 }
 
 // a session's subagents, on one row under it: each a thin line from its start to its end, in as few lines as they fit
@@ -95,8 +109,7 @@ function subagentRowHtml(session, axis, now) {
   const top = (height - (laneEnds.length * 4 - 1)) / 2;
   const running = list.filter(item => !item.subagent.ended).length;
   const label = countOf(list.length, 'subagent') + (running ? `, ${TEXT.home.timeline.running(running)}` : '');
-  const tip = list.map(({ subagent, start, end }) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', 90),
-    subagent.ended ? formatDuration(end - start) : TEXT.sessionState.working].filter(Boolean).join(' · ')).join('\n');
+  const tip = list.map(({ subagent }) => subagentText(subagent, 90)).join('\n');
   const lines = list.map(item => `<i class="htl-sub${item.subagent.ended ? '' : ' run'}" style="${barStyle(axis, item.start, item.end)};top:${top + item.lane * 4}px"></i>`).join('');
   return `<li class="htl-row htl-subs${running ? ' run' : ''}" data-item="${escapeHtml(session.id)} subagents" style="height:${height}px" title="${escapeHtml(tip)}"><span class="htl-label"><span class="htl-dot sub"></span>`
     + `<span class="htl-name">${escapeHtml(label)}</span></span><span class="htl-track">${lines}</span></li>`;

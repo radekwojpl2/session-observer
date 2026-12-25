@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="dashboard/dashboard.css">
 </head>
 <body>
+<button class="skip" id="skipToContent" type="button" data-t="skipToContent">Skip to content</button>
 <div class="unseen" id="waitNews" role="status"></div>
 <header class="topbar">
   <!-- the views switch the whole page: the session's views (Overview, Route, Chat, Changes, Context, Analyze) sit here; those across
@@ -65,7 +66,7 @@
     <!-- the views across sessions (Home, Usage, Compare), drawn by app/views.js -->
     <!-- the app's name and version, and the button that hides this column (features/sessions/size.js) -->
     <h1 class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2d4d"/><stop offset="1" stop-color="#0e0f11"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#logoGrad)"/><path d="M7 32C14 20 22 15 32 15s18 5 25 17c-7 12-15 17-25 17S14 44 7 32z" fill="none" stroke="#e6e7ea" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="none" stroke="#2d3036" stroke-width="4.5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="40 62.8" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4" fill="#fb923c"/></svg>Session Observer<a class="ver" id="ver" target="_blank" rel="noopener noreferrer" data-t-title="verTitle" title="Version of the running server. It keeps running after a plugin update until it is restarted, so an older number here means an old server."></a><span class="ver-dev" id="verDev" hidden data-t-title="devTitle">dev</span><a class="ver-new" id="verNew" hidden target="_blank" rel="noopener noreferrer"></a><button class="shide" id="sessionsHide" type="button" data-t-title="sessionsHideTitle" data-t-aria="sessionsHideTitle" title="Hide Sessions" aria-label="Hide Sessions"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11M3.4 5.5h1M3.4 7.5h1"/></svg></button></h1>
-    <nav class="places" id="places"></nav>
+    <nav class="places" id="places" aria-label="Across sessions"></nav>
     <section class="filters" id="filters">
       <label class="search"><span data-t="search">Search</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="M15.9 15.9 21 21"/></svg><input type="search" id="q" data-t-ph="searchPh" placeholder="prompts, replies, commands, paths, errors…"><kbd class="khint" aria-hidden="true">/</kbd></label>
       <!-- the time range, the order of the list, and the filters that narrow what the view shows; the button counts the filters set -->
@@ -102,17 +103,17 @@
         </div>
       </details>
     </section>
-    <aside class="panel" id="sessions"></aside>
+    <aside class="panel" id="sessions" data-t-aria="sessions" aria-label="Sessions"></aside>
     <div class="ssplit" id="sessionsSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="sessionsResizeTitle" data-t-aria="sessionsResize"></div>
   </div>
-  <main class="panel stage" id="center">
+  <main class="panel stage" id="center" tabindex="-1">
     <div id="sessionWaits"></div>
     <div class="map-wrap"><div id="mid"></div><div id="alt"></div></div>
   </main>
   <div class="dwrap" id="detailWrap">
     <div class="dsplit" id="detailSplit" role="separator" aria-orientation="vertical" tabindex="0" data-t-title="detailResizeTitle" data-t-aria="detailResize"></div>
     <button class="drail" id="detailShow" data-t-title="detailShowTitle"><svg class="rail-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M10 2.5v11"/></svg><span class="rail-name" data-t="details">Details</span><kbd aria-hidden="true">d</kbd></button>
-    <aside class="panel" id="detail"></aside>
+    <aside class="panel" id="detail" data-t-aria="details" aria-label="Details"></aside>
     <!-- the event types: a chip per type with its count; a click filters every view to it (features/filters) -->
     <div class="cats" id="cats"></div>
   </div>

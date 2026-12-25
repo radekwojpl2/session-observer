@@ -62,7 +62,7 @@ function viewTabHtml(view, shownViews) {
   const index = shownViews.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
   // each tab's tooltip names its key (features/shortcuts); a tab with nothing to show says why
   const title = available ? `${view.label} (${viewKey(view, index)})` : TEXT.viewGroups.needsSession;
-  return `<button role="tab" aria-selected="${current}" data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${viewKey(view, index)}">${view.label}</button>`;
+  return `<button type="button"${current ? ' aria-current="page"' : ''} data-layout="${view.id}" class="${current ? 'cur' : ''}"${available ? '' : ' aria-disabled="true"'} title="${escapeHtml(title)}" aria-keyshortcuts="${viewKey(view, index)}">${view.label}</button>`;
 }
 
 // a view across sessions as a place at the top of the sessions list: its icon, name and key
@@ -85,10 +85,10 @@ function renderViewTabs() {
   const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
   const sessionTabs = tabs(SESSION_VIEWS);
-  const html = `<div class="layouts vplaces" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
+  const html = `<div class="layouts vplaces" role="group" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
     + (sessionTabs
       ? `<div class="vsession" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">`
-        + `<div class="layouts" role="tablist" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${sessionTabs}</div></div>`
+        + `<div class="layouts" role="group" aria-label="${escapeHtml(TEXT.viewGroups.session(scope))}">${sessionTabs}</div></div>`
       : '');
   if (html !== lastViewTabsHtml) {
     lastViewTabsHtml = html;
@@ -140,7 +140,7 @@ function openSessionView(id, sessionId = state.scope) {
   if (next) setView(next);
 }
 
-// a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
+// a session picked on the left, by the keys or on Home: from a view across sessions, on to the session view used last,
 // or the first visible session view when that one is hidden or has nothing to show for it
 function openSessionViews(sessionId) {
   if (!isWorkspaceView(state.view)) return;

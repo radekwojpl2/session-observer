@@ -1,5 +1,5 @@
 'use strict';
-// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
+// Session Observer dashboard — Home, the controls: a session or a wait opens that session in the view used last; Focus brings its
 // agent's window to the front; a report opens in the Analyze view; a section's chevron or a
 // project's heading collapses or expands it; the timeline's span switch zooms it (home/timeline.js).
 function toggleHomeSection(section) {
@@ -79,8 +79,8 @@ function initHomeControls() {
     const row = event.target.closest('[data-home-session]');
     if (!row) return;
     if (sendLinkedSession(row.dataset.homeSession)) return; // a linked tab beside this one opens it (features/linked)
-    // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
-    openSessionView('route', row.dataset.homeSession);
+    // the view gets a history entry of its own first, so Back returns to Home as it was, without the session
+    openSessionViews(row.dataset.homeSession);
     void selectScope(row.dataset.homeSession);
   });
 }

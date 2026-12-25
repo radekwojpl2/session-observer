@@ -25,7 +25,7 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
   const label = escapeHtml(shut ? TEXT.expand : TEXT.collapse);
   const chevron = `<button class="hsec-tog" type="button" data-home-collapse="${section}" aria-expanded="${!shut}" title="${label}" aria-label="${label}">`
     + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${HOME_CHEVRON[shut ? 'shut' : 'open']}"/></svg></button>`;
-  const heading = `<div class="home-heading"${hint ? ` title="${escapeHtml(hint)}"` : ''}>${chevron}<h2>${escapeHtml(title)}</h2><span class="hcount">${escapeHtml(String(count))}</span>`
+  const heading = `<div class="home-heading"${hint ? ` title="${escapeHtml(hint)}"` : ''}>${chevron}<h3>${escapeHtml(title)}</h3><span class="hcount">${escapeHtml(String(count))}</span>`
     + (shut ? `<span class="hsummary">${escapeHtml(summary)}</span>` : extra) + '</div>';
   const kind = shut ? ' shut' : tile ? ' htile' : '';
   return `<section class="hsec ${className}${kind}" data-item="${section}">${heading}${shut ? '' : body()}</section>`;
@@ -119,12 +119,13 @@ function needsYouHtml(sessions) {
     if (!state.connected) return homeLoadingHtml();
     return `<section class="hsec hneeds hneeds-empty" data-item="clear"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(allClearText())}</span></section>`;
   }
+  const focusedByKey = longestWaitingWindow(); // its button shows the key
   const tiles = waiting.map(session => `<div class="hneed" data-item="${escapeHtml(session.id)}">
       <button class="hneed-open" type="button" ${openAttributes(session)}>
         <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>${waitProjectHtml(session)}
         ${session.needsYou.map(bigWaitHtml).join('')}
       </button>
-      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</button>` : `<span class="hneed-side"><button class="hneed-focus vbtn-primary" type="button" ${openAttributes(session)}>${escapeHtml(TEXT.home.open)}</button><span class="hneed-nowin">${escapeHtml(TEXT.home.noWindow)}</span></span>`}
+      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}"${session === focusedByKey ? ' aria-keyshortcuts="Shift+U"' : ''}>${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}${session === focusedByKey ? '<kbd class="hkey" aria-hidden="true">⇧U</kbd>' : ''}</button>` : `<span class="hneed-side"><button class="hneed-focus vbtn-primary" type="button" ${openAttributes(session)}>${escapeHtml(TEXT.home.open)}</button><span class="hneed-nowin">${escapeHtml(TEXT.home.noWindow)}</span></span>`}
       ${focusFailureHtml(session, 'view')}
     </div>`).join('');
   return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · '),
