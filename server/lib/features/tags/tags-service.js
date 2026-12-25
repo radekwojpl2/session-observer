@@ -11,7 +11,7 @@
  * @import { Session, SessionEvent } from '../sessions/session-types'
  * @import { TagState } from './tag-types'
  */
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { isRecord, record } = require('../../building-blocks/json-guards');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { parentOf } = require('../sessions/tracking/session-links');
@@ -155,7 +155,7 @@ function publicState() {
 const announceSettings = () => broadcast('tags', publicState());
 
 // { on?, hidden? } → { state } or { error }
-/** @type {(body: unknown) => { state?: TagState, error?: string }} */
+/** @type {(body: unknown) => { state: TagState, error?: undefined } | { error: string }} */
 function updateSettings(body) {
   if (!isRecord(body)) return { error: 'the body is the settings, as JSON' };
   const before = repository.tagSettings();
@@ -174,7 +174,7 @@ function updateSettings(body) {
 
 // Settings → Model → Tag again: the sessions active in the last `days` days get tags from the model again, all but
 // those whose tags you set → { queued } or { error }
-/** @type {(body: unknown) => { queued?: number, error?: string }} */
+/** @type {(body: unknown) => { queued: number, error?: undefined } | { error: string }} */
 function tagAgain(body) {
   const days = record(body).days ?? 7;
   if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > RETAG_DAYS_MAX) return { error: `days: a whole number from 1 to ${RETAG_DAYS_MAX}` };
@@ -191,7 +191,7 @@ function tagAgain(body) {
 }
 
 // the tags you set for a session → { tags } or { error } (404: no such session)
-/** @type {(sessionId: string, body: unknown) => { tags?: string[], error?: string, status?: number }} */
+/** @type {(sessionId: string, body: unknown) => { tags: string[], error?: undefined } | { error: string, status: number }} */
 function setTags(sessionId, body) {
   const session = sessions.get(sessionId);
   if (!session) return { status: 404, error: 'unknown session' };

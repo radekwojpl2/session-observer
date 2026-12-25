@@ -91,14 +91,15 @@ async function fetchScreenPicture(sessionId, width) {
   const previous = screenPictures.get(sessionId) || {};
   const next = { ...previous };
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/picture?width=${width}`);
+    const route = 'GET /api/sessions/<id>/picture';
+    const response = await fetch(serverUrl(route, { id: sessionId, width: String(width) }));
     if ((response.headers.get('content-type') || '').startsWith('image/')) {
       Object.assign(next, { url: URL.createObjectURL(await response.blob()), window: response.headers.get('x-agent-window') || null, reason: null, minimized: false,
         inFront: /** @type {Record<string, boolean>} */ ({ 1: true, 0: false })[/** @type {string} */ (response.headers.get('x-agent-in-front'))] ?? null });
     } else {
-      const answer = /** @type {{ reason?: string }} */ (await response.json().catch(() => ({})));
+      const { answer } = await readAnswer(route, response);
       // no picture: whether its tab is in front is no longer known
-      Object.assign(next, { reason: answer.reason || 'failed', minimized: answer.reason === 'minimized', inFront: null });
+      Object.assign(next, { reason: answer?.reason || 'failed', minimized: answer?.reason === 'minimized', inFront: null });
     }
   } catch {
     Object.assign(next, { reason: 'failed', inFront: null });
@@ -111,9 +112,9 @@ async function fetchScreenPicture(sessionId, width) {
 async function fetchScreenText(sessionId) {
   const next = { ...(screenPictures.get(sessionId) || {}) };
   try {
-    const answer = /** @type {{ ok?: boolean, window?: string, reason?: string }} */ (await (await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/text`)).json());
-    if (answer.ok) Object.assign(next, { screen: answer, window: answer.window || next.window || null, textReason: null, noConsoleAt: null });
-    else Object.assign(next, { textReason: answer.reason || 'failed', noConsoleAt: answer.reason === 'noconsole' ? Date.now() : null });
+    const { answer } = await askServer('GET /api/sessions/<id>/text', { id: sessionId });
+    if (answer?.ok) Object.assign(next, { screen: answer, window: answer.window || next.window || null, textReason: null, noConsoleAt: null });
+    else Object.assign(next, { textReason: answer?.reason || 'failed', noConsoleAt: answer?.reason === 'noconsole' ? Date.now() : null });
   } catch {
     next.textReason = 'failed';
   }

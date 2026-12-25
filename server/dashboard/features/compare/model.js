@@ -111,10 +111,10 @@ async function loadCompareEvents(id, entry) {
   entry.loading = true;
   entry.stale = false;
   try {
-    const response = await fetch(`/api/events?session=${encodeURIComponent(id)}`);
-    if (response.ok) {
+    const { answer } = await askServer('GET /api/events', { session: id });
+    if (answer) {
       // secrets in commands, outputs and prompts are hidden before anything is measured or shown (building-blocks/redact.js)
-      const events = /** @type {DashboardEvent[]} */ (await response.json());
+      const events = asDashboardEvents(answer);
       entry.events = /** @type {DashboardEvent[]} */ (redactValue(events.sort(byEventOrder)));
       entry.measure = measureSessionEvents(entry.events, state.sessions.get(id)?.cwd);
     }

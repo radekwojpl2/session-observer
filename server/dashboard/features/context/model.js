@@ -34,16 +34,15 @@ function fetchContext(sessionId, version) {
   contextView.loading = true;
   /** @param {Partial<ContextView>} fields */
   const loaded = fields => Object.assign(contextView, { sessionId, version, fetchedAt: Date.now(), renderKey: '', ...fields });
-  fetch('/api/context?session=' + encodeURIComponent(sessionId))
-    .then(response => response.json())
+  answerOrThrow('GET /api/context', { session: sessionId })
     .then(answer => {
-      const data = /** @type {SessionContext & { error?: string, missing?: boolean }} */ (answer);
       if (sessionId !== contextView.sessionId) {
         contextScroll = { sessionId, fromBottom: 0, atTop: true };
         openContextCards.clear();
         collapsedContextTurns.clear();
       }
-      loaded({ data: data.error ? null : data, error: data.error || null, missing: !!(data.error && data.missing) });
+      if ('error' in answer) loaded({ data: null, error: answer.error, missing: !!answer.missing });
+      else loaded({ data: answer, error: null, missing: false });
     })
     .catch(error => loaded({ data: null, error: String(error.message || error), missing: false }))
     .finally(() => { contextView.loading = false; viewNeedsDrawing = true; });

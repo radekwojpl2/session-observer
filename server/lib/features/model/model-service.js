@@ -4,8 +4,8 @@
 // goes back to the page), sends one request at a time, from a queue, and keeps how the last one went: open pages
 // hear of each change.
 'use strict';
-/** @import { Answer, AskOptions, Connection, Failure, Job, Message, ModelSettings, ModelState, ModelStatus, SettingsListener, StreamOptions, TestResult } from './model-types' */
-const { broadcast } = require('../../building-blocks/live-updates');
+/** @import { Answer, AskOptions, Connection, Failure, Job, ListedModels, Message, ModelSettings, ModelState, ModelStatus, SettingsListener, StreamOptions, TestResult } from './model-types' */
+const { broadcast } = require('../web/live-messages');
 const { isRecord, record } = require('../../building-blocks/json-guards');
 const repository = require('./model-repository');
 const client = require('./model-client');
@@ -124,7 +124,7 @@ function setStatus(state, message, ms = null) {
 
 // The settings the page sends → { state } or { error }. A key comes only when it changes: none keeps the saved one,
 // removeKey drops it. A new address drops the saved key too (it was for another provider), unless a key comes with it.
-/** @type {(body: unknown) => { state?: ModelState, error?: string }} */
+/** @type {(body: unknown) => { state: ModelState, error?: undefined } | { error: string }} */
 function updateSettings(body) {
   if (!isRecord(body)) return { error: 'the body is the settings, as JSON' };
   const before = currentSettings();
@@ -165,7 +165,7 @@ function updateSettings(body) {
 // The models a provider serves. The address is never one the request gives: Ollama's and LM Studio's own, or the
 // custom URL once it is saved (an endpoint that fetched any address it is sent would let a request make the server
 // call any host). The key is the one the page sends, or the saved one for the saved address.
-/** @type {(body: unknown) => Promise<{ models?: string[], error?: string, failed?: { kind: string, message: string } }>} */
+/** @type {(body: unknown) => Promise<ListedModels & { error?: undefined } | { error: string }>} */
 async function modelsAt(body) {
   const { provider, key: sentKey } = record(body);
   if (!isProvider(provider) || provider === 'off') return { error: `provider: one of ${Object.keys(PROVIDERS).filter(id => id !== 'off').join(', ')}` };

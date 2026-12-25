@@ -7,7 +7,7 @@
 //       a session with 2 tags gives half of its prompts, cost and tokens to each.
 'use strict';
 /** @import { Endpoint } from '../web/web-types' */
-const { sendJson, sendError } = require('../web/http');
+const { sendAnswer, sendError } = require('../web/http');
 const service = require('./usage-service');
 
 /** @type {Endpoint} */
@@ -15,7 +15,7 @@ function getUsage(request, response, url) {
   const params = url.searchParams;
   const usage = service.usageByDay({ from: params.get('from'), to: params.get('to'), timeZone: params.get('tz') });
   if (!usage) return sendError(response, 400, `from and to are days (YYYY-MM-DD), from before to, at most ${service.DAYS_MAX} days`);
-  sendJson(response, 200, usage);
+  sendAnswer(response, 'GET /api/usage', usage);
 }
 
 module.exports = { getUsage };

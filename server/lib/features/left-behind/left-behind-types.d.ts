@@ -109,3 +109,20 @@ export interface LeftPackage {
   agent: string;
   title: string | null;
 }
+
+export interface KeptPackage extends LeftPackage {
+  kept: boolean; // hidden from the lists
+}
+
+// GET /api/sessions/<id>/left-behind
+export interface LeftOfSession {
+  scratchpad: MeasuredFolder | null;
+  worktrees: LeftWorktree[];
+  untracked: UntrackedFiles;
+}
+
+// GET /api/storage/left-behind
+export interface LeftOfAllSessions {
+  scratchpads: LeftScratchpad[];
+  worktrees: LeftWorktree[];
+}

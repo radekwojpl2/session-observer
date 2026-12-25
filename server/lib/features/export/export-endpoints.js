@@ -3,6 +3,7 @@
 //       one session as one JSON document, for an agent to read (docs/export.md)
 'use strict';
 /**
+ * @import { ApiAnswers } from '../web/api-types'
  * @import { Endpoint, Request, Response } from '../web/web-types'
  * @import { ExportDocument } from './export-types'
  */
@@ -14,8 +15,10 @@ const service = require('./export-service');
 // came to, so they open the dashboard the agent reached.
 /** @type {(request: Request, response: Response, document: ExportDocument) => void} */
 const sendExport = (request, response, document) => {
+  /** @type {ApiAnswers['GET /api/export']} */
+  const answer = withInspectLinks(document, originOf(request));
   response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  response.end(JSON.stringify(withInspectLinks(document, originOf(request))));
+  response.end(JSON.stringify(answer));
 };
 
 /** @type {Endpoint} */

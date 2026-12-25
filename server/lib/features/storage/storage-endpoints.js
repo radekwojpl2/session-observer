@@ -4,12 +4,12 @@
 //                                                but the pinned sessions → { days, sessions, bytes, keptPinned, failed }
 'use strict';
 /** @import { Endpoint, Handler } from '../web/web-types' */
-const { sendJson, sendError, sendServerError } = require('../web/http');
+const { sendAnswer, sendError, sendServerError } = require('../web/http');
 const service = require('./storage-service');
 
 /** @type {Endpoint} */
 function getStorage(request, response) {
-  try { sendJson(response, 200, service.storageUse()); } catch (error) { sendServerError(response, error); }
+  try { sendAnswer(response, 'GET /api/storage', service.storageUse()); } catch (error) { sendServerError(response, error); }
 }
 
 // the POST. Returns false when the request is not it.
@@ -19,7 +19,7 @@ function handleStorageChanges(request, response, url) {
   try {
     const result = service.deleteDaysBefore(url.searchParams.get('day'));
     if (!result) sendError(response, 400, 'day is a day (YYYY-MM-DD), at most today');
-    else sendJson(response, 200, result);
+    else sendAnswer(response, 'POST /api/storage/delete-before', result);
   } catch (error) {
     sendServerError(response, error);
   }

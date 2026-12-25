@@ -4,13 +4,13 @@
 //                     channel looks; null when there is none) and the command that updates
 'use strict';
 /** @import { Endpoint } from '../web/web-types' */
-const { sendJson, sendServerError } = require('../web/http');
+const { sendAnswer, sendServerError } = require('../web/http');
 const service = require('./updates-service');
 
 /** @type {Endpoint} */
 async function getUpdate(request, response) {
   try {
-    sendJson(response, 200, await service.updateStatus());
+    sendAnswer(response, 'GET /api/update', await service.updateStatus());
   } catch (error) {
     sendServerError(response, error);
   }

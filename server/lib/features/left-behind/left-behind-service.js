@@ -4,7 +4,7 @@
 'use strict';
 /**
  * @import { Session } from '../sessions/session-types'
- * @import { LeftScratchpad, LeftWorktree, MeasuredFolder, UntrackedFiles } from './left-behind-types'
+ * @import { LeftOfAllSessions, LeftOfSession, MeasuredFolder } from './left-behind-types'
  */
 const path = require('path');
 const { sessions, isAgentOpen } = require('../sessions/sessions');
@@ -32,7 +32,7 @@ function scratchpadOf(session) {
 }
 
 // { scratchpad: { path, files, bytes, lastChange, largest } or null, worktrees, untracked: { count, files } } (worktrees.js)
-/** @type {(session: Session) => Promise<{ scratchpad: MeasuredFolder | null, worktrees: LeftWorktree[], untracked: UntrackedFiles }>} */
+/** @type {(session: Session) => Promise<LeftOfSession>} */
 const sessionLeftBehind = session => shared('session ' + session.id, async () => {
   const [scratchpad, worktrees] = await Promise.all([scratchpadOf(session), leftWorktrees([session], [...sessions.values()])]);
   return { scratchpad, worktrees, untracked: await untrackedFilesOf(session, worktrees) };
@@ -41,7 +41,7 @@ const sessionLeftBehind = session => shared('session ' + session.id, async () =>
 // What all the loaded sessions left: { scratchpads: [{ session, open, last, path, files, moreFiles?, bytes }], worktrees }.
 // The largest scratchpads come first, and empty ones are left out. session: its id, of the last active one when a folder is
 // of several; open: its agent runs
-/** @type {() => Promise<{ scratchpads: LeftScratchpad[], worktrees: LeftWorktree[] }>} */
+/** @type {() => Promise<LeftOfAllSessions>} */
 const allLeftBehind = () => shared('all', async () => {
   const all = [...sessions.values()];
   /** @type {Map<string, Session>} */

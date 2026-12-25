@@ -45,6 +45,13 @@ export interface Agent extends AgentManifest {
   tools: AgentTools;
 }
 
+// what the dashboard gets of it (publicAgents in agents/registry.js)
+export interface PublicAgent extends Pick<Agent, 'id' | 'name' | 'shortName' | 'color' | 'tools' | 'reportsContextWindow' | 'autocompactBuffer' | 'contextNoteKey'> {
+  events: string[]; // of the event contract, that its sessions can have
+  noSystemNoteKey: string | null;
+  instructionsInSystemPrompt: boolean;
+}
+
 // what readSessionFileRow works with (features/sessions/transcript-reader.js)
 export interface SessionFileReader {
   seen: Set<string>;

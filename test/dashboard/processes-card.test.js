@@ -12,7 +12,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js',
+  'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js', 'building-blocks/server-answers.js',
   'features/overview/render/page.js', 'features/overview/render/lists.js', 'features/processes/model.js', 'features/processes/render.js',
 ];
 const program = (pid, name, fields = {}) => ({ pid, depth: 0, isAgent: false, name, args: '', cpu: 0, memory: 1024 ** 2, started: new Date(Date.now() - 120000).toISOString(), ...fields });
@@ -21,8 +21,8 @@ const SESSION = { id: 's1' };
 
 function newPage(answer, page = {}) {
   const asked = [], doc = { hidden: false, ...page };
-  const readJson = async url => { asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const made = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftRunningBadgeHtml, processesCardHtml, refreshProcesses, setProcessesShut, processesView };', ['readJson', 'state', 'document'])(readJson, { frozen: false }, doc);
+  const answerTo = async url => { asked.push(url); if (answer instanceof Error) throw answer; return answer; };
+  const made = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftRunningBadgeHtml, processesCardHtml, refreshProcesses, setProcessesShut, processesView };', ['fetch', 'state', 'document'])(async url => { const body = await answerTo(url); return { ok: true, status: 200, json: async () => body }; }, { frozen: false }, doc);
   const refresh = async () => { made.refreshProcesses(SESSION, () => {}); await new Promise(resolve => setImmediate(resolve)); };
   return { ...made, asked, refresh, card: () => made.processesCardHtml(SESSION) };
 }

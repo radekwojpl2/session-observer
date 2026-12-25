@@ -13,7 +13,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/code-highlight.js',
+  'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/server-answers.js', 'building-blocks/code-highlight.js',
   'features/changes/model.js', 'features/changes/graph.js', 'features/changes/render.js', 'features/changes/controls.js', 'features/linked/model.js',
 ];
 const NAMES = ['changesViewHtml', 'initChangesControls', 'forgetChanges', 'changesView', 'highlightedLines', 'changesGroups', 'changesGraph', 'graphRowHtml', 'restoreChangesScroll'];

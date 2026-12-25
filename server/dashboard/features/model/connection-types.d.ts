@@ -1,6 +1,5 @@
 // Settings → Model: the server's state, and the form before it is saved.
 type ModelState = import('../../../lib/features/model/model-types').ModelState;
-type ModelTestResult = import('../../../lib/features/model/model-types').TestResult;
 
 interface ModelDraft {
   provider: string;

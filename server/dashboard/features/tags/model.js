@@ -39,14 +39,6 @@ function setTagFilter(id) {
   scheduleRender('sessions');
 }
 
-/** @param {string} path @param {unknown} [body] */
-async function tagRequest(path, method = 'GET', body) {
-  const response = await fetch(path, body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const answer = await response.json();
-  if (!response.ok) throw new Error(String(/** @type {{ error?: string }} */ (answer).error || response.status));
-  return answer;
-}
-
 // what changes when tags start or stop showing: the list, the Overview, Usage's groups, the Settings dialog
 function tagsShownChanged() {
   scheduleRender('sessions', 'mid');
@@ -56,7 +48,7 @@ function tagsShownChanged() {
 
 async function loadTagSettings() {
   try {
-    takeTagSettings(/** @type {TagState} */ (await tagRequest('/api/tags')));
+    takeTagSettings(await answerOrThrow('GET /api/tags', {}));
   } catch { /* an older server: no tags */ }
 }
 
@@ -75,7 +67,7 @@ async function saveTagSettings(change) {
   tagView.busy = true;
   renderModelDialog();
   try {
-    takeTagSettings(/** @type {TagState} */ (await tagRequest('/api/tags', 'PUT', change)));
+    takeTagSettings(await answerOrThrow('PUT /api/tags', {}, change));
   } catch (error) {
     tagView.result = { ok: false, text: TEXT.modelSettings.saveFailed(/** @type {Error} */ (error).message) };
   }
@@ -95,7 +87,7 @@ async function tagRecentSessionsAgain() {
   tagView.result = null;
   renderModelDialog();
   try {
-    const answer = /** @type {{ queued: number }} */ (await tagRequest('/api/tags/again', 'POST', { days: TAG_RECENT_DAYS }));
+    const answer = await answerOrThrow('POST /api/tags/again', {}, { days: TAG_RECENT_DAYS });
     tagView.result = { ok: true, text: TEXT.tags.settings.againDone(answer.queued) };
   } catch (error) {
     tagView.result = { ok: false, text: TEXT.tags.settings.againFailed(/** @type {Error} */ (error).message) };
@@ -108,7 +100,7 @@ async function tagRecentSessionsAgain() {
 /** @param {string} sessionId @param {string[]} tags */
 async function saveSessionTags(sessionId, tags) {
   try {
-    await tagRequest(`/api/sessions/${encodeURIComponent(sessionId)}/tags`, 'PUT', { tags });
+    await answerOrThrow('PUT /api/sessions/<id>/tags', { id: sessionId }, { tags });
   } catch (error) {
     console.warn('session-observer: could not save the tags:', /** @type {Error} */ (error).message);
   }

@@ -6,7 +6,7 @@
  * @import { Session, SessionSummary } from './session-types'
  * @import { FocusResult, WindowPicture, WindowText } from '../../building-blocks/process-types'
  */
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { sessions, sessionSummary } = require('./sessions');
 const { setPin } = require('./pins-repository');
 const eventLog = require('../event-log/event-log-service');

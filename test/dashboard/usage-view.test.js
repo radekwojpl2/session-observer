@@ -8,6 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const MODEL = path.join(__dirname, '../../server/dashboard/features/usage/model.js');
+const SERVER_ANSWERS = path.join(__dirname, '../../server/dashboard/building-blocks/server-answers.js');
 const SEARCH = path.join(__dirname, '../../server/dashboard/features/filters/model.js');
 
 function usageSandbox() {
@@ -42,6 +43,7 @@ function usageSandbox() {
     },
   });
   vm.runInContext(fs.readFileSync(SEARCH, 'utf8'), context, { filename: 'filters/model.js' });
+  vm.runInContext(fs.readFileSync(SERVER_ANSWERS, 'utf8'), context, { filename: 'server-answers.js' });
   vm.runInContext(fs.readFileSync(MODEL, 'utf8'), context, { filename: 'usage/model.js' });
   return { context, requests, pending, setAnswer: fn => { answerFor = fn; } };
 }
