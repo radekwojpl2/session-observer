@@ -35,7 +35,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
 
       # ---- only when a release PR was just merged: the tag and the release now exist
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ steps.release.outputs.release_created }}
         with:
           ref: ${{ steps.release.outputs.tag_name }}
@@ -74,7 +74,7 @@ jobs:
 
       # `npx session-observer@latest update` (and pnpm dlx, yarn dlx, bunx) runs the package published here.
       # No registry-url: setup-node would then write an auth-token line to .npmrc, and Trusted Publishing needs none.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ steps.release.outputs.release_created }}
         with:
           node-version: 24

@@ -1,0 +1,7 @@
+# kept out of the Codex plugin: local artifacts and secrets
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+.idea/
