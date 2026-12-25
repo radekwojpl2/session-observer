@@ -109,6 +109,8 @@ function parse(html, root) {
 // Home over these sessions (as /api/sessions sends them). store: the browser's settings; host: the page's address.
 // run(code) evaluates in the page; draw() draws the view and returns its box; requests lists the URLs asked for.
 function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } = {}) {
+  // Running shows windows unless the test asks for its first choice, Cards (store: { 'so.missionControlMode': 'cards' })
+  store['so.missionControlMode'] ??= 'picture';
   const byId = new Map(), requests = [];
   const elementOf = id => { if (!byId.has(id)) { byId.set(id, new Element('div')); byId.get(id).id = id; } return byId.get(id); };
   const root = new Element('html'), body = root.insertBefore(new Element('body'), null);

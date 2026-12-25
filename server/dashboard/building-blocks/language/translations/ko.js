@@ -29,7 +29,7 @@ TRANSLATIONS.ko = (() => {
       behindText: '이 창에서 다른 탭이 앞에 있어 텍스트를 보여 줍니다.',
       minimizedText: '창이 최소화되어 있어 텍스트를 보여 줍니다.',
       noPictureText: 'macOS가 아직 Session Observer의 화면 기록을 허용하지 않아 텍스트를 보여 줍니다. 이미지를 보려면 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.',
-      modeLabel: '창 표시 방식', mode: { picture: '이미지', text: '텍스트' },
+      modeLabel: '에이전트 표시 방식', mode: { cards: '카드', picture: '이미지', text: '텍스트' },
       reason: { minimized: '창이 최소화되어 있습니다.', nowindow: '에이전트의 창을 찾을 수 없습니다.', gone: '에이전트가 더 이상 실행되고 있지 않습니다.', ended: '에이전트가 더 이상 실행되고 있지 않습니다.', unknown: '이 세션은 Session Observer가 창을 찾을 수 있기 전에 시작되었습니다. 다시 시작하거나 재개해 주세요.', unsupported: '창 이미지는 Windows와 macOS에서만 사용할 수 있습니다.', failed: '창 이미지를 가져올 수 없습니다.', noconsole: '이 에이전트에는 텍스트를 읽을 터미널이 없습니다.', textFailed: '터미널의 텍스트를 읽을 수 없습니다.', screenRecording: 'macOS가 Session Observer의 화면 기록을 허용하지 않습니다. 대시보드를 시작한 앱(보통 터미널)을 시스템 설정 → 개인정보 보호 및 보안 → 화면 기록에서 켜고 그 앱을 다시 시작하세요.', automation: 'macOS가 Session Observer의 터미널 읽기를 허용하지 않습니다. 시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 허용하세요.', notext: '이 터미널은 Session Observer가 텍스트를 읽도록 허용하지 않습니다. macOS에서 텍스트는 터미널과 iTerm2에서 사용할 수 있습니다.' },
     },
     modelOpen: '모델…',

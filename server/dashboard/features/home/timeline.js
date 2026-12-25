@@ -146,7 +146,19 @@ function homeTimelineToolsHtml() {
 }
 
 // the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
-function homeTimelineHtml(shown) {
+// Finished sessions are folded away, but for the newest few, until you ask for them; with a filter or a search on, all
+// that match show.
+const HOME_ENDED_SHOWN = 3;
+let homeAllEndedShown = false;
+function foldEnded(shown) {
+  if (homeAllEndedShown || filtersActive()) return { kept: shown, folded: 0 };
+  const quiet = shown.filter(session => !isSessionRunning(session)).sort((a, b) => (b.last || '').localeCompare(a.last || ''));
+  const folded = new Set(quiet.slice(HOME_ENDED_SHOWN));
+  return { kept: shown.filter(session => !folded.has(session)), folded: folded.size };
+}
+
+function homeTimelineHtml(all) {
+  const { kept: shown, folded } = foldEnded(all);
   if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}${homeResetHtml()}</div>`;
   const now = Date.now();
   const axis = homeAxis(shown, now);
@@ -167,7 +179,8 @@ function homeTimelineHtml(shown) {
   const marks = axis.marks.map(mark => `<span style="left:${pctText(axisPct(axis, mark.at))}">${escapeHtml(mark.label)}</span>`).join('');
   const lines = axis.marks.map(mark => `<i style="left:${pctText(axisPct(axis, mark.at))}"></i>`).join('');
   const more = earlier ? `<button class="htl-earlier" type="button" data-home-span="all">${escapeHtml(TEXT.home.timeline.earlier(earlier))}</button>` : '';
+  const ended = folded || homeAllEndedShown ? `<button class="htl-earlier htl-ended" type="button" data-home-ended aria-expanded="${homeAllEndedShown}">${escapeHtml(folded ? TEXT.home.more(folded) : TEXT.collapse)}</button>` : '';
   return `<div class="htl"><div class="htl-axis"><span class="htl-label"></span>`
     + `<span class="htl-track">${marks}<b class="htl-now">${escapeHtml(TEXT.home.timeline.now)}</b></span></div>`
-    + `<div class="htl-body"><div class="htl-grid" aria-hidden="true">${lines}<b class="htl-nowline"></b></div><ul class="htl-rows">${rows}</ul></div>${more}</div>`;
+    + `<div class="htl-body"><div class="htl-grid" aria-hidden="true">${lines}<b class="htl-nowline"></b></div><ul class="htl-rows">${rows}</ul></div>${more}${ended}</div>`;
 }

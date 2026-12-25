@@ -27,6 +27,13 @@ function goToWaits() {
   first?.scrollIntoView({ block: 'center' });
 }
 
+// one of the numbers at the top of Home
+function pickHomeState(activity) {
+  if (activity === 'needsYou') return goToWaits();
+  homeState = shownHomeState() === activity ? '' : activity;
+  markViewDirty();
+}
+
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
     const collapseButton = event.target.closest('[data-home-collapse]');
@@ -44,6 +51,12 @@ function initHomeControls() {
       return deleteSessionFromDashboard(deleteButton);
     }
     if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
+    const stateButton = event.target.closest('[data-home-state]');
+    if (stateButton) return pickHomeState(stateButton.dataset.homeState);
+    if (event.target.closest('[data-home-ended]')) {
+      homeAllEndedShown = !homeAllEndedShown;
+      return markViewDirty();
+    }
     const spanButton = event.target.closest('[data-home-span]');
     if (spanButton) return setHomeSpan(spanButton.dataset.homeSpan);
     if (event.target.closest('details[data-home-reports] > summary')) {

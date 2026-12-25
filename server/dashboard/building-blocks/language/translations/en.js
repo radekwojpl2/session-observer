@@ -32,7 +32,7 @@ TRANSLATIONS.en = (() => {
       behindText: 'Another tab is in front in this window: this shows its text.',
       minimizedText: 'The window is minimized: this shows its text.',
       noPictureText: 'macOS does not let Session Observer record the screen yet, so this shows the text. To see pictures, turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.',
-      modeLabel: 'Show each window as', mode: { picture: 'Picture', text: 'Text' },
+      modeLabel: 'Show agents as', mode: { cards: 'Cards', picture: 'Picture', text: 'Text' },
       reason: { minimized: 'The window is minimized.', nowindow: 'Could not find the agent\'s window.', gone: 'The agent is no longer running.', ended: 'The agent is no longer running.', unknown: 'This session started before Session Observer could find its window: start or resume it again.', unsupported: 'Pictures of windows work on Windows and macOS only.', failed: 'Could not take a picture of the window.', noconsole: 'This agent has no terminal to read text from.', textFailed: 'Could not read the text of the terminal.', screenRecording: 'macOS does not let Session Observer record the screen: turn on the app the dashboard was started from (usually your terminal) in System Settings → Privacy & Security → Screen Recording, then restart that app.', automation: 'macOS does not let Session Observer read the terminal: allow it in System Settings → Privacy & Security → Automation.', notext: 'This terminal does not let Session Observer read its text: on macOS, text works in Terminal and iTerm2.' },
     },
     modelOpen: 'Model…',

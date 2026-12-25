@@ -33,7 +33,7 @@ TRANSLATIONS.pl = (() => {
       behindText: 'W tym oknie na wierzchu jest inna karta: tu widać tekst tej sesji.',
       minimizedText: 'Okno jest zminimalizowane: tu widać jego tekst.',
       noPictureText: 'macOS nie pozwala jeszcze Session Observer nagrywać ekranu, więc tu widać tekst. Aby zobaczyć podgląd, włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.',
-      modeLabel: 'Pokazuj każde okno jako', mode: { picture: 'Obraz', text: 'Tekst' },
+      modeLabel: 'Pokazuj agentów jako', mode: { cards: 'Karty', picture: 'Obraz', text: 'Tekst' },
       reason: { minimized: 'Okno jest zminimalizowane.', nowindow: 'Nie znaleziono okna agenta.', gone: 'Agent już nie działa.', ended: 'Agent już nie działa.', unknown: 'Ta sesja zaczęła się, zanim Session Observer mógł znaleźć jej okno: uruchom ją lub wznów ponownie.', unsupported: 'Podgląd okien działa tylko w systemach Windows i macOS.', failed: 'Nie udało się zrobić zdjęcia okna.', noconsole: 'Ten agent nie ma terminala, z którego da się odczytać tekst.', textFailed: 'Nie udało się odczytać tekstu terminala.', screenRecording: 'macOS nie pozwala Session Observer nagrywać ekranu: włącz aplikację, z której uruchomiono panel (zwykle terminal), w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu, a potem uruchom ją ponownie.', automation: 'macOS nie pozwala Session Observer odczytać terminala: zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja.', notext: 'Ten terminal nie pozwala Session Observer odczytać swojego tekstu: w macOS tekst działa w Terminalu i iTerm2.' },
     },
     modelOpen: 'Model…',

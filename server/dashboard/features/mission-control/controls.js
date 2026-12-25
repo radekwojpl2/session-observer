@@ -11,7 +11,7 @@
 // only its picture.
 const SCREEN_REFRESH_MS = 1500;
 const SCREEN_WIDTH_STEP = 160; // the width asked for, rounded up to this, so one picture serves tiles of near sizes
-let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.missionControlMode)) ? storage.get(SETTING_KEYS.missionControlMode) : 'picture';
+let screenMode = SCREEN_MODES.includes(storage.get(SETTING_KEYS.missionControlMode)) ? storage.get(SETTING_KEYS.missionControlMode) : 'cards';
 // session id → { url?: object URL of the newest picture, window?: which window it is, reason?: why there is no
 // picture, minimized?: the window is, inFront?: its tab is (null: can't tell), screen?: the newest text, textReason?: why there is no text, noConsoleAt?: when the server said it has no console }
 const screenPictures = new Map();

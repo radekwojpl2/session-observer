@@ -64,6 +64,27 @@ function waitTitle(wait) {
 // in which subagent a wait is, or ''
 const waitPlaceHtml = wait => (wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '');
 
+// The numbers at the top: how many running agents are in each state. A click shows only those, in Running and in the
+// timeline, and a second click shows all again; the one for "needs you" goes to what waits. One nobody is in is off.
+const HOME_STATES = ['needsYou', 'working', 'yourTurn', 'idle'];
+let homeState = '';
+const countInState = activity => [...state.sessions.values()].filter(session => sessionActivity(session) === activity).length;
+const shownHomeState = () => (homeState && countInState(homeState) ? homeState : ''); // the last one left it: all show again
+const isInHomeState = session => !shownHomeState() || sessionActivity(session) === homeState;
+function homeNumbersHtml() {
+  return `<div class="hnums">${HOME_STATES.map(activity => {
+    const count = countInState(activity), pressed = activity === 'needsYou' ? '' : ` aria-pressed="${shownHomeState() === activity}"`;
+    return `<button class="hnum hnum-${activity}" type="button" data-home-state="${activity}"${pressed}${count ? '' : ' disabled'}><b>${count}</b><span>${escapeHtml(TEXT.sessionState[activity])}</span></button>`;
+  }).join('')}</div>`;
+}
+
+// one wait at the top of Home: what it asks, in which subagent and since when, then its command as code, or its question
+function bigWaitHtml(wait) {
+  const text = wait.text ? escapeHtml(wait.text) + (wait.text.length >= WAIT_TEXT_MAX ? '…' : '') : '';
+  return `<span class="hwait hwait-${escapeHtml(wait.kind)}"><span class="hwait-what">${escapeHtml(waitTitle(wait))}${waitPlaceHtml(wait)}${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</span>`
+    + `${text ? `<span class="hwait-text${wait.kind === 'permission' ? ' mono' : ''}">${text}</span>` : ''}</span>`;
+}
+
 // one wait, under the session's name: what it asks, its command or question, in which subagent, since when. The text is
 // all there, over as many lines as it needs, as you decide on it; "…" when the server cut it.
 function waitHtml(wait) {
@@ -86,12 +107,11 @@ function needsYouHtml(sessions) {
     return `<section class="hsec hneeds hneeds-empty" data-item="clear"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(TEXT.home.allClear)}</span></section>`;
   }
   const tiles = waiting.map(session => `<div class="hneed" data-item="${escapeHtml(session.id)}">
-      <span class="hneed-icon">${HOME_ALERT_SVG}</span>
       <button class="hneed-open" type="button" ${openAttributes(session)}>
         <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>${waitProjectHtml(session)}
-        ${session.needsYou.map(waitHtml).join('')}
+        ${session.needsYou.map(bigWaitHtml).join('')}
       </button>
-      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : HOME_OPEN_SVG}
+      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : `<button class="hneed-focus vbtn-primary" type="button" ${openAttributes(session)}>${escapeHtml(TEXT.home.open)}</button>`}
     </div>`).join('');
   return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · '),
     extra: `<kbd class="hkey" title="${escapeHtml(TEXT.shortcuts.needsYouSession)}">u</kbd>` },
@@ -157,32 +177,29 @@ function homeReportsHtml() {
     () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
 }
 
-// the view's header on the band: "Home", then how many agents run, work and wait on you (every loaded session, as the
-// Needs you section counts them; Running says "2 of 3" when it shows fewer), and how many sessions the range holds
+// the view's header on the band: "Home", how many agents run and how many sessions the range holds, then the numbers
+// (every loaded session, as the Needs you section counts them; Running says "2 of 3" when it shows fewer)
 function homeHeaderHtml(shownCount) {
-  const all = [...state.sessions.values()];
   const running = runningSessions().length;
-  const working = all.filter(session => sessionActivity(session) === 'working').length;
-  const waiting = sessionsNeedingYou(all).length;
   const rangeKey = HOME_RANGE_TEXT[state.rangeMs];
-  const agents = [running ? TEXT.home.running(running) : TEXT.home.noneRunning, working ? TEXT.home.working(working) : '', waiting ? TEXT.home.waiting(waiting) : ''].filter(Boolean).join(', ');
+  const agents = running ? TEXT.home.running(running) : TEXT.home.noneRunning;
   const sessions = rangeKey ? TEXT.home.sessionsIn(shownCount, TEXT[rangeKey]) : TEXT.home.sessionsAll(shownCount);
   return `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2>`
-    + `<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}</div></div></header>`;
+    + `<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}</div>${homeNumbersHtml()}</div></header>`;
 }
 
 // running: Home's Running section (runningTilesHtml), which app/views.js passes in
 function homeViewHtml(running = '') {
   const matching = homeMatchingSessions();
   const cutoff = rangeCutoffIso();
-  const shown = matching.filter(session => !cutoff || (session.last || '') >= cutoff);
+  const shown = matching.filter(session => !cutoff || (session.last || '') >= cutoff), inState = shown.filter(isInHomeState);
   const pinned = matching.filter(session => session.pinned).sort(byActivityThenRecent);
   const pins = pinned.length
     ? homeSectionHtml('pinned', 'hpins', { title: TEXT.home.pinned, count: pinned.length, summary: pinned.map(homeSessionName).join(' · ') },
       () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
   const sessions = homeSectionHtml('sessions', 'hsessions', {
-    title: TEXT.sessions, count: shown.length, summary: TEXT.home.timeline.hint,
+    title: TEXT.sessions, count: inState.length < shown.length ? TEXT.home.partOf(inState.length, shown.length) : shown.length, summary: TEXT.home.timeline.hint,
     extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml()}` : '',
-  }, () => homeTimelineHtml(shown));
+  }, () => homeTimelineHtml(inState));
   return `<div class="home">${homeHeaderHtml(shown.length)}<div class="home-body">${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

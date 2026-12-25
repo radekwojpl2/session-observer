@@ -4,7 +4,8 @@
 // (Focus); a session's name opens it on its Route. Pictures and text are not in the HTML: features/mission-control/controls.js
 // fetches them and puts them in (data-live), so a redraw of Home leaves them as they are.
 //   With a model on, Summary shows each running agent as a card in place of its window (summary-card.js).
-const SCREEN_MODES = ['picture', 'text', 'summary'];
+//   Cards, the first choice, shows what each agent does now, with no window (activity-card.js).
+const SCREEN_MODES = ['cards', 'picture', 'text', 'summary'];
 
 // the running sessions whose window the server can picture, as Home filters them (agent, search); none in a dashboard
 // opened from another machine, as the server pictures windows only for its own
@@ -14,15 +15,21 @@ const picturedSessions = () => (isRemoteDashboard() ? [] : homeMatchingSessions(
 const canPictureHere = () => (isRemoteDashboard() ? false : state.canPictureWindows);
 
 // the mode the tiles show. Summary needs a model: with it off, the choice is kept and pictures show. Where no window can
-// ever be shown, a model that is on shows cards whatever the choice.
+// ever be shown, Summary shows with a model on and Cards without one, whatever the choice.
 function shownScreenMode() {
   const modelUnknown = !modelConnectionView.answer; // the page just opened: the choice stands until the server answers
   if (screenMode === 'summary') return isModelOn() || modelUnknown ? 'summary' : 'picture';
-  return isModelOn() && canPictureHere() === false ? 'summary' : screenMode;
+  if (canPictureHere() === false) return isModelOn() ? 'summary' : 'cards';
+  return screenMode;
 }
 
-// the sessions with a tile, what needs you first: in Summary every running one, as a card needs no window
+// the sessions with a tile, what needs you first: in Summary every running one, as a card needs no window. In Cards all
+// but those that wait on you, as they stand above, by project, so none moves when an agent changes its state.
 function missionControlSessions() {
+  if (shownScreenMode() === 'cards') {
+    const running = homeMatchingSessions().filter(session => isSessionRunning(session) && !waitsOf(session).length && isInHomeState(session));
+    return projectTree(running).flatMap(project => project.sessions.sort((a, b) => (a.started || '').localeCompare(b.started || '')));
+  }
   const shown = shownScreenMode() === 'summary' ? homeMatchingSessions().filter(isSessionRunning) : picturedSessions();
   return shown.sort(byNeedsYouThenStart);
 }
@@ -108,15 +115,15 @@ function runningProjectHtml(project) {
     + `${shut ? '' : `<ul class="mc-grid">${project.sessions.map(screenTileHtml).join('')}</ul>`}</section>`;
 }
 
-// Home's Running section (app/views.js puts it in homeViewHtml), by project: none when no agent runs, or where no window can ever be
-// shown (canPictureHere) and no model is on for cards; collapsed, it shows no tiles, so no picture is fetched
+// Home's Running section (app/views.js puts it in homeViewHtml), by project: none when no agent runs; collapsed, it shows no tiles, so no picture is fetched
 function runningTilesHtml() {
-  const shown = missionControlSessions(), running = runningSessions().length;
-  if (!shown.length && (!running || (!canPictureHere() && shownScreenMode() !== 'summary'))) return '';
+  const cards = shownScreenMode() === 'cards';
+  const shown = missionControlSessions(), running = runningSessions().filter(session => !cards || !waitsOf(session).length).length;
+  if (!shown.length && !running) return '';
   // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
     title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl.intro,
     summary: shown.map(homeSessionName).join(' · '),
-  }, () => (shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
+  }, () => (shown.length && cards ? `<ul class="ac-grid">${shown.map(activityCardHtml).join('')}</ul>` : shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
     : `<p class="mc-none">${escapeHtml(TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));
 }
