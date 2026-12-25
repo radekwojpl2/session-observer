@@ -64,7 +64,7 @@ for (const f of walk(path.join(ROOT, 'server', 'dashboard')).map(p => rel(p).sli
 {
   const read = name => fs.readFileSync(path.join(ROOT, 'server', 'dashboard', name), 'utf8');
   const elementTypes = new Map([...read('building-blocks/page-elements.d.ts').matchAll(/^  (\w+): HTML(\w*)Element;/gm)].map(([, id, type]) => [id, type]));
-  const elementTags = new Map([...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<([a-z0-9]+)\b[^>]*?\sid="([^"]+)"/g)].map(([, tag, id]) => [id, tag]));
+  const elementTags = new Map([...html.matchAll(/<!--[\s\S]*?-->|<([a-z0-9]+)\b[^>]*?\sid="([^"]+)"/g)].flatMap(([, tag, id]) => (id ? [[id, tag]] : [])));
   for (const [id, type] of elementTypes) {
     const tag = type === 'Anchor' ? 'a' : type.toLowerCase();
     if (!elementTags.has(id)) fail(`server/dashboard/building-blocks/page-elements.d.ts: server/dashboard.html has no element "${id}"`);
