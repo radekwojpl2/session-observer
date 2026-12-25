@@ -38,6 +38,18 @@ async function setSessionPin(id, pin, button) {
   }
 }
 
+// why the last Focus failed, beside its button until the next one or FOCUS_FAILURE_MS: { id, place, text }. place: where
+// the button was ('list', 'pin' or 'view'), as a session can have one in each.
+const FOCUS_FAILURE_MS = 30000;
+let focusFailure = null;
+function showFocusFailure(failure) {
+  focusFailure = failure;
+  scheduleRender('sessions', 'header');
+  if (failure) setTimeout(() => { if (focusFailure === failure) showFocusFailure(null); }, FOCUS_FAILURE_MS);
+}
+const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id === session.id && focusFailure.place === place
+  ? `<p class="focus-failed" role="alert">${escapeHtml(focusFailure.text)}</p>` : '');
+
 const sessionsBeingFocused = new Set();
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
 /** @param {HTMLElement} pressed a button, or a whole card of Mission control */
@@ -46,6 +58,8 @@ async function focusSessionWindow(pressed) {
   if (sessionsBeingFocused.has(id)) return;
   sessionsBeingFocused.add(id);
   if (button) button.disabled = true;
+  const place = pressed.closest('#sessions') ? 'list' : pressed.closest('.hpins') ? 'pin' : 'view';
+  if (focusFailure) showFocusFailure(null);
   let failure;
   try {
     const { answer, error, status } = await askServer('POST /api/sessions/<id>/focus', { id });
@@ -58,7 +72,7 @@ async function focusSessionWindow(pressed) {
     sessionsBeingFocused.delete(id);
     if (button) button.disabled = false;
   }
-  alert(failure);
+  showFocusFailure({ id, place, text: failure });
 }
 
 /** @param {HTMLButtonElement} button */

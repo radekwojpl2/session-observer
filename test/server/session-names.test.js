@@ -37,6 +37,17 @@ test('no name from the agent: the title is the start of the first prompt', () =>
   assert.equal(summary.agentTitle, null);
 });
 
+test('Claude Code: a prompt it sends itself is not the one you sent', () => {
+  send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'review the page' });
+  for (const prompt of ['<task-notification>\n<task-id>b1</task-id>', '<agent-message from="a1">[Subagent hand-back] done</agent-message>']) {
+    send('N-own', 'claude', 'UserPromptSubmit', { prompt });
+    assert.equal(summaryOf('N-own').lastPrompt, 'review the page');
+  }
+  assert.equal(summaryOf('N-own').turns, 3, 'each one still starts a turn');
+  send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'what is <task-notification>?' });
+  assert.equal(summaryOf('N-own').lastPrompt, 'what is <task-notification>?');
+});
+
 test("Claude Code: the transcript's last ai-title line names the session, and a new one renames it", () => {
   const transcript = path.join(DIR, 'claude.jsonl');
   appendLines(transcript, [

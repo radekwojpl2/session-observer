@@ -18,7 +18,8 @@ Terms that the dashboard and these docs use. arc42 section 12.
 | Problem | An error event, or a permission that was refused. |
 | Needs you | The session waits for you: a permission, a question, or an MCP server that asks for input. It counts for as long as the agent is open. After 30 quiet minutes with no open agent known, Home says that it may still be waiting. |
 | Running agent | An agent whose session did not end, and that is open or had an event in the last 30 minutes. Home counts these. |
-| Idle | The agent is open and asks nothing, but its session had no event for 30 minutes. |
+| Working | A turn runs, or its subagents still run after it. When nothing happened for 3 minutes, its card on Home says for how long, and in amber from 10 minutes: a long command, or an agent that is stuck. |
+| Idle | The agent is open, no turn runs, and its session had no event for 30 minutes. |
 | Inactive | The session had no event for 30 minutes, and no open agent is known for it. |
 
 ## Context and cost
@@ -58,7 +59,7 @@ Terms that the dashboard and these docs use. arc42 section 12.
 | Focus | Brings the window of an agent to the front. Windows and macOS. |
 | Live window | The picture of an agent's window, or the text of its terminal, on Home. |
 | Pin | Keeps a session when old days are deleted. |
-| Freeze | Stops live updates. New events wait until you unfreeze. |
+| Freeze | Stops live updates. New events wait until you unfreeze. What needs you on Home stays live. |
 | Baseline | Session A in Compare. The other sessions are compared with it. |
 | Report | The HTML page that an agent sends back after Analyze. |
 | Preference profile | Your settings for Analyze reports: who you are, what matters most, language, length, layout. |

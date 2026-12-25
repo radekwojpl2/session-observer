@@ -4,12 +4,23 @@
 // follows the range, agent and project filters and search, and the sessions waiting on you don't.
 const HOME_LINK_DEPTH_MAX = 4; // sessions started by started sessions nest this deep; deeper ones stay at the top
 
+// the sessions Home shows: while the page is frozen, as they were then. What waits on you stays live, so a session that
+// waits now, or waited then, is taken as it is now: it never shows both as waiting and as working.
+function homeSessions() {
+  if (!state.frozen || !state.frozenSessions) return [...state.sessions.values()];
+  return [...state.frozenSessions.values()].flatMap(held => {
+    const now = state.sessions.get(held.id);
+    if (!now) return []; // deleted
+    return [waitsOf(now).length || waitsOf(held).length ? now : held];
+  });
+}
+
 // the running agents of every loaded session: the header of Home and its Running section count these
-const runningSessions = () => [...state.sessions.values()].filter(isSessionRunning);
+const runningSessions = () => homeSessions().filter(isSessionRunning);
 
 // Search, agent and project filters apply to both the project tree and pinned sessions.
 function homeMatchingSessions() {
-  return [...state.sessions.values()]
+  return homeSessions()
     .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) && isProjectShown(session))
     .filter(session => sessionMatchesSearch(session));
 }

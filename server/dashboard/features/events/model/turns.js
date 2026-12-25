@@ -155,7 +155,7 @@ function turnMatchesFilters(turn) {
 /** @param {DashboardTurn} turn */
 function isCompactionRunning(turn) {
   const session = state.sessions.get(turn.sessionId);
-  return turn.compacting && !!session && !isQuietSession(session);
+  return turn.compacting && !!session && isLive(session) && !isQuietSession(session);
 }
 
 /** @param {DashboardTurn} turn */

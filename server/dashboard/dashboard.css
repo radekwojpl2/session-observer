@@ -1876,6 +1876,8 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .mc-facts > span + span::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 400; }
 /* how full the context is: a badge, green, amber from 50%, red from 80% (mission-control/render.js) */
 .mc-facts > .mc-ctx { height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.mc-facts > span + .mc-ctx { margin-left: 8px; }
+.mc-facts > span + .mc-ctx::before { content: none; }
 .mc-facts > .mc-ctx.ok { background: color-mix(in srgb, var(--h-green) 16%, transparent); color: var(--h-green); }
 .mc-facts > .mc-ctx.mid { background: var(--h-amber-bg); color: var(--h-amber); }
 .mc-facts > .mc-ctx.warn { background: color-mix(in srgb, var(--h-red) 16%, transparent); color: var(--h-red); }
@@ -2648,6 +2650,9 @@ a.vrow { color: inherit; }
 .ac-prompt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); overflow-wrap: anywhere; }
 .ac-call { overflow: hidden; padding: 7px 11px; border-radius: 10px; background: var(--h-proj); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .ac.act-idle .ac-call { color: var(--muted); }
+/* a working agent with no event for a while; in amber once it may be stuck */
+.ac-quiet { color: var(--muted); font-size: 13px; }
+.ac-quiet.long { color: var(--h-amber); font-weight: 600; }
 .ac-foot { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-top: auto; }
 .ac-foot .hneed-project { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; }
 .ac-foot .mc-facts { flex: 1; margin: 0; }
@@ -2675,6 +2680,21 @@ a.vrow { color: inherit; }
 .smore { display: block; margin: 0 0 2px 16px; padding: 3px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; line-height: 18px; }
 .smore:hover { background: var(--panel-2); }
 .smore:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* the connection was lost: Home shows its last state, so nothing on it looks live */
+.home .hneeds-lost { background: var(--h-amber-bg); color: var(--text); }
+.home .hneeds-lost .hneed-icon { background: transparent; }
+.home.lost .hnum:not([aria-pressed="true"]) b { color: var(--muted); }
+.home.lost :is(.dot, .htl-end) { animation: none; }
+.home.lost :is(.ac-state, .mc-state) { color: var(--muted); font-weight: 400; }
+.home.lost :is(.ac, .mc-tile) .dot { background: var(--muted); }
+.home.lost :is(.ac, .mc-tile) .dot.on { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.home.lost .hneeds.on { background: var(--panel); color: var(--text); }
+.home.lost .hneeds.on .hneed-focus { background: var(--panel-2); color: var(--text); }
+.home.lost .hneeds.on .hsec-tog svg { stroke: var(--text); }
+/* why Focus failed, under its button */
+.focus-failed { flex: 1 1 100%; margin: 0; font-size: 13px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.home .hsess:has(> .focus-failed) { flex-wrap: wrap; }
+.ac .focus-failed, .mc-tile .focus-failed, .hsess .focus-failed, .sess-list .focus-failed { padding: 8px 12px; border-radius: 10px; background: var(--h-amber-bg, var(--panel-2)); color: var(--text); }
 @media (max-width: 760px) {
   .hnum { padding: 4px 12px 6px 14px; }
   .hnum b { font-size: 32px; }

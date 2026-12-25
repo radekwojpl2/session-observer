@@ -20,8 +20,15 @@ test('the header and Running count the same agents, and the header says how many
   assert.equal(runningCount(box), '3');
 });
 
-test('a quiet open agent that asks nothing is idle, for as long as it is quiet', () => {
+test('a quiet open agent whose turn runs is still working, not idle; with no open agent known it is inactive', () => {
   const page = openHome([idle('two', { busy: true })]);
+  assert.deepEqual([number(page.draw(), 'working'), number(page.box, 'idle')], ['1', '0']);
+  page.setSessions([closed('two', { busy: true })]);
+  assert.equal(page.run("sessionActivity(state.sessions.get('two'))"), 'inactive');
+});
+
+test('a quiet open agent that asks nothing is idle, for as long as it is quiet', () => {
+  const page = openHome([idle('two')]);
   const box = page.draw();
   assert.equal(box.querySelector('.mc-state').textContent, 'idle · 2h');
   assert.match(box.querySelector('.mc-tile').getAttribute('class'), /act-idle/);
