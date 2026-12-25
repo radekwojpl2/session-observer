@@ -9,5 +9,5 @@
     "typeRoots": ["tools/typecheck/node_modules/@types"],
     "types": ["node"]
   },
-  "include": ["server/lib/building-blocks/", "server/lib/features/", "server/lib/agents/"]
+  "include": ["server/lib/building-blocks/", "server/lib/features/", "server/lib/agents/", "scripts/"]
 }

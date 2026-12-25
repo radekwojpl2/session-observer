@@ -10,6 +10,10 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { appendSessionEvent } = require('../server/lib/building-blocks/session-logs');
 
+/** @typedef {[name: string, input: Record<string, unknown>]} ToolCall */
+/** @typedef {ReturnType<typeof createSession>} DemoSession */
+/** @typedef {[ms: number, write: (ts: number) => void]} PlanStep */
+
 const PORT = Number(process.env.DEMO_PORT || 4800);
 const DEMO_DIR = path.join(os.tmpdir(), 'session-observer-demo');
 const SESSION_LOG_DIR = path.join(DEMO_DIR, 'sessions'); // as the hook writes it: one file per session, in day folders
@@ -17,6 +21,7 @@ fs.rmSync(DEMO_DIR, { recursive: true, force: true });
 fs.mkdirSync(DEMO_DIR, { recursive: true });
 
 const MODEL = 'claude-opus-5-5';
+/** @type {ToolCall[]} */
 const TOOLS = [
   ['Read', { file_path: 'src/routes/auth.ts' }], ['Grep', { pattern: 'rateLimit' }], ['Glob', { pattern: 'src/**/*.test.ts' }],
   ['Edit', { file_path: 'src/middleware/limiter.ts' }], ['Write', { file_path: 'src/middleware/limiter.test.ts' }],
@@ -27,6 +32,7 @@ const TOOLS = [
   ['mcp__claude-in-chrome__navigate', { url: 'http://localhost:3000' }], ['mcp__codebase-memory-mcp__search_graph', { name_pattern: 'Limiter' }],
   ['TodoWrite', { todos: [] }],
 ];
+/** @type {ToolCall[]} */
 const SUBAGENT_TOOLS = [
   ['Grep', { pattern: 'router\\.(get|post)' }], ['Glob', { pattern: 'src/routes/**/*.ts' }], ['Read', { file_path: 'src/routes/users.ts' }],
   ['Read', { file_path: 'src/app.ts' }], ['Bash', { command: 'git log --oneline -5 -- src/routes' }],
@@ -34,13 +40,17 @@ const SUBAGENT_TOOLS = [
 const SUBAGENT_TASKS = ['find all route handlers', 'check how auth middleware is wired', 'list existing tests for routes'];
 const FAILURE_RATE = 0.08;
 
+/** @template Item @param {Item[]} list @returns {Item} */
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
+/** @type {(low: number, high: number) => number} */
 const randomBetween = (low, high) => low + Math.random() * (high - low);
+/** @type {(length: number) => string} */
 const randomHex = length => crypto.randomBytes(Math.ceil(length / 2)).toString('hex').slice(0, length); // ids: not Math.random
 let lastId = 0;
 const nextId = () => ++lastId;
 
 // an assistant response as Claude Code writes it to a transcript: usage, and the tools it asked for
+/** @type {(ts: number, tools: string[], stopReason: string, usage: Record<string, number>, extra?: Record<string, unknown>) => string} */
 function transcriptResponse(ts, tools, stopReason, usage, extra = {}) {
   const id = nextId();
   return JSON.stringify({
@@ -50,6 +60,7 @@ function transcriptResponse(ts, tools, stopReason, usage, extra = {}) {
 }
 
 // a made-up session: writes its hook events to the log and its model steps to its transcript
+/** @param {string} id @param {string} project */
 function createSession(id, project) {
   const cwd = `D:/git/${project}`;
   const transcript = path.join(DEMO_DIR, 'projects', `${id}.jsonl`);
@@ -57,12 +68,14 @@ function createSession(id, project) {
   let contextTokens = 18000;
   return {
     id, cwd, transcript,
+    /** @param {number} ts @param {string} event @param {Record<string, unknown>} [data] */
     hook(ts, event, data = {}) {
       const payload = { session_id: id, transcript_path: transcript, cwd, hook_event_name: event, ...data };
       const time = new Date(ts).toISOString();
       appendSessionEvent(SESSION_LOG_DIR, id, time, JSON.stringify({ ts: time, event, session_id: id, data: payload }) + '\n');
     },
     // a subagent's model step: its own transcript under <session>/subagents/, as Claude Code writes it
+    /** @param {number} ts @param {string} agentId @param {string[]} tools @param {string} [stopReason] */
     subagentStep(ts, agentId, tools, stopReason = 'tool_use') {
       const file = path.join(path.dirname(transcript), id, 'subagents', `agent-${agentId}.jsonl`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -70,6 +83,7 @@ function createSession(id, project) {
       fs.appendFileSync(file, transcriptResponse(ts, tools, stopReason, usage, { isSidechain: true, agentId }));
     },
     // a main-agent model step; the context grows a little with each one
+    /** @param {number} ts @param {string[]} tools @param {string} [stopReason] */
     step(ts, tools, stopReason = 'tool_use') {
       contextTokens += 1500 + Math.floor(Math.random() * 4000);
       const usage = { input_tokens: 3, output_tokens: 120 + Math.floor(Math.random() * 900), cache_read_input_tokens: contextTokens - 1200, cache_creation_input_tokens: 1200 };
@@ -80,9 +94,12 @@ function createSession(id, project) {
 
 // One turn as a list of [delay ms, write(ts)], so it can be written instantly (history) or in real time (live).
 // Built on absolute offsets first so parallel subagents can interleave, then turned into delays.
+/** @type {(session: DemoSession, prompt: string, toolCalls: number, subagentsFirst?: number) => PlanStep[]} */
 function planTurn(session, prompt, toolCalls, subagentsFirst = 0) {
+  /** @type {PlanStep[]} */
   const plan = []; // [offset ms, write(ts)]
   let offset = 0;
+  /** @type {(delay: number, write: PlanStep[1]) => void} */
   const after = (delay, write) => { offset += delay; plan.push([offset, write]); };
 
   // a tool call: the model asks for it, the hook sees it start, then finish (or fail)
@@ -99,10 +116,12 @@ function planTurn(session, prompt, toolCalls, subagentsFirst = 0) {
   }
 
   // one subagent from its Agent call to its hand-back; returns when it finished
+  /** @type {(index: number, startsAt: number) => number} */
   function subagent(index, startsAt) {
     const toolUseId = 'toolu_' + nextId(), agentId = 'a' + randomHex(10), task = SUBAGENT_TASKS[(lastId + index) % SUBAGENT_TASKS.length];
     const input = { subagent_type: 'Explore', description: task }, agent = { agent_id: agentId, agent_type: 'Explore' };
     let at = startsAt + 150 + index * 120;
+    /** @type {(delay: number, write: PlanStep[1]) => void} */
     const add = (delay, write) => { at += delay; plan.push([at, write]); };
     add(0, ts => session.hook(ts, 'PreToolUse', { tool_name: 'Agent', tool_input: input, tool_use_id: toolUseId }));
     add(200, ts => session.hook(ts, 'SubagentStart', agent));
@@ -119,6 +138,7 @@ function planTurn(session, prompt, toolCalls, subagentsFirst = 0) {
   }
 
   // several subagents launched together; each runs its own model steps and tool calls, then hands back
+  /** @type {(count: number) => void} */
   function subagents(count) {
     after(randomBetween(900, 2400), ts => session.step(ts, new Array(count).fill('Agent')));
     let lastFinished = offset;
@@ -142,6 +162,7 @@ function planTurn(session, prompt, toolCalls, subagentsFirst = 0) {
 }
 
 // writes a whole plan at once, as if it happened from `start`; returns when it ended
+/** @type {(plan: PlanStep[], start: number) => number} */
 function writeAtOnce(plan, start) {
   let time = start;
   for (const [delay, write] of plan) {
@@ -152,11 +173,13 @@ function writeAtOnce(plan, start) {
 }
 
 // ---------- history ----------
+/** @type {[project: string, prompts: string[]][]} */
 const HISTORY = [
   ['infra', ['Bump Node to 22 in the CI workflow']],
   ['web-ui', ['Make the header sticky on scroll', 'Add a dark mode toggle that remembers the choice', 'Fix the layout shift on the pricing page']],
   ['api-server', ['Add a login endpoint with JWT', 'The auth tests are flaky, find out why']],
 ];
+/** @type {Record<string, DemoSession>} */
 const sessionsByProject = {};
 let clock = Date.now() - 4 * 3600e3;
 for (const [project, prompts] of HISTORY) {
@@ -175,6 +198,7 @@ const server = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'se
 process.on('SIGINT', () => { server.kill(); process.exit(0); });
 process.on('exit', () => server.kill());
 
+/** @type {(ms: number) => Promise<void>} */
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const liveSession = sessionsByProject['api-server'];
 const LIVE_PROMPTS = ['Add rate limiting to the public API', 'Store the limiter counters in Redis', 'Write tests for the limiter', 'Document the new limits in the README'];

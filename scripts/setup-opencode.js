@@ -12,6 +12,6 @@ try {
     console.log(`Installed ${install()}\nRestart OpenCode: its sessions will show on the dashboard (http://127.0.0.1:4777).`);
   }
 } catch (error) {
-  console.error(error.message);
+  console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }

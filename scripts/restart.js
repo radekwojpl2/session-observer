@@ -19,8 +19,10 @@ const pluginRoot = path.join(__dirname, '..');
 // A clone run with --plugin-dir has no version folders, so it restarts itself.
 function newestPluginRoot() {
   const versionsDir = path.dirname(pluginRoot);
+  /** @type {(name: string) => boolean} */
   const isVersion = (name) => /^\d+\.\d+\.\d+$/.test(name);
   if (!isVersion(path.basename(pluginRoot))) return pluginRoot;
+  /** @type {(a: string, b: string) => number} */
   const byVersion = (a, b) => {
     const [pa, pb] = [a, b].map((v) => v.split('.').map(Number));
     for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
@@ -32,9 +34,11 @@ function newestPluginRoot() {
   return versions.length ? path.join(versionsDir, versions[versions.length - 1]) : pluginRoot;
 }
 
+/** @type {(command: string, args: string[]) => string} */
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
 // The processes listening on the port, each with its command line, as "pid<TAB>command line" lines.
+/** @type {(port: number) => string} */
 function listeners(port) {
   if (process.platform === 'win32') {
     const script = `Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | `
@@ -46,7 +50,7 @@ function listeners(port) {
   try {
     pids = run('lsof', ['-t', '-a', `-iTCP:${port}`, '-sTCP:LISTEN']).split('\n');
   } catch (error) {
-    if (error.code !== 'ENOENT') return ''; // lsof exits 1 when nothing listens
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') return ''; // lsof exits 1 when nothing listens
     pids = [...run('ss', ['-Hltnp', `sport = :${port}`]).matchAll(/pid=(\d+)/g)].map((match) => match[1]); // no lsof
   }
   return [...new Set(pids.map(Number).filter(Boolean))]
@@ -56,6 +60,7 @@ function listeners(port) {
 
 // The dashboard on this port: a node process running server/server.js that listens on it. Another program on the
 // port is not stopped.
+/** @type {(port?: number) => number[]} */
 function dashboardPids(port = PORT) {
   try {
     return listeners(port).split(/\r?\n/).filter((line) => SERVER_COMMAND_LINE.test(line))
@@ -63,6 +68,7 @@ function dashboardPids(port = PORT) {
   } catch { return []; }
 }
 
+/** @type {() => Promise<boolean>} */
 function portInUse() {
   return new Promise((resolve) => {
     const socket = net.connect({ port: PORT, host: '127.0.0.1' });

@@ -13,14 +13,17 @@
 //
 // The file points at this copy: run this again after moving it. Restart pi / omp, or run /reload, to load it.
 'use strict';
+/** @import { AgentDir } from '../server/lib/agents/pi/setup' */
 const os = require('os');
 const path = require('path');
 const { agentDirs, install, remove, isSetUp } = require('../server/lib/agents/pi/setup');
 
 // a folder as given on the command line: ~ is the home folder, and a relative path is from here
+/** @type {(dir: string) => string} */
 const expandHome = dir => path.resolve(dir === '~' || /^~[\\/]/.test(dir) ? path.join(os.homedir(), dir.slice(1)) : dir);
 
 function main() {
+  /** @type {Record<string, AgentDir>} */
   const AGENTS = agentDirs();
   const args = process.argv.slice(2);
   const removing = args.includes('--remove');
@@ -54,7 +57,7 @@ function main() {
         console.log(`${agent.name}: installed ${install(agent, dataDir)}${dataDir ? `, logging to ${dataDir}` : ''}`);
       }
     } catch (error) {
-      console.error(error.message);
+      console.error(/** @type {Error} */ (error).message);
       ok = false;
     }
   }

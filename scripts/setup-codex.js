@@ -21,6 +21,6 @@ try {
     console.log('If you move or update this folder, run this script again from the new place.');
   }
 } catch (error) {
-  console.error(error.message);
+  console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }
