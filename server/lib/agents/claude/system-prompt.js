@@ -1,7 +1,7 @@
 // What the model is told before the conversation: the system prompt and tool definitions (when this Claude Code
 // version records the request shape in the transcript), the instruction files, and the lists of what it can use.
 'use strict';
-/** @import { DeferredTools, Fields, InstructionFile, Listed, Prelude } from '../kit/agent-types' */
+/** @import { Fields, InstructionFile, Listed, Prelude } from '../kit/agent-types' */
 const { isRecord, list, record, str } = require('../../building-blocks/json-guards');
 const { clipText } = require('../../building-blocks/transcript-rows');
 const { readListingLines } = require('../kit/listing-lines');

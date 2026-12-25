@@ -22,7 +22,7 @@ export interface NodeFields {
   type: string;
   startTime?: string;
   endTime?: string;
-  durationMs?: number | null;
+  durationMs?: number | null | undefined;
   subagentId?: string | null;
   // Prompt, ModelText
   text?: string | null;
@@ -35,7 +35,7 @@ export interface NodeFields {
   outputChars?: number;
   status?: string;
   error?: unknown;
-  interrupted?: boolean | null;
+  interrupted?: boolean | null | undefined;
   // ModelStep
   tokens?: { contextTokens?: unknown };
   // Event
@@ -49,13 +49,13 @@ export interface TimelineNode extends NodeFields {
 
 export interface CompactionFields extends NodeFields {
   index: number;
-  trigger?: string | null;
+  trigger?: string | null | undefined;
   customInstructions?: string;
   tokensBefore?: unknown;
   contextTokensAfter?: unknown;
   turnBefore: number;
   turnAfter?: number;
-  summary?: string;
+  summary?: string | undefined;
 }
 
 export type CompactionNode = CompactionFields & { turn: number };

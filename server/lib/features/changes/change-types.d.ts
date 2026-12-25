@@ -108,7 +108,7 @@ export interface CallRange {
   after?: string | null;
   until?: string | null;
   seq?: number | null;
-  changedAt?: string | null;
+  changedAt?: string | null | undefined;
   isDeleted?: boolean;
 }
 
@@ -157,8 +157,8 @@ export interface OwnFile {
 interface FolderState {
   state: string;
   error?: string;
-  branch?: string | null;
-  head?: string | null;
+  branch?: string | null | undefined;
+  head?: string | null | undefined;
 }
 
 export interface Uncommitted extends FolderState {
@@ -178,8 +178,8 @@ export interface ShownFile {
   path: string;
   oldPath?: string;
   status: string;
-  added?: number | null;
-  removed?: number;
+  added?: number | null | undefined;
+  removed?: number | undefined;
   binary?: boolean;
   secret?: boolean;
   stamp?: string;
@@ -187,11 +187,11 @@ export interface ShownFile {
 }
 
 export interface ShownChanges extends FolderState {
-  folder?: string;
-  repository?: number | null;
-  files?: ShownFile[];
-  others?: number;
-  left?: number;
+  folder?: string | undefined;
+  repository?: number | null | undefined;
+  files?: ShownFile[] | undefined;
+  others?: number | undefined;
+  left?: number | undefined;
 }
 
 export interface SessionChanges {

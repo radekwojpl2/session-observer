@@ -47,9 +47,9 @@ export interface Connection {
 
 export interface ChatRequest extends Connection {
   messages: Message[];
-  maxTokens?: number;
+  maxTokens?: number | undefined;
   timeoutMs: number;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 }
 
 export interface Answer {

@@ -5,7 +5,7 @@ interface RouteStop {
   index: number;
   position: number; // px along the route before it wraps
   lane: number; // 0: the main line
-  previousIndex?: number | null;
+  previousIndex?: number | null | undefined;
   forkFromIndex?: number | null;
   mergeFromIndex?: number;
   onBranch?: RouteBranch | null;
@@ -15,13 +15,13 @@ interface RouteStop {
   isPending?: boolean;
   group?: string;
   label?: string;
-  detail?: string;
+  detail?: string | undefined;
   tooltip?: string;
   text?: string;
   tech?: string | null;
   techs?: string[];
-  toolUseId?: string | null;
-  agentDescription?: string;
+  toolUseId?: string | null | undefined;
+  agentDescription?: string | undefined;
   startedAt?: number;
   durationMs?: number;
   running?: boolean;
@@ -50,7 +50,7 @@ interface RouteBranch {
 
 interface WrittenText {
   text: string;
-  kind?: string | null;
+  kind?: string | null | undefined;
   ts: number;
 }
 
