@@ -357,7 +357,7 @@ function claude(bin, args, { capture = false } = {}) {
 function claudeJson(bin, args) {
   const output = claude(bin, args, { capture: true });
   /** @type {unknown} */
-  let parsed = null;
+  let parsed;
   try { parsed = JSON.parse(output.slice(output.indexOf('['))); } catch { /* the error below */ }
   if (!Array.isArray(parsed)) {
     throw new CliError(`Could not read the output of "claude ${args.join(' ')}". Update Claude Code and run this again.`);
