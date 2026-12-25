@@ -5,13 +5,13 @@
 /**
  * @import { LeftRunning, Session } from '../sessions/session-types'
  * @import { RunningProgram } from '../../building-blocks/process-types'
- * @import { CpuOf, ProgramRow, ProgramTree, Reading, ShownPrograms } from './session-program-types'
+ * @import { CpuOf, ProgramRow, ProgramsLeftRunning, ProgramTree, Reading, SessionPrograms, ShownPrograms } from './session-program-types'
  */
 const { canReadProcesses, readProcesses } = require('../../building-blocks/process-table');
 const { programName, sameStart } = require('../../building-blocks/agent-window');
 const { redactSecrets } = require('../../building-blocks/redact');
 const { sessionVariables } = require('../../agents/registry');
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { sessions, isAgentOpen, sessionSummary } = require('../sessions/sessions');
 const { programTree, programsOfSession, agentProgramOf, countedPrograms } = require('./session-programs');
 
@@ -61,7 +61,7 @@ function programsIn(tree, session) {
 
 // { state, count, programs: [{ pid, depth, isAgent, name, args, cpu (% of one core, or null), memory, started }] };
 // state "unsupported" on a system whose processes it cannot read. count: the programs without the shells around them.
-/** @type {(session: Session) => Promise<ShownPrograms & { state: string }>} */
+/** @type {(session: Session) => Promise<SessionPrograms>} */
 async function sessionProcesses(session) {
   if (!canReadProcesses) return { state: 'unsupported', count: 0, programs: [] };
   const { tree, cpuOf } = await readNow();
@@ -81,7 +81,7 @@ const programsToSend = (rows, cpuOf) => ({
 
 // what every loaded session whose agent stopped left running, from one reading: { supported, sessions: [{ session (its id),
 // count, programs }] }, the last active session first
-/** @type {() => Promise<{ supported: boolean, sessions: (ShownPrograms & { session: string })[] }>} */
+/** @type {() => Promise<ProgramsLeftRunning>} */
 async function allLeftRunning() {
   if (!canReadProcesses) return { supported: false, sessions: [] };
   const { tree, cpuOf } = await readNow();

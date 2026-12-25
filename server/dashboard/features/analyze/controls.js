@@ -44,8 +44,7 @@ function removeReport(sessionId, kind, button) {
   if (!sessionId || !kind) return;
   button.disabled = true;
   // the live 'analyses' message updates the lists, in every open page
-  fetch(reportsPath(sessionId, kind), { method: 'DELETE' })
-    .then(response => { if (!response.ok) throw new Error(String(response.status)); })
+  answerOrThrow('DELETE /api/sessions/<id>/analyses/<kind>', { id: sessionId, kind })
     .catch(() => { button.disabled = false; button.title = TEXT.analyze.reportRemoveFailed; button.classList.add('failed'); });
 }
 

@@ -9,7 +9,7 @@
 //                                     { ok: false, reason } (the same)
 'use strict';
 /** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
-const { sendJson, sendError, sendServerError } = require('../web/http');
+const { sendAnswer, sendError, sendServerError } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./sessions-service');
 
@@ -18,20 +18,20 @@ const PICTURE_WIDTH = { min: 160, max: 1600, default: 640 };
 
 /** @type {Endpoint} */
 function getSessions(request, response) {
-  sendJson(response, 200, service.sessionsNewestFirst());
+  sendAnswer(response, 'GET /api/sessions', service.sessionsNewestFirst());
 }
 
 /** @type {(request: Request, response: Response, sessionId: string) => void} */
 function changePin(request, response, sessionId) {
   const summary = service.setPinned(sessionId, request.method === 'PUT');
   if (!summary) return sendError(response, 404, 'unknown session');
-  sendJson(response, 200, { pinned: summary.pinned });
+  sendAnswer(response, 'PUT /api/sessions/<id>/pin', { pinned: summary.pinned }); // the DELETE answers the same
 }
 
 /** @type {(response: Response, sessionId: string) => void} */
 function deleteSession(response, sessionId) {
   if (!service.deleteSession(sessionId)) return sendError(response, 404, 'unknown session');
-  sendJson(response, 200, { ok: true });
+  sendAnswer(response, 'DELETE /api/sessions/<id>', { ok: true });
 }
 
 // a window on this machine: a dashboard opened from another one can't move it
@@ -40,7 +40,7 @@ async function focusSession(request, response, sessionId) {
   if (!isLoopbackPeer(request)) return sendError(response, 403, 'only from this machine');
   const result = await service.focusSession(sessionId);
   if (!result) return sendError(response, 404, 'unknown session');
-  sendJson(response, 200, result);
+  sendAnswer(response, 'POST /api/sessions/<id>/focus', result);
 }
 
 // what its agent's window shows: it can show anything on your screen, so only to this machine
@@ -51,7 +51,7 @@ async function getPicture(request, response, url, sessionId) {
   const width = Math.round(Math.min(PICTURE_WIDTH.max, Math.max(PICTURE_WIDTH.min, asked)));
   const result = await service.pictureOfSession(sessionId, width);
   if (!result) return sendError(response, 404, 'unknown session');
-  if (!result.ok || !result.image) return sendJson(response, 200, result);
+  if (!result.ok || !result.image) return sendAnswer(response, 'GET /api/sessions/<id>/picture', result);
   // X-Agent-Window: which window it is, so the view can tell sessions in the tabs of one window apart; X-Agent-In-Front:
   // 0 when another tab of it shows, so the picture is of that tab; 1 when this one does; empty when it can't tell
   response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': result.image.length, 'Cache-Control': 'no-store',
@@ -65,7 +65,7 @@ async function getText(request, response, sessionId) {
   if (!isLoopbackPeer(request)) return sendError(response, 403, 'only from this machine');
   const result = await service.textOfSession(sessionId);
   if (!result) return sendError(response, 404, 'unknown session');
-  sendJson(response, 200, result);
+  sendAnswer(response, 'GET /api/sessions/<id>/text', result);
 }
 
 // a pin change, a session's delete, its window's focus, picture or text. Returns false when the request is none of them.

@@ -4,7 +4,7 @@
 //   GET /api/processes/left-running    what the sessions whose agent stopped left running: { supported, sessions }
 'use strict';
 /** @import { Handler } from '../web/web-types' */
-const { sendJson, sendError, sendServerError } = require('../web/http');
+const { sendAnswer, sendError, sendServerError } = require('../web/http');
 const { findSession } = require('../sessions/sessions-service');
 const service = require('./processes-service');
 
@@ -17,12 +17,12 @@ function handleProcesses(request, response, url) {
   const match = PROCESSES_PATH.exec(url.pathname), isAll = url.pathname === LEFT_RUNNING_PATH;
   if (!match && !isAll) return false;
   if (request.method !== 'GET') { sendError(response, 405, 'GET the programs of the session'); return true; }
-  if (!match) { service.allLeftRunning().then(left => sendJson(response, 200, left)).catch(error => sendServerError(response, error)); return true; }
+  if (!match) { service.allLeftRunning().then(left => sendAnswer(response, 'GET /api/processes/left-running', left)).catch(error => sendServerError(response, error)); return true; }
   let sessionId;
   try { sessionId = decodeURIComponent(match[1]); } catch { sendError(response, 400, 'bad session id'); return true; }
   const session = findSession(sessionId);
   if (!session) { sendError(response, 404, 'unknown session'); return true; }
-  service.sessionProcesses(session).then(processes => sendJson(response, 200, processes)).catch(error => sendServerError(response, error));
+  service.sessionProcesses(session).then(processes => sendAnswer(response, 'GET /api/sessions/<id>/processes', processes)).catch(error => sendServerError(response, error));
   return true;
 }
 

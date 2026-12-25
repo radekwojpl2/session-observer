@@ -87,6 +87,9 @@ export interface TestResult {
   message?: string;
 }
 
+// the models a provider serves, or why they can't be listed
+export type ListedModels = { models: string[]; failed?: undefined } | { models?: undefined; failed: { kind: string; message: string } };
+
 // what a prompt is built for
 export interface PromptOptions {
   contextTokens: number;

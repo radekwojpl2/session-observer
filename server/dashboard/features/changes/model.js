@@ -34,22 +34,14 @@ function forgetChanges() {
   Object.assign(changesDiff, { file: null, listAt: 0, stamp: null, data: null, error: null });
 }
 
-// its answer, as the caller says it is: the server's own types describe it (changes-types.d.ts)
-/** @param {string} path */
-async function readJson(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(await failureOfResponse(response));
-  return response.json();
-}
-
 /** @param {string} sessionId @param {string} version */
 function fetchChanges(sessionId, version) {
   if (changesView.loading) return;
   changesView.loading = true;
   /** @param {Partial<ChangesView>} fields */
   const loaded = fields => Object.assign(changesView, { sessionId, version, fetchedAt: Date.now(), renderKey: '', ...fields });
-  readJson('/api/changes?session=' + encodeURIComponent(sessionId))
-    .then(data => loaded({ data: /** @type {SessionChanges} */ (data), error: null }), error => loaded({ data: null, error: String(error.message || error) }))
+  answerOrThrow('GET /api/changes', { session: sessionId })
+    .then(data => loaded({ data, error: null }), error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { changesView.loading = false; viewNeedsDrawing = true; });
 }
 
@@ -137,9 +129,10 @@ function refreshChangesDiff(sessionId, shown) {
   const loaded = fields => Object.assign(changesDiff, { file, listAt, stamp, readCount: changesDiff.readCount + 1, ...fields });
   changesDiff.loading = true;
   const { id, commit, folder } = shown.group;
-  const from = commit ? `&commit=${encodeURIComponent(id)}` : id === NOT_COMMITTED ? '' : `&worktree=${encodeURIComponent(/** @type {string} */ (folder))}`;
-  readJson(`/api/changes/diff?session=${encodeURIComponent(sessionId)}&file=${encodeURIComponent(shown.file.path)}${from}`)
-    .then(data => loaded({ data: /** @type {ChangesFileDiff} */ (data), error: null }), error => loaded({ data: null, error: String(error.message || error) }))
+  /** @type {Record<string, string>} */
+  const from = commit ? { commit: id } : id === NOT_COMMITTED ? {} : { worktree: /** @type {string} */ (folder) };
+  answerOrThrow('GET /api/changes/diff', { session: sessionId, file: shown.file.path, ...from })
+    .then(data => loaded({ data, error: null }), error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { changesDiff.loading = false; viewNeedsDrawing = true; });
 }
 

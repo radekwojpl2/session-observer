@@ -7,7 +7,8 @@
  */
 const { LOAD_DAYS, KEEP_DAYS } = require('../../building-blocks/config');
 const { sessionLogName, today, addDays } = require('../../building-blocks/session-logs');
-const { broadcast, startBroadcasting, withoutBroadcasting, isLive } = require('../../building-blocks/live-updates');
+const { startBroadcasting, withoutBroadcasting, isLive } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { clearTranscriptRowsCache } = require('../../building-blocks/transcript-rows');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { loadPins, setPin, clearPins, pinnedIds } = require('../sessions/pins-repository');

@@ -15,7 +15,7 @@
  * @import { SummaryProgress, SummaryResult, WrittenBy } from './summary-types'
  */
 const { SUMMARY_REFRESH_MS } = require('../../building-blocks/config');
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { sessions, sessionSummary } = require('../sessions/sessions');
 const { parentOf } = require('../sessions/tracking/session-links');
 const model = require('../model/model-service');

@@ -34,3 +34,14 @@ export interface ShownPrograms {
     started: string | null;
   }[];
 }
+
+// GET /api/sessions/<id>/processes
+export interface SessionPrograms extends ShownPrograms {
+  state: 'running' | 'stopped' | 'unknown' | 'unsupported';
+}
+
+// GET /api/processes/left-running
+export interface ProgramsLeftRunning {
+  supported: boolean;
+  sessions: (ShownPrograms & { session: string })[];
+}

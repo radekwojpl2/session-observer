@@ -7,7 +7,7 @@
 //                                   them. 409 while tags are off (the model off, or Tag sessions off). Each session's tags are in GET /api/sessions (tags, tagInfo).
 'use strict';
 /** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
-const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
+const { sendAnswer, sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./tags-service');
 
@@ -16,7 +16,7 @@ const SESSION_TAGS = /^\/api\/sessions\/([^/]+)\/tags$/;
 
 /** @type {Endpoint} */
 function getTags(request, response) {
-  sendJson(response, 200, service.publicState());
+  sendAnswer(response, 'GET /api/tags', service.publicState());
 }
 
 /** @type {(request: Request) => Promise<{ body?: unknown, error?: string }>} */
@@ -31,8 +31,8 @@ async function putSettings(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = service.updateSettings(body);
-  if (result.error) return sendError(response, 400, result.error);
-  sendJson(response, 200, result.state);
+  if (result.error !== undefined) return sendError(response, 400, result.error);
+  sendAnswer(response, 'PUT /api/tags', result.state);
 }
 
 /** @type {(request: Request, response: Response) => Promise<void>} */
@@ -40,8 +40,8 @@ async function postAgain(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = service.tagAgain(body);
-  if (result.error) return sendError(response, 400, result.error);
-  sendJson(response, 200, result);
+  if (result.error !== undefined) return sendError(response, 400, result.error);
+  sendAnswer(response, 'POST /api/tags/again', result);
 }
 
 /** @type {(request: Request, response: Response, sessionId: string) => Promise<void>} */
@@ -49,8 +49,8 @@ async function putSessionTags(request, response, sessionId) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = service.setTags(sessionId, body);
-  if (result.error) return sendError(response, result.status || 400, result.error);
-  sendJson(response, 200, result);
+  if (result.error !== undefined) return sendError(response, result.status, result.error);
+  sendAnswer(response, 'PUT /api/sessions/<id>/tags', result);
 }
 
 /** @type {Record<string, (request: Request, response: Response) => Promise<void>>} */

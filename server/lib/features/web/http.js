@@ -1,6 +1,9 @@
 // HTTP helpers every endpoint uses: JSON answers, errors, the request body and the address the request came to.
 'use strict';
-/** @import { Request, Response } from './web-types' */
+/**
+ * @import { ApiAnswers, ApiRoute } from './api-types'
+ * @import { Request, Response } from './web-types'
+ */
 const { PORT } = require('../../building-blocks/config');
 
 /** @type {(response: Response, status: number, body: unknown) => void} */
@@ -8,6 +11,10 @@ function sendJson(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(body));
 }
+
+// the answer of a route, as api-types.d.ts lists it
+/** @type {<Route extends ApiRoute>(response: Response, route: Route, answer: ApiAnswers[Route], status?: number) => void} */
+const sendAnswer = (response, route, answer, status = 200) => sendJson(response, status, answer);
 
 /** @type {(response: Response, status: number, message: string) => void} */
 const sendError = (response, status, message) => sendJson(response, status, { error: message });
@@ -40,4 +47,4 @@ function readBody(request, maxBytes) {
 /** @type {(request: Request) => string} */
 const originOf = request => 'http://' + (request.headers.host || '127.0.0.1:' + PORT);
 
-module.exports = { sendJson, sendError, sendServerError, readBody, originOf };
+module.exports = { sendAnswer, sendError, sendServerError, readBody, originOf };

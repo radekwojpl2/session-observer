@@ -8,7 +8,7 @@
 // can't send session text to an address of its choice.
 'use strict';
 /** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
-const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
+const { sendAnswer, sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./model-service');
 
@@ -16,7 +16,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 
 /** @type {Endpoint} */
 function getModel(request, response) {
-  sendJson(response, 200, service.publicState());
+  sendAnswer(response, 'GET /api/model', service.publicState());
 }
 
 /** @type {(request: Request) => Promise<{ body?: unknown, error?: string }>} */
@@ -31,8 +31,8 @@ async function putModel(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = service.updateSettings(body);
-  if (result.error) return sendError(response, 400, result.error);
-  sendJson(response, 200, result.state);
+  if (result.error !== undefined) return sendError(response, 400, result.error);
+  sendAnswer(response, 'PUT /api/model', result.state);
 }
 
 /** @type {(request: Request, response: Response) => Promise<void>} */
@@ -40,13 +40,13 @@ async function postModels(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = await service.modelsAt(body);
-  if (result.error) return sendError(response, 400, result.error);
-  sendJson(response, 200, result);
+  if (result.error !== undefined) return sendError(response, 400, result.error);
+  sendAnswer(response, 'POST /api/model/models', result);
 }
 
 /** @type {(request: Request, response: Response) => Promise<void>} */
 async function postTest(request, response) {
-  sendJson(response, 200, await service.testModel());
+  sendAnswer(response, 'POST /api/model/test', await service.testModel());
 }
 
 /** @type {Record<string, (request: Request, response: Response) => Promise<void>>} */

@@ -3,24 +3,8 @@ type AnalyzeReport = import('../../../lib/features/analyses/analysis-types').Rep
 type SessionAnalyzeReport = import('../../../lib/features/analyses/analysis-types').SessionReport;
 
 // what the view reads of the export (docs/export.md)
-interface AnalyzedSession {
-  title?: string;
-  turns?: number;
-  eventCount?: number;
-  toolCalls?: number;
-  failures?: number;
-  costUsd?: number;
-  compactions?: AnalyzedCompaction[];
-}
-interface AnalyzedCompaction {
-  index: number;
-  startTime: string;
-  trigger?: string;
-  turnBefore: number;
-  turnAfter?: number;
-  tokensBefore?: number;
-  contextTokensAfter?: number;
-}
+type AnalyzedSession = Pick<ApiAnswers['GET /api/export'], 'title' | 'turns' | 'eventCount' | 'toolCalls' | 'failures' | 'costUsd' | 'compactions'>;
+type AnalyzedCompaction = NonNullable<AnalyzedSession['compactions']>[number];
 type PickedCompaction = Pick<AnalyzedCompaction, 'index'>; // the picker gives its number only
 
 interface AnalyzeView {

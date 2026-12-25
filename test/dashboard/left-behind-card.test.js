@@ -12,7 +12,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js',
+  'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js', 'building-blocks/server-answers.js',
   'features/overview/render/page.js', 'features/overview/render/lists.js', 'features/processes/model.js', 'features/processes/render.js', 'features/usage/render.js',
   'features/left-behind/model.js', 'features/left-behind/render.js', 'features/left-behind/page.js',
 ];
@@ -26,8 +26,8 @@ const WORKTREE = { folder: 'D:\\git\\wt-<83>', branch: 'fix/route-gap', head: '1
 // a page whose server gives `answer`; asked: the paths it was asked for
 function newPage(answer, packages = [], running = { supported: true, sessions: [] }) {
   const asked = [];
-  const readJson = async url => { if (url.endsWith('/packages')) { if (packages instanceof Error) throw packages; return packages; } if (url === '/api/processes/left-running') return running; asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const page = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadLeftBehindPage, leftBehindViewHtml, storageLeftBehindHtml, allLeftBehindView };', ['readJson', 'markViewDirty', 'scheduleRender', 'state', 'sessionName'])(readJson, () => {}, () => {}, { frozen: false, scope: 's1', sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
+  const answerTo = async url => { if (url.endsWith('/packages')) { if (packages instanceof Error) throw packages; return packages; } if (url === '/api/processes/left-running') return running; asked.push(url); if (answer instanceof Error) throw answer; return answer; };
+  const page = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftBehindCardHtml, refreshLeftBehind, leftBehindView, loadLeftBehindPage, leftBehindViewHtml, storageLeftBehindHtml, allLeftBehindView };', ['fetch', 'markViewDirty', 'scheduleRender', 'state', 'sessionName'])(async url => { const body = await answerTo(url); return { ok: true, status: 200, json: async () => body }; }, () => {}, () => {}, { frozen: false, scope: 's1', sessions: new Map([['s1', { id: 's1', title: 'the <first> one' }]]) }, session => session.title);
   return { ...page, asked };
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));

@@ -15,11 +15,11 @@ async function copyUninstallCommand(button) {
 async function openLeftSession(button, sessionId) {
   button.disabled = true;
   try {
-    while (!(/** @type {DashboardSession[]} */ (await readJson('/api/sessions'))).some(session => session.id === sessionId)) {
-      if (!(/** @type {OlderDays} */ (await readJson('/api/history'))).olderDays) return; // its log is gone
-      const response = await fetch('/api/history/older', { method: 'POST' });
-      if (!response.ok) return;
-      state.history = /** @type {OlderDays} */ (await response.json());
+    while (!(await answerOrThrow('GET /api/sessions', {})).some(session => session.id === sessionId)) {
+      if (!(await answerOrThrow('GET /api/history', {})).olderDays) return; // its log is gone
+      const { answer } = await askServer('POST /api/history/older', {});
+      if (!answer) return;
+      state.history = answer;
     }
     if (!state.sessions.has(sessionId)) await loadSessions();
     openSessionView('overview', sessionId);

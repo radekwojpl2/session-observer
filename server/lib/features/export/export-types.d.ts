@@ -74,8 +74,19 @@ export interface ExportDocument {
   id: string;
   workingDirectory?: string;
   parentSession?: { agent: string; id: string };
+  // the totals the Analyze view shows; an unknown one is left out
+  title?: string;
+  turns?: number;
+  eventCount?: number;
+  toolCalls?: number;
+  failures?: number;
+  costUsd?: number;
+  compactions?: Omit<CompactionFields, 'type' | 'summary'>[];
   timeline: TimelineNode[];
   [field: string]: unknown;
 }
+
+// as the API answers it: withInspectLinks (session-export.js)
+export type SentExport = ExportDocument & { inspect: { turn: string; toolCall: string } };
 
 export type ExportResult = { status: 200; document: ExportDocument; error?: undefined } | { status: 400 | 404 | 500; document?: undefined; error: string };

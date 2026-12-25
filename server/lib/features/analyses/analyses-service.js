@@ -4,7 +4,7 @@
 'use strict';
 const { SESSION_LOG_DIR } = require('../../building-blocks/config');
 const { filesOfSession } = require('../../building-blocks/session-logs');
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { sessions } = require('../sessions/sessions');
 const repository = require('./analyses-repository');
 
