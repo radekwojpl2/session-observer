@@ -19,12 +19,22 @@
   "repository": "https://github.com/radekwojpl2/session-observer",
   "interface": {
     "displayName": "Session Observer",
-    "shortDescription": "Live dashboard of your Codex, Claude Code and OpenCode sessions",
-    "longDescription": "Records every prompt, tool call, patch, subagent, permission, compaction and token count of your Codex sessions to a local log, and shows them on a live dashboard at http://localhost:4777, next to your Claude Code and OpenCode sessions. Nothing leaves your machine.",
+    "shortDescription": "Live dashboard of your Codex, Claude Code, OpenCode, Pi and Oh My Pi sessions",
+    "longDescription": "Records every prompt, tool call, patch, subagent, permission, compaction and token count of your Codex sessions to a local log, and shows them on a live dashboard at http://localhost:4777, next to your Claude Code, OpenCode, Pi and Oh My Pi sessions. Nothing leaves your machine.",
     "developerName": "Radek",
     "category": "Developer Tools",
     "capabilities": [
       "Read"
+    ],
+    "websiteURL": "https://session-observer.ai/",
+    "privacyPolicyURL": "https://session-observer.ai/#privacy",
+    "termsOfServiceURL": "https://github.com/radekwojpl2/session-observer/blob/main/LICENSE",
+    "composerIcon": "./docs/brand/icon-eye/icon-eye-64.png",
+    "logo": "./docs/brand/icon-eye/icon-eye-512.png",
+    "screenshots": [
+      "./docs/home.jpg",
+      "./docs/route.jpg",
+      "./docs/chat.jpg"
     ]
   },
   "hooks": {
