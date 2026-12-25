@@ -31,41 +31,43 @@ function initFilterControls() {
   state.rangeMs = setSelectValue('range', state.rangeMs, DEFAULT_RANGE_MS);
   state.agent = setSelectValue('agent', state.agent, '');
   state.sessionOrder = setSelectValue('sessionOrder', state.sessionOrder, 'started');
-  elementById('sessionOrder').onchange = event => {
-    state.sessionOrder = /** @type {HTMLInputElement} */ (event.target).value;
+  const order = elementById('sessionOrder'), search = elementById('q'), group = elementById('station'), problems = elementById('problems');
+  const agent = elementById('agent'), project = elementById('project'), range = elementById('range');
+  order.onchange = () => {
+    state.sessionOrder = order.value;
     storage.set(SETTING_KEYS.sessionOrder, state.sessionOrder);
     scheduleRender('sessions');
   };
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let searchTimer;
-  elementById('q').oninput = event => {
+  search.oninput = () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { state.searchText = /** @type {HTMLInputElement} */ (event.target).value.trim().toLowerCase(); refilter(); }, SEARCH_DELAY_MS);
+    searchTimer = setTimeout(() => { state.searchText = search.value.trim().toLowerCase(); refilter(); }, SEARCH_DELAY_MS);
   };
-  elementById('station').onchange = event => { state.group = /** @type {HTMLInputElement} */ (event.target).value; refilter(); };
-  elementById('problems').onchange = event => { state.onlyProblems = /** @type {HTMLInputElement} */ (event.target).checked; refilter(); };
-  elementById('agent').onchange = event => { setAgentFilter(/** @type {HTMLInputElement} */ (event.target).value); };
-  elementById('project').onchange = event => { setProjectFilter(/** @type {HTMLInputElement} */ (event.target).value); };
+  group.onchange = () => { state.group = group.value; refilter(); };
+  problems.onchange = () => { state.onlyProblems = problems.checked; refilter(); };
+  agent.onchange = () => { setAgentFilter(agent.value); };
+  project.onchange = () => { setProjectFilter(project.value); };
   elementById('clearFilters').onclick = () => {
     if (state.agent) setAgentFilter('');
     if (state.project) setProjectFilter('');
     state.searchText = state.group = state.category = '';
     state.onlyProblems = false;
-    elementById('q').value = '';
-    elementById('station').value = '';
-    elementById('problems').checked = false;
+    search.value = '';
+    group.value = '';
+    problems.checked = false;
     refilter();
   };
-  elementById('range').onchange = event => {
-    state.rangeMs = Number(/** @type {HTMLInputElement} */ (event.target).value);
+  range.onchange = () => {
+    state.rangeMs = Number(range.value);
     storage.set(SETTING_KEYS.range, String(state.rangeMs));
     void loadScope();
   };
   elementById('cats').onclick = event => {
-    const chip = /** @type {Element} */ (event.target).closest('[data-cat]');
+    const chip = closestTo(event, '[data-cat]');
     if (!chip) return;
-    state.category = state.category === chip.dataset.cat ? '' : /** @type {string} */ (chip.dataset.cat);
+    state.category = state.category === chip.dataset.cat ? '' : dataOf(chip, 'cat');
     refilter();
   };
 }

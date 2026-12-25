@@ -19,40 +19,40 @@ function toggleHomeProject(section, path) {
 
 function initHomeControls() {
   viewBox().addEventListener('click', event => {
-    const collapseButton = /** @type {Element} */ (event.target).closest('[data-home-collapse]');
-    if (collapseButton) return toggleHomeSection(/** @type {string} */ (collapseButton.dataset.homeCollapse));
-    const projectHeading = /** @type {Element} */ (event.target).closest('[data-home-project]');
-    if (projectHeading) return toggleHomeProject(/** @type {string} */ (projectHeading.dataset.projectSection), /** @type {string} */ (projectHeading.dataset.homeProject));
-    const pinButton = /** @type {Element} */ (event.target).closest('[data-pin-session]');
-    if (pinButton) return toggleSessionPin(/** @type {HTMLButtonElement} */ (pinButton));
-    const focusButton = /** @type {Element} */ (event.target).closest('[data-focus-session]');
-    if (focusButton) return void focusSessionWindow(/** @type {HTMLButtonElement} */ (focusButton));
-    const deleteButton = /** @type {Element} */ (event.target).closest('[data-delete-session]');
+    const collapseButton = closestTo(event, '[data-home-collapse]');
+    if (collapseButton) return toggleHomeSection(dataOf(collapseButton, 'homeCollapse'));
+    const projectHeading = closestTo(event, '[data-home-project]');
+    if (projectHeading) return toggleHomeProject(dataOf(projectHeading, 'projectSection'), dataOf(projectHeading, 'homeProject'));
+    const pinButton = closestOfKind(event, '[data-pin-session]', HTMLButtonElement);
+    if (pinButton) return toggleSessionPin(pinButton);
+    const focusButton = closestTo(event, '[data-focus-session]');
+    if (focusButton) return void focusSessionWindow(focusButton);
+    const deleteButton = closestOfKind(event, '[data-delete-session]', HTMLButtonElement);
     if (deleteButton) {
       event.preventDefault();
       event.stopPropagation();
-      return deleteSessionFromDashboard(/** @type {HTMLButtonElement} */ (deleteButton));
+      return deleteSessionFromDashboard(deleteButton);
     }
-    const spanButton = /** @type {Element} */ (event.target).closest('[data-home-span]');
+    const spanButton = closestTo(event, '[data-home-span]');
     if (spanButton) return setHomeSpan(spanButton.dataset.homeSpan);
-    if (/** @type {Element} */ (event.target).closest('details[data-home-reports] > summary')) {
-      homeAllReportsShown = !/** @type {HTMLDetailsElement} */ (/** @type {Element} */ (event.target).closest('details')).open; // (the click toggles it after this)
+    if (closestTo(event, 'details[data-home-reports] > summary')) {
+      homeAllReportsShown = !closestOfKind(event, 'details', HTMLDetailsElement)?.open; // (the click toggles it after this)
       return;
     }
-    const removeButton = /** @type {Element} */ (event.target).closest('[data-remove-report]');
-    if (removeButton) return removeReport(removeButton.dataset.removeReport, removeButton.dataset.reportKind, /** @type {HTMLButtonElement} */ (removeButton));
+    const removeButton = closestOfKind(event, '[data-remove-report]', HTMLButtonElement);
+    if (removeButton) return removeReport(removeButton.dataset.removeReport, removeButton.dataset.reportKind, removeButton);
     // a report opens in the Analyze view, in place of its prompts
-    const report = /** @type {Element} */ (event.target).closest('[data-home-report]');
+    const report = closestTo(event, '[data-home-report]');
     if (report) {
       openSessionView('analyze', report.dataset.homeReport);
-      openReport = { sessionId: /** @type {string} */ (report.dataset.homeReport), kind: /** @type {string} */ (report.dataset.reportKind) };
-      return void selectScope(/** @type {string} */ (report.dataset.homeReport));
+      openReport = { sessionId: dataOf(report, 'homeReport'), kind: dataOf(report, 'reportKind') };
+      return void selectScope(dataOf(report, 'homeReport'));
     }
-    const row = /** @type {Element} */ (event.target).closest('[data-home-session]');
+    const row = closestTo(event, '[data-home-session]');
     if (!row) return;
-    if (sendLinkedSession(/** @type {string} */ (row.dataset.homeSession))) return; // a linked tab beside this one opens it (features/linked)
+    if (sendLinkedSession(dataOf(row, 'homeSession'))) return; // a linked tab beside this one opens it (features/linked)
     // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
     openSessionView('route', row.dataset.homeSession);
-    void selectScope(/** @type {string} */ (row.dataset.homeSession));
+    void selectScope(dataOf(row, 'homeSession'));
   });
 }

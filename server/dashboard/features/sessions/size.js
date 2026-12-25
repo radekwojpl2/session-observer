@@ -96,12 +96,12 @@ function initSessionsSizeControls() {
   matchMedia(COMPACT_QUERY).addEventListener('change', () => { applySessionsState(); relayoutAfterSessions(); });
   initSessionsSplitter();
   elementById('sessionsWrap').addEventListener('click', event => {
-    if (/** @type {Element} */ (event.target).closest('#sessionsShow')) setSessionsHidden(false);
-    else if (/** @type {Element} */ (event.target).closest('#sessionsHide')) setSessionsHidden(true);
+    if (closestTo(event, '#sessionsShow')) setSessionsHidden(false);
+    else if (closestTo(event, '#sessionsHide')) setSessionsHidden(true);
   });
   // the list over the view closes on a click outside it, or on Esc
   document.addEventListener('pointerdown', event => {
-    if (isSessionsOverlay() && !elementById('sessionsWrap').contains(/** @type {Element} */ (event.target))) setSessionsHidden(true);
+    if (isSessionsOverlay() && !elementById('sessionsWrap').contains(targetOf(event, Node))) setSessionsHidden(true);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !isSessionsOverlay() || document.querySelector('dialog[open]')) return;

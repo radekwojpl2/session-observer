@@ -4,26 +4,26 @@
 function initOverviewClicks() {
   elementById('mid').onclick = event => {
     // a link (a PR on the Git card) opens itself, not the turn of its row; a link to a turn opens the turn here
-    if (/** @type {Element} */ (event.target).closest('a[href]:not([data-address-turn])')) return;
+    if (closestTo(event, 'a[href]:not([data-address-turn])')) return;
     // the Overview shows no turn: the one a bar or a row opens shows in Details, brought back if it was hidden
-    const turnLink = /** @type {Element} */ (event.target).closest('[data-key]');
+    const turnLink = closestTo(event, '[data-key]');
     if (turnLink) {
       showHiddenDetails();
-      selectTurn(/** @type {string} */ (turnLink.dataset.key));
+      selectTurn(dataOf(turnLink, 'key'));
       viewNeedsDrawing = true;
       renderOverview();
       return;
     }
-    const eventLink = /** @type {Element} */ (event.target).closest('[data-seq]');
+    const eventLink = closestTo(event, '[data-seq]');
     if (eventLink) {
       const seq = Number(eventLink.dataset.seq);
       if (turnBySeq.has(seq)) showHiddenDetails();
       if (selectTurnOfSeq(seq)) { viewNeedsDrawing = true; renderOverview(); }
       return;
     }
-    const groupCard = /** @type {Element} */ (event.target).closest('[data-st]');
+    const groupCard = closestTo(event, '[data-st]');
     if (groupCard) {
-      state.group = state.group === groupCard.dataset.st ? '' : /** @type {string} */ (groupCard.dataset.st);
+      state.group = state.group === groupCard.dataset.st ? '' : dataOf(groupCard, 'st');
       elementById('station').value = state.group;
       refilter();
     }
@@ -74,11 +74,11 @@ function initChartTooltips() {
   };
 
   elementById('mid').addEventListener('mousemove', event => {
-    const chart = /** @type {Element} */ (event.target).closest('svg.vctx');
-    if (chart && contextChartGeometry && /** @type {Element} */ (event.target).classList.contains('ov')) return showCrosshair(chart, event);
+    const chart = closestTo(event, 'svg.vctx');
+    if (chart && contextChartGeometry && targetOf(event, Element)?.classList.contains('ov')) return showCrosshair(chart, event);
     hideCrosshairs();
-    const withTooltip = /** @type {Element} */ (event.target).closest('[data-tip]');
-    if (withTooltip) showTooltip(/** @type {string} */ (withTooltip.dataset.tip), event.clientX, event.clientY);
+    const withTooltip = closestTo(event, '[data-tip]');
+    if (withTooltip) showTooltip(dataOf(withTooltip, 'tip'), event.clientX, event.clientY);
     else hideChartTooltip();
   });
   elementById('mid').addEventListener('mouseleave', () => { hideChartTooltip(); hideCrosshairs(); });

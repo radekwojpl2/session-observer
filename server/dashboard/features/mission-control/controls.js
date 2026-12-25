@@ -22,7 +22,7 @@ let screenRefreshing = false;
 /** @param {HTMLElement} box */
 function showScreenPictures(box) {
   const images = [...box.querySelectorAll('[data-screen-picture]')];
-  for (const image of images) showScreenPicture(/** @type {string} */ (image.dataset.screenPicture), box);
+  for (const image of images) showScreenPicture(dataOf(image, 'screenPicture'), box);
   // a tile with nothing yet (the view just opened, or a session just started) gets it now
   if (images.some(image => !screenPictures.has(image.dataset.screenPicture))) void refreshScreenPictures();
 }
@@ -129,7 +129,7 @@ async function refreshScreenPictures() {
     for (const image of [...viewBox().querySelectorAll('[data-screen-picture]')]) {
       if (state.view !== 'home') break;
       if (!viewBox().contains(image)) continue; // its tile went meanwhile: another mode, a collapsed project
-      const sessionId = /** @type {string} */ (image.dataset.screenPicture);
+      const sessionId = dataOf(image, 'screenPicture');
       if (shownScreenMode() === 'picture' || hasNoConsole(screenPictures.get(sessionId))) {
         const shot = image.closest('.mc-shot');
         const width = Math.ceil(((shot?.clientWidth || 480) * (devicePixelRatio || 1)) / SCREEN_WIDTH_STEP) * SCREEN_WIDTH_STEP;
@@ -138,7 +138,7 @@ async function refreshScreenPictures() {
       if (screenTextReason(sessionId, viewBox())) await fetchScreenText(sessionId);
       // every tile: whom one shares its window with changes with another's answer
       const box = viewBox();
-      for (const each of box.querySelectorAll('[data-screen-picture]')) showScreenPicture(/** @type {string} */ (each.dataset.screenPicture), box);
+      for (const each of box.querySelectorAll('[data-screen-picture]')) showScreenPicture(dataOf(each, 'screenPicture'), box);
     }
   } finally {
     screenRefreshing = false;
@@ -164,7 +164,7 @@ function initMissionControlControls() {
   setInterval(() => void refreshScreenPictures(), SCREEN_REFRESH_MS);
   document.addEventListener('visibilitychange', () => void refreshScreenPictures());
   viewBox().addEventListener('click', event => {
-    const mode = state.view === 'home' && /** @type {Element} */ (event.target).closest('[data-screen-mode]');
-    if (mode) setScreenMode(/** @type {string} */ (mode.dataset.screenMode));
+    const mode = state.view === 'home' && closestTo(event, '[data-screen-mode]');
+    if (mode) setScreenMode(dataOf(mode, 'screenMode'));
   });
 }

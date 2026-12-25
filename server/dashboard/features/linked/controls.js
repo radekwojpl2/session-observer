@@ -53,11 +53,11 @@ function setLinked(on) {
 /** @param {HTMLAnchorElement} link */
 function refreshLinkAddress(link) {
   if (link.dataset.addressSession) link.href = sessionAddress(link.dataset.addressSession);
-  else if (link.dataset.addressTurn) link.href = turnAddress(link.dataset.addressTurn, /** @type {string} */ (link.dataset.addressView), Number(link.dataset.addressSeq) || undefined);
+  else if (link.dataset.addressTurn) link.href = turnAddress(link.dataset.addressTurn, dataOf(link, 'addressView'), Number(link.dataset.addressSeq) || undefined);
 }
 
-/** @param {Element} target */
-const addressLinkOf = target => target.closest?.('a[data-address-session], a[data-address-turn]');
+/** @param {Event} event */
+const addressLinkOf = event => closestOfKind(event, 'a[data-address-session], a[data-address-turn]', HTMLAnchorElement);
 
 function initLinkedControls() {
   if (typeof BroadcastChannel === 'function') {
@@ -96,14 +96,14 @@ function initLinkedControls() {
   linkedChannel?.addEventListener('message', event => { if (event.data?.type === 'turn') flashSoon(); });
   for (const name of ['pointerdown', 'focusin', 'contextmenu']) {
     document.addEventListener(name, event => {
-      const link = addressLinkOf(/** @type {Element} */ (event.target));
-      if (link) refreshLinkAddress(/** @type {HTMLAnchorElement} */ (link));
+      const link = addressLinkOf(event);
+      if (link) refreshLinkAddress(link);
     }, true);
   }
   // first of all click handlers: a click for a new tab goes to the browser only; a plain click goes on to the
   // dashboard's own handlers, and the browser does not follow the link
   document.addEventListener('click', event => {
-    const link = addressLinkOf(/** @type {Element} */ (event.target));
+    const link = addressLinkOf(event);
     if (!link) return;
     if (opensElsewhere(event)) event.stopPropagation();
     else event.preventDefault();

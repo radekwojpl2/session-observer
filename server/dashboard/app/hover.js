@@ -29,7 +29,7 @@ function highlightRoute(box) {
   const turns = new Set(lineKeys.map(turnOfLineKey));
   if (!turns.size) return;
   for (const element of svg.querySelectorAll('[data-ln]')) {
-    const keys = /** @type {string} */ (element.dataset.ln).split(' ');
+    const keys = dataOf(element, 'ln').split(' ');
     if (!keys.some(key => turns.has(turnOfLineKey(key)))) continue;
     element.classList.add(keys.includes(/** @type {string} */ (hoveredLineKey)) || element === pinnedStop ? 'on' : 'off');
   }
