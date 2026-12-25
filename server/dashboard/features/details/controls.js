@@ -40,6 +40,8 @@ function initDetailsPanel() {
     if (closestTo(event, '#closeTurn')) return closeSelectedTurn();
     if (closestTo(event, '#prevTurn')) return selectAdjacentTurn(-1);
     if (closestTo(event, '#nextTurn')) return selectAdjacentTurn(1);
+    const turnRow = event.target.closest('[data-dturn]');
+    if (turnRow) { viewNeedsDrawing = true; return selectTurn(turnRow.dataset.dturn); }
     if (closestTo(event, 'pre.raw, .evx')) return; // inside an open card
     const row = closestTo(event, '.erow');
     if (!row) return;

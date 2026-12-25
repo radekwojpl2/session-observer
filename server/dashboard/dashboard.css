@@ -1582,10 +1582,6 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .route .vhead-meta .state { display: inline-flex; align-items: center; gap: 4px; }
 .route .vhead-sub .la { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 /* what the session waits for, at the top of its Route */
-.rwait { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--lg-amber) 14%, var(--panel)); }
-.rwait-asks { flex: 1; min-width: min(240px, 100%); overflow-wrap: anywhere; }
-.rwait .hwait { display: block; margin: 0; }
-.rwait .vbtn-primary { height: auto; background: #2f62f0; }
 .route .vhead-sub .la b { color: var(--s-model); font-weight: 600; }
 .route .vhead-sub .la .act { color: var(--text); }
 .vchip-ctx { display: inline-flex; align-items: center; }
@@ -2689,3 +2685,39 @@ a.vrow { color: inherit; }
   .home .vhead-main { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; column-gap: 32px; }
   .hnums { grid-column: 2; grid-row: 1 / span 2; flex-wrap: nowrap; justify-self: end; margin: 0; }
 }
+
+/* what the session you look at waits for: the same amber as on Home, over each of its views */
+.swaits { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 2px 4px 16px; padding: 14px 20px 16px; border-radius: 22px; background: var(--h-hot); color: var(--h-hot-ink); }
+.swaits-asks { flex: 1 1 340px; min-width: 0; max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.swaits .hwait { margin: 0; color: inherit; font-size: 14px; }
+.swaits .hwait-what { display: block; font-weight: 700; }
+.swaits .hwait-text { display: block; margin-top: 6px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.swaits .hwait-text.mono { padding: 9px 14px; border-radius: 10px; background: var(--h-hot-code); color: var(--h-hot-code-ink); font-size: 12.5px; line-height: 1.55; }
+.hot-btn { flex: none; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--h-hot-ink); color: #ffffff; font: inherit; font-weight: 600; }
+.hot-btn:hover { background: #46300a; }
+.hot-btn:focus-visible { outline: 2px solid var(--h-hot-ink); outline-offset: 2px; }
+
+/* Details with no turn picked: the turns, as a list to pick from */
+#detail .dturns { display: flex; flex-direction: column; gap: 2px; }
+#detail .dturn { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding: 9px 10px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: left; white-space: normal; }
+#detail .ddot.need { background: var(--h-hot); }
+#detail .dturn:hover { background: var(--panel-2); }
+#detail .dturn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#detail .dturn .ddot { width: 8px; height: 8px; margin: 0; align-self: start; margin-top: 6px; }
+#detail .dturn-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+#detail .dturn-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#detail .dturn-facts { grid-column: 2 / -1; margin-top: 2px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* the titles of the views: one size, lines of even length */
+.vhead h2, .vhead-title, #mid .ovhead .vhead-title { font-size: 24px; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
+.home .vhead-title { font-size: 30px; }
+
+/* the numbers of a view (Overview, Usage, Left behind): large, straight on the band as Home's are, not a box each */
+.vhead .tiles, .ovhead .tiles, .usage .vhead .tiles { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 18px 0 0; }
+.vhead .tile, .ovhead .tile, .usage .vhead .tile { flex: none; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.vhead .tile .l, .usage .vhead .tile .l { font-size: 13px; color: var(--muted); }
+.vhead .tile .v, .ovhead .tile .v, .usage .vhead .tile .v { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.vhead .tile .s, .usage .vhead .tile .s { max-width: 24ch; font-size: 12px; color: var(--muted); }
+.vhead .tile.bad .v { color: var(--err); }
+.ofacts { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 14px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ofacts > span + span::before { content: '·'; margin: 0 8px; }

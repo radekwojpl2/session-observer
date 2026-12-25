@@ -1,0 +1,31 @@
+'use strict';
+// Session Observer dashboard — what the session you look at waits for: one amber banner over each of its views, with the
+// whole command or question and a button to its window, as on Home. It stays in place while the view under it scrolls.
+
+// the session the banner is of: the one the session views show, never on Home, Usage, Compare and Left behind
+function bannerSession() {
+  if (isWorkspaceView(state.view) || !hasOneSession()) return null;
+  return state.sessions.get(state.scope) || [...state.sessions.values()][0] || null;
+}
+
+function sessionWaitsHtml(session) {
+  const waits = session ? waitsOf(session) : [];
+  if (!waits.length) return '';
+  return `<section class="swaits" aria-label="${escapeHtml(TEXT.home.needsYou)}"><div class="swaits-asks">${waits.map(bigWaitHtml).join('')}</div>`
+    + (canFocusHere(session) ? `<button class="hot-btn" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : '') + '</section>';
+}
+
+let lastSessionWaitsHtml = '';
+function renderSessionWaits() {
+  const html = sessionWaitsHtml(bannerSession());
+  if (html === lastSessionWaitsHtml) return;
+  lastSessionWaitsHtml = html;
+  elementById('sessionWaits').innerHTML = html;
+}
+
+function initSessionWaitsControls() {
+  elementById('sessionWaits').addEventListener('click', event => {
+    const focusButton = event.target.closest('[data-focus-session]');
+    if (focusButton) void focusSessionWindow(focusButton);
+  });
+}
