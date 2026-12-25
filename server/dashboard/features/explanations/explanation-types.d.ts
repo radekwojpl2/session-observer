@@ -13,11 +13,4 @@ interface Explanation {
 }
 
 // a line of the answer (POST /api/sessions/<id>/explain)
-interface ExplanationLine {
-  type?: 'start' | 'text' | 'done' | 'error';
-  model?: string;
-  cut?: boolean;
-  text?: string;
-  message?: string;
-  kind?: string;
-}
+type ExplanationLine = import('../../../lib/features/explanations/explanation-types').ExplanationLine;

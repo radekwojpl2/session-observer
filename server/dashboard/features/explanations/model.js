@@ -57,10 +57,20 @@ function forgetExplanations() {
 // one line of the answer (NDJSON): { type: start | text | done | error }; a text is the answer so far
 /** @param {Explanation} entry @param {ExplanationLine} line */
 function takeExplanationLine(entry, line) {
-  if (line.type === 'start') Object.assign(entry, { model: String(line.model || ''), cut: !!line.cut });
-  else if (line.type === 'text') { entry.answer = String(line.text ?? ''); entry.state = 'stream'; explanationTextChanged(entry); }
+  if (line.type === 'start') Object.assign(entry, { model: line.model, cut: line.cut });
+  else if (line.type === 'text') { entry.answer = line.text; entry.state = 'stream'; explanationTextChanged(entry); }
   else if (line.type === 'done') entry.state = 'done';
-  else if (line.type === 'error') Object.assign(entry, { state: 'failed', error: String(line.message || line.kind || '') });
+  else Object.assign(entry, { state: 'failed', error: line.message || line.kind });
+}
+
+// whether the JSON of a line is one of the lines the server writes
+/** @param {unknown} line @returns {line is ExplanationLine} */
+function isExplanationLine(line) {
+  if (!isRecord(line)) return false;
+  if (line.type === 'start') return isString(line.model) && isBoolean(line.cut);
+  if (line.type === 'text') return isString(line.text);
+  if (line.type === 'error') return isString(line.message) && isString(line.kind);
+  return line.type === 'done';
 }
 
 // a response's body, a line at a time: onLine(JSON) for each
@@ -69,7 +79,11 @@ async function readExplanationLines(response, onLine) {
   const reader = /** @type {ReadableStream<Uint8Array<ArrayBuffer>>} */ (response.body).getReader(), decoder = new TextDecoder();
   let pending = '';
   /** @param {string} text */
-  const take = text => { if (text.trim()) { try { onLine(/** @type {ExplanationLine} */ (JSON.parse(text))); } catch { /* not a line of ours */ } } };
+  const take = text => {
+    let line;
+    try { line = JSON.parse(text); } catch { return; } // an empty line, or not one of ours
+    if (isExplanationLine(line)) onLine(line);
+  };
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;

@@ -90,13 +90,7 @@ const REPORTS_SEEN_MAX = 300;
 /** @type {Record<string, string> | null} */
 let reportsSeen = null;
 const forgetSeenReports = () => { reportsSeen = null; };
-/** @type {() => Record<string, string>} */
-function seenReports() {
-  if (!reportsSeen) {
-    try { reportsSeen = /** @type {Record<string, string>} */ (JSON.parse(storage.get(SETTING_KEYS.reportsSeen, '{}')) || {}); } catch { reportsSeen = {}; }
-  }
-  return /** @type {Record<string, string>} */ (reportsSeen);
-}
+const seenReports = () => (reportsSeen ??= savedRecord(SETTING_KEYS.reportsSeen, isString));
 /** @param {string} sessionId @param {AnalyzeReport} report */
 const isReportNew = (sessionId, report) => seenReports()[`${sessionId}/${report.kind}`] !== report.savedAt;
 /** @param {string} sessionId @param {AnalyzeReport} report */

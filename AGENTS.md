@@ -16,7 +16,8 @@ and serve a live dashboard on http://127.0.0.1:4777.
   `globals.d.ts` there is only for what comes from outside its scripts. Event types come from the contract
   (`event-types.d.ts`): `EventData<'ModelStep'>`.
 - Data from outside (transcripts, hook input, HTTP bodies, files) is `unknown` until a guard of
-  `building-blocks/json-guards.js` narrows it. No `any` in a `.js` file, no `@ts-ignore` or `@ts-nocheck`;
+  `building-blocks/json-guards.js` narrows it; the dashboard has its own, with `savedRecord` and `savedList` for what the
+  browser saved. No `any` in a `.js` file, no `@ts-ignore` or `@ts-nocheck`;
   `@ts-expect-error` only with a reason on the same line. `test/check.js` enforces it.
 - A cast, `/** @type {X} */ (value)`, checks nothing: the type checker believes it. Use one only when the code around it
   makes it true, never on data from outside. `test/check.js` has the number of casts in each area (`CASTS_MAX`): it only
