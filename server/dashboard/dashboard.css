@@ -2744,3 +2744,19 @@ a.vrow { color: inherit; }
   .sgrid .bcard { grid-template-columns: 100px 32px 30px minmax(0, 1fr); }
   .sgrid .bcard .spark { display: none; }
 }
+
+/* Chat: the conversation in one column of a readable width; tool calls are quiet, what was said stands out */
+.chatv > .chat { align-items: stretch; }
+.chatv > .chat > * { width: 100%; max-width: 900px; margin-inline: auto; }
+.chatv .bub.ai { max-width: min(86%, 74ch); }
+.chatv .bub.me { max-width: min(78%, 66ch); }
+.chatv .bub.me { background: color-mix(in srgb, var(--accent-fill) 24%, var(--panel)); }
+.chatv .ctool { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.chatv .ctool.run { background: transparent; }
+.chatv .ctool.fail { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 45%, var(--line)); }
+.bub .md { font-size: 14px; line-height: 1.55; white-space: normal; overflow-wrap: anywhere; }
+.bub .md > :first-child, .cxt.md > :first-child { margin-top: 0; }
+.bub .md > :last-child, .cxt.md > :last-child { margin-bottom: 0; }
+.cxt.md { white-space: normal; }
+.ctyping.need { padding: 6px 14px; border-radius: 999px; background: var(--h-hot); color: var(--h-hot-ink); font-weight: 600; }
+.ctyping.need .dot { background: var(--h-hot-ink); animation: none; }
