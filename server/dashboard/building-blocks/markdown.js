@@ -5,6 +5,7 @@
 // script shares one global scope. Its names start with markdown / MD_: every
 // dashboard script shares one global scope.
 
+/** @type {(text: string) => string} */
 function inlineMarkdownHtml(text) {
   return escapeHtml(text)
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
@@ -20,19 +21,24 @@ const MD_QUOTE = /^\s*>\s?(.*)$/;
 const MD_TABLE_ROW = /^\s*\|.*\|\s*$/;
 const MD_TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/; // |---|:-:|
 const MD_RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
+/** @type {(line: string) => boolean} */
 const startsMarkdownBlock = line => MD_FENCE.test(line) || MD_HEADING.test(line) || MD_LIST_ITEM.test(line) || MD_QUOTE.test(line) || MD_TABLE_ROW.test(line) || MD_RULE.test(line);
 
+/** @type {(line: string) => string[]} */
 const markdownTableCells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
 
+/** @type {(rows: string[][]) => string} */
 function markdownTableHtml(rows) {
   const [head, ...body] = rows;
+  /** @type {(cells: string[], tag: string) => string} */
   const row = (cells, tag) => `<tr>${cells.map(cell => `<${tag}>${inlineMarkdownHtml(cell)}</${tag}>`).join('')}</tr>`;
   return `<table><thead>${row(head, 'th')}</thead><tbody>${body.map(cells => row(cells, 'td')).join('')}</tbody></table>`;
 }
 
 // a list's items, each with how deep it is (2 spaces a level), and the lines that carry it on
+/** @type {(lines: string[], start: number) => { html: string, next: number }} */
 function markdownListHtml(lines, start) {
-  const ordered = /\d/.test(lines[start].match(MD_LIST_ITEM)[2]);
+  const ordered = /\d/.test(/** @type {RegExpMatchArray} */ (lines[start].match(MD_LIST_ITEM))[2]);
   const items = [];
   let index = start;
   while (index < lines.length) {
@@ -49,6 +55,7 @@ function markdownListHtml(lines, start) {
   return { html, next: index };
 }
 
+/** @type {(source: unknown) => string} */
 function markdownHtml(source) {
   const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const html = [];
@@ -62,7 +69,7 @@ function markdownHtml(source) {
       index++; // the closing fence
       html.push(`<pre>${escapeHtml(code.join('\n'))}</pre>`);
     } else if (MD_HEADING.test(line)) {
-      const [, hashes, text] = line.match(MD_HEADING);
+      const [, hashes, text] = /** @type {RegExpMatchArray} */ (line.match(MD_HEADING));
       html.push(`<div class="md-h md-h${Math.min(hashes.length, 3)}">${inlineMarkdownHtml(text)}</div>`);
       index++;
     } else if (MD_TABLE_ROW.test(line)) {
@@ -75,7 +82,7 @@ function markdownHtml(source) {
       index = list.next;
     } else if (MD_QUOTE.test(line)) {
       const quoted = [];
-      for (; index < lines.length && MD_QUOTE.test(lines[index]); index++) quoted.push(lines[index].match(MD_QUOTE)[1]);
+      for (; index < lines.length && MD_QUOTE.test(lines[index]); index++) quoted.push(/** @type {RegExpMatchArray} */ (lines[index].match(MD_QUOTE))[1]);
       html.push(`<blockquote>${markdownHtml(quoted.join('\n'))}</blockquote>`);
     } else if (MD_RULE.test(line)) {
       html.push('<hr>');

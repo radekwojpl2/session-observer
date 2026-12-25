@@ -9,12 +9,15 @@ const REDACTED = '•••';
 // The scheme (Basic, Bearer…) stays.
 const SECRET_HEADER = '(?:(?:proxy-)?authorization|(?:set-)?cookie)';
 const HEADER_SCHEME = '(?:(?:basic|bearer|digest|negotiate|ntlm|token|api-?key|hawk|oauth|aws4-hmac-sha256)[ \\t]+)?';
+/** @type {(pattern: string) => RegExp} */
 const headerPattern = pattern => new RegExp(pattern.replaceAll('HEADER', SECRET_HEADER).replaceAll('SCHEME', HEADER_SCHEME), 'gim');
 // the names of a variable or field that holds a secret
 const SECRET_NAME = '(?:secret|token|passw(?:or)?d|passphrase|pwd|[_-]pass(?![a-z])|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key|credentials?)';
+/** @type {(pattern: string) => RegExp} */
 const namePattern = pattern => new RegExp(pattern.replaceAll('NAME', '\\b[A-Za-z0-9_.-]{0,64}' + SECRET_NAME + '[A-Za-z0-9_]{0,64}'), 'gi');
 
 // [pattern, replacement]: each pattern finds a secret; the replacement keeps what is not secret
+/** @type {[RegExp, string][]} */
 const SECRET_PATTERNS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, `-----PRIVATE KEY ${REDACTED}-----`],
   [/\b(sk-ant-[a-z0-9]{2,8}-)[A-Za-z0-9_-]{16,}/g, `$1${REDACTED}`],               // Anthropic
@@ -49,6 +52,7 @@ const SECRET_PATTERNS = [
   [/(\b[a-z0-9_.-]{0,64}(?:passw(?:or)?d|passphrase|pwd)\\*["']?\s{0,20}[:=]\s{0,20}\\*["']?)\d{4,}(?![\w.])/gi, `$1${REDACTED}`],
 ];
 
+/** @type {(text: unknown) => string} */
 function redactSecrets(text) {
   let result = String(text);
   for (const [pattern, replacement] of SECRET_PATTERNS) result = result.replace(pattern, replacement);
@@ -62,14 +66,18 @@ const PASSWORD_KEY = /passw(?:or)?d|passphrase|^pwd$/i;
 const NOT_SECRET_KEYS = new Set(['tool_use_id', 'tokens', 'token_usage', 'output_tokens', 'input_tokens', 'max_tokens']);
 const REDACT_DEPTH_MAX = 200; // what is nested deeper is hidden
 
+/** @type {(key: string) => boolean} */
 const isSecretKey = key => SECRET_KEY.test(key) && !NOT_SECRET_KEYS.has(key);
 
+/** @type {(value: unknown, depth?: number, isSecret?: boolean) => unknown} */
 function redactValue(value, depth = 0, isSecret = false) {
   if (typeof value === 'string') return isSecret && value ? REDACTED : redactSecrets(value);
   if (!value || typeof value !== 'object') return value;
   if (depth > REDACT_DEPTH_MAX) return REDACTED;
   if (Array.isArray(value)) return value.map(item => redactValue(item, depth + 1, isSecret));
-  const copy = {}, name = value.name ?? value.key; // { name: 'API_KEY', value: … }
+  /** @type {Record<string, unknown>} */
+  const copy = {};
+  const fields = /** @type {Record<string, unknown>} */ (value), name = fields.name ?? fields.key; // { name: 'API_KEY', value: … }
   for (const [key, item] of Object.entries(value)) {
     if (typeof item === 'number' && PASSWORD_KEY.test(key)) copy[key] = REDACTED;
     else copy[key] = redactValue(item, depth + 1, isSecret || isSecretKey(key) || (key === 'value' && typeof name === 'string' && isSecretKey(name)));

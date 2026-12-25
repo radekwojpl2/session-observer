@@ -1,8 +1,9 @@
 'use strict';
 // Session Observer dashboard — English, the reference table: every other language has exactly these keys (test/check.js).
-TRANSLATIONS.en = (() => {
+const ENGLISH_TEXT = (() => {
+  /** @type {PluralForms} */
   const noun = (...forms) => pluralNoun('en', ...forms);
-  return {
+  return /** @satisfies {TextGroup} */ ({
     decimalSeparator: '.', // decimal separator
     count: (number, noun) => `${number} ${noun}`, // a count and its noun (Japanese and Korean put the noun first)
     units: { ms: 'ms', s: 's', m: 'm', h: 'h', d: 'd' }, // duration units, written right after the number
@@ -423,7 +424,7 @@ TRANSLATIONS.en = (() => {
     compactionSummary: 'Compaction summary', thinking: 'thinking', injected: 'injected', attachment: 'attachment',
     notSentModel: 'not sent to the model', pinnedChange: 'change to a list pinned on top', sentAsText: 'sent as text made from this data',
     sentModel: 'sent to the model', notSent: 'not sent', result: 'result', toolResult: 'tool result',
-    ownContext: x => `its own context, ${x}`, afterCompaction: 'After compaction', beforeFirstPrompt: 'Before the first prompt',
+    ownContext: x => `its own context, ${x}`, afterCompaction: 'After compaction',
     showTurnInDetails: 'Show this turn in Details', inDetails: 'in Details', detailsGo: 'Details ›',
     instructionKinds: { User: 'global, ~/.claude', Project: 'project', Local: 'local, not checked in', AutoMem: 'auto-memory', Managed: 'managed policy' },
     measuredNote: (first, cpt) => `Measured: the first request was ${first} tokens (system prompt, tools, instructions, listings and the first prompt). ${cpt
@@ -458,5 +459,6 @@ TRANSLATIONS.en = (() => {
     pickSession: 'Pick a session on the left to see its whole context.', readingTranscript: 'Reading the transcript…',
     cantRead: err => `Could not read this session's transcript${err ? `: ${err}` : ''}.`,
     noTranscriptHere: a => `This session's ${a} transcript isn't on this machine, so its context can't be shown.`,
-  };
+  });
 })();
+TRANSLATIONS.en = ENGLISH_TEXT;

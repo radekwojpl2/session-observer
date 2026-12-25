@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Japanese (日本語). Counts read as label then number ("ツール 3"), as Japanese dashboards do.
 TRANSLATIONS.ja = (() => {
+  /** @type {PluralForms} */
   const noun = word => pluralNoun('ja', word);
   return {
     decimalSeparator: '.',
@@ -410,7 +411,7 @@ TRANSLATIONS.ja = (() => {
     compactionSummary: '圧縮の要約', thinking: '思考', injected: '挿入', attachment: '添付',
     notSentModel: 'モデルには送信されません', pinnedChange: '上部に固定されたリストの変更', sentAsText: 'このデータから作ったテキストとして送信',
     sentModel: 'モデルに送信', notSent: '未送信', result: '結果', toolResult: 'ツールの結果',
-    ownContext: x => `独自のコンテキスト、${x}`, afterCompaction: '圧縮の後', beforeFirstPrompt: '最初のプロンプトの前',
+    ownContext: x => `独自のコンテキスト、${x}`, afterCompaction: '圧縮の後',
     showTurnInDetails: 'このターンを詳細に表示', inDetails: '詳細に表示中', detailsGo: '詳細 ›',
     instructionKinds: { User: 'グローバル、~/.claude', Project: 'プロジェクト', Local: 'ローカル、未コミット', AutoMem: '自動メモリ', Managed: '管理ポリシー' },
     measuredNote: (first, cpt) => `実測: 最初のリクエストは ${first} トークンでした（システムプロンプト、ツール、指示、一覧、最初のプロンプト）。${cpt

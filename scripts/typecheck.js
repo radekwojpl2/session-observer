@@ -8,7 +8,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CONFIGS = ['tsconfig.json']; // each lists, in "include", the folders that are typed
+// each lists, in "include", the folders that are typed: the Node code, and the dashboard's browser scripts
+const CONFIGS = ['tsconfig.json', 'server/dashboard/tsconfig.json'];
 const COMPILER = path.join(ROOT, 'tools', 'typecheck', 'node_modules', 'typescript', 'bin', 'tsc');
 
 function main() {
