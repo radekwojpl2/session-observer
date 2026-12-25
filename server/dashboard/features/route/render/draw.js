@@ -4,6 +4,7 @@ const ROUTE_TURNS_MAX = 30;
 // layout, in px
 const ROUTE = {
   sidePadding: 56, top: 0, laneHeight: 52, bandBottom: 50, rowGap: 34,
+  plainBandBottom: 26, plainRowGap: 12, // a band with no subagent lane has no labels under its line
   dividerHeight: 50, collapsedDividerHeight: 40,
   tileGap: 12,        // between two turns' tiles
   tileRadius: 24, collapsedTileRadius: 18,
@@ -18,7 +19,7 @@ const ROUTE = {
 const DIVIDER = {
   lineTop: 0, sideInset: 14, toggleTop: 4, toggleSize: 32, toggleRadius: 16, labelX: 40, labelBaseline: 25, headHeight: 40,
   // the prompt in the label gets the columns left after the badge and the "Turn n · time ·" prefix
-  badgeSpace: 260, charWidth: 8, prefixColumns: 30, minPromptColumns: 20, promptColumnsWithoutBadge: 90,
+  badgeSpace: 236, charWidth: 7, prefixColumns: 24, minPromptColumns: 20, promptColumnsWithoutBadge: 90,
   badgeGap: 8, // between the thinking level badge and the context badge
 };
 const ROUTE_MIN_BOX = { width: 120, height: 160 }; // a smaller view box draws nothing
@@ -183,8 +184,8 @@ function placeRowsVertically(rows, stops, links) {
     }
     if (row.collapsed) continue;
     row.mainY = y + ROUTE.mainLabelSpace;
-    y = row.mainY + row.maxLane * ROUTE.laneHeight + ROUTE.bandBottom + ROUTE.rowGap;
-    gapAfterLast = ROUTE.rowGap;
+    gapAfterLast = row.maxLane ? ROUTE.rowGap : ROUTE.plainRowGap;
+    y = row.mainY + row.maxLane * ROUTE.laneHeight + (row.maxLane ? ROUTE.bandBottom : ROUTE.plainBandBottom) + gapAfterLast;
   }
   closeTile();
   for (const stop of stops) stop.y = rows[stop.row].mainY + stop.lane * ROUTE.laneHeight;
@@ -217,7 +218,7 @@ function linkPaths({ from, to, kind, lane }, rows, rightEdge) {
 const endStopColor = stop => (stop.failed ? 'var(--err)' : stop.isPending ? 'var(--faint)' : 'var(--ok)');
 
 function turnDividerSvg(row, drawing) {
-  const { focused, pinned, sessionTurns, models, usableWidth, fullWidth } = drawing;
+  const { focused, pinned, sessionTurns, models, fullWidth } = drawing;
   const turn = row.dividerTurn, number = sessionTurns.indexOf(turn) + 1, isFocused = turn.key === focused.key, y = row.dividerY + DIVIDER.lineTop;
   const model = models.get(turn.key);
   // a collapsed turn says at its right how many steps it took and how long, and its problems
@@ -236,7 +237,7 @@ function turnDividerSvg(row, drawing) {
   const name = turnNameOf(turn);
   const you = name ? '✦ ' : turn.prompt != null && TEXT.groups?.you ? `${TEXT.groups.you}: ` : '';
   // (without a context badge the prompt keeps its fixed columns, unless the thinking level badge needs some of the room)
-  const roomColumns = Math.floor((usableWidth - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns - summaryColumns - you.length;
+  const roomColumns = Math.floor((fullWidth - DIVIDER.labelX - DIVIDER.sideInset - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns - summaryColumns - you.length;
   const promptColumns = Math.max(DIVIDER.minPromptColumns, context ? roomColumns
     : effort.width || summaryColumns ? Math.min(DIVIDER.promptColumnsWithoutBadge - effortColumns - summaryColumns - you.length, roomColumns) : DIVIDER.promptColumnsWithoutBadge - you.length);
   const prompt = `${formatTime(turn.start)} · ${you}${truncateToColumns(name || stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`;
@@ -356,7 +357,7 @@ function routeViewHtml() {
   const links = routeLinks(stops);
   const height = placeRowsVertically(rows, stops, links);
   const drawing = {
-    focused, pinned, sessionTurns, models, now, usableWidth, fullWidth,
+    focused, pinned, sessionTurns, models, now, fullWidth,
     rightEdge: fullWidth - ROUTE.edgeInset,
     lineKeys: stopLineKeys(stops),
     dimClass: stop => (pinned && stop.turnKey !== focused.key ? ' dim' : ''),
