@@ -9,8 +9,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const AGENTS_DIR = path.join(__dirname, '..', 'server', 'lib', 'agents');
+/** @type {(text: string) => string} */
 const crlf = text => text.replace(/\r?\n/g, '\r\n');
 
+/** @type {(id: string, name: string) => Record<string, string>} */
 const templates = (id, name) => ({
   'manifest.js': `// ${name}: how its events reach the log (capture/), and what makes it differ from Claude Code.
 'use strict';
@@ -115,11 +117,13 @@ Checked against ${name} <version>.
   'fixtures/fixtures.json': JSON.stringify({ agentVersion: `${name} <version>`, fixtures: [] }, null, 2) + '\n',
 });
 
+/** @type {(id: string) => string} */
 function pascal(id) {
   return id.split(/[^a-z0-9]+/i).filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join('');
 }
 
 // `agentsDir`: where the agent folders and registry.js are (tests use a copy)
+/** @type {(id: string, name: string, agentsDir?: string) => string} */
 function createAgent(id, name, agentsDir = AGENTS_DIR) {
   const registryFile = path.join(agentsDir, 'registry.js');
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`"${id}": use lower-case letters, digits and dashes, starting with a letter`);
@@ -147,7 +151,7 @@ if (require.main === module) {
     console.log(`Created ${path.relative(process.cwd(), dir)} and registered "${id}".`);
     console.log('Next: record a real session into fixtures/, then make node --test test/agents/agents.test.js pass (docs/adding-an-agent.md).');
   } catch (error) {
-    console.error(error.message);
+    console.error(/** @type {Error} */ (error).message);
     process.exit(1);
   }
 }

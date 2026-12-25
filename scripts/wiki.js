@@ -10,10 +10,15 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { record } = require('../server/lib/building-blocks/json-guards');
+
+// a link's new target
+/** @typedef {(target: string, isImage: boolean, file: string) => string} LinkTarget */
 
 const ROOT = path.join(__dirname, '..');
 
 // repository file → wiki page name, in sidebar order: [file, page, sidebar group, title]
+/** @type {[file: string, page: string, group: string, title: string][]} */
 const PAGES = [
   ['docs/onboarding.md', 'Onboarding', 'Start', 'Onboarding'],
   ['docs/features.md', 'Features', 'Use', 'Features'],
@@ -33,13 +38,17 @@ const PAGE_BY_FILE = new Map(PAGES.map(([file, page]) => [file, page]));
 
 function defaultRepo() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
-  const url = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).repository.url;
-  return /github\.com[/:]([^/]+\/[^/.]+)/.exec(url)[1];
+  const { url } = record(record(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))).repository);
+  const match = /github\.com[/:]([^/]+\/[^/.]+)/.exec(String(url));
+  if (!match) throw new Error('name the repository: --repo owner/name');
+  return match[1];
 }
 
+/** @type {(target: string) => boolean} */
 const isExternal = target => /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(target);
 
 // the text of a page outside its code blocks, with a function for each link: fn(target, isImage, file) → new target
+/** @type {(text: string, file: string, fn: LinkTarget) => string} */
 function mapLinks(text, file, fn) {
   const parts = text.split(/(^(?:~~~|```)[^\r\n]*\r?\n[\s\S]*?^(?:~~~|```)[ \t]*$)/m);
   return parts.map((part, index) => (index % 2 ? part : part.replace(/(!?)\[([^\]\r\n]*)\]\(([^)\s]+)\)/g,
@@ -47,6 +56,7 @@ function mapLinks(text, file, fn) {
 }
 
 // a relative link → { repoPath, anchor } (repoPath: from the repository root, with /)
+/** @type {(target: string, file: string) => { repoPath: string, anchor: string }} */
 function resolve(target, file) {
   const [pathPart, anchor = ''] = target.split('#');
   const repoPath = path.posix.normalize(path.posix.join(path.posix.dirname(file), decodeURI(pathPart)));
@@ -54,14 +64,17 @@ function resolve(target, file) {
 }
 
 // an image's name in the wiki: docs/home.jpg → images/home.jpg, docs/a/b.png → images/a-b.png
+/** @type {(repoPath: string) => string} */
 const imageName = repoPath => 'images/' + repoPath.replace(/^docs\//, '').replace(/\//g, '-');
 
 // the link as the wiki needs it; `images`: wiki name → repository path, of each image linked
+/** @type {(repo: string, images: Map<string, string>) => LinkTarget} */
 function wikiTarget(repo, images) {
   return (target, isImage, file) => {
     const { repoPath, anchor } = resolve(target, file);
     const hash = anchor ? `#${anchor}` : '';
-    if (PAGE_BY_FILE.has(repoPath)) return PAGE_BY_FILE.get(repoPath) + hash;
+    const page = PAGE_BY_FILE.get(repoPath);
+    if (page) return page + hash;
     if (isImage) {
       images.set(imageName(repoPath), repoPath);
       return `https://raw.githubusercontent.com/wiki/${repo}/${imageName(repoPath)}`;
@@ -73,13 +86,16 @@ function wikiTarget(repo, images) {
 }
 
 // GitHub renders Mermaid in ``` fences; a ~~~ fence becomes one unless its code holds ```
+/** @type {(text: string) => string} */
 const backtickFences = text => text.replace(/^~~~([^\r\n]*)(\r?\n[\s\S]*?\r?\n)~~~[ \t]*$/gm,
   (whole, info, code) => (code.includes('```') ? whole : '```' + info + code + '```'));
 
+/** @type {(repo: string, file: string) => string} */
 const sourceNote = (repo, file) => `\r\n\r\n---\r\n\r\n_This page is made from [${file}](https://github.com/${repo}/blob/main/${file}). Edit that file, not the wiki._\r\n`;
 
 function sidebar() {
   const lines = ['**[Home](Home)**', ''];
+  /** @type {string | null} */
   let group = null;
   for (const [, page, pageGroup, title] of PAGES) {
     if (pageGroup !== group) {
@@ -92,6 +108,7 @@ function sidebar() {
   return lines.join('\r\n') + '\r\n';
 }
 
+/** @type {(repo: string) => string} */
 function home(repo) {
   const rows = PAGES.map(([file, page, group, title]) => `| ${group} | [${title}](${page}) | \`${file}\` |`);
   return [
@@ -110,7 +127,9 @@ function home(repo) {
 
 // the wiki's files: name → text, and the images to copy: wiki name → repository path
 function wikiFiles(repo = defaultRepo()) {
+  /** @type {Map<string, string>} */
   const files = new Map();
+  /** @type {Map<string, string>} */
   const images = new Map();
   for (const [file, page] of PAGES) {
     const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -124,6 +143,7 @@ function wikiFiles(repo = defaultRepo()) {
 
 // relative links in the pages that name no file of the repository: ['docs/x.md: target', …]
 function brokenLinks() {
+  /** @type {string[]} */
   const broken = [];
   for (const [file] of PAGES) {
     const full = path.join(ROOT, file);
@@ -137,6 +157,7 @@ function brokenLinks() {
   return broken;
 }
 
+/** @type {(args: string[]) => void} */
 function main(args) {
   const out = args.find(arg => !arg.startsWith('--') && args[args.indexOf(arg) - 1] !== '--repo');
   const repoAt = args.indexOf('--repo');

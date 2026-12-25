@@ -3,6 +3,7 @@
 'use strict';
 
 async function main() {
+  /** @type {Buffer[]} */
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
   const input = Buffer.concat(chunks);
