@@ -1,6 +1,7 @@
 // The dev channel on the server (#198): the order of versions, and GET /api/update, which tells a dashboard on the
 // dev channel that a newer dev build is out. A local server stands in for the dev-release ref's package.json.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -28,7 +29,7 @@ test('scripts/cli.js orders versions as the server does', () => {
   const source = fs.readFileSync(path.join(ROOT, 'scripts', 'cli.js'), 'utf8');
   const body = /\nfunction compareVersions\(a, b\) \{[\s\S]*?\n\}\r?\n/.exec(source);
   assert.ok(body, 'scripts/cli.js has a compareVersions function');
-  const cliCompare = new Function(`${body[0]}; return compareVersions;`)();
+  const cliCompare = vm.compileFunction(`${body[0]}; return compareVersions;`)();
   const versions = ['0.31.0', '0.31.0-dev.12', '0.30.0', '0.31.0-dev.3', '0.31.0-dev', '0.31.0-beta.1', '1.0.0'];
   for (const a of versions) for (const b of versions) assert.equal(Math.sign(cliCompare(a, b)), Math.sign(compareVersions(a, b)), `${a} vs ${b}`);
 });

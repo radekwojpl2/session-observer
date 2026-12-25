@@ -26,7 +26,7 @@ function changesPathHtml(filePath) {
 function changesTagsHtml(file) {
   const text = TEXT.changes;
   const status = { added: changesTag(text.added, 'new'), deleted: changesTag(text.deleted, 'gone'), renamed: changesTag(text.renamed, '', `${file.oldPath} → ${file.path}`) };
-  return (file.secret ? changesTag(text.secret, '', text.secretTitle) : '') + (file.binary ? changesTag(text.binary) : '') + (status[file.status] || '');
+  return (file.secret ? changesTag(text.secretTag, '', text.secretTitle) : '') + (file.binary ? changesTag(text.binary) : '') + (status[file.status] || '');
 }
 
 // its added and removed lines; none for a file whose lines are not counted

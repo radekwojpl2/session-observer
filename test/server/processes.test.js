@@ -95,8 +95,10 @@ test('Linux: /proc, a name with brackets, and the name of Node\'s main thread', 
 });
 
 // ---- real programs on this system: an agent that starts a dev server through a process that ends at once
+// a made-up example key in the dev server's command line: none of it may show
+const ANTHROPIC_KEY = 'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx';
 const DEV_SERVER = 'setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 60000)';
-const LAUNCHER = `const child = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(DEV_SERVER)}, 'dev-server', '--api-key=sk-ant-api03-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'], { detached: true, stdio: 'ignore' }); child.unref(); console.log(child.pid);`;
+const LAUNCHER = `const child = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(DEV_SERVER)}, 'dev-server', '--api-key=${ANTHROPIC_KEY}'], { detached: true, stdio: 'ignore' }); child.unref(); console.log(child.pid);`;
 const agentOf = id => `const { execFileSync } = require('child_process');
 console.log(execFileSync(process.execPath, ['-e', ${JSON.stringify(LAUNCHER)}], { env: { ...process.env, CLAUDE_CODE_SESSION_ID: '${id}' }, encoding: 'utf8' }).trim());
 setTimeout(() => process.exit(0), 60000);`;

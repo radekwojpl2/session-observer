@@ -346,7 +346,7 @@ TRANSLATIONS.pl = (() => {
       reading: 'Wczytywanie zmian…', readingDiff: 'Wczytywanie różnic…', cantRead: error => `Nie udało się wczytać zmian: ${error}`,
       notCommitted: 'Bez commita', notCommittedCount: files => `${files} bez commita`, branch: name => `gałąź ${name}`,
       noChanges: 'brak zmian', noRepository: 'ten folder nie jest repozytorium git', folderGone: 'folderu już nie ma', commitGone: 'nie ma go już w repozytorium',
-      added: 'nowy', deleted: 'usunięty', renamed: 'zmieniona nazwa', secret: 'może zawierać sekrety', secretTitle: 'Taki plik może zawierać sekrety, więc jego treść nie jest pokazywana.', binary: 'plik binarny', before: 'Przed', after: 'Po', noPreview: 'Brak podglądu dla tego rodzaju pliku.', tooLarge: 'Plik jest za duży na podgląd.', cantReadFile: 'Nie udało się odczytać tego pliku.',
+      added: 'nowy', deleted: 'usunięty', renamed: 'zmieniona nazwa', secretTag: 'może zawierać sekrety', secretTitle: 'Taki plik może zawierać sekrety, więc jego treść nie jest pokazywana.', binary: 'plik binarny', before: 'Przed', after: 'Po', noPreview: 'Brak podglądu dla tego rodzaju pliku.', tooLarge: 'Plik jest za duży na podgląd.', cantReadFile: 'Nie udało się odczytać tego pliku.',
       turnNotKnown: 'tura nieznana', turnNotKnownTitle: 'Żadne wywołanie w tej sesji nie wymienia tego pliku. Zmienić go mógł skrypt, inna sesja albo Ty.',
       likely: 'prawdopodobnie', likelyTitle: 'Log nie mówi, że ta tura zmieniła plik: jej polecenie powłoki wymienia plik albo powstał w niej commit.', openTurn: 'Otwórz tę turę na Trasie',
       fileOf: (index, total) => `Plik ${index} z ${total}`, previousFile: 'Poprzedni plik', nextFile: 'Następny plik',

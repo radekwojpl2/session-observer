@@ -2,6 +2,7 @@
 // the direct parent and the tool call that started it, and the dashboard nests them on Home and finds them by call.
 // Run with `node --test test/server/session-links.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -100,8 +101,8 @@ function dashboardOver(sessions) {
   const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
   const prelude = 'const state = { sessions: new Map(sessions.map(session => [session.id, session])) };\n'
     + 'const sessionActivity = session => session.activity;\nconst isSessionRunning = session => !["inactive", "ended"].includes(session.activity);\n';
-  return new Function('sessions', prelude + source('features/sessions/links.js') + '\n' + source('features/home/model.js')
-    + '\nreturn { homeStartedTree, sessionsStartedByCall, childSessionsOf, forgetSessionLinks, state };')(sessions);
+  return vm.compileFunction(prelude + source('features/sessions/links.js') + '\n' + source('features/home/model.js')
+    + '\nreturn { homeStartedTree, sessionsStartedByCall, childSessionsOf, forgetSessionLinks, state };', ['sessions'])(sessions);
 }
 const row = (id, activity, parentId, callId) =>
   ({ id, activity, started: `2026-11-22T10:00:${id.replace(/\D/g, '').padStart(2, '0')}Z`, parent: parentId ? { id: parentId, callId } : null });

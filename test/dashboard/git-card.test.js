@@ -3,6 +3,7 @@
 // evaluates the ones the card reads in the page's order.
 // Run with `node --test test/dashboard/git-card.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,7 +17,7 @@ const SCRIPTS = [
 ];
 // the surrounding page: the dashboard holds the turn of the events 11 and 20, not that of 15
 const PAGE = "const location = { pathname: '/' }, turnBySeq = new Map([[11, { key: 's1:9' }], [20, { key: 's1:9' }]]);\n";
-const { gitCardHtml } = new Function(PAGE + SCRIPTS.map(source).join('\n') + '\nreturn { gitCardHtml };')();
+const { gitCardHtml } = vm.compileFunction(PAGE + SCRIPTS.map(source).join('\n') + '\nreturn { gitCardHtml };')();
 
 const commit = (sha, subject, branch, seq) => ({ sha, subject, branch, time: '2026-12-13T10:00:00.000Z', folder: '/w', seq });
 

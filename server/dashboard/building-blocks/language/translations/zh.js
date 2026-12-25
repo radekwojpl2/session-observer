@@ -342,7 +342,7 @@ TRANSLATIONS.zh = (() => {
       reading: '正在读取更改…', readingDiff: '正在读取差异…', cantRead: error => `无法读取更改：${error}`,
       notCommitted: '未提交', notCommittedCount: files => `${files}未提交`, branch: name => `分支 ${name}`,
       noChanges: '没有更改', noRepository: '此文件夹不是 git 仓库', folderGone: '文件夹已不存在', commitGone: '已不在仓库中',
-      added: '新增', deleted: '已删除', renamed: '已重命名', secret: '可能含有机密', secretTitle: '这类文件可能含有机密，因此不显示内容。', binary: '二进制文件', before: '更改前', after: '更改后', noPreview: '此类文件无法预览。', tooLarge: '文件太大，无法预览。', cantReadFile: '无法读取此文件。',
+      added: '新增', deleted: '已删除', renamed: '已重命名', secretTag: '可能含有机密', secretTitle: '这类文件可能含有机密，因此不显示内容。', binary: '二进制文件', before: '更改前', after: '更改后', noPreview: '此类文件无法预览。', tooLarge: '文件太大，无法预览。', cantReadFile: '无法读取此文件。',
       turnNotKnown: '轮次未知', turnNotKnownTitle: '此会话中没有调用提到这个文件。可能是脚本、其他会话或你更改了它。',
       likely: '可能', likelyTitle: '日志没有说明这一轮更改了该文件：它的某条 shell 命令提到了该文件，或者这一轮做了提交。', openTurn: '在路线中打开这一轮',
       fileOf: (index, total) => `第 ${index} 个文件，共 ${total} 个`, previousFile: '上一个文件', nextFile: '下一个文件',

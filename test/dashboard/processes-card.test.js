@@ -3,6 +3,7 @@
 // in the page's order.
 // Run with `node --test test/dashboard/processes-card.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -21,7 +22,7 @@ const SESSION = { id: 's1' };
 function newPage(answer, page = {}) {
   const asked = [], doc = { hidden: false, ...page };
   const readJson = async url => { asked.push(url); if (answer instanceof Error) throw answer; return answer; };
-  const made = new Function('readJson', 'state', 'document', SCRIPTS.map(source).join('\n') + '\nreturn { leftRunningBadgeHtml, processesCardHtml, refreshProcesses, setProcessesShut, processesView };')(readJson, { frozen: false }, doc);
+  const made = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { leftRunningBadgeHtml, processesCardHtml, refreshProcesses, setProcessesShut, processesView };', ['readJson', 'state', 'document'])(readJson, { frozen: false }, doc);
   const refresh = async () => { made.refreshProcesses(SESSION, () => {}); await new Promise(resolve => setImmediate(resolve)); };
   return { ...made, asked, refresh, card: () => made.processesCardHtml(SESSION) };
 }

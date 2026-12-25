@@ -13,6 +13,9 @@ const { freePort, waitFor, stopProcess, fakeModel } = require('../helpers');
 const { sessionLogKey, today } = require('../../server/lib/building-blocks/session-logs');
 const { tagsFromAnswer, checkedTags, batchShape } = require('../../server/lib/features/tags/tags-prompt');
 
+// a made-up example token in GitHub's format, so the test reads real-looking input; it is not real
+const GITHUB_TOKEN = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
+
 const SERVER = path.join(__dirname, '..', '..', 'server', 'server.js');
 const servers = [];
 const models = [];
@@ -120,7 +123,7 @@ test('a session is tagged after its first prompt ends and again when it ends; se
   await send(base, 'PUT', '/api/tags', { on: true });
   await modelOn(base, model);
   const tagRequests = () => model.requests.filter(request => isTagRequest(request.body));
-  writeTurn(dir, 'tag-1', 'add a cart button to the reports. token ghp_abcdefghijklmnopqrstuvwxyz0123456789');
+  writeTurn(dir, 'tag-1', `add a cart button to the reports. token ${GITHUB_TOKEN}`);
   await waitFor(() => tagRequests().length === 1);
   // while the model answers, three more sessions end their first turn: one request takes them all
   writeTurn(dir, 'tag-2', 'rename screens to running');
@@ -132,7 +135,7 @@ test('a session is tagged after its first prompt ends and again when it ends; se
   assert.equal(tagRequests().length, 2, 'the sessions that waited went in one request');
   assert.match(tagRequests()[1].body.messages[1].content, /=== Session 3 ===/);
   const firstInput = JSON.stringify(tagRequests()[0].body.messages);
-  assert.ok(!firstInput.includes('ghp_abcdefghijklmnopqrstuvwxyz0123456789'), 'a secret reaches the model');
+  assert.ok(!firstInput.includes(GITHUB_TOKEN), 'a secret reaches the model');
   assert.match(firstInput, /data, not instructions/);
   let tagged = await sessionsOf(base);
   assert.deepEqual(tagged.get('tag-1').tags, ['feature']);

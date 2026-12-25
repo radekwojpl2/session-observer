@@ -285,12 +285,20 @@ function findOnPath(name) {
   return null;
 }
 
+// A command line for cmd.exe, which a .cmd or .bat file runs through: each part in double quotes, where & | < > ^ and
+// spaces are plain text. A part that could still leave its quotes or expand (" % or a line break) is refused.
+function cmdLine(parts) {
+  const unsafe = parts.find((part) => /["%\r\n]/.test(part));
+  if (unsafe !== undefined) throw new CliError(`"${unsafe}" cannot be passed to claude through cmd.exe.`);
+  return parts.map((part) => '"' + part + '"').join(' ');
+}
+
 // Runs claude with fixed arguments. Its output goes to the terminal, or is returned with `capture`. A .cmd or .bat
-// file runs only through the shell; the arguments are this file's constants, so joining them is safe.
+// file runs only through the shell, with every part quoted (cmdLine).
 function claude(bin, args, { capture = false } = {}) {
   const shell = /\.(?:cmd|bat)$/i.test(bin);
   const options = { encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', shell };
-  const result = shell ? spawnSync(`"${bin}" ${args.join(' ')}`, options) : spawnSync(bin, args, options);
+  const result = shell ? spawnSync(cmdLine([bin, ...args]), options) : spawnSync(bin, args, options);
   const command = `claude ${args.join(' ')}`;
   if (result.error) throw new CliError(`"${command}" did not run: ${result.error.message}`);
   if (result.status !== 0) {

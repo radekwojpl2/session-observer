@@ -4,6 +4,7 @@
 // fetch recorded.
 // Run with `node --test test/dashboard/changes-view.test.js`.
 'use strict';
+const vm = require('vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,12 +34,12 @@ function page(answers) {
     const answer = pathname === '/api/changes' ? answers.changes : answers.diffs?.[searchParams.get('file')];
     return answer ? { ok: true, json: async () => answer } : { ok: false, status: 500, json: async () => ({ error: 'it broke' }) };
   };
-  const run = new Function('env', 'fetch', 'document', 'localStorage', 'location', 'turns', 'box', `let viewNeedsDrawing = false, detailSize = 'hidden';
+  const run = vm.compileFunction(`let viewNeedsDrawing = false, detailSize = 'hidden';
     const { state } = env, allTurns = turns, turnBySeq = new Map([[10, turns[0]], [12, turns[1]]]);
     const contextSessionId = () => (state.sessions.size === 1 ? 's1' : null), sessionName = session => session.name;
     const setDetailSize = size => { detailSize = size; env.sizes.push(size); }, openSessionView = id => env.opened.push(id), selectTurn = (key, seq) => env.opened.push([key, seq]);
     ${SCRIPTS.map(source).join('\n').replace("const viewBox = () => elementById('alt');", 'const viewBox = () => box;')}
-    return { ${NAMES.join(', ')} };`);
+    return { ${NAMES.join(', ')} };`, ['env', 'fetch', 'document', 'localStorage', 'location', 'turns', 'box']);
   Object.assign(env, run(env, fetch, { getElementById: () => null, documentElement: {} }, { getItem: () => null }, { hostname: '127.0.0.1' }, turns, box));
   env.initChangesControls();
   // draws as the page does, until what it asks the server for has come
