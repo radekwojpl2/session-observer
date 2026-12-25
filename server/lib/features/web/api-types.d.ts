@@ -1,7 +1,8 @@
 // What each URL of the API answers, and what each message of the live updates holds. The server sends by this list
 // (sendAnswer in http.js, broadcast in live-messages.js) and the dashboard reads by it (building-blocks/server-answers.js),
 // so a change of an answer that only one side makes fails the type check. The types themselves are the features'.
-// An error is not here: any URL can answer { error } with a status of 400 or more (sendError in http.js).
+// An error is not here: any URL can answer { error } with a status of 400 or more (sendError in http.js). Nor is
+// POST /api/sessions/<id>/explain, which answers line by line: the page checks each line (features/explanations/model.js).
 import type { NoContext, PublicAgent, SessionContext } from '../../agents/kit/agent-types';
 import type { FocusResult, WindowPicture, WindowText } from '../../building-blocks/process-types';
 import type { Report, SessionReport } from '../analyses/analysis-types';

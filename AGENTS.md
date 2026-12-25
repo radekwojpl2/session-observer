@@ -36,7 +36,11 @@ and serve a live dashboard on http://127.0.0.1:4777.
 - What each URL answers, and each message of the live updates, is listed in `features/web/api-types.d.ts`. The server
   answers with `sendAnswer(response, '<method> <path>', answer)` and sends with `broadcast` of `features/web/live-messages.js`;
   the page asks with `askServer` or `answerOrThrow` (`building-blocks/server-answers.js`), never with `fetch` and a cast.
+  Not in the list: an answer that is not JSON (a picture), or that comes in lines (`POST /api/sessions/<id>/explain`, whose
+  lines the page checks one by one).
 - The hook must never block or fail Claude: it always exits 0 and swallows errors.
+- A line of the log is read with `parseLogLine` (`features/event-log/log-lines.js`), which checks it against the contract: a
+  bad line must never stop the server.
 - Events follow the contract in `server/lib/building-blocks/event-contract.js`. `docs/events.md` is generated from it
   (`node scripts/events-doc.js`): change the contract, never the doc. Each agent's recorded sessions live in
   `server/lib/agents/<agent>/fixtures/`; re-record them with `scripts/scrub-fixture.js` when the agent changes.
@@ -55,7 +59,7 @@ and serve a live dashboard on http://127.0.0.1:4777.
   `fixtures.json` expects.
 - Tests are grouped by what they test: `test/agents/` (agent folders, the event contract), `test/dashboard/` (the page's
   scripts, run in a vm), `test/server/` (hook, server, HTTP API), `test/cli/` (`scripts/cli.js`, `scripts/restart.js`).
-  `test/check.js` and `test/helpers.js` stay at the top.
+  `test/check.js`, `test/helpers.js` and `test/coverage-on-stop.js` (loaded by the Qodana workflow) stay at the top.
 - To try a branch without touching the installed plugin's server: `OBSERVER_PORT=4778 node server/server.js`.
 
 ## Git

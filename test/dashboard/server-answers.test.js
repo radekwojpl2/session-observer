@@ -39,6 +39,7 @@ test('an error is never an answer: its message, or the HTTP status without one',
   const same = result => JSON.parse(JSON.stringify(result));
   assert.deepEqual(same(await page(refused(404, { error: 'unknown session' })).askServer('GET /api/context', {})), { answer: null, error: 'unknown session', status: 404 });
   assert.deepEqual(same(await page(refused(502)).askServer('GET /api/sessions', {})), { answer: null, error: 'HTTP 502', status: 502 });
+  for (const body of [null, [], { error: { code: 5 } }]) assert.equal((await page(refused(500, body)).askServer('GET /api/sessions', {})).error, 'HTTP 500', JSON.stringify(body));
   await assert.rejects(page(refused(500, { error: 'it broke' })).answerOrThrow('GET /api/sessions', {}), { message: 'it broke' });
 });
 

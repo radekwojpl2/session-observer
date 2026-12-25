@@ -51,7 +51,7 @@ flowchart LR
 | Job | Runs on | Checks |
 | --- | --- | --- |
 | Static checks | Ubuntu, Node 22 | JSON, JS syntax, hooks, dashboard file list, layer rules, `docs/events.md`, doc links, Conventional Commit title, linked issue for `feat`, `fix`, `perf`, `revert`, `!` |
-| Types | Ubuntu, Node 22 | JSDoc types, with the TypeScript of `tools/typecheck/package-lock.json` (`npm ci --ignore-scripts`) |
+| Types | Ubuntu, Node 22 | JSDoc types, with the TypeScript of `tools/typecheck/package-lock.json` (`npm ci --ignore-scripts`). A new agent folder, made by `scripts/new-agent.js`, passes them too |
 | Validate plugin manifest | Ubuntu, Node 22 | `claude plugin validate .` |
 | Tests | Ubuntu: Node 18, 20, 22, 24. macOS: Node 22. Windows: Node 22 | All test files |
 | CI passed | Ubuntu | Fails if a job failed, was cancelled or skipped |

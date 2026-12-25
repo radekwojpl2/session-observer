@@ -103,7 +103,8 @@ function priceTable() {
   prices = { ...BUILT_IN_PRICES };
   try {
     const file = JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8'));
-    for (const [model, value] of Object.entries(/** @type {object} */ (file))) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
+    if (!isRecord(file)) console.error('prices.json was not read: it is not an object of models');
+    else for (const [model, value] of Object.entries(file)) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
   } catch (error) {
     const { code, message } = /** @type {NodeJS.ErrnoException} */ (error);
     if (code !== 'ENOENT') console.error(`prices.json was not read: ${message}`);

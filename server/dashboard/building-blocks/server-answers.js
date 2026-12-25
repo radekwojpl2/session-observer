@@ -18,7 +18,11 @@ function serverUrl(route, params) {
 
 // why a request failed: the server's error message, or the HTTP status when the reply is not JSON
 /** @type {(response: Response) => Promise<string>} */
-const failureOfResponse = async response => /** @type {{ error?: string }} */ (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
+async function failureOfResponse(response) {
+  /** @type {unknown} */
+  const body = await response.json().catch(() => null);
+  return isRecord(body) && isString(body.error) && body.error ? body.error : `HTTP ${response.status}`;
+}
 
 // The routes that answer a list; all others answer an object. The type check holds this to the list of answers.
 /** @type {ListAnswers} */

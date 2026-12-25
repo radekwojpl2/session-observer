@@ -32,7 +32,7 @@ function warnIfReachableFromOtherMachines() {
 
 // ---------- start ----------
 const server = http.createServer(handleRequest);
-server.on('error', error => {
+server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
   if (error.code === 'EADDRINUSE') process.exit(0); // another instance already serves the dashboard
   console.error(error);
   process.exit(1);
