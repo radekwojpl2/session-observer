@@ -3,16 +3,6 @@
 const CHAT_TURNS_MAX = 150;
 let chatScroll = { turnKey: null, atBottom: true, top: 0 };
 
-// a little markdown for the agent's replies: fenced code, `inline code`, **bold**
-function markdownLiteHtml(source) {
-  const parts = String(source ?? '').split(/```[\w-]*\n?([\s\S]*?)(?:```|$)/);
-  return parts.map((part, index) => {
-    const isCode = index % 2 === 1;
-    if (isCode) return `<pre>${escapeHtml(part.replace(/\n$/, ''))}</pre>`;
-    return escapeHtml(part).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
-  }).join('').trim();
-}
-
 // A tool chip is written before its result arrives, so it carries two placeholders, filled in once the result is
 // known: its state class ("run" / "fail" / nothing) and the result's seq (added to its data-seqs).
 const chipStatePlaceholder = toolUseId => `__R${toolUseId || ''}__`;
@@ -121,7 +111,7 @@ function addChatTurn(chat, turn, sessionTurns) {
           chat.html += `<div class="bub think" data-label="${escapeHtml(TEXT.event.thinking)}" title="${escapeHtml(shorten(text, TOOLTIP_PREVIEW_MAX))}" ${seqAttributes}>${escapeHtml(text)}</div>`;
         } else {
           modelSaidSomething = true;
-          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}>${markdownLiteHtml(text)}${bubbleTime(event.ts)}</div>`;
+          chat.html += `<div class="bub ai ${agentClass(event)}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(event)))}" ${seqAttributes}><div class="md">${markdownHtml(text)}</div>${bubbleTime(event.ts)}</div>`;
         }
         break;
       }
@@ -159,7 +149,10 @@ function addChatTurn(chat, turn, sessionTurns) {
   if (compactionStart) chat.html += chatCompactionHtml(compactionStart, null, isCompactionRunning(turn));
   chat.html += finalReplyBubble(stopEvent, modelSaidSomething, turn.sessionId);
   if (!stopEvent && isTurnRunning(turn)) {
-    chat.html += `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;
+    const session = state.sessions.get(turn.sessionId), wait = session && waitsOf(session)[0];
+    chat.html += wait // what it asks in full is over the view (features/sessions/session-waits.js)
+      ? `<div class="ctyping need"><span class="dot need"></span>${escapeHtml(waitTitle(wait))}</div>`
+      : `<div class="ctyping"><span class="dot busy"></span>${escapeHtml(TEXT.agentWorking(agentName(agentOfSession(turn.sessionId))))}</div>`;
   }
   chat.html += '</div>';
   // tool chips still open are running; the rest are plain
@@ -173,7 +166,7 @@ function finalReplyBubble(stopEvent, modelSaidSomething, sessionId) {
   if (!stopEvent.data?.last_assistant_message && !failed) return '';
   const text = stopEvent.data?.last_assistant_message || errorText(stopEvent.data?.error) || TEXT.event.turnFailedLc;
   const explainError = failed ? `<div class="bub-x">${explainButtonHtml(sessionId, stopEvent.seq)}</div>` : '';
-  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}">${markdownLiteHtml(text)}${explainError}${bubbleTime(stopEvent.ts)}</div>${failed ? explanationAtHtml(sessionId, stopEvent.seq) : ''}`;
+  return `<div class="bub ai ${agentClass(stopEvent)} ${failed ? 'fail' : ''}" data-agent-name="${escapeHtml(agentShortName(agentOfEvent(stopEvent)))}" data-seq="${stopEvent.seq}" data-seqs="${stopEvent.seq}"><div class="md">${markdownHtml(text)}</div>${explainError}${bubbleTime(stopEvent.ts)}</div>${failed ? explanationAtHtml(sessionId, stopEvent.seq) : ''}`;
 }
 
 // the view's header, on the band: the agent, model and thinking level, how many turns, tools and problems; the session's

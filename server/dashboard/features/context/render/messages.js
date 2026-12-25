@@ -48,7 +48,7 @@ function blockHtml(item, id, searchText, hasSteps) {
   if (!matchesSearch(item, searchText)) return '';
   switch (item.kind) {
     case 'user': return `<div class="cxt">${escapeHtml(item.text)}</div>`;
-    case 'text': return `<div class="cxt">${markdownLiteHtml(item.text)}</div>`;
+    case 'text': return `<div class="cxt md">${markdownHtml(item.text)}</div>`;
     case 'summary':
       return contextCardHtml(id, 'sum', `${iconSvg('context')} <b>${escapeHtml(TEXT.compactionSummary)}</b><span class="grow"></span><span class="sz">${approxTokensLabel(textLength(item.text))}</span>`, preText(item.text), true);
     case 'thinking': return contextCardHtml(id, 'think', `<b>${escapeHtml(TEXT.thinking)}</b> <span class="muted">${escapeHtml(shorten(item.text, LONG_CARD_NOTE_MAX))}</span>`, preText(item.text));

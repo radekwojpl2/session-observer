@@ -109,7 +109,7 @@ function contextHtml(items, order) {
     contextView: { sessionId: 's' }, DEFAULT_AGENT: 'claude', agentOfSession: () => 'claude', agentName: String,
     escapeHtml: text => String(text), countOf: String, iconSvg: () => '', formatTime: () => 'T', formatCompactNumber: n => `${Math.round(n / 1000)}k`,
     textLength: text => String(text ?? '').length, callInputLength: () => 0, approxTokensLabel: () => '', itemSearchText: item => item.text || '',
-    hookSeqsOfMessage: () => [], contextBadgeHtml: () => '', contextSizeInfo: () => null, markdownLiteHtml: text => text, preText: text => `<pre>${text}</pre>`,
+    hookSeqsOfMessage: () => [], contextBadgeHtml: () => '', contextSizeInfo: () => null, markdownHtml: text => text, preText: text => `<pre>${text}</pre>`,
     contextCardHtml: (id, kind, header, body) => `<div class="card ${kind}">${header}${body}</div>`, contextPreludeHtml: () => '', shorten: text => text,
   }), ['features/context/render/messages.js']);
   context.items = items;
