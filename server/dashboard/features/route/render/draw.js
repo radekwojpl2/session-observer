@@ -17,8 +17,9 @@ const ROUTE = {
 // after it (Turn n, then the time and the prompt), and at the right a collapsed turn's steps and time, and the badges
 const DIVIDER = {
   lineTop: 0, sideInset: 14, toggleTop: 4, toggleSize: 32, toggleRadius: 16, labelX: 40, labelBaseline: 25, headHeight: 40,
-  // the prompt in the label gets the columns left after the badge and the "Turn n · time ·" prefix
-  badgeSpace: 260, charWidth: 8, prefixColumns: 30, minPromptColumns: 20, promptColumnsWithoutBadge: 90,
+  // the prompt in the label gets the room between the "Turn n · time ·" prefix and what stands at the right (the text
+  // is 13 px: about 6.6 px a character)
+  charWidth: 6.6, prefixWidth: 120, minPromptColumns: 6, promptColumnsWithoutBadge: 90,
   badgeGap: 8, // between the thinking level badge and the context badge
 };
 const ROUTE_MIN_BOX = { width: 120, height: 160 }; // a smaller view box draws nothing
@@ -217,7 +218,7 @@ function linkPaths({ from, to, kind, lane }, rows, rightEdge) {
 const endStopColor = stop => (stop.failed ? 'var(--err)' : stop.isPending ? 'var(--faint)' : 'var(--ok)');
 
 function turnDividerSvg(row, drawing) {
-  const { focused, pinned, sessionTurns, models, usableWidth, fullWidth } = drawing;
+  const { focused, pinned, sessionTurns, models, fullWidth } = drawing;
   const turn = row.dividerTurn, number = sessionTurns.indexOf(turn) + 1, isFocused = turn.key === focused.key, y = row.dividerY + DIVIDER.lineTop;
   const model = models.get(turn.key);
   // a collapsed turn says at its right how many steps it took and how long, and its problems
@@ -225,22 +226,22 @@ function turnDividerSvg(row, drawing) {
   const summary = row.collapsed && model
     ? [countOf(model.stepCount, 'step'), Number.isFinite(took) && took >= 0 ? formatDuration(took) : null].filter(Boolean).join(' · ') : '';
   const problems = row.collapsed && model?.problemCount ? ` · ✕${model.problemCount}` : '';
-  const summaryColumns = summary ? summary.length + problems.length + 3 : 0;
   const context = turnContextInfo(sessionTurns, turn);
   // the turn's thinking level as a badge left of the context badge, so turns run at different levels tell apart; the
   // prompt gives up its room
   const baseline = y + DIVIDER.labelBaseline, rightX = fullWidth - DIVIDER.sideInset;
   const effort = effortBadgeSvg(turnEffort(turn), rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0), baseline);
-  const effortColumns = effort.width ? Math.ceil((effort.width + DIVIDER.badgeGap) / DIVIDER.charWidth) : 0;
   // a turn the model named (features/summaries) shows its name; the prompt stays in the tooltip
   const name = turnNameOf(turn);
   const you = name ? '✦ ' : turn.prompt != null && TEXT.groups?.you ? `${TEXT.groups.you}: ` : '';
-  // (without a context badge the prompt keeps its fixed columns, unless the thinking level badge needs some of the room)
-  const roomColumns = Math.floor((usableWidth - (context ? DIVIDER.badgeSpace : 0)) / DIVIDER.charWidth) - DIVIDER.prefixColumns - effortColumns - summaryColumns - you.length;
-  const promptColumns = Math.max(DIVIDER.minPromptColumns, context ? roomColumns
-    : effort.width || summaryColumns ? Math.min(DIVIDER.promptColumnsWithoutBadge - effortColumns - summaryColumns - you.length, roomColumns) : DIVIDER.promptColumnsWithoutBadge - you.length);
-  const prompt = `${formatTime(turn.start)} · ${you}${truncateToColumns(name || stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`;
+  // the prompt ends before the steps and the badges at the right, so it shrinks in a narrow window, and leaves only the
+  // time when it has no room (without a context badge it keeps at most its fixed columns)
   const badgesLeft = rightX - (context ? contextBadgeWidth(context) + DIVIDER.badgeGap : 0) - (effort.width ? effort.width + DIVIDER.badgeGap : 0);
+  const summaryWidth = summary ? (summary.length + problems.length) * DIVIDER.charWidth + 2 * DIVIDER.badgeGap : 0;
+  const roomColumns = Math.floor((badgesLeft - DIVIDER.labelX - DIVIDER.prefixWidth - summaryWidth) / DIVIDER.charWidth) - you.length;
+  const promptColumns = context ? roomColumns : Math.min(DIVIDER.promptColumnsWithoutBadge - you.length, roomColumns);
+  const prompt = formatTime(turn.start) + (promptColumns < DIVIDER.minPromptColumns ? ''
+    : ` · ${you}${truncateToColumns(name || stripTags(turn.prompt ?? preludeTitle(turn)), promptColumns)}`);
   const summarySvg = summary
     ? `<text class="tsum" x="${badgesLeft}" y="${baseline}" text-anchor="end">${escapeHtml(summary)}${problems ? `<tspan class="err">${escapeHtml(problems)}</tspan>` : ''}</text>` : '';
   const chevronY = y + DIVIDER.headHeight / 2;

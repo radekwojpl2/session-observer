@@ -667,11 +667,6 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 @media (max-width: 760px) {
   .filters { grid-template-columns: 1fr 1fr; }
   .filters .search { grid-column: 1 / -1; }
-  .panels { grid-template-columns: 1fr; grid-template-rows: auto 80vh auto; }
-  .panels[data-no-details] { grid-template-columns: 1fr; grid-template-rows: minmax(0, auto) minmax(65vh, auto); }
-  #sessions { max-height: 50vh; }
-  .ssplit { display: none; }
-  .srail { writing-mode: horizontal-tb; }
   .frow { grid-template-columns: 14px 70px minmax(0, 1fr); } .frow .who span { display: none; }
 }
 
@@ -1068,9 +1063,6 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
 .session-compare[aria-disabled="true"]:hover { color: var(--muted); background: transparent; }
 .session-compare:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
 @media (max-width: 760px) {
-  /* the views take a row of their own under the name, and scroll sideways when they don't fit */
-  .topbar .views { order: 10; flex-basis: 100%; flex-wrap: wrap; }
-  .topbar .layouts { overflow-x: auto; }
   .vsession { flex-basis: 100%; padding-left: 0; border-left: 0; }
   .vsession .layouts { flex: 1; }
   .topbar .layouts button { flex: 1 0 auto; }
@@ -1722,7 +1714,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 /* (not in a view without Details: its rail's column would stay as empty space on the right) */
 .panels[data-detail="hidden"]:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr) 44px; }
 .panels[data-sessions="hidden"] .swrap { margin-top: 0; }
-@media (min-width: 761px) { body:has(.panels[data-sessions="hidden"]) .topbar { margin-left: 54px; } }
+body:has(.panels[data-sessions="hidden"]) .topbar { margin-left: 54px; }
 .panels[data-sessions="hidden"] .srail, .panels[data-detail="hidden"] .drail {
   display: flex; flex-direction: column; align-items: center; gap: 10px; writing-mode: horizontal-tb; box-sizing: border-box;
   width: 44px; height: 132px; padding: 12px 0; border-radius: 22px; color: var(--text); font-size: 12.5px; font-weight: 600; line-height: 1; cursor: pointer; }
@@ -1734,10 +1726,6 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 @media (max-width: 900px) {
   .panels[data-detail="hidden"] .drail { flex-direction: row; width: auto; height: 40px; padding: 0 14px; align-self: stretch; }
   .panels[data-detail="hidden"] .drail .rail-name { writing-mode: horizontal-tb; }
-}
-@media (max-width: 760px) {
-  .panels[data-sessions="hidden"] .srail { flex-direction: row; width: auto; height: 40px; padding: 0 14px; }
-  .panels[data-sessions="hidden"] .srail .rail-name { writing-mode: horizontal-tb; transform: none; }
 }
 
 /* ── Home (liquid-glass mockups) ── */
@@ -2530,17 +2518,17 @@ a.vrow { color: inherit; }
 .tools #linked[hidden] { display: none; }
 .tools #linked .ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tools #linked.on { border: 0; background: var(--accent-fill); color: #ffffff; }
-/* a compact window (761–1200 px: half a screen, as in the browser's split view). The view gets the room: the header
-   is one row, as Freeze, ? and GitHub move into Settings; the sessions list is a rail that opens over the view
+/* a compact window (up to 1200 px: half a screen, as in the browser's split view). The view gets the room: Freeze, ?
+   and GitHub move into Settings, and the views wrap onto a second row rather than hide past the edge; the sessions list is a rail that opens over the view
    (features/sessions/size.js); Details shows only while a turn is picked; a title has at most two lines. */
 .hmenu-box > .hmenu-compact { display: none; }
-@media (min-width: 761px) and (max-width: 1200px) {
+@media (max-width: 1200px) {
   .tools #pause:not(.on), .tools #keysHelp, .tools #repoLink { display: none; }
   .hmenu-box > .hmenu-compact { display: flex; }
   .hmenu-box > button.hmenu-compact { width: 100%; align-items: center; border: 0; background: transparent; padding: 8px 10px; text-align: left; }
   .hmenu-box > button.hmenu-compact:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-  .topbar { flex-wrap: nowrap; }
-  .topbar .views { min-width: 0; }
+  .topbar { flex-wrap: nowrap; align-items: flex-start; }
+  .topbar .views { min-width: 0; flex-wrap: wrap; row-gap: 6px; }
   .topbar .layouts { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .topbar .layouts button { padding: 0 10px; }
   body:has(.panels[data-sessions="overlay"]) .topbar { margin-left: 54px; }

@@ -28,7 +28,7 @@ const relayoutAfterSessions = () => dispatchEvent(new Event('resize'));
 
 // a compact window (half a screen, as in the browser's split view): the list is a rail, and opens over the view
 // ("overlay") until a session is picked. Its choice is not remembered: the wide window keeps its own.
-const COMPACT_QUERY = '(min-width: 761px) and (max-width: 1200px)';
+const COMPACT_QUERY = '(max-width: 1200px)';
 const isCompactWindow = () => matchMedia(COMPACT_QUERY).matches;
 
 function applySessionsState() {
