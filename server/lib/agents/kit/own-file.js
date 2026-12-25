@@ -7,13 +7,14 @@ const path = require('path');
 
 // writes `text` to `file`, creating its folder; false (and nothing written) when the file is someone else's.
 // `isOurs(text)`: whether an existing file's text is ours.
+/** @type {(file: string, text: string, isOurs: (text: string) => boolean) => boolean} */
 function writeOwnFile(file, text, isOurs) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let fd, created = true;
   try {
     fd = fs.openSync(file, 'wx');
   } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EEXIST') throw error;
     fd = fs.openSync(file, 'r+');
     created = false;
   }
@@ -28,9 +29,10 @@ function writeOwnFile(file, text, isOurs) {
 }
 
 // removes `file` when it is ours: 'removed', 'missing' (there was none) or 'not ours' (left as it is)
+/** @type {(file: string, isOurs: (text: string) => boolean) => 'removed' | 'missing' | 'not ours'} */
 function removeOwnFile(file, isOurs) {
   let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return 'missing'; throw error; }
+  try { text = fs.readFileSync(file, 'utf8'); } catch (error) { if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return 'missing'; throw error; }
   if (!isOurs(text)) return 'not ours';
   fs.rmSync(file, { force: true });
   return 'removed';

@@ -1,8 +1,9 @@
 // Claude Code's tools: which part of the dashboard's map each belongs to, what role it plays, and where its input
 // names a file.
 'use strict';
+/** @import { AgentTools } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentTools} */ ({
   groups: {
     files: ['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'NotebookRead', 'Glob', 'Grep', 'LS'],
     shell: ['Bash', 'PowerShell', 'BashOutput', 'KillShell', 'KillBash', 'Monitor'],
@@ -20,4 +21,4 @@ module.exports = {
   },
   pathFields: ['file_path', 'notebook_path'], // where a file tool's input names its file
   shellOutputFields: ['stdout', 'stderr'], // where a shell tool's result holds what it printed
-};
+});

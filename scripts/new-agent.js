@@ -14,8 +14,9 @@ const crlf = text => text.replace(/\r?\n/g, '\r\n');
 const templates = (id, name) => ({
   'manifest.js': `// ${name}: how its events reach the log (capture/), and what makes it differ from Claude Code.
 'use strict';
+/** @import { AgentManifest } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentManifest} */ ({
   id: '${id}',
   name: '${name}', // product names: the same in every language
   shortName: '${name}', // over its replies in the chat
@@ -28,13 +29,14 @@ module.exports = {
   statusLineContext: false,
   autocompactBuffer: false,
   contextNoteKey: null, // a TEXT key for a note over its Context view
-};
+});
 `,
   'tools.js': `// ${name}'s tools: which part of the dashboard's map each belongs to, what role it plays, and where its input names
 // a file. Use the agent's own tool names, as it reports them.
 'use strict';
+/** @import { AgentTools } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentTools} */ ({
   groups: {
     files: [], // work on files
     shell: [], // run or watch shell commands
@@ -52,37 +54,45 @@ module.exports = {
   },
   pathFields: [], // where a file tool's input names its file, e.g. 'file_path'
   shellOutputFields: [], // where a shell tool's result holds what it printed, e.g. 'stdout'; none: the result is the text
-};
+});
 `,
   'translate.js': `// ${name}'s own events, as contract events (docs/events.md). No I/O: \`emit(eventName, sessionId, data, { native,
 // parents, ts })\` writes each one, so tests can feed it what ${name} sends. Keep each event's own as \`native\`; map what
 // has a real equivalent, pass the rest through as AgentEvent, and list what you drop in FIDELITY.md.
 'use strict';
+/** @import { Emit } from '../kit/agent-types' */
+const { record, str } = require('../../building-blocks/json-guards');
 
+/** @param {{ emit: Emit }} options */
 function create${pascal(id)}Translator({ emit }) {
   return {
-    // one handler per kind of event ${name} sends, e.g.:
+    // one handler per kind of event ${name} sends. What it sends is unknown until a guard (record, str, num, list)
+    // has checked it: a field can be missing. E.g.:
+    /** @param {unknown} native */
     sessionStarted(native) {
-      emit('SessionStart', native.sessionId, { source: 'startup', cwd: native.cwd || null }, { native: { event: 'session.started', data: native } });
+      const { sessionId, cwd } = record(native);
+      if (!str(sessionId)) return;
+      emit('SessionStart', String(sessionId), { source: 'startup', cwd: str(cwd) || null }, { native: { event: 'session.started', data: native } });
     },
   };
 }
 
 module.exports = { create${pascal(id)}Translator };
 `,
-  'server.js': `// What the server does differently for ${name}. Every hook is optional; see claude/, codex/ and opencode/:
+  'server.js': `// What the server does differently for ${name}. Only sessionContext is required; see claude/, codex/ and opencode/:
 //   modelStepFrom(event) / addStepUsage(session, step): steps it reports itself (agents/kit/reported-steps.js)
 //   sessionFiles(session) / readSessionFileRow(session, row, isSubagentFile, read): a session file to read
 //   readSessionName(session): after each read, the name it gave the session, from a file of its own (setAgentTitle in agents/kit/sessions.js)
 //   sessionContext(session): its Context view
 'use strict';
+/** @import { AgentServerHooks } from '../kit/agent-types' */
 const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');
 
-module.exports = {
+module.exports = /** @satisfies {AgentServerHooks} */ ({
   modelStepFrom: isReportedStep,
   addStepUsage: addReportedUsage,
   sessionContext: session => ({ error: "${name}'s Context view is not available yet.", transcript: null, session: session.id }),
-};
+});
 `,
   'FIDELITY.md': `# ${name}: what is kept
 

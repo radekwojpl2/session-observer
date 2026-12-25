@@ -2,10 +2,11 @@
 // subagents' transcripts) for model steps, texts, interrupts and tool results (transcript-events.js), and builds the
 // Context view from it (context.js). The generic code calls these hooks (agents/registry.js, agentServer).
 'use strict';
+/** @import { AgentServerHooks, SessionEventData } from '../kit/agent-types' */
 const { readSessionFileRow, sessionFiles } = require('./transcript-events');
 const { claudeSessionContext } = require('./context');
 
-module.exports = {
+module.exports = /** @satisfies {AgentServerHooks} */ ({
   // the files to tail: the main transcript and each subagent's
   sessionFiles,
   // the events one line makes, ingested through the generic reader
@@ -15,5 +16,6 @@ module.exports = {
   readBeforeSubagentStart: true,
   sessionContext: claudeSessionContext,
   // the session's folder for temporary files, which each hook event names
+  /** @type {(data: SessionEventData) => unknown} */
   scratchpadOf: data => data.scratchpad_dir,
-};
+});

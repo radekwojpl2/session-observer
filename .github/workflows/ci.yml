@@ -44,6 +44,8 @@ jobs:
         run: npm ci --ignore-scripts --prefix tools/typecheck   # no install script of a package runs
       - name: Type check
         run: node scripts/typecheck.js
+      - name: Type-check a new agent folder
+        run: node --test test/agents/new-agent.test.js
 
   validate:
     name: Validate plugin manifest

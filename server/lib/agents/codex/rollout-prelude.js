@@ -5,6 +5,8 @@
 // "host_skills.instructions", …). The file is Codex's own record, not a stable interface: anything this reader does
 // not recognize is left out, never an error.
 'use strict';
+/** @import { DeferredTools, Fields, InstructionFile, Listed, Prelude, ToolDefinition } from '../kit/agent-types' */
+const { list, record, str } = require('../../building-blocks/json-guards');
 const { clipText } = require('../../building-blocks/transcript-rows');
 const { readListingLines } = require('../kit/listing-lines');
 
@@ -16,37 +18,44 @@ const KIND = {
   prompt: 'user.text',
 };
 // parts sent along the way (the time, the environment), not instructions
+/** @type {(kind: string) => boolean} */
 const isSentAlongTheWay = kind => kind === KIND.environment || kind.startsWith('additional_content.');
 // AGENTS.md reaches the model as a user message: "# AGENTS.md instructions for <folder>"
 const AGENTS_FILE = /^# (?<file>AGENTS(?:\.override)?\.md) instructions for (?<folder>.+)$/m;
 
-const payloadOf = row => (row && typeof row.payload === 'object' && row.payload) || {};
+/** @type {(row: unknown) => Fields} */
+const payloadOf = row => record(record(row).payload);
+/** @type {(row: Fields) => boolean} */
 const isMessage = row => row.type === 'response_item' && payloadOf(row).type === 'message';
 
 // a content part as text: text as it is, an image as a marker, anything else as JSON
+/** @type {(part: unknown) => string} */
 function partText(part) {
   if (typeof part === 'string') return part;
-  if (typeof part?.text === 'string') return part.text;
-  if (/image/.test(part?.type || '')) return '[image]';
+  const { text, type } = record(part);
+  if (typeof text === 'string') return text;
+  if (/image/.test(String(type || ''))) return '[image]';
   return JSON.stringify(part);
 }
 
 // every part of a message with what it is: [{ kind, text }]. A user part with no label is the prompt; an
 // assistant part is its reply.
+/** @type {(payload: Fields) => { kind: string, text: string }[]} */
 function messageParts(payload) {
-  const parts = Array.isArray(payload.content) ? payload.content : [];
-  const kinds = payload.internal_chat_message_metadata_passthrough?.content_item_kinds || [];
-  return parts.map((part, index) => {
+  const kinds = list(record(payload.internal_chat_message_metadata_passthrough).content_item_kinds);
+  return list(payload.content).map((part, index) => {
     const text = partText(part);
-    let kind = typeof kinds[index] === 'string' && kinds[index] !== 'unknown' ? kinds[index] : '';
+    let kind = str(kinds[index]) ?? '';
+    if (kind === 'unknown') kind = '';
     if (payload.role !== 'assistant' && AGENTS_FILE.test(text)) kind = 'agents_md';
-    if (!kind) kind = payload.role === 'user' ? KIND.prompt : payload.role || '?';
+    if (!kind) kind = payload.role === 'user' ? KIND.prompt : str(payload.role) || '?';
     return { kind, text };
   });
 }
 
 // what a part is for the view: 'system', 'skills', 'deferred', 'instructions' (pinned on top), 'sent' (an
 // attachment along the way), 'prompt', or 'reply'
+/** @type {(role: unknown, kind: string) => string} */
 function partRole(role, kind) {
   if (role === 'assistant') return 'reply';
   if (kind === KIND.prompt) return 'prompt';
@@ -58,36 +67,42 @@ function partRole(role, kind) {
 }
 
 // "permissions.instructions" → "permissions instructions", for a card title
+/** @type {(kind: string) => string} */
 const kindLabel = kind => kind.replace(/[._]/g, ' ');
 
 // Tools come in namespaces. MCP tools keep the "mcp__server__tool" form the view groups by server; the default
 // "functions" namespace is plain names; any other is "namespace.tool".
+/** @type {(namespace: string, name: string) => string} */
 function toolName(namespace, name) {
   if (!namespace || namespace === 'functions') return name;
   return namespace.startsWith('mcp__') ? `${namespace}__${name}` : `${namespace}.${name}`;
 }
 
+/** @type {(tools: unknown, namespace?: string) => ToolDefinition[]} */
 function flattenTools(tools, namespace = '') {
-  const list = [];
-  for (const tool of Array.isArray(tools) ? tools : []) {
-    if (tool?.type === 'namespace' && Array.isArray(tool.tools)) {
-      list.push(...flattenTools(tool.tools, tool.name));
+  /** @type {ToolDefinition[]} */
+  const found = [];
+  for (const tool of list(tools).map(record)) {
+    if (tool.type === 'namespace' && Array.isArray(tool.tools)) {
+      found.push(...flattenTools(tool.tools, str(tool.name)));
       continue;
     }
-    if (!tool?.name) continue;
-    list.push({
-      name: toolName(namespace, tool.name),
+    if (!tool.name) continue;
+    found.push({
+      name: toolName(namespace, String(tool.name)),
       description: clipText(String(tool.description || '')),
       schema: tool.parameters || tool.format || null, // a function's JSON schema, or a custom tool's grammar
     });
   }
-  return list;
+  return found;
 }
 
 // the "- name: description" lines under a heading, up to the next heading
+/** @type {(text: string, heading: string) => string[]} */
 function listingUnder(text, heading) {
   const start = text.indexOf(heading);
   if (start < 0) return [];
+  /** @type {string[]} */
   const lines = [];
   for (const line of text.slice(start + heading.length).split('\n')) {
     if (/^#{1,6} /.test(line) || /^<\//.test(line)) break;
@@ -98,6 +113,7 @@ function listingUnder(text, heading) {
 
 // The first skills message lists them all ("### Available skills"); a later one only what changed ("### Added or
 // updated skills:", "### Removed skills:").
+/** @type {(text: string, skills: Map<string, string>) => void} */
 function readSkills(text, skills) {
   if (text.includes('### Available skills')) {
     skills.clear();
@@ -109,11 +125,13 @@ function readSkills(text, skills) {
   for (const name of removed.keys()) skills.delete(name);
 }
 
+/** @type {(skills: Map<string, string>) => Listed[]} */
 const skillList = skills => [...skills].map(([name, description]) => ({
   name,
   description: clipText(description.replace(/\s*\(file: [^)]*\)\s*$/, '')), // where the SKILL.md is
 }));
 
+/** @type {(text: string) => DeferredTools['tools']} */
 function deferredToolsOf(text) {
   const tools = new Map();
   readListingLines(listingUnder(text, 'Deferred tool namespaces:'), tools);
@@ -121,13 +139,20 @@ function deferredToolsOf(text) {
 }
 
 // The prelude: the latest copy of each part (Codex sends a part again when it changes).
+/** @type {(rows: Fields[]) => Prelude} */
 function codexPreludeOf(rows) {
-  let system = null, tools = null, deferred = null;
+  /** @type {string | null} */
+  let system = null;
+  /** @type {ToolDefinition[] | null} */
+  let tools = null;
+  /** @type {DeferredTools['tools'] | null} */
+  let deferred = null;
   const skills = new Map();
+  /** @type {Map<string, InstructionFile>} */
   const instructions = new Map();
   for (const row of rows) {
     const payload = payloadOf(row);
-    if (row.type === 'session_meta' && typeof payload.base_instructions?.text === 'string') system = payload.base_instructions.text;
+    if (row.type === 'session_meta') system = str(record(payload.base_instructions).text) ?? system;
     if (row.type === 'response_item' && payload.type === 'additional_tools') tools = flattenTools(payload.tools);
     if (!isMessage(row)) continue;
     for (const { kind, text } of messageParts(payload)) {
@@ -136,10 +161,10 @@ function codexPreludeOf(rows) {
         case 'skills': readSkills(text, skills); break;
         case 'deferred': deferred = deferredToolsOf(text); break;
         case 'instructions': {
-          const agentsFile = AGENTS_FILE.exec(text)?.groups;
-          const folder = agentsFile?.folder.trim();
-          const separator = folder?.includes('\\') ? '\\' : '/'; // the folder's own: a Windows path keeps backslashes
-          const path = agentsFile ? `${folder.replace(/[\\/]$/, '')}${separator}${agentsFile.file}` : kindLabel(kind);
+          const [, agentsFile, folderText = ''] = AGENTS_FILE.exec(text) || [];
+          const folder = folderText.trim();
+          const separator = folder.includes('\\') ? '\\' : '/'; // the folder's own: a Windows path keeps backslashes
+          const path = agentsFile ? `${folder.replace(/[\\/]$/, '')}${separator}${agentsFile}` : kindLabel(kind);
           instructions.set(path, { path, type: agentsFile ? 'Project' : 'Codex', content: clipText(text) });
           break;
         }

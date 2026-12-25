@@ -1,8 +1,9 @@
 // OpenCode's tools (lower case): which part of the dashboard's map each belongs to, what role it plays, and where its
 // input names a file (filePath).
 'use strict';
+/** @import { AgentTools } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentTools} */ ({
   groups: {
     files: ['read', 'write', 'edit', 'glob', 'grep', 'list', 'patch', 'multiedit', 'apply_patch'],
     shell: ['bash'],
@@ -20,4 +21,4 @@ module.exports = {
   },
   pathFields: ['filePath'],
   shellOutputFields: [], // (a shell tool's result is the text it printed: translate.js takes it out)
-};
+});
