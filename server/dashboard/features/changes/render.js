@@ -2,7 +2,7 @@
 // Session Observer dashboard — Changes view: what the selected session changed. On the left the files not committed and
 // the session's commits, each opening to its files; on the right the diff of the file shown, and the turn it comes from.
 const SHORT_SHA = 7;
-const changesMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
+const changesMessage = (text, session, place) => viewMessageHtml(text, session && { meta: TEXT.views.changes, title: sessionName(session), place });
 const changesTag = (text, className = '', title = '') => `<span class="chg-tag ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
 
 const othersNote = others => TEXT.changes.notFromHere(countOf(others, 'file'));
@@ -140,8 +140,8 @@ function changesBodyHtml(sessionId, data) {
   const groups = changesGroups(data), shown = shownChange(sessionId, groups), { notCommitted, commits } = data;
   const { rows, laneCount } = changesGraph(groups), isCollapsed = isChangesListCollapsed && !!shown;
   const uncommitted = groups.filter(group => !group.commit).reduce((sum, group) => sum + group.files.length + group.left, 0);
-  if (!commits.length && !shown) return changesMessage(notCommittedNote(notCommitted));
   const session = state.sessions.get(sessionId);
+  if (!commits.length && !shown) return changesMessage(notCommittedNote(notCommitted), session, session?.cwd);
   const facts = [TEXT.views.changes, uncommitted ? TEXT.changes.notCommittedCount(countOf(uncommitted, 'file')) : '',
     commits.length ? countOf(commits.length, 'commit') : '', notCommitted.branch ? TEXT.changes.branch(notCommitted.branch) : ''].filter(Boolean);
   return `<div class="ctxv chg"><header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(facts.join(' · '))}</div>
@@ -153,10 +153,10 @@ function changesViewHtml() {
   const sessionId = contextSessionId();
   if (!sessionId) return changesMessage(TEXT.viewGroups.needsSession);
   refreshChanges(sessionId);
-  if (changesView.sessionId !== sessionId) return changesMessage(TEXT.changes.reading);
-  if (!changesView.data) return changesMessage(TEXT.changes.cantRead(changesView.error));
-  refreshChangesDiff(sessionId, shownChange(sessionId, changesGroups(changesView.data)));
   const session = state.sessions.get(sessionId);
+  if (changesView.sessionId !== sessionId) return changesMessage(TEXT.changes.reading, session);
+  if (!changesView.data) return changesMessage(TEXT.changes.cantRead(changesView.error), session);
+  refreshChangesDiff(sessionId, shownChange(sessionId, changesGroups(changesView.data)));
   const renderKey = [isChangesListCollapsed, changesView.fetchedAt, changesDiff.readCount, changesPicked?.group, changesPicked?.path, [...changesGroupsOpen].join(' '), allTurns.length, session && sessionName(session)].join('|');
   if (renderKey !== changesView.renderKey) Object.assign(changesView, { renderKey, html: changesBodyHtml(sessionId, changesView.data) });
   return changesView.html;
