@@ -279,19 +279,20 @@ for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (
   }
 }
 
+// the text in the braces that open at `open`, braces inside them included
+function inBraces(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(open + 1, i);
+  }
+  return '';
+}
+
 // 6f. Nothing turns the type check (scripts/typecheck.js) off: no @ts-ignore and no @ts-nocheck, a reason on the line of
 //     each @ts-expect-error, and no `any` (or `*`, the same in JSDoc) in the JSDoc types of a .js file. And no .d.ts
 //     beside a .js file of the same name: TypeScript would read the .d.ts and not check the .js.
 {
-  // the text in the braces that open at `open`, braces inside them included
-  const inBraces = (text, open) => {
-    let depth = 0;
-    for (let i = open; i < text.length; i++) {
-      if (text[i] === '{') depth++;
-      else if (text[i] === '}' && --depth === 0) return text.slice(open + 1, i);
-    }
-    return '';
-  };
   for (const file of files.filter(p => /^(?:server|scripts)\/.*\.js$/.test(rel(p)))) {
     const source = fs.readFileSync(file, 'utf8');
     const failAt = (index, what) => fail(`${rel(file)}:${source.slice(0, index).split('\n').length}: ${what}`);
@@ -310,6 +311,24 @@ for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (
   const names = new Set(files.map(rel));
   for (const name of names) {
     if (name.endsWith('.d.ts') && names.has(name.replace(/\.d\.ts$/, '.js'))) fail(`${name}: has the name of a .js file beside it, which TypeScript then does not check`);
+  }
+}
+
+// 6g. The type casts, /** @type {X} */ (value), only get fewer. A cast checks nothing: the type check believes it. Each
+//     area has exactly as many as its limit, so a change that removes some lowers the limit in the same commit.
+//     /** @type {const} */ is not one: it only keeps a value's exact type.
+{
+  const CASTS_MAX = { 'server/lib': 82, 'server/dashboard': 541, scripts: 10 };
+  for (const [area, max] of Object.entries(CASTS_MAX)) {
+    let casts = 0;
+    for (const file of files.filter(p => rel(p).startsWith(area + '/') && p.endsWith('.js'))) {
+      for (const [comment] of fs.readFileSync(file, 'utf8').matchAll(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/(?=\s*\()/g)) {
+        const tag = /@type\s*\{/.exec(comment);
+        if (tag && inBraces(comment, tag.index + tag[0].length - 1).trim() !== 'const') casts++;
+      }
+    }
+    if (casts > max) fail(`${area}: ${casts} type casts, over its limit of ${max}. Use a guard or a better type in place of the new one (AGENTS.md)`);
+    else if (casts < max) fail(`${area}: ${casts} type casts, fewer than its limit of ${max}. Lower the limit to ${casts} (CASTS_MAX in test/check.js)`);
   }
 }
 

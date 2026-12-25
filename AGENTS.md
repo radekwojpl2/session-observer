@@ -18,6 +18,9 @@ and serve a live dashboard on http://127.0.0.1:4777.
 - Data from outside (transcripts, hook input, HTTP bodies, files) is `unknown` until a guard of
   `building-blocks/json-guards.js` narrows it. No `any` in a `.js` file, no `@ts-ignore` or `@ts-nocheck`;
   `@ts-expect-error` only with a reason on the same line. `test/check.js` enforces it.
+- A cast, `/** @type {X} */ (value)`, checks nothing: the type checker believes it. Use one only when the code around it
+  makes it true, never on data from outside. `test/check.js` has the number of casts in each area (`CASTS_MAX`): it only
+  goes down.
 - Write `const { name } = require('./x')`, not `require('./x').name`: TypeScript gives that no type.
 - `server/dashboard/**/*.js` share one global scope and load in the order `server/dashboard.html` lists
   them. Every script starts with `'use strict';`, and the page and the folder must list the same files.
