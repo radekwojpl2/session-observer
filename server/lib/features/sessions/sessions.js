@@ -37,6 +37,7 @@ function newSession(id) {
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
     lastPrompt: null, // the start of the newest prompt you sent (its agent can start a turn itself: promptAt is that one's too)
+    activeSpans: [], // when it was active: [start, end] in ms, apart where nothing happened for QUIET_GAP_MS
     lastReply: null, // the first line of the reply its last turn ended with; none while a turn runs
     // its names: the start of its first prompt, and the name its agent gave it (setAgentTitle). The API's `title` is
     // the agent's name, or else the first prompt (sessionSummary).
@@ -92,7 +93,25 @@ function insertByTime(events, event) {
   events.splice(index, 0, event);
 }
 
+// Adds a moment to the stretches a session was active in. Events can come out of order (a transcript is read later), so
+// one can join two stretches.
+const QUIET_GAP_MS = 15 * 60e3, ACTIVE_SPANS_MAX = 60;
+function noteActive(session, at) {
+  if (!Number.isFinite(at)) return;
+  const spans = session.activeSpans, last = spans[spans.length - 1];
+  if (last && at >= last[0] && at <= last[1] + QUIET_GAP_MS) { last[1] = Math.max(last[1], at); return; }
+  const near = span => at >= span[0] - QUIET_GAP_MS && at <= span[1] + QUIET_GAP_MS;
+  const joined = spans.filter(near);
+  const span = [Math.min(at, ...joined.map(each => each[0])), Math.max(at, ...joined.map(each => each[1]))];
+  session.activeSpans = [...spans.filter(each => !near(each)), span].sort((a, b) => a[0] - b[0]);
+  if (session.activeSpans.length > ACTIVE_SPANS_MAX) { // the two oldest count as one
+    const [first, second, ...rest] = session.activeSpans;
+    session.activeSpans = [[first[0], second[1]], ...rest];
+  }
+}
+
 function updateSessionFields(session, event, data) {
+  noteActive(session, Date.parse(event.ts));
   if (!session.started || event.ts < session.started) session.started = event.ts;
   if (!session.last || event.ts > session.last) session.last = event.ts;
   if (data.cwd) session.cwd = data.cwd;

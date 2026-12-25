@@ -10,7 +10,7 @@ const HOUR_MS = 3600e3;
 // the step between the axis marks, by how long the axis is
 const AXIS_STEPS = [[1.5 * HOUR_MS, HOUR_MS / 4], [8 * HOUR_MS, HOUR_MS], [36 * HOUR_MS, 3 * HOUR_MS], [4 * 24 * HOUR_MS, 12 * HOUR_MS], [Infinity, 24 * HOUR_MS]];
 
-let homeSpan = HOME_SPANS.includes(storage.get(SETTING_KEYS.homeSpan, 'all')) ? storage.get(SETTING_KEYS.homeSpan, 'all') : 'all';
+let homeSpan = storage.get(SETTING_KEYS.homeSpan, ''); // the one you picked; '' until you do
 
 function setHomeSpan(span) {
   if (!HOME_SPANS.includes(span)) return;
@@ -21,7 +21,12 @@ function setHomeSpan(span) {
 
 // the spans the switch offers: the whole range, and the hours shorter than it
 const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.rangeMs || Number(span) * HOUR_MS < state.rangeMs);
-const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all');
+// the span shown: the one picked, or else the shortest that holds every session whole
+function currentHomeSpan(sessions) {
+  if (homeSpans().includes(homeSpan)) return homeSpan;
+  const now = Date.now(), earliest = Math.min(now, ...sessions.map(session => sessionSpanMs(session, now).start));
+  return homeSpans().filter(span => span !== 'all').sort((a, b) => a - b).find(span => now - earliest <= Number(span) * HOUR_MS) || 'all';
+}
 
 const timeMs = iso => (iso ? Date.parse(iso) : NaN);
 // a session's span: its first event, and its last one, or now while it goes on (an idle agent's ended when it went quiet)
@@ -32,7 +37,7 @@ function sessionSpanMs(session, now) {
 
 // the axis: { from, to, marks: [{ at, label }] }
 function homeAxis(sessions, now) {
-  const span = currentHomeSpan();
+  const span = currentHomeSpan(sessions);
   const earliest = Math.min(now - HOUR_MS, ...sessions.map(session => sessionSpanMs(session, now).start));
   // the whole range: from its start, or a little before the first session when it has none
   const from = span !== 'all' ? now - Number(span) * HOUR_MS
@@ -115,6 +120,15 @@ function subagentRowHtml(session, axis, now) {
     + `<span class="htl-name">${escapeHtml(label)}</span></span><span class="htl-track">${lines}</span></li>`;
 }
 
+// the quiet parts of a session's bar, drawn pale over it: between the stretches it was active in, and after the last
+const QUIET_GAP_MS = 15 * 60e3; // as the server parts them (sessions.js)
+function quietGapsHtml(session, span, axis) {
+  const active = session.activeSpans || [];
+  return active.map(([, end], index) => [end, active[index + 1]?.[0] ?? span.end])
+    .filter(([start, end]) => end - start >= QUIET_GAP_MS && end > axis.from)
+    .map(([start, end]) => `<i class="htl-gap" style="left:${pctText(axisPct(axis, start))};width:${pctText(axisPct(axis, end) - axisPct(axis, start))}" title="${escapeHtml(TEXT.home.quietGap)}"></i>`).join('');
+}
+
 let timelineCardIds = 0;
 function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const activity = sessionActivity(session);
@@ -133,7 +147,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
     + `<button class="htl-open" type="button" data-home-session="${escapeHtml(session.id)}" aria-describedby="${cardId}">`
     + `<span class="htl-label">${parent ? '<span class="htl-from" aria-hidden="true">↳</span>' : ''}<span class="htl-dot"></span>`
     + `<span class="htl-name">${escapeHtml(homeSessionName(session))}</span>${leftRunningBadgeHtml(session, true)}<span class="htl-agent agent-${agentKey(session.agent)}">${escapeHtml(agentShortName(session.agent))}</span></span>`
-    + `<span class="htl-track"><i class="htl-bar" style="${barStyle(axis, span.start, span.end)}"></i>${link}${end}${failed}</span>`
+    + `<span class="htl-track"><i class="htl-bar" style="${barStyle(axis, span.start, span.end)}"></i>${quietGapsHtml(session, span, axis)}${link}${end}${failed}</span>`
     + `</button>${timelineCardHtml(session, span, parent, cardId, cardAt)}</li>`;
   const children = (startedUnder.get(session.id) || []).map(child => timelineRowHtml(child, axis, now, startedUnder, session)).join('');
   return row + subagentRowHtml(session, axis, now) + children;
@@ -148,8 +162,8 @@ function spanLabel(span) {
 }
 
 // the Sessions section's tools, at the right of its heading: the span switch, then what each colour means
-function homeTimelineToolsHtml() {
-  const current = currentHomeSpan();
+function homeTimelineToolsHtml(sessions) {
+  const current = currentHomeSpan(foldEnded(sessions).kept);
   const spans = `<span class="vseg htl-spans" role="group" aria-label="${escapeHtml(TEXT.home.timeline.span)}">${homeSpans().map(span =>
     `<button type="button" data-home-span="${span}" aria-pressed="${span === current}">${escapeHtml(spanLabel(span))}</button>`).join('')}</span>`;
   const legend = [['working', TEXT.sessionState.working], ['yourTurn', TEXT.sessionState.yourTurn], ['needsYou', TEXT.sessionState.needsYou],

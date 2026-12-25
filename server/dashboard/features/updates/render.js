@@ -7,7 +7,7 @@ function renderUpdateNotice() {
   const link = elementById('verNew');
   link.hidden = !status?.newer;
   if (!status?.newer) return;
-  link.textContent = TEXT.devUpdate(status.newer);
+  link.textContent = TEXT.devUpdateShort; // which one: in the tooltip, as the row is narrow
   link.href = `${REPO_URL}/releases/tag/v${encodeURIComponent(status.newer)}`;
-  link.title = TEXT.devUpdateTitle(status.command);
+  link.title = `${TEXT.devUpdate(status.newer)}. ${TEXT.devUpdateTitle(status.command)}`;
 }

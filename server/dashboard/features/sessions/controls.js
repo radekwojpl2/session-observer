@@ -155,6 +155,10 @@ function initSessionsControls() {
     }
     const olderButton = event.target.closest('[data-load-older]');
     if (olderButton) return loadOlderSessions(olderButton);
+    if (event.target.closest('[data-list-toggle]')) {
+      narrowListOpen = !narrowListOpen;
+      return renderSessions();
+    }
     const moreButton = event.target.closest('[data-more-sessions]');
     if (moreButton) {
       const folder = moreButton.dataset.moreSessions;

@@ -79,6 +79,11 @@ test('a number shows only the agents in its state, then all again; what waits on
   assert.equal(box.querySelector('[data-home-state="idle"]').hasAttribute('disabled'), true);
   page.setSessions([waiting('one'), working('two')]);
   assert.deepEqual(names(page.draw()), ['two'], 'the last one left that state');
+  page.run("pickHomeState('working')");
+  assert.ok(page.draw().querySelector('[data-home-state-all]'));
+  assert.equal(page.run('clearHomeState()'), true);
+  assert.equal(page.draw().querySelector('[data-home-state-all]'), null);
+  assert.equal(page.run('clearHomeState()'), false, 'Esc is then free for the turn');
   page.run("pickHomeState('working'); pickHomeState('working')");
   assert.equal(page.draw().querySelector('[data-home-state="working"]').getAttribute('aria-pressed'), 'false');
 });
@@ -93,4 +98,37 @@ test('the timeline folds the older finished sessions, but not with a filter on',
   assert.equal(rows(), 6);
   page.run("homeAllEndedShown = false; state.agent = 'claude'");
   assert.equal(rows(), 6);
+});
+
+test('until you pick a span, the timeline shows the shortest that holds every session whole', () => {
+  const pressed = page => page.draw().querySelectorAll('[data-home-span]').find(button => button.getAttribute('aria-pressed') === 'true').dataset.homeSpan;
+  const started = hours => homeSession('s' + hours, { started: ago(hours * HOUR_MS) });
+  assert.equal(pressed(openHome([started(0.5)])), '1');
+  const page = openHome([started(0.5), started(3)]);
+  assert.equal(pressed(page), '6');
+  page.setSessions([started(0.5), started(9)]);
+  assert.equal(pressed(page), 'all');
+  page.run("setHomeSpan('1')");
+  assert.equal(pressed(page), '1');
+});
+
+test('a bar is pale where the session was quiet', () => {
+  const ms = minutes => Date.now() - minutes * MINUTE_MS;
+  const gaps = activeSpans => openHome([homeSession('one', { started: ago(HOUR_MS), activeSpans })]).draw().querySelectorAll('.htl-gap').length;
+  assert.equal(gaps([[ms(60), ms(0)]]), 0);
+  assert.equal(gaps([[ms(60), ms(50)], [ms(20), ms(0)]]), 1);
+  assert.equal(gaps([[ms(60), ms(50)], [ms(30), ms(25)]]), 2, 'also after its last event, while it is open');
+});
+
+test('from the fourth wait on, a tile is compact', () => {
+  const box = openHome([1, 2, 3, 4, 5].map(n => waiting('w' + n))).draw();
+  assert.deepEqual(box.querySelectorAll('.hneed').map(tile => tile.classList.contains('compact')), [false, false, false, true, true]);
+});
+
+test('on Home the toolbar has only the views that show something with no session picked', () => {
+  const page = openHome([working('one'), working('two')]);
+  page.run('renderViewTabs()');
+  const html = page.run('lastViewTabsHtml');
+  assert.match(html, /data-layout="route"/);
+  assert.doesNotMatch(html, /data-layout="changes"/);
 });

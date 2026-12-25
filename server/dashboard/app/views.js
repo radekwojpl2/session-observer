@@ -84,7 +84,8 @@ function renderViewTabs() {
   const shown = visibleViews();
   const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
-  const sessionTabs = tabs(SESSION_VIEWS);
+  // on Home, only those that show something without a session picked
+  const sessionTabs = tabs(SESSION_VIEWS.filter(id => state.view !== 'home' || isViewAvailable(id)));
   const html = `<div class="layouts vplaces" role="group" aria-label="${escapeHtml(TEXT.viewGroups.workspace)}">${tabs(WORKSPACE_VIEWS)}</div>`
     + (sessionTabs
       ? `<div class="vsession" title="${escapeHtml(TEXT.viewGroups.scopeTitle(scope))}">`

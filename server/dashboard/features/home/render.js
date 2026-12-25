@@ -3,6 +3,7 @@
 // waits on you, then the live windows of the running agents (features/mission-control), the reports agents sent back,
 // your pinned sessions, and when each session ran, as a timeline (home/timeline.js). A row opens its session.
 const WAIT_TEXT_MAX = 300; // the server keeps no more of a wait's text (tracking/needs-you.js)
+const WAITS_IN_FULL = 3;
 const HOME_DOT = { needsYou: 'dot need', working: 'dot busy', yourTurn: 'dot on', idle: 'dot', inactive: 'dot', ended: 'dot' };
 const HOME_RANGE_TEXT = { 3600000: 'range1h', 21600000: 'range6h', 86400000: 'range24h', 604800000: 'range7d' };
 const HOME_CHEVRON = { open: 'M3 6l5 5 5-5', shut: 'M6 3l5 5-5 5' };
@@ -65,7 +66,7 @@ function waitTitle(wait) {
 const waitPlaceHtml = wait => (wait.agentType || wait.agentId != null ? ` · ${escapeHtml(TEXT.home.inSubagent(wait.agentType || ''))}` : '');
 
 // The numbers at the top: how many running agents are in each state. A click shows only those, in Running and in the
-// timeline, and a second click shows all again; the one for "needs you" goes to what waits. One nobody is in is off.
+// timeline, and a second click, Show all or Esc shows all again; the one for "needs you" goes to what waits. One nobody is in is off.
 const HOME_STATES = ['needsYou', 'working', 'yourTurn', 'idle'];
 let homeState = '';
 const countInState = activity => (activity === 'needsYou' ? [...state.sessions.values()] : homeSessions()).filter(session => sessionActivity(session) === activity).length;
@@ -76,7 +77,7 @@ function homeNumbersHtml() {
     const count = countInState(activity), pressed = activity === 'needsYou' ? '' : ` aria-pressed="${shownHomeState() === activity}"`;
     const title = `${TEXT.home.stateHelp[activity]} ${activity === 'needsYou' ? TEXT.home.goToThem : TEXT.home.showOnly}`;
     return `<button class="hnum hnum-${activity}" type="button" title="${escapeHtml(title)}" data-home-state="${activity}"${pressed}${count ? '' : ' disabled'}><b>${count}</b><span>${escapeHtml(TEXT.sessionState[activity])}</span></button>`;
-  }).join('')}</div>`;
+  }).join('')}${shownHomeState() ? `<button class="hreset" type="button" data-home-state-all aria-keyshortcuts="Escape">${escapeHtml(TEXT.home.showAllStates)}</button>` : ''}</div>`;
 }
 
 // one wait at the top of Home: what it asks, in which subagent and since when, then its command as code, or its question
@@ -120,7 +121,8 @@ function needsYouHtml(sessions) {
     return `<section class="hsec hneeds hneeds-empty" data-item="clear"><span class="hclear-icon" aria-hidden="true">✓</span><span>${escapeHtml(allClearText())}</span></section>`;
   }
   const focusedByKey = longestWaitingWindow(); // its button shows the key
-  const tiles = waiting.map(session => `<div class="hneed" data-item="${escapeHtml(session.id)}">
+  // from the fourth wait on, a tile is one line of each thing, so the longest-waiting stay in view with the rest
+  const tiles = waiting.map((session, index) => `<div class="hneed${index < WAITS_IN_FULL ? '' : ' compact'}" data-item="${escapeHtml(session.id)}">
       <button class="hneed-open" type="button" ${openAttributes(session)}>
         <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>${waitProjectHtml(session)}
         ${session.needsYou.map(bigWaitHtml).join('')}
@@ -220,7 +222,7 @@ function homeViewHtml(running = '') {
       () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
   const sessions = homeSectionHtml('sessions', 'hsessions', {
     title: TEXT.sessions, count: inState.length < shown.length ? TEXT.home.partOf(inState.length, shown.length) : shown.length, summary: TEXT.home.timeline.hint,
-    extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml()}` : '',
+    extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml(inState)}` : '',
   }, () => homeTimelineHtml(inState));
   return `<div class="home${state.connectionLostAt ? ' lost' : ''}">${homeHeaderHtml(shown.length, homeSessions().filter(isInRange).length)}<div class="home-body">${connectionLostHtml()}${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

@@ -1977,6 +1977,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .htl-sess.act-working .htl-bar { background: var(--h-green); }
 .htl-sess.act-needsYou .htl-bar { background: var(--h-amber-fill); }
 .htl-sess.act-yourTurn .htl-bar { background: var(--h-live); box-shadow: inset 0 0 0 1.5px var(--h-green); }
+.htl-gap { position: absolute; top: 50%; height: 14px; margin-top: -7px; background: color-mix(in srgb, var(--panel) 68%, transparent); }
 .htl-end { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--h-green);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-green) 25%, transparent); }
 .htl-sess.act-needsYou .htl-end { background: var(--h-amber-fill); animation: htl-blink 1.2s ease-in-out infinite; box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-amber) 30%, transparent); }
@@ -2579,13 +2580,11 @@ a.vrow { color: inherit; }
   .panels[data-sessions="overlay"] > .dwrap { grid-column: 3; }
   .panels:not([data-no-details]) { grid-template-columns: var(--sessions-col) minmax(0, 1fr) min(var(--detail-w, 380px), 34vw); }
 }
-/* a narrow window: the header's groups scroll or wrap inside it, and on Home the sessions list is short, as the timeline
-   shows the same sessions, so what needs you is not far down */
+/* a narrow window: the header's groups scroll or wrap inside it */
 @media (max-width: 760px) {
   .topbar .layouts { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .topbar .views { min-width: 0; max-width: 100%; margin-left: 0; }
   .topbar .tools { flex-wrap: wrap; max-width: 100%; }
-  .panels:has(#alt > .home) #sessions { max-height: 150px; }
   .home .home-heading { flex-wrap: wrap; }
   .home .hneed > .hopen { display: none; }
 }
@@ -2915,3 +2914,39 @@ a.vrow { color: inherit; }
 .left-section.quiet + .left-section.quiet { margin-top: -12px; }
 .leftpage .stg-copy { min-height: 28px; }
 @media (max-width: 760px) { .left-section.quiet { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home beside the sessions list: Running and the timeline say what each agent does, so here a running one is one line */
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) { padding-block: 3px; }
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) .snow { display: none; }
+.panels[data-layout="home"] .sess-list .card.now:not(:has(.act-needsYou)) .name { -webkit-line-clamp: 1; }
+.sect-toggle { display: none; }
+.hnums > .hreset { align-self: center; }
+/* the fourth wait and on: a line for each thing; the whole text is in its session */
+.home .hneed.compact { padding: 8px 0 10px; }
+.home .hneed.compact .hneed-title { font-size: 14px; }
+.home .hneed.compact .hwait { margin-top: 2px; }
+.home .hneed.compact .hwait-text { margin-top: 3px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.home .hneed.compact .hwait-text.mono { padding: 4px 10px; border-radius: 8px; font-size: 12px; }
+.home .hneed.compact .hneed-focus { padding: 7px 16px; font-size: 13px; }
+/* the mode switch ends where the cards under it do */
+.home .mc-running > .home-heading > .mc-mode { margin-right: -4px; }
+/* a narrow window: Home scrolls with the page, not inside it, and what is over it is short, so what needs you is near the top */
+@media (max-width: 760px) {
+  .panels[data-layout="home"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .panels[data-layout="home"] #alt { position: static; }
+  .home { height: auto; overflow: visible; }
+  .panels[data-layout="home"] .places { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .panels[data-layout="home"] .places .place { flex: 1 0 auto; width: auto; justify-content: center; }
+  .panels[data-layout="home"] .places kbd, .panels[data-layout="home"] .places svg { display: none; }
+  .panels[data-layout="home"] #sessions { max-height: 50vh; }
+  .panels[data-layout="home"] #sessions[data-list="shut"] > :not(.sect) { display: none; }
+  .panels[data-layout="home"] #sessions .sect-name { display: none; }
+  .panels[data-layout="home"] #sessions .sect-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sect-toggle::after { content: ''; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .sect-toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(225deg); }
+}
+/* a finger needs more room than a pointer */
+@media (pointer: coarse) {
+  .home :is(.session-focus, .ac-focus, .hreset, .htl-earlier, .htl-open, .htl-proj, .hsec-tog, .hrep), .home .mc-mode > button, .home .htl-spans > button, .places .place, #sessions .sect-toggle, .topbar .layouts button { min-height: 44px; }
+  .home .hsec-tog { min-width: 44px; }
+}

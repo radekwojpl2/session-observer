@@ -209,9 +209,13 @@ const ROW_CONTROLS = ['a.name', '.all-name', '[data-focus-session]', '[data-pin-
 function focusedRowControl(panel) {
   const focused = document.activeElement, row = panel.contains(focused) && focused.closest('.card[data-id]');
   if (panel.contains(focused) && focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
+  if (panel.contains(focused) && focused.matches('[data-list-toggle]')) return '[data-list-toggle]';
   const control = row && ROW_CONTROLS.find(selector => focused.matches(selector));
   return control ? `.card[data-id="${CSS.escape(row.dataset.id)}"] ${control}` : null;
 }
+
+// In a narrow window Home shows the list as one line until you open it (dashboard.css): the timeline has the same sessions.
+let narrowListOpen = false;
 
 function renderSessions() {
   // the agent filter shows once there is more than one agent to choose from (or one is chosen)
@@ -221,12 +225,13 @@ function renderSessions() {
   const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;
   const focusedControl = focusedRowControl(panel);
+  panel.dataset.list = narrowListOpen ? 'open' : 'shut';
   panel.innerHTML = `
     <div class="card ${state.scope === ALL_SESSIONS ? 'sel' : ''}" data-id="all">
       <div class="row1"><button class="name all-name" type="button"${state.scope === ALL_SESSIONS ? ' aria-current="true"' : ''}>${escapeHtml(TEXT.allActivity)}</button></div>
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
-    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
+    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span><button class="sect-toggle" type="button" data-list-toggle aria-expanded="${narrowListOpen}">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</button> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
     <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(state.searchText ? TEXT.home.noMatchText(state.searchText) : filtersActive() ? TEXT.home.noMatchFilters : TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedControl) panel.querySelector(focusedControl)?.focus({ preventScroll: true });
