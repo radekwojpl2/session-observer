@@ -109,7 +109,7 @@ function contextHtml(items, order) {
     contextView: { sessionId: 's' }, DEFAULT_AGENT: 'claude', agentOfSession: () => 'claude', agentName: String,
     escapeHtml: text => String(text), countOf: String, iconSvg: () => '', formatTime: () => 'T', formatCompactNumber: n => `${Math.round(n / 1000)}k`,
     textLength: text => String(text ?? '').length, callInputLength: () => 0, approxTokensLabel: () => '', itemSearchText: item => item.text || '',
-    hookSeqsOfMessage: () => [], contextBadgeHtml: () => '', contextSizeInfo: () => null, markdownHtml: text => text, preText: text => `<pre>${text}</pre>`,
+    hookSeqsOfMessage: () => [], contextBadgeHtml: () => '', contextSizeInfo: () => null, markdownHtml: text => text, preText: text => `<pre>${text}</pre>`, fullToolOutputHtml: text => text,
     contextCardHtml: (id, kind, header, body) => `<div class="card ${kind}">${header}${body}</div>`, contextPreludeHtml: () => '', shorten: text => text,
   }), ['features/context/render/messages.js']);
   context.items = items;
@@ -153,4 +153,10 @@ test('a compaction inside a turn stays in the turn box', () => {
   const [before, turn, after] = sectionsOf(html);
   assert.equal(before + after, '');
   assert.ok(turn.includes('Compacted (auto)') && turn.includes('THE SUMMARY') && turn.includes('carried on'));
+});
+
+test('what a tool gave back is called a tool result, not something you wrote', () => {
+  const html = contextHtml([{ kind: 'user', text: 'my words' }, step(1000), { kind: 'text', text: 'ok' }, { kind: 'orphan', text: 'from the tool' }], 'old');
+  assert.equal(html.match(/ You /g).length, 1);
+  assert.match(html, /class="cxw user"[^]*my words[^]*class="cxw output"[^]*from the tool/);
 });

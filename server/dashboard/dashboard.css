@@ -2689,9 +2689,9 @@ a.vrow { color: inherit; }
 /* what the session you look at waits for: the same amber as on Home, over each of its views */
 .swaits { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 2px 4px 16px; padding: 14px 20px 16px; border-radius: 22px; background: var(--h-hot); color: var(--h-hot-ink); }
 .swaits-asks { flex: 1 1 340px; min-width: 0; max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.swaits .hwait { margin: 0; color: inherit; font-size: 14px; }
+.swaits .hwait { flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 0; color: inherit; font-size: 14px; }
 .swaits .hwait-what { display: block; font-weight: 700; }
-.swaits .hwait-text { display: block; margin-top: 6px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.swaits .hwait-text { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
 .swaits .hwait-text.mono { padding: 9px 14px; border-radius: 10px; background: var(--h-hot-code); color: var(--h-hot-code-ink); font-size: 12.5px; line-height: 1.55; }
 .hot-btn { flex: none; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--h-hot-ink); color: #ffffff; font: inherit; font-weight: 600; }
 .hot-btn:hover { background: #46300a; }
@@ -2708,6 +2708,9 @@ a.vrow { color: inherit; }
 #detail .dturn-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 #detail .dturn-facts { grid-column: 2 / -1; margin-top: 2px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
+/* an arrow for dropdowns that shows on light and on dark (--lg-chev is black, for masks) */
+:root { --chev-grey: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%237f8898' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
 /* the titles of the views: one size, lines of even length */
 .vhead h2, .vhead-title, #mid .ovhead .vhead-title { font-size: 24px; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
 .home .vhead-title { font-size: 30px; }
@@ -2720,7 +2723,7 @@ a.vrow { color: inherit; }
 .vhead .tile .s, .usage .vhead .tile .s { max-width: 24ch; font-size: 12px; color: var(--muted); }
 .vhead .tile.bad .v { color: var(--err); }
 .ofacts { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 14px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.ofacts > span + span::before { content: '·'; margin: 0 8px; }
+.ofacts > span:not(:last-child)::after { content: '·'; margin: 0 8px; }
 
 /* Overview: cards in pairs, and the tool groups as rows that line up instead of a box each */
 .viz > .vpair { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
@@ -2760,3 +2763,36 @@ a.vrow { color: inherit; }
 .cxt.md { white-space: normal; }
 .ctyping.need { padding: 6px 14px; border-radius: 999px; background: var(--h-hot); color: var(--h-hot-ink); font-weight: 600; }
 .ctyping.need .dot { background: var(--h-hot-ink); animation: none; }
+
+/* Context: messages divided by a line, each tool call a quiet row: no box in a box, no coloured edge */
+.cxnow-n { font-size: 30px; }
+.cxnow-bar { height: 10px; } .cxnow-bar > i { height: 10px; } .cxnow-mark { height: 16px; }
+.cu-row { align-items: baseline; }
+.cu-row .cu-name { white-space: normal; }
+.cu-row i.c { align-self: start; margin-top: 4px; }
+.cxnote { max-width: 80ch; text-wrap: pretty; }
+.ctxv .cxturn { gap: 0; padding: 0 18px 10px; }
+.ctxv .cxth { margin: 0 -18px; padding: 11px 18px; font-size: 14px; }
+.ctxv .cxturn > .cxw { padding: 14px 0 16px; border: 0; border-radius: 0; background: none; }
+.ctxv .cxturn > .cxw + .cxw { border-top: 1px solid var(--line-2); }
+.ctxv .cxturn > .cxw.output { padding-top: 10px; }
+.cxw.output > .cxl { color: var(--muted); }
+.cxw > .cxl { margin-bottom: 4px; font-size: 12.5px; }
+.cxw .cxt.md { max-width: 78ch; font-size: 14px; line-height: 1.55; }
+.ctxv .cxw > details.cx { border: 0; border-radius: 12px; background: var(--row-alt); }
+.ctxv .cxw > details.cx > summary { padding-block: 7px; }
+.ctxv .cxw > details.cx > summary:hover { background: var(--panel-2); border-radius: 12px; }
+.ctxv .cxsub { border-left: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--s-agents) 7%, transparent); }
+.ctxb .cd.up { color: color-mix(in srgb, var(--accent) 86%, var(--text)); }
+.cxth .cxtog { width: 24px; height: 24px; border-radius: 999px; border-color: transparent; }
+/* its options: a bar under the conversation, not over it */
+.cxopts { position: static; transform: none; flex: none; width: auto; max-width: none; margin: 0 4px 4px; padding: 6px 8px; gap: 2px 14px; border-radius: 18px; background: var(--panel); }
+.cxopts .vseg { padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.cxopts .vseg > button { height: 30px; padding: 0 11px; font-size: 12.5px; }
+.cxopts .vseg > .check { min-height: 30px; font-size: 12.5px; }
+.ctxv > .cxs { padding-bottom: 20px; }
+/* a view that has nothing to show, or cannot be read (viewMessageHtml) */
+.ctxv > .vempty { margin: 0 4px; padding: 28px 24px; border-radius: var(--r-tile); background: var(--panel); font-size: 15px; }
+.vempty p { margin: 0; max-width: 70ch; text-wrap: pretty; }
+.vempty p::first-letter { text-transform: uppercase; }
+.vempty code { display: inline-block; margin-top: 10px; color: var(--muted); font: 12.5px var(--mono); overflow-wrap: anywhere; }
