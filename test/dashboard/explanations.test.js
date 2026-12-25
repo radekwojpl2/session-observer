@@ -14,7 +14,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/server-answers.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
+  'building-blocks/dom.js', 'building-blocks/json-guards.js', 'building-blocks/format.js', 'building-blocks/server-answers.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
 const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'forgetExplanations', 'explanations', 'explanationAtHtml', 'explainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
 
@@ -56,6 +56,17 @@ test('the model turned off or on: Details is drawn again, without or with its bu
   tab.setModelAnswer({ on: false });
   assert.deepEqual(tab.redrawn, ['detail']);
   assert.equal(tab.explainButtonHtml('s1', 4), '');
+});
+
+test('a line that is not one the server writes is skipped', async () => {
+  const tab = page();
+  tab.explain('s1', 7);
+  tab.requests[0].answer([
+    { type: 'start', model: 'small-model', cut: false }, { type: 'text', text: 'It is missing.' },
+    ['text'], null, 'text', { type: 'text', text: { a: 1 } }, { type: 'text' }, { type: 'later' }, { type: 'done' },
+  ]);
+  await settle();
+  assert.match(tab.explanationAtHtml('s1', 7), /<p>It is missing\.<\/p>/);
 });
 
 test('the answer streams in and shows as text, below the error it explains', async () => {

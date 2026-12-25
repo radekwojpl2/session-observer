@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const DIR = path.join(__dirname, '../../server/dashboard/features/analyze');
-const SOURCES = ['../../building-blocks/server-answers.js', 'preferences/model.js', 'model.js'].map(file => [file, fs.readFileSync(path.join(DIR, file), 'utf8')]);
+const SOURCES = ['../../building-blocks/json-guards.js', '../../building-blocks/server-answers.js', 'preferences/model.js', 'model.js'].map(file => [file, fs.readFileSync(path.join(DIR, file), 'utf8')]);
 const SESSION = 's1';
 
 // the models in a page of their own; stored: localStorage, shared by pages made with the same object

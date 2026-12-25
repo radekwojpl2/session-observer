@@ -2,8 +2,7 @@
 // Session Observer dashboard — Details, the frame around an opened event: collapsible sections, the colour key, the
 // card's meta line and its raw hook payload.
 // collapsible sections of the Details panel; which ones you closed is remembered across turns and reloads
-/** @type {Record<string, boolean>} */
-const detailSectionOpen = (() => { try { return /** @type {Record<string, boolean>} */ (JSON.parse(storage.get(SETTING_KEYS.detailSections, '{}')) || {}); } catch { return {}; } })();
+const detailSectionOpen = savedRecord(SETTING_KEYS.detailSections, isBoolean);
 /** @param {string} id */
 const isDetailSectionOpen = (id, openByDefault = true) => detailSectionOpen[id] ?? openByDefault;
 /** @param {string} id @param {string} title @param {string} body */
