@@ -9,6 +9,10 @@ const statTileHtml = (label, value, note, isBad) =>
 // a card of the Overview, a white tile: a title, a note beside it, and its body
 const overviewCardHtml = (title, note, body, isWide) =>
   `<div class="vcard ${isWide ? 'wide' : ''}"><div class="vh">${title}<span>${note || ''}</span></div>${body}</div>`;
+// cards side by side; one that has nothing to show leaves its room to the other
+const cardPairHtml = (...cards) => (cards.some(Boolean) ? `<div class="vpair">${cards.join('')}</div>` : '');
+// the counts under the numbers, on one line: "3 turns · 41 tool calls (1m 58s in tools) · …"
+const headFactsHtml = facts => `<div class="ofacts">${facts.filter(Boolean).map(fact => `<span>${escapeHtml(fact)}</span>`).join('')}</div>`;
 // text for the floating tooltip (overview/controls.js shows it)
 const tooltipAttribute = text => `data-tip="${escapeHtml(text)}"`;
 
@@ -18,10 +22,11 @@ function overviewChartsHtml(session, filterNote) {
   return '<div class="viz">'
     + (session ? summaryCardHtml(session) : '') // what it does, from the optional model (features/summaries)
     + turnChartHtml(turns, width, filterNote)
-    + (session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '')
+    + cardPairHtml(session ? contextChartHtml(session, measuredChartWidths.ctx || Math.max(300, width / 2 - 14)) : '', problemsListHtml(events))
     + toolGroupCardsHtml()
-    + (session ? gitCardHtml(session) + processesCardHtml(session) + leftBehindCardHtml(session) : '') // features/git, processes, left-behind
-    + filesListHtml(events) + commandsListHtml(events) + subagentsListHtml(events) + problemsListHtml(events)
+    + (session ? gitCardHtml(session) : '') // features/git
+    + cardPairHtml(filesListHtml(events), commandsListHtml(events)) + cardPairHtml(subagentsListHtml(events))
+    + (session ? processesCardHtml(session) + leftBehindCardHtml(session) : '') // features/processes, left-behind
     + '</div>';
 }
 
@@ -42,7 +47,8 @@ function allActivityHtml(filterNote) {
   const labels = TEXT.tiles, failures = sumOf(sessions, 'failures');
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(TEXT.allLead(selectedRangeLabel()))}</div>
       <h2 class="vhead-title">${escapeHtml(TEXT.allActivity)}</h2>
-      <div class="tiles">${statTileHtml(labels.sessions, sessions.length)}${statTileHtml(labels.turns, sumOf(sessions, 'turns'))}${statTileHtml(labels.toolCalls, sumOf(sessions, 'toolCalls'))}${statTileHtml(labels.modelSteps, sumOf(sessions, 'modelSteps'))}${statTileHtml(labels.problems, failures, labels.failedOrDenied, failures > 0)}${statTileHtml(labels.outputTokens, formatCompactNumber(outputTokens))}${costTileHtml(sessions)}</div></div></header>
+      <div class="tiles">${statTileHtml(labels.sessions, sessions.length)}${costTileHtml(sessions)}${statTileHtml(labels.outputTokens, formatCompactNumber(outputTokens))}${statTileHtml(labels.problems, failures, labels.failedOrDenied, failures > 0)}</div>
+      ${headFactsHtml([countOf(sumOf(sessions, 'turns'), 'turn'), countOf(sumOf(sessions, 'toolCalls'), 'toolCall'), countOf(sumOf(sessions, 'modelSteps'), 'modelStep')])}</div></header>
       ${overviewChartsHtml(null, filterNote)}`;
 }
 
@@ -74,18 +80,22 @@ function sessionLinksHtml(session) {
 function sessionTilesHtml(session) {
   const labels = TEXT.tiles, usage = session.usage || {}, context = session.context;
   const totalTokens = (usage.input || 0) + (usage.cache_read || 0) + (usage.cache_write || 0);
-  return `${statTileHtml(labels.turns, session.turns || 0)}${statTileHtml(labels.toolCalls, session.toolCalls, TEXT.inTools(formatDuration(session.toolMs)))}${statTileHtml(labels.modelSteps, session.modelSteps || 0)}${statTileHtml(labels.subagents, session.subagents || 0)}${statTileHtml(labels.problems, session.failures, '', session.failures > 0)}
-        ${statTileHtml(labels.duration, formatDuration(Date.parse(session.last) - Date.parse(session.started)))}`
+  return statTileHtml(labels.duration, formatDuration(Date.parse(session.last) - Date.parse(session.started)))
+    + costTileHtml([session])
     + statTileHtml(labels.context, context ? Math.round(context.pct * 100) + '%' : '–', context ? `${formatCompactNumber(context.tokens)} / ${formatCompactNumber(context.window)}` : '')
     + statTileHtml(labels.tokens, formatCompactNumber(totalTokens), TEXT.tokSub(formatCompactNumber(usage.output || 0)))
-    + costTileHtml([session]);
+    + statTileHtml(labels.problems, session.failures || 0, '', session.failures > 0);
 }
+
+const sessionFactsHtml = session => headFactsHtml([countOf(session.turns || 0, 'turn'),
+  `${countOf(session.toolCalls || 0, 'toolCall')} (${TEXT.inTools(formatDuration(session.toolMs))})`, countOf(session.modelSteps || 0, 'modelStep'),
+  session.subagents ? countOf(session.subagents, 'subagent') : '']);
 
 function sessionOverviewHtml(session, filterNote) {
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
       <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
       <div class="vhead-chips">${sessionChipsRowHtml(session)}</div>${sessionOverviewTagsHtml(session)}${sessionLinksHtml(session)}
-      <div class="tiles">${sessionTilesHtml(session)}</div></div></header>
+      <div class="tiles">${sessionTilesHtml(session)}</div>${sessionFactsHtml(session)}</div></header>
       ${overviewChartsHtml(session, filterNote)}`;
 }
 

@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Overview charts: turn durations, context window use, and activity by tool group.
 const CHART_TURNS_MAX = 150;
+const CHART_LABELS_MAX = 12; // up to this many turns each say how long they ran, over their bar
 let contextChartGeometry = null; // the context chart's points and scale, for the crosshair (overview/controls.js)
 
 const chartSvg = (key, width, height, label, body, extraClass = '') =>
@@ -9,12 +10,12 @@ const chartSvg = (key, width, height, label, body, extraClass = '') =>
 // ---- turns: one column per turn, height = how long it ran; click opens the turn
 function turnChartHtml(matchingTurns, width, filterNote) {
   const turns = matchingTurns.slice(-CHART_TURNS_MAX), count = turns.length;
-  const plotHeight = 120, left = 46, bottom = 18, top = 12;
+  const labelled = count <= CHART_LABELS_MAX, plotHeight = 120, left = 46, bottom = 18, top = labelled ? 20 : 12;
   if (!count) return overviewCardHtml(TEXT.turns, filterNote, `<div class="none">${escapeHtml(TEXT.noTurnsMatch)}</div>`, true);
   const now = Date.now();
   const durationOf = turn => (isTurnRunning(turn) ? now : Date.parse(turn.end)) - Date.parse(turn.start);
   const longest = Math.max(1000, ...turns.map(durationOf));
-  const columnWidth = (width - left) / count, barWidth = Math.max(1, Math.min(28, columnWidth - 2));
+  const columnWidth = (width - left) / count, barWidth = Math.max(1, Math.min(labelled ? 56 : 28, columnWidth - 2));
   const yOf = duration => top + (plotHeight - top) * (1 - duration / longest);
 
   let svg = '';
@@ -25,13 +26,13 @@ function turnChartHtml(matchingTurns, width, filterNote) {
   svg += `<line class="base" x1="${left}" x2="${width}" y1="${plotHeight}" y2="${plotHeight}"/>`;
   turns.forEach((turn, index) => {
     const duration = durationOf(turn), x = left + index * columnWidth + (columnWidth - barWidth) / 2;
-    const barTop = Math.min(plotHeight - 2, yOf(duration)), running = isTurnRunning(turn), selected = state.selectedTurnKey === turn.key;
+    const barTop = Math.min(plotHeight - 3, yOf(duration)), running = isTurnRunning(turn), selected = state.selectedTurnKey === turn.key;
     const name = turnNameOf(turn);
     const tooltip = `${name ? `✦ ${name}\n` : ''}${shorten(stripTags(turn.prompt) || (isBetweenTurns(turn) ? `(${TEXT.betweenTurns})` : TEXT.sessionStartParen), TITLE_PREVIEW_MAX)}\n${formatTime(turn.start)} · ${formatDuration(duration)}${running ? ' · ' + TEXT.running : ''}\n`
       + `${countOf(turn.stepCount, 'modelStep')} · ${countOf(turn.toolCount, 'toolCall')}${turn.problemCount ? ` · ✕ ${countOf(turn.problemCount, 'problem')}` : ''}`;
     svg += `<g class="col ${selected ? 'sel' : ''}" data-key="${escapeHtml(turn.key)}" ${tooltipAttribute(tooltip)}><rect class="hit" x="${(left + index * columnWidth).toFixed(1)}" y="0" width="${columnWidth.toFixed(1)}" height="${plotHeight}"/>
       <rect class="bar ${running ? 'run' : ''} ${selected ? 'sel' : ''}" x="${x.toFixed(1)}" y="${barTop.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${(plotHeight - barTop).toFixed(1)}" rx="${Math.min(3, barWidth / 2)}"/>
-      ${turn.problemCount ? `<text class="x" x="${(x + barWidth / 2).toFixed(1)}" y="${(barTop - 3).toFixed(1)}">✕</text>` : ''}</g>`;
+      ${turn.problemCount || labelled ? `<text class="${labelled ? 'took' : 'x'}" x="${(x + barWidth / 2).toFixed(1)}" y="${(barTop - (labelled ? 6 : 3)).toFixed(1)}">${labelled ? escapeHtml(formatDuration(duration)) : ''}${turn.problemCount ? `<tspan class="x">${labelled ? ' ' : ''}✕</tspan>` : ''}</text>` : ''}</g>`;
   });
   svg += `<text class="ax" x="${left}" y="${plotHeight + 14}">${escapeHtml(formatTime(turns[0].start))}</text><text class="ax" x="${width}" y="${plotHeight + 14}" text-anchor="end">${escapeHtml(formatTime(turns[count - 1].start))}</text>`;
   const note = `${matchingTurns.length}${count < matchingTurns.length ? ' ' + escapeHtml(TEXT.lastNShown(count)) : ''}${filterNote} · ${escapeHtml(TEXT.turnChartHint)}`;
@@ -134,9 +135,9 @@ function toolGroupCardHtml(group, statistics, running, now) {
     : latest ? `${escapeHtml(TEXT.ago(formatAge(now - eventTime(latest))))} · ${latestText}` : '';
   const classes = ['used', running && 'hot', state.group === group.id && 'sel', state.group && state.group !== group.id && 'dim'].filter(Boolean).join(' ');
   const tooltip = `${group.label}: ${count}${problems ? ` · ✕ ${countOf(problems, 'problem')}` : ''}\n${latest ? TEXT.lastX(shorten(describeEvent(latest).join(' '), 200)) : ''}\n${TEXT.barsHint(group.label)}`;
-  return `<div class="bcard ${classes}" data-st="${group.id}" style="--c:var(--s-${group.id});--d:${ANIMATION_PHASE}" ${tooltipAttribute(tooltip)}>
-      <div class="bh2">${iconSvg(group.id)}<span class="nm">${group.label}</span>${problems ? `<span class="x">✕${problems}</span>` : ''}<span class="n">${count}</span></div>
-      ${sparklineSvg(statistics.binsByGroup[group.id] || new Array(SPARK_BINS).fill(0), statistics.highestBin)}<div class="ft ${running ? 'run' : ''}">${footer}</div></div>`;
+  return `<button type="button" class="bcard ${classes}" data-st="${group.id}" aria-pressed="${state.group === group.id}" style="--c:var(--s-${group.id});--d:${ANIMATION_PHASE}" ${tooltipAttribute(tooltip)}>
+      <span class="bh2">${iconSvg(group.id)}<span class="nm">${group.label}</span></span><span class="n">${count}</span><span class="x">${problems ? `✕ ${problems}` : ''}</span>
+      ${sparklineSvg(statistics.binsByGroup[group.id] || new Array(SPARK_BINS).fill(0), statistics.highestBin)}<span class="ft ${running ? 'run' : ''}">${footer}</span></button>`;
 }
 
 // Tool-group cards: count, problems, last-15-min sparkline, what is running right now or what ran last; click a
@@ -148,8 +149,8 @@ function toolGroupCardsHtml() {
   const running = runningByGroup();
   const usedGroups = TOOL_GROUPS.filter(group => activity.countsByGroup[group.id] || running[group.id])
     .sort((a, b) => (activity.countsByGroup[b.id] || 0) - (activity.countsByGroup[a.id] || 0));
-  if (!usedGroups.length) return overviewCardHtml(TEXT.activityByGroup, '', `<div class="none">${TEXT.noActivity}</div>`);
+  if (!usedGroups.length) return overviewCardHtml(TEXT.activityByGroup, '', `<div class="none">${TEXT.noActivity}</div>`, true);
   const cards = usedGroups.map(group => toolGroupCardHtml(group, statistics, running[group.id], now)).join('');
   const idle = TOOL_GROUPS.length - usedGroups.length;
-  return overviewCardHtml(TEXT.activityByGroup, escapeHtml(TEXT.groupSub(usedGroups.length, idle)), '<div class="sgrid">' + cards + '</div>');
+  return overviewCardHtml(TEXT.activityByGroup, escapeHtml(TEXT.groupSub(usedGroups.length, idle)), '<div class="sgrid">' + cards + '</div>', true);
 }
