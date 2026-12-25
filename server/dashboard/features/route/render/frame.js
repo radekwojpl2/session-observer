@@ -3,6 +3,7 @@
 
 // What a running turn is doing right now: running tools on the main line, subagents still working, a permission
 // prompt waiting on you, or — with nothing else in flight — the model generating its next step.
+/** @param {RouteModel | undefined} model @param {number} now */
 function describeRouteActivity(model, now) {
   if (!model) return '';
   const parts = [];
@@ -10,7 +11,7 @@ function describeRouteActivity(model, now) {
   for (const stop of model.stops) {
     if (!stop.running || stop.onBranch) continue;
     const what = `${stop.label}${stop.detail ? ' ' + truncateToColumns(baseName(String(stop.detail)), 40) : ''}`;
-    parts.push(TEXT.runningX(what, formatDuration(now - stop.startedAt)));
+    parts.push(TEXT.runningX(what, formatDuration(now - /** @type {number} */ (stop.startedAt))));
   }
   if (runningBranches.length) parts.push(TEXT.subagentsWorking(runningBranches.length));
   const lastMainStop = model.lastMainStopIndex != null ? model.stops[model.lastMainStopIndex] : null;
@@ -22,6 +23,7 @@ function describeRouteActivity(model, now) {
 
 // a prelude that holds only a compaction (a /compact after the last turn) says so, not that it is unfinished; one whose
 // compaction never ended, in a session that went quiet, is unfinished
+/** @param {boolean} isLive @param {DashboardEvent | null} endEvent @param {DashboardTurn} turn */
 function routeStateHtml(isLive, endEvent, turn) {
   if (!endEvent && isBetweenTurns(turn)) {
     if (!turn.compacting) return `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
@@ -35,6 +37,7 @@ function routeStateHtml(isLive, endEvent, turn) {
 }
 
 // live: what it is doing now, and the latest thing the model wrote in this turn
+/** @param {RouteModel} model */
 function routeNowHtml(model) {
   const now = Date.now();
   const written = model.lastText
@@ -44,6 +47,7 @@ function routeNowHtml(model) {
 
 // The view's header, on the band: a meta line (agent, project, model, thinking level, state), the session's title, and
 // the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now.
+/** @param {DashboardTurn} turn @param {RouteModel} model @param {boolean} isLive @param {DashboardTurn[]} sessionTurns */
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const session = state.sessions.get(turn.sessionId);
   const modelName = String(turnModel(turn) || session?.model || '').replace(/^claude-/, '');
@@ -51,6 +55,7 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const meta = [agentName(agentOfSession(turn.sessionId)), baseName(session?.cwd), modelName, effort ? effortLevelName(effort) : '']
     .filter(Boolean).map(escapeHtml).join(' · ');
   const title = session ? stripTags(sessionName(session)) : '';
+  /** @param {string} text */
   const chip = (text, extra = '') => `<span class="vchip${extra}">${text}</span>`;
   const context = contextBadgeHtml(turnContextInfo(sessionTurns, turn));
   const chips = [
@@ -68,8 +73,10 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
 }
 
 // previous / next turn, position, and a way back to the live (latest) turn: a glass pill at the view's foot
+/** @param {DashboardTurn} turn @param {DashboardTurn | null | undefined} pinned @param {DashboardTurn[]} sessionTurns */
 function turnNavigatorHtml(turn, pinned, sessionTurns) {
   const index = sessionTurns.indexOf(turn);
+  /** @param {DashboardTurn | undefined} target @param {string} label @param {boolean} [primary] */
   const navButton = (target, label, primary) => (target
     ? `<button class="seg${primary ? ' primary' : ''}" data-key="${escapeHtml(target.key)}" title="${escapeHtml(formatTime(target.start) + ' · ' + shorten(target.prompt ?? preludeTitle(target), 120))}">${label}</button>`
     : `<button class="seg" disabled>${label}</button>`);
@@ -81,6 +88,7 @@ function turnNavigatorHtml(turn, pinned, sessionTurns) {
 }
 
 // header + scroll box (the turns as tiles) + turn navigator around a drawn route
+/** @param {Pick<RouteDrawing, 'focused' | 'pinned' | 'sessionTurns' | 'models'> & { boxHeight: number, svg: string, focusedY: number }} options */
 function routeFrameHtml({ focused, pinned, sessionTurns, models, svg, focusedY }) {
   const model = models.get(focused.key) || buildRouteModel(focused);
   const isLive = !model.endEvent && isTurnRunning(focused);

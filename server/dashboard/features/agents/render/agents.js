@@ -3,6 +3,7 @@
 // its option in the agent filter. Drawn from the agents the server lists, so a new agent needs no CSS or HTML.
 
 const AGENT_COLOR_PATTERN = /^#[0-9a-f]{3,8}$/i; // colours come from the server; anything else is left out
+/** @param {'light' | 'dark'} theme */
 const agentColorRules = theme => knownAgents()
   .filter(agent => AGENT_COLOR_PATTERN.test(agent.color?.[theme] || '') && /^[\w-]+$/.test(agent.id))
   .map(agent => `.agent-${agent.id} { --agent: ${agent.color[theme]}; }`).join('\n');
@@ -21,7 +22,7 @@ function renderAgentColors() {
 
 // the agent filter's options: "all agents", then each agent the server knows
 function renderAgentFilterOptions() {
-  const select = document.getElementById('agent');
+  const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('agent'));
   if (!select) return;
   for (const option of [...select.options]) if (option.value) option.remove();
   for (const agent of knownAgents()) {

@@ -6,11 +6,13 @@
 const LAST_CALL_MAX = 120;
 
 // a permission or a question, with its command or text
+/** @param {SessionWait} wait */
 function cardWaitHtml(wait) {
   return `<div class="mc-wait"><b>${escapeHtml(waitTitle(wait))}</b>${waitPlaceHtml(wait)}${wait.text ? `<div class="mono">${escapeHtml(shorten(wait.text, WAIT_TEXT_MAX))}</div>` : ''}</div>`;
 }
 
 // a turn the model did not sum up yet: its prompt and its last tool call, then an older result, dimmed
+/** @param {DashboardSession} session @param {TurnResult | null} older */
 function unsummedTurnHtml(session, older) {
   const text = TEXT.summaries, prompt = stripTags(session.lastPrompt);
   const call = session.lastTool && session.lastTool.ts >= (session.promptAt || '') ? session.lastTool : null; // (not an earlier turn's)
@@ -20,6 +22,7 @@ function unsummedTurnHtml(session, older) {
 }
 
 // a click on the card, or its Focus button, brings the agent's window to the front, where it has one to bring
+/** @param {DashboardSession} session */
 function summaryTileHtml(session) {
   const progress = currentProgress(session), result = latestResult(session);
   const ended = !session.busy && result && result.turn >= (session.turns || 0) ? result : null;

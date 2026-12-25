@@ -18,3 +18,13 @@ interface ParentNode {
 interface Element {
   closest<Found extends Element = HTMLElement>(selectors: string): Found | null;
 }
+
+// a missing key or value is in no map and no set: asking for one is no mistake
+interface Map<K, V> {
+  get(key: K | null | undefined): V | undefined;
+  has(key: K | null | undefined): boolean;
+  delete(key: K | null | undefined): boolean;
+}
+interface Set<T> {
+  has(value: T | null | undefined): boolean;
+}

@@ -11,16 +11,19 @@ const GRAPH_MIN_GAP = 6;
 const GRAPH_COLORS = 7;       // --u-1 … --u-7
 
 // branch → its colour, in the order the branches come in the list
+/** @param {ChangesGroup[]} groups */
 function branchColors(groups) {
   const keys = [...new Set(groups.filter(group => group.branch).map(branchKeyOf))];
   return new Map(keys.map((key, index) => [key, `var(--u-${index % GRAPH_COLORS + 1})`]));
 }
+/** @param {Map<string, string>} colors @param {ChangesGroup} group */
 const branchColorOf = (colors, group) => colors.get(branchKeyOf(group)) || 'var(--muted)';
 
 // the groups a group's lines go to, all below it: [{ to, dashed }], the first parent first
+/** @type {(groups: ChangesGroup[], index: number, indexBySha: Map<string, number>) => GraphLink[]} */
 function graphLinksOf(groups, index, indexBySha) {
   const group = groups[index];
-  const parents = (group.commit ? group.parents : [group.head]).map(sha => indexBySha.get(sha)).filter(to => to > index);
+  const parents = /** @type {number[]} */ ((group.commit ? /** @type {string[]} */ (group.parents) : [group.head]).map(sha => indexBySha.get(sha)).filter(to => /** @type {number} */ (to) > index));
   if (parents.length || !group.branch) return parents.map(to => ({ to, dashed: false }));
   const next = groups.findIndex((other, at) => at > index && other.commit && branchKeyOf(other) === branchKeyOf(group));
   return next < 0 ? [] : [{ to: next, dashed: true }];
@@ -29,14 +32,18 @@ function graphLinksOf(groups, index, indexBySha) {
 // Where everything goes → { laneCount, rows: [{ lane, color, hollow, lines }] }, a row for each group. A line of a row:
 // { from, to, part, color, dashed }, from and to being lanes. part: 'pass' (through the row), 'in' (from above to the
 // dot) or 'out' (from the dot down).
+/** @param {ChangesGroup[]} groups */
 function changesGraph(groups) {
   const colors = branchColors(groups);
-  const indexBySha = new Map(groups.map((group, index) => [group.commit?.sha, index]).filter(([sha]) => sha));
+  const indexBySha = new Map(/** @type {[string, number][]} */ (groups.map((group, index) => [group.commit?.sha, index]).filter(([sha]) => sha)));
+  /** @type {(GraphLink & { color: string } | null)[]} */
   const lanes = []; // what goes down each lane now: { to, dashed, color }, or null
   const freeLane = () => { const free = lanes.indexOf(null); return free < 0 ? lanes.push(null) - 1 : free; };
+  /** @type {GraphRow[]} */
   const rows = groups.map((group, index) => {
     const arriving = lanes.flatMap((line, lane) => (line?.to === index ? [lane] : []));
     const lane = arriving[0] ?? freeLane(), color = branchColorOf(colors, group);
+    /** @type {GraphLine[]} */
     const lines = lanes.flatMap((line, at) => (!line ? [] : [{ from: at, to: line.to === index ? lane : at, part: line.to === index ? 'in' : 'pass', color: line.color, dashed: line.dashed }]));
     for (const at of arriving) lanes[at] = null;
     graphLinksOf(groups, index, indexBySha).forEach((link, order) => {
@@ -54,13 +61,21 @@ function changesGraph(groups) {
 
 // ---- the drawing: each row has its own part, as high as the row with its files
 
+/** @param {number} laneCount */
 const graphGap = laneCount => Math.max(GRAPH_MIN_GAP, Math.min(GRAPH_GAP, Math.floor(GRAPH_LANES_WIDTH / laneCount)));
+/** @param {number} laneCount */
 const graphLanesShown = laneCount => Math.min(laneCount, Math.floor(GRAPH_LANES_WIDTH / graphGap(laneCount))); // any more share the last one
+/** @param {number} laneCount */
 const graphWidth = laneCount => graphLanesShown(laneCount) * graphGap(laneCount) + 4;
 
+/** @param {GraphRow} row @param {number} laneCount @param {string} title */
 function graphRowHtml(row, laneCount, title) {
-  const gap = graphGap(laneCount), xOf = lane => Math.min(lane, graphLanesShown(laneCount) - 1) * gap + gap / 2 + 2, width = graphWidth(laneCount);
+  const gap = graphGap(laneCount), width = graphWidth(laneCount);
+  /** @param {number} lane */
+  const xOf = lane => Math.min(lane, graphLanesShown(laneCount) - 1) * gap + gap / 2 + 2;
+  /** @param {number} x @param {number | string} from @param {number | string} to */
   const straight = (x, from, to) => `<line x1="${x}" x2="${x}" y1="${from}" y2="${to}"`;
+  /** @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2 */
   const curve = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}"`;
   const lines = row.lines.map(({ from, to, part, color, dashed }) => {
     const look = ` style="stroke:${color}"${dashed ? ' class="dashed"' : ''}/>`, x = xOf(from), end = xOf(to);

@@ -28,12 +28,14 @@ function renderLinkedBeside() {
     style.id = 'linkedBeside';
     document.head.append(style);
   }
+  /** @param {string} id */
   const quoted = id => '"' + id.replace(/["\\]/g, '\\$&') + '"';
   // a Running tile is outlined whole, not only its name
   const selectors = ids.map(id => `#panels:is([data-layout="home"], [data-layout="usage"]) :is(#sessions .card[data-id=${quoted(id)}], .mc-tile:has(.mc-name[data-home-session=${quoted(id)}]), [data-home-session=${quoted(id)}]:not(.mc-name), [data-usage-session=${quoted(id)}])`);
   style.textContent = selectors.length ? `${selectors.join(',\n')} { outline: 2px solid var(--accent); outline-offset: -2px; }` : '';
 }
 
+/** @param {boolean} on */
 function setLinked(on) {
   isLinked = on;
   try { sessionStorage.setItem(LINKED_KEY, on ? 'on' : 'off'); } catch { /* storage blocked */ }
@@ -48,11 +50,13 @@ function setLinked(on) {
 }
 
 // a link's address, made when it is about to be used: the view and the turn can have changed since it was drawn
+/** @param {HTMLAnchorElement} link */
 function refreshLinkAddress(link) {
   if (link.dataset.addressSession) link.href = sessionAddress(link.dataset.addressSession);
-  else if (link.dataset.addressTurn) link.href = turnAddress(link.dataset.addressTurn, link.dataset.addressView, Number(link.dataset.addressSeq) || undefined);
+  else if (link.dataset.addressTurn) link.href = turnAddress(link.dataset.addressTurn, /** @type {string} */ (link.dataset.addressView), Number(link.dataset.addressSeq) || undefined);
 }
 
+/** @param {Element} target */
 const addressLinkOf = target => target.closest?.('a[data-address-session], a[data-address-turn]');
 
 function initLinkedControls() {
@@ -92,14 +96,14 @@ function initLinkedControls() {
   linkedChannel?.addEventListener('message', event => { if (event.data?.type === 'turn') flashSoon(); });
   for (const name of ['pointerdown', 'focusin', 'contextmenu']) {
     document.addEventListener(name, event => {
-      const link = addressLinkOf(event.target);
-      if (link) refreshLinkAddress(link);
+      const link = addressLinkOf(/** @type {Element} */ (event.target));
+      if (link) refreshLinkAddress(/** @type {HTMLAnchorElement} */ (link));
     }, true);
   }
   // first of all click handlers: a click for a new tab goes to the browser only; a plain click goes on to the
   // dashboard's own handlers, and the browser does not follow the link
   document.addEventListener('click', event => {
-    const link = addressLinkOf(event.target);
+    const link = addressLinkOf(/** @type {Element} */ (event.target));
     if (!link) return;
     if (opensElsewhere(event)) event.stopPropagation();
     else event.preventDefault();

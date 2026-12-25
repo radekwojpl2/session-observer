@@ -4,9 +4,11 @@
 // folders, the largest first. It only shows them.
 const LEFT_ROWS_SHOWN = 8;
 
+/** @param {LeftWorktree} worktree */
 const isUnsaved = worktree => !!(worktree.changed || worktree.notPushed);
 
 // the first rows, and a button for the rest: "and 16 more". name: the section, as kept in allLeftBehindView.opened
+/** @param {string} name @param {string[]} rows */
 function firstRowsHtml(name, rows) {
   const isOpen = allLeftBehindView.opened.has(name), rest = rows.length - LEFT_ROWS_SHOWN;
   if (rest <= 0) return rows.join('');
@@ -14,10 +16,13 @@ function firstRowsHtml(name, rows) {
     + `<button type="button" class="left-link" data-left-more="${name}" aria-expanded="${isOpen}">${escapeHtml(isOpen ? TEXT.leftBehind.showLess : TEXT.leftBehind.more(rest))}</button>`;
 }
 
+/** @param {string} text */
 const leftNoteHtml = text => `<p class="muted stg-note">${escapeHtml(text)}</p>`;
+/** @param {string} name @param {string} title @param {string} total @param {string} body */
 const leftSectionHtml = (name, title, total, body) =>
   `<section class="ucard vtile left-section" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
 // what a section says until it was read, or when it could not be
+/** @param {string | null} error @param {(error: string) => string} failed @param {string} waiting */
 const leftWaitingHtml = (error, failed, waiting) => noneHtml(error ? failed(error) : waiting);
 
 function leftRunningSectionHtml() {
@@ -33,14 +38,15 @@ function leftRunningSectionHtml() {
   return leftSectionHtml('running', text.running, running?.sessions.length ? String(leftProgramsCount()) : '', body);
 }
 
-const leftProgramsCount = () => allLeftBehindView.running.sessions.reduce((sum, each) => sum + each.count, 0);
+const leftProgramsCount = () => (allLeftBehindView.running?.sessions || []).reduce((sum, each) => sum + each.count, 0);
 
+/** @param {LeftWorktree} worktree */
 const leftWorktreeRowHtml = worktree => `<div class="left-tree"><code class="mono">${escapeHtml(worktree.folder)}</code>
     <span>${worktreeStateHtml(worktree)} · ${leftSessionLinkHtml(worktree.sessions[0])}</span></div>`;
 
 function leftWorktreesSectionHtml() {
   const text = TEXT.leftBehind, { data, error } = allLeftBehindView, worktrees = data?.worktrees || [];
-  const rows = [...worktrees].sort((a, b) => isUnsaved(b) - isUnsaved(a)).map(leftWorktreeRowHtml);
+  const rows = [...worktrees].sort((a, b) => Number(isUnsaved(b)) - Number(isUnsaved(a))).map(leftWorktreeRowHtml);
   const body = !data ? leftWaitingHtml(error, text.cantMeasure, text.looking) : rows.length ? firstRowsHtml('worktrees', rows) : noneHtml(text.noWorktrees);
   return leftSectionHtml('worktrees', text.worktrees, rows.length ? String(rows.length) : '', body);
 }
@@ -57,10 +63,12 @@ function leftPackagesSectionHtml() {
   return leftSectionHtml('packages', text.packagesTitle, left.length ? String(left.length) : '', body);
 }
 
+/** @param {LeftScratchpad} options */
 const leftScratchpadRowHtml = ({ session, open, last, path, files, moreFiles, bytes }) => `<div class="left-row" title="${escapeHtml(path)}"><span class="left-name">${leftSessionLinkHtml(session)}</span>
-    <span class="${open ? 'left-open' : 'muted'}">${escapeHtml(open ? TEXT.leftBehind.open : TEXT.leftBehind.lastActive(formatAgo(last)))}</span>
+    <span class="${open ? 'left-open' : 'muted'}">${escapeHtml(open ? TEXT.leftBehind.open : TEXT.leftBehind.lastActive(formatAgo(/** @type {string} */ (last))))}</span>
     <span class="muted">${escapeHtml(filesText(files, moreFiles))}</span><span class="stg-size">${escapeHtml(bytesText(bytes, moreFiles))}</span></div>`;
 
+/** @param {LeftScratchpad[]} scratchpads */
 const leftScratchpadsSize = scratchpads => bytesText(scratchpads.reduce((sum, each) => sum + each.bytes, 0), scratchpads.some(each => each.moreFiles));
 
 function leftScratchpadsSectionHtml() {

@@ -2,6 +2,7 @@
 // Session Observer dashboard — the Details panel: the selected turn's prompt, reply and event list.
 
 // what each model step wrote, by message id: written text wins over thinking
+/** @param {DashboardTurn} turn @param {Map<string, DashboardEvent>} stepsByMessage */
 function textsByMessage(turn, stepsByMessage) {
   const written = new Map();
   for (const event of turn.events) {
@@ -18,13 +19,15 @@ function textsByMessage(turn, stepsByMessage) {
 // The rows of the event list. A finished tool call is one row, built from its result (PostToolUse) but placed where
 // the call started, so the list keeps the order things began in (as the Route and the Chat do). One API response is a
 // ModelStep plus a ModelText per text block: they are one row (the step's card lists the text).
+/** @param {DashboardTurn} turn */
 function eventRowsOfTurn(turn) {
   const resultsByToolUse = new Map(turn.events.filter(event => isToolResult(event) && event.data?.tool_use_id).map(event => [event.data.tool_use_id, event]));
   const startedToolUses = new Set(turn.events.filter(event => event.event === 'PreToolUse' && event.data?.tool_use_id).map(event => event.data.tool_use_id));
-  const stepsByMessage = new Map(turn.events.filter(event => event.event === 'ModelStep' && event.data?.msg_id).map(event => [event.data.msg_id, event]));
+  const stepsByMessage = /** @type {Map<string, DashboardEvent>} */ (new Map(turn.events.filter(event => event.event === 'ModelStep' && event.data?.msg_id).map(event => [event.data.msg_id, event])));
   const writtenByMessage = textsByMessage(turn, stepsByMessage);
   const running = isTurnRunning(turn), filtersOn = anyFilterActive(), besideContext = state.view === 'context';
 
+  /** @param {DashboardEvent} event */
   const isOwnRow = event => !(isToolResult(event) && startedToolUses.has(event.data?.tool_use_id))
     && !HIDDEN_IN_EVENT_LIST.has(event.event)
     && !(event.event === 'Stop' && turn.answer)
@@ -48,6 +51,7 @@ function eventRowsOfTurn(turn) {
   });
 }
 
+/** @param {DashboardTurn} turn */
 function turnStateWord(turn) {
   if (isTurnRunning(turn)) return TEXT.running;
   if (turn.failed) return TEXT.failedLc;
@@ -55,6 +59,7 @@ function turnStateWord(turn) {
 }
 
 // the turn's state as the colour of the dot before its title
+/** @param {DashboardTurn} turn */
 function turnStateClass(turn) {
   if (isTurnRunning(turn)) return 'run';
   if (turn.failed || turn.problemCount) return 'fail';
@@ -64,11 +69,13 @@ function turnStateClass(turn) {
 const CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 
 // the panel's heading row: a small grey "Details" and round icon buttons (close the turn, widen, hide)
+/** @param {DashboardTurn | null} turn */
 const detailsHeadingHtml = turn => `<div class="dh"><h2>${escapeHtml(TEXT.details)}</h2><span class="dbtns">`
   + (turn ? `<button id="closeTurn" class="dico" title="${escapeHtml(TEXT.closeTitle)}" aria-label="${escapeHtml(TEXT.closeTitle)}">${CLOSE_ICON}</button>` : '')
   + `${detailSizeButtonsHtml()}</span></div>`;
 
 // the turn's title with a dot for its state, what it did under it, then Previous / Next turn as two pills
+/** @param {DashboardTurn} turn */
 function detailsHeaderHtml(turn) {
   const session = state.sessions.get(turn.sessionId);
   const duration = Date.parse(turn.end) - Date.parse(turn.start);
@@ -82,14 +89,16 @@ function detailsHeaderHtml(turn) {
 
 // the boxes opened inside event cards (raw payload, hook events), as "<row id>:<index>": live updates redraw the panel,
 // and these stay open
+/** @type {(panel: HTMLElement) => string[]} */
 const openCardBoxes = panel => [...panel.querySelectorAll('.erow')].flatMap(row =>
-  [...row.querySelectorAll('details:not(.dsec)')].map((box, index) => (box.open ? `${row.id}:${index}` : null)).filter(Boolean));
+  [...row.querySelectorAll('details:not(.dsec)')].map((box, index) => (/** @type {HTMLDetailsElement} */ (box).open ? `${row.id}:${index}` : '')).filter(Boolean));
 
+/** @param {HTMLElement} panel @param {string[]} keys */
 function reopenCardBoxes(panel, keys) {
   for (const key of keys) {
     const split = key.lastIndexOf(':');
     const box = elementById(key.slice(0, split))?.querySelectorAll('details:not(.dsec)')[Number(key.slice(split + 1))];
-    if (box) box.open = true;
+    if (box) /** @type {HTMLDetailsElement} */ (box).open = true;
   }
 }
 
@@ -116,6 +125,7 @@ function renderDetails() {
   applyHoverHighlights(); // keep the row lit for the chat item / route stop under the mouse
 }
 
+/** @param {string} key @param {number | undefined} [seq] */
 function selectTurn(key, seq) {
   state.selectedTurnKey = key;
   state.openEventSeqs = new Set(seq ? [seq] : []);
@@ -135,6 +145,7 @@ function closeSelectedTurn() {
 }
 
 // the previous (-1) or next (+1) turn among those matching the filters
+/** @param {number} direction */
 function selectAdjacentTurn(direction) {
   const turns = allTurns.filter(turnMatchesFilters);
   if (!turns.length) return;
@@ -144,12 +155,14 @@ function selectAdjacentTurn(direction) {
 }
 
 // the first (-1) or last (+1) turn among those matching the filters
+/** @param {number} direction */
 function selectEdgeTurn(direction) {
   const turns = allTurns.filter(turnMatchesFilters);
   if (turns.length) selectTurn(turns[direction > 0 ? turns.length - 1 : 0].key);
 }
 
 // the turn a clicked event row / chip / stop belongs to, opened at that event
+/** @param {number} seq */
 function selectTurnOfSeq(seq) {
   const turn = turnBySeq.get(seq);
   if (turn) selectTurn(turn.key, seq);

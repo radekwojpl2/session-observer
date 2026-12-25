@@ -2,11 +2,15 @@
 // Session Observer dashboard — Details, the frame around an opened event: collapsible sections, the colour key, the
 // card's meta line and its raw hook payload.
 // collapsible sections of the Details panel; which ones you closed is remembered across turns and reloads
-const detailSectionOpen = (() => { try { return JSON.parse(storage.get(SETTING_KEYS.detailSections, '{}')) || {}; } catch { return {}; } })();
+/** @type {Record<string, boolean>} */
+const detailSectionOpen = (() => { try { return /** @type {Record<string, boolean>} */ (JSON.parse(storage.get(SETTING_KEYS.detailSections, '{}')) || {}); } catch { return {}; } })();
+/** @param {string} id */
 const isDetailSectionOpen = (id, openByDefault = true) => detailSectionOpen[id] ?? openByDefault;
+/** @param {string} id @param {string} title @param {string} body */
 const detailSectionHtml = (id, title, body) =>
   `<details class="dsec" data-dsec="${id}"${isDetailSectionOpen(id) ? ' open' : ''}><summary class="lbl2">${title}</summary>${body}</details>`;
 
+/** @param {DashboardTurn | null | undefined} turn */
 function colourKeyHtml(turn) {
   const techs = turn ? [...new Set(turn.events.flatMap(techsOfEvent))] : [];
   const techKey = techs.length
@@ -17,13 +21,16 @@ function colourKeyHtml(turn) {
 }
 
 // ---- an opened event row: a readable card for every event, with the raw hook payload folded underneath
+/** @param {DashboardEvent} event */
 const rawPayloadHtml = event => `<pre class="raw">${escapeHtml(event.event)}${event.duration_ms ? ' · ' + formatDuration(event.duration_ms) : ''}\n${jsonHtml(event.data)}</pre>`;
 
 // fields every hook payload carries; the card footer shows the useful ones, the field tables skip them
 const COMMON_HOOK_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'hook_event_name', 'permission_mode', 'scratchpad_dir', 'prompt_id', 'effort', 'agent_id', 'agent_type', 'tool_use_id']);
 // the common fields and the ones a card already shows
+/** @param {...string} fields */
 const fieldsShownElsewhere = (...fields) => new Set([...COMMON_HOOK_FIELDS, ...fields]);
 // a whole card: its body, a meta line (time, agent, effort, mode, seq) and, by default, the event's raw payload
+/** @param {DashboardEvent} event @param {string} body @param {string | null} [footer] */
 function eventCardHtml(event, body, footer) {
   const data = event.data || {};
   const agent = data.agent_type ? `${TEXT.subagentLc} ${data.agent_type}` : data.subagent ? TEXT.subagentLc : TEXT.mainAgentLc;

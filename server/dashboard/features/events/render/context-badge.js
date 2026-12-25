@@ -1,10 +1,13 @@
 'use strict';
 // Session Observer dashboard — the context badge: a bar, the size, % of the window and the change, as HTML or SVG.
+/** @param {ContextSize} size */
 const percentOf = size => Math.round(size.fraction * 100);
+/** @param {ContextSize} size */
 const contextBadgeTooltip = size => TEXT.ctxEndTip(TEXT.ofPct(formatCompactNumber(size.tokens), formatCompactNumber(size.window), percentOf(size)))
   + (size.change == null ? '' : '\n' + TEXT.ctxChangeTip(size.changeText, size.change < 0));
 
 // the context badge as HTML (route header, Context view)
+/** @param {ContextSize | null} size */
 function contextBadgeHtml(size) {
   if (!size) return '';
   const change = size.changeText ? `<span class="cd ${size.tone}">${size.changeText}</span>` : '';
@@ -20,13 +23,16 @@ const BADGE = {
   valueRoom: 12, changeRoom: 16,                    // added to each text's width
 };
 
+/** @param {ContextSize} size */
 const contextBadgeValueText = size => `${formatCompactNumber(size.tokens)} · ${percentOf(size)}%`;
 // how wide the SVG badge is (0: none), so what sits to its left can make room
+/** @param {ContextSize} size */
 function contextBadgeWidth(size) {
   if (!size) return 0;
   const changeWidth = size.changeText ? size.changeText.length * BADGE.charWidth + BADGE.changeRoom : 0;
   return BADGE.padding + BADGE.barWidth + BADGE.barGap + contextBadgeValueText(size).length * BADGE.charWidth + BADGE.valueRoom + changeWidth;
 }
+/** @param {ContextSize | null} size @param {number} rightX @param {number} y */
 function contextBadgeSvg(size, rightX, y) {
   if (!size) return '';
   const valueText = contextBadgeValueText(size);

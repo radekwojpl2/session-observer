@@ -6,18 +6,20 @@ const DETAIL_SIZES = ['side', 'hidden', 'wide'];
 let detailSize = 'side';
 
 // the widest Details can be beside the view: the view keeps at least VIEW_WIDTH_MIN
+/** @param {number} width */
 function clampDetailWidth(width) {
   const panels = elementById('panels'), sessions = elementById('sessionsWrap');
-  const max = panels.clientWidth - sessions.offsetWidth - VIEW_WIDTH_MIN - 2 * parseFloat(getComputedStyle(panels).columnGap || 0);
+  const max = panels.clientWidth - sessions.offsetWidth - VIEW_WIDTH_MIN - 2 * parseFloat(getComputedStyle(panels).columnGap || '0');
   return Math.round(Math.max(DETAIL_WIDTH_MIN, Math.min(width, max)));
 }
 
 const savedDetailWidth = () => Number(storage.get(SETTING_KEYS.detailWidth, DETAIL_WIDTH_DEFAULT)) || DETAIL_WIDTH_DEFAULT;
 
+/** @param {number} width */
 function setDetailWidth(width, remember = true) {
   const clamped = clampDetailWidth(width);
   elementById('panels').style.setProperty('--detail-w', clamped + 'px');
-  elementById('detailSplit').setAttribute('aria-valuenow', clamped);
+  elementById('detailSplit').setAttribute('aria-valuenow', String(clamped));
   if (remember) storage.set(SETTING_KEYS.detailWidth, String(clamped));
 }
 
@@ -42,8 +44,10 @@ function showHiddenDetails() {
 }
 
 // d and w (features/shortcuts): hide or show Details, widen it over the view or put it back
+/** @param {string} size */
 const toggleDetailSize = size => setDetailSize(detailSize === size ? 'side' : size);
 
+/** @param {string} size */
 function setDetailSize(size) {
   detailSize = DETAIL_SIZES.includes(size) ? size : 'side';
   storage.set(SETTING_KEYS.detailSize, detailSize);
@@ -61,6 +65,7 @@ function initDetailSplitter() {
     split.setPointerCapture(event.pointerId);
     const startX = event.clientX, startWidth = elementById('detailWrap').offsetWidth;
     document.body.classList.add('resizing');
+    /** @param {PointerEvent} moveEvent */
     const move = moveEvent => setDetailWidth(startWidth + startX - moveEvent.clientX, false);
     const stop = () => {
       split.removeEventListener('pointermove', move);
@@ -88,9 +93,9 @@ function initDetailSizeControls() {
   elementById('panels').dataset.detail = detailSize;
   initDetailSplitter();
   elementById('detailWrap').addEventListener('click', event => {
-    if (event.target.closest('#detailShow')) setDetailSize('side');
-    else if (event.target.closest('#detailHide')) setDetailSize('hidden');
-    else if (event.target.closest('#detailWide')) setDetailSize(detailSize === 'wide' ? 'side' : 'wide');
+    if (/** @type {Element} */ (event.target).closest('#detailShow')) setDetailSize('side');
+    else if (/** @type {Element} */ (event.target).closest('#detailHide')) setDetailSize('hidden');
+    else if (/** @type {Element} */ (event.target).closest('#detailWide')) setDetailSize(detailSize === 'wide' ? 'side' : 'wide');
   });
   // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
   addEventListener('resize', () => {

@@ -1,0 +1,126 @@
+// The Compare view: what is measured of each session's events, and the rows it shows.
+
+// a compared session's events and their measure; the fields come as they load
+interface ComparedEntry {
+  events?: DashboardEvent[];
+  measure?: SessionMeasure;
+  loading?: boolean;
+  stale?: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  loadedAt?: number;
+}
+
+type SessionMeasure = ReturnType<typeof measureSessionEvents>;
+// a session's measure, or null while its events load
+type Measures = (SessionMeasure | null)[];
+type ComparedTurn = SessionMeasure['turns'][number];
+
+interface CompareStop {
+  kind: string;
+  seq: number;
+  sub: boolean;
+  failed: boolean;
+  ms: number | null;
+  group: string;
+  tool: string;
+  argument: string;
+  text: string;
+  thinking: boolean;
+  cost: number | null;
+  compaction: MeasuredCompaction | null;
+  again: boolean;
+}
+
+interface MeasuredCompaction {
+  seq: number;
+  ts: string;
+  trigger: string | null;
+  ms: number | null;
+  before: number | null;
+  after: number | null;
+  known?: Set<string>; // while it is measured
+  readAgain: Set<string>;
+}
+
+interface CompactedSession {
+  list: MeasuredCompaction[];
+  bySeq: Map<number, MeasuredCompaction>;
+  againSeqs: Set<number>;
+}
+
+interface ToolStats {
+  calls: number;
+  failed: number;
+}
+
+interface MeasuredWork {
+  waitMs: number;
+  interventions: number;
+  failedCalls: number;
+  retries: number;
+  linesAdded: number;
+  linesRemoved: number;
+  tools: Record<string, ToolStats>;
+}
+
+interface FileEdit {
+  tool: string;
+  input: ToolInput;
+  seq: number;
+}
+
+// ---- the rows of the view
+interface CompareSetupRow {
+  id: string;
+  names: (session: DashboardSession, measure: SessionMeasure | null) => (string | null)[];
+  keep?: boolean;
+  needs?: string;
+  unknownWhenEmpty?: boolean;
+}
+type CompareSetupCell = ReturnType<typeof compareSetupCells>[number];
+
+interface CompareNumber {
+  id: string;
+  text?: undefined;
+  value: (session: DashboardSession, measure: SessionMeasure | null) => number | null | undefined;
+  format: (value: number) => string;
+  lessIsBetter?: boolean;
+  absolute?: boolean;
+  needs?: string;
+  partial?: (session: DashboardSession) => boolean;
+}
+// a word, not a number: compared, not measured
+interface CompareWord extends Omit<CompareNumber, 'text' | 'value' | 'format'> {
+  text: true;
+  value: (session: DashboardSession, measure: SessionMeasure | null) => string | null;
+  format: (value: string) => string;
+}
+type CompareMetric = CompareNumber | CompareWord;
+
+interface CompareCell<Value = number | string> {
+  value: Value | null;
+  na: boolean;
+  best: boolean;
+  change: number | null;
+  diff: number | null;
+  verdict: string;
+  differs: boolean;
+}
+
+interface ComparedFile {
+  path: string;
+  by: string[];
+}
+
+interface ComparedFileGroup {
+  id: string;
+  only?: number;
+  rows: ComparedFile[];
+}
+
+interface CompareDrill {
+  sessionId: string;
+  seq: number;
+}
+
+type SessionUsage = DashboardSession['usage'];

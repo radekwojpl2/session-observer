@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — running totals of activity: counts by tool group, the
 // tool calls and subagents in flight, and the busy sessions. The Overview's group cards and the Route read them.
+/** @type {() => PageActivity} */
 function emptyActivity() {
   return {
     countsByGroup: {},
@@ -16,16 +17,19 @@ let activityChanged = true;
 let viewNeedsDrawing = true;
 const markViewDirty = () => { viewNeedsDrawing = true; };
 
+/** @param {string} group */
 const countGroup = group => { activity.countsByGroup[group] = (activity.countsByGroup[group] || 0) + 1; };
 
+/** @param {string} sessionId */
 function endSessionActivity(sessionId) {
   for (const [id, tool] of activity.runningTools) if (tool.sessionId === sessionId) activity.runningTools.delete(id);
   for (const [id, subagent] of activity.runningSubagents) if (subagent.sessionId === sessionId) activity.runningSubagents.delete(id);
   activity.busySessions.delete(sessionId);
 }
 
+/** @param {DashboardEvent} event */
 function applyEventToActivity(event) {
-  const time = eventTime(event), data = event.data || {}, group = toolGroupOfEvent(event), toolUseId = data.tool_use_id;
+  const time = eventTime(event), data = event.data || {}, group = /** @type {string} */ (toolGroupOfEvent(event)), toolUseId = data.tool_use_id;
   switch (event.event) {
     case 'PreToolUse':
       countGroup(group);
@@ -43,7 +47,7 @@ function applyEventToActivity(event) {
     case 'Stop': case 'StopFailure': case 'SessionEnd': case 'Interrupt': endSessionActivity(event.session_id); break;
     case 'SubagentStart':
       countGroup('agents');
-      activity.runningSubagents.set(data.agent_id || event.seq, { sessionId: event.session_id, start: time });
+      activity.runningSubagents.set(/** @type {string} */ (data.agent_id || event.seq), { sessionId: event.session_id, start: time });
       break;
     case 'SubagentStop': activity.runningSubagents.delete(data.agent_id); break;
     case 'PermissionRequest': case 'Elicitation': case 'PermissionDenied': countGroup('you'); break;

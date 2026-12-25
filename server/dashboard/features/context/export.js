@@ -1,7 +1,9 @@
 'use strict';
 // Session Observer dashboard — Context view, Copy: everything shown, as Markdown (always in English).
+/** @param {unknown} text */
 const markdownFence = (text, language = '') => '```' + language + '\n' + String(text ?? '').replace(/```/g, '`​``') + '\n```\n';
 
+/** @type {(item: ContextViewItem, depth: number) => string} */
 function itemMarkdown(item, depth) {
   const heading = '#'.repeat(Math.min(6, 3 + depth));
   switch (item.kind) {
@@ -21,7 +23,9 @@ function itemMarkdown(item, depth) {
   }
 }
 
+/** @type {(items: ContextViewItem[], depth?: number) => string} */
 const itemsMarkdown = (items, depth = 0) => items.map(item => itemMarkdown(item, depth)).filter(Boolean).join('\n');
+/** @param {ListedName[]} entries */
 const nameAndDescriptionList = entries => entries.map(entry => `- **${entry.name}**: ${entry.description}`).join('\n');
 
 function contextMarkdown() {
@@ -29,7 +33,7 @@ function contextMarkdown() {
   if (!data) return '';
   const { items } = itemsInRange(data);
   const sections = [];
-  if (data.system != null) sections.push(`## System prompt\n\n${markdownFence(data.system)}\n## Tools\n\n${data.tools.map(tool => `- **${tool.name}**`).join('\n')}\n\n`);
+  if (data.system != null) sections.push(`## System prompt\n\n${markdownFence(data.system)}\n## Tools\n\n${/** @type {ContextToolDefinition[]} */ (data.tools).map(tool => `- **${tool.name}**`).join('\n')}\n\n`);
   if ((data.instructions || []).length) sections.push(`## Instructions\n\n${data.instructions.map(file => `### ${file.path}\n\n${markdownFence(file.content)}`).join('\n')}\n`);
   if (data.skills?.length) sections.push(`## Skills\n\n${nameAndDescriptionList(data.skills)}\n\n`);
   if (data.agents?.length) sections.push(`## Subagent types\n\n${nameAndDescriptionList(data.agents)}\n\n`);

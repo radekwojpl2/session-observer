@@ -6,8 +6,10 @@
 // files.
 const LEFT_BEHIND_REMEASURE_MS = 60000;
 
+/** @type {LeftBehindView} */
 const leftBehindView = { sessionId: null, measuredAt: 0, loading: false, data: null, error: null, packages: [] };
 // the page: a part is null until it was read. opened: the sections that show all their rows
+/** @type {AllLeftBehindView} */
 const allLeftBehindView = {
   loading: false, checkedAt: 0, opened: new Set(),
   running: null, runningError: null, // GET /api/processes/left-running
@@ -15,6 +17,7 @@ const allLeftBehindView = {
   packages: null, packagesError: null,
 };
 
+/** @param {DashboardSession} session */
 function refreshLeftBehind(session) {
   if (leftBehindView.loading) return;
   const isSame = leftBehindView.sessionId === session.id;
@@ -22,20 +25,23 @@ function refreshLeftBehind(session) {
   leftBehindView.loading = true;
   if (!isSame) leftBehindView.packages = [];
   void loadSessionPackages(session.id);
+  /** @param {Partial<LeftBehindView>} fields */
   const loaded = fields => Object.assign(leftBehindView, { sessionId: session.id, measuredAt: Date.now(), ...fields });
   readJson(`/api/sessions/${encodeURIComponent(session.id)}/left-behind`)
-    .then(data => loaded({ data, error: null }), error => loaded({ data: null, error: String(error.message || error) }))
+    .then(data => loaded({ data: /** @type {LeftBehind} */ (data), error: null }), error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { leftBehindView.loading = false; scheduleRender('mid'); });
 }
 
+/** @param {string} sessionId */
 async function loadSessionPackages(sessionId) {
   const packages = await readJson(`/api/sessions/${encodeURIComponent(sessionId)}/left-behind/packages`).catch(() => []);
   if (state.scope !== sessionId) return; // another session is open now
-  leftBehindView.packages = packages;
+  leftBehindView.packages = /** @type {LeftPackage[]} */ (packages);
   scheduleRender('mid');
 }
 
 // keeps a package, which hides it, or lists it again; both lists follow
+/** @param {string} id @param {boolean} isKept */
 async function keepLeftPackage(id, isKept) {
   const response = await fetch(`/api/storage/left-behind/packages/${encodeURIComponent(id)}/keep`, { method: isKept ? 'PUT' : 'DELETE' });
   if (!response.ok) return;
@@ -43,11 +49,12 @@ async function keepLeftPackage(id, isKept) {
 }
 
 // reads one part of the page; the answer before shows until then
+/** @param {string} url @param {'running' | 'data' | 'packages'} field @param {'runningError' | 'error' | 'packagesError'} errorField */
 async function loadLeftPart(url, field, errorField) {
   try {
     Object.assign(allLeftBehindView, { [field]: await readJson(url), [errorField]: null });
   } catch (error) {
-    Object.assign(allLeftBehindView, { [field]: null, [errorField]: String(error.message || error) });
+    Object.assign(allLeftBehindView, { [field]: null, [errorField]: String(/** @type {Error} */ (error).message || error) });
   }
   markViewDirty();
 }

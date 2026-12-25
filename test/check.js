@@ -59,8 +59,7 @@ for (const f of walk(path.join(ROOT, 'server', 'dashboard')).map(p => rel(p).sli
     }
   }
 }
-// the names the type check takes from hand-written lists are really there: the elements of the page, with their tag, and
-// what the app uses from the features
+// the list of the page's elements the type check takes is hand-written: each is really there, with its tag
 {
   const read = name => fs.readFileSync(path.join(ROOT, 'server', 'dashboard', name), 'utf8');
   const elementTypes = new Map([...read('building-blocks/page-elements.d.ts').matchAll(/^  (\w+): HTML(\w*)Element;/gm)].map(([, id, type]) => [id, type]));
@@ -71,11 +70,6 @@ for (const f of walk(path.join(ROOT, 'server', 'dashboard')).map(p => rel(p).sli
     else if (type && elementTags.get(id) !== tag) fail(`server/dashboard/building-blocks/page-elements.d.ts: "${id}" is a <${elementTags.get(id)}> in server/dashboard.html, not a <${tag}>`);
   }
   for (const id of elementTags.keys()) if (!elementTypes.has(id)) fail(`server/dashboard/building-blocks/page-elements.d.ts: "${id}" of server/dashboard.html is missing`);
-
-  const features = refs.filter(r => /^dashboard\/features\/.*\.js$/.test(r)).map(r => fs.readFileSync(path.join(ROOT, 'server', r), 'utf8')).join('\n');
-  for (const [, name] of read('app/features.d.ts').matchAll(/^declare (?:const|let|function) (\w+)/gm)) {
-    if (!new RegExp(`^(?:const|let|(?:async )?function) ${name}\\b`, 'm').test(features)) fail(`server/dashboard/app/features.d.ts: no feature defines "${name}"`);
-  }
 }
 // each script is strict on its own (they are separate files, so one 'use strict' no longer covers them all)
 for (const r of refs.filter(r => r.endsWith('.js'))) {

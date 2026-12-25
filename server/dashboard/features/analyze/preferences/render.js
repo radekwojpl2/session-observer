@@ -3,6 +3,7 @@
 // and the editor (a dialog) that adds, renames, changes and deletes them.
 
 // the selector: "None" and each profile, and Edit (data-anprof*)
+/** @param {AnalyzeProfile | null} selected */
 function analyzeProfileBarHtml(selected) {
   const options = [`<option value="">${escapeHtml(TEXT.preferences.none)}</option>`,
     ...allProfiles().map(profile => `<option value="${escapeHtml(profile.id)}"${profile === selected ? ' selected' : ''}>${escapeHtml(profile.name)}</option>`)];
@@ -13,20 +14,26 @@ function analyzeProfileBarHtml(selected) {
 }
 
 // the profile the editor shows: the one picked in it, else the first
+/** @type {string | null} */
 let editingProfileId = null;
 
+/** @type {<Value extends string>(values: readonly Value[], current: string, label: (value: Value) => string) => string} */
 const optionsHtml = (values, current, label) => values.map(value => `<option value="${escapeHtml(value)}"${value === current ? ' selected' : ''}>${escapeHtml(label(value))}</option>`).join('');
 
 // the report languages as the dashboard's language menu names them, after the one that follows the page's
+/** @param {string} current */
 const reportLanguageOptionsHtml = current => optionsHtml([DASHBOARD_LANGUAGE, ...REPORT_LANGUAGES], current,
   code => (code === DASHBOARD_LANGUAGE ? TEXT.preferences.dashboardLanguage(LANGUAGE_NAMES[LANGUAGE]) : LANGUAGE_NAMES[code]));
 
+/** @param {string} about */
 const aboutCountText = about => `${about.length} / ${PROFILE_ABOUT_MAX}`;
 
 // one profile's fields; each input names its field (data-prof-field), each type's box its type (data-prof-type)
+/** @param {AnalyzeProfile} profile */
 function profileFormHtml(profile) {
   const T = TEXT.preferences;
   const types = CHANGE_TYPES.map(type => `<label class="prtype"><input type="checkbox" data-prof-type="${escapeHtml(type)}"${profile.types.includes(type) ? ' checked' : ''}>${escapeHtml(T.types[type])}</label>`).join('');
+  /** @type {<Field extends 'priority' | 'length' | 'layout'>(field: Field, values: readonly AnalyzeProfile[Field][], label: (value: AnalyzeProfile[Field]) => string) => string} */
   const select = (field, values, label) => `<select id="prof-${field}" data-prof-field="${field}">${optionsHtml(values, profile[field], label)}</select>`;
   return `<div class="prform">
     <label for="prof-name">${escapeHtml(T.name)}</label>

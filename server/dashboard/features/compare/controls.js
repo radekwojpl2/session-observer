@@ -4,14 +4,16 @@
 // adds a session. The sessions list's compare buttons are in features/sessions/controls.js.
 
 // a turn opens on the Route, in its session (the turn keys are the same there)
+/** @param {HTMLElement} button */
 async function openComparedTurn(button) {
-  const { compareTurn: key, compareTurnSession: sessionId } = button.dataset;
+  const { compareTurn: key, compareTurnSession: sessionId } = /** @type {Record<string, string>} */ (button.dataset);
   openSessionView('route', sessionId);
   if (state.scope !== sessionId) await selectScope(sessionId);
   if (findTurn(key)) selectTurn(key);
   viewNeedsDrawing = true;
 }
 
+/** @param {HTMLElement} cell */
 function toggleComparedTurn(cell) {
   const turnIndex = Number(cell.dataset.compareToggleTurn);
   if (!compareOpenTurns.delete(turnIndex)) compareOpenTurns.add(turnIndex);
@@ -19,6 +21,7 @@ function toggleComparedTurn(cell) {
 }
 
 // data-compare-open-all: how many turns to open from the first, or 0 to close them all
+/** @param {HTMLElement} button */
 function openAllComparedTurns(button) {
   const count = Number(button.dataset.compareOpenAll);
   compareOpenTurns.clear();
@@ -42,6 +45,7 @@ function toggleCompareWide() {
 }
 
 // a step's details, under the comparison; the same step again closes them
+/** @param {string} sessionId @param {number} seq */
 function openCompareDrill(sessionId, seq) {
   compareDrill = compareDrill?.sessionId === sessionId && compareDrill.seq === seq ? null : { sessionId, seq };
   markViewDirty();
@@ -57,81 +61,81 @@ function keepCompareCardsPinned() {
 }
 
 function initCompareControls() {
-  viewBox().addEventListener('scroll', event => { if (event.target.classList?.contains('cmp')) keepCompareCardsPinned(); }, true);
+  viewBox().addEventListener('scroll', event => { if (/** @type {Element} */ (event.target).classList?.contains('cmp')) keepCompareCardsPinned(); }, true);
   loadCompareSelection();
   viewBox().addEventListener('click', event => {
-    if (event.target.closest('[data-compare-full-prompts]')) {
+    if (/** @type {Element} */ (event.target).closest('[data-compare-full-prompts]')) {
       compareFullPrompts = !compareFullPrompts;
       return markViewDirty();
     }
-    const drill = event.target.closest('[data-drill]');
-    if (drill) return openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
-    if (event.target.closest('[data-compare-drill-close]')) {
+    const drill = /** @type {Element} */ (event.target).closest('[data-drill]');
+    if (drill) return openCompareDrill(/** @type {string} */ (drill.dataset.drill), Number(drill.dataset.seq));
+    if (/** @type {Element} */ (event.target).closest('[data-compare-drill-close]')) {
       compareDrill = null;
       return markViewDirty();
     }
-    const file = event.target.closest('[data-compare-file]');
+    const file = /** @type {Element} */ (event.target).closest('[data-compare-file]');
     if (file) {
-      if (!compareOpenFiles.delete(file.dataset.compareFile)) compareOpenFiles.add(file.dataset.compareFile);
+      if (!compareOpenFiles.delete(/** @type {string} */ (file.dataset.compareFile))) compareOpenFiles.add(/** @type {string} */ (file.dataset.compareFile));
       return markViewDirty();
     }
-    if (event.target.closest('[data-compare-clear]')) return clearComparison();
-    const remove = event.target.closest('[data-compare-remove]');
-    if (remove) return uncompareSession(remove.dataset.compareRemove);
-    const baseline = event.target.closest('[data-compare-baseline]');
-    if (baseline) return makeCompareBaseline(baseline.dataset.compareBaseline);
-    const turn = event.target.closest('[data-compare-turn]');
+    if (/** @type {Element} */ (event.target).closest('[data-compare-clear]')) return clearComparison();
+    const remove = /** @type {Element} */ (event.target).closest('[data-compare-remove]');
+    if (remove) return uncompareSession(/** @type {string} */ (remove.dataset.compareRemove));
+    const baseline = /** @type {Element} */ (event.target).closest('[data-compare-baseline]');
+    if (baseline) return makeCompareBaseline(/** @type {string} */ (baseline.dataset.compareBaseline));
+    const turn = /** @type {Element} */ (event.target).closest('[data-compare-turn]');
     if (turn) return openComparedTurn(turn);
-    const toggle = event.target.closest('[data-compare-toggle-turn]');
+    const toggle = /** @type {Element} */ (event.target).closest('[data-compare-toggle-turn]');
     if (toggle) return toggleComparedTurn(toggle);
-    const openAll = event.target.closest('[data-compare-open-all]');
+    const openAll = /** @type {Element} */ (event.target).closest('[data-compare-open-all]');
     if (openAll) return openAllComparedTurns(openAll);
-    if (event.target.closest('[data-compare-diff-only]')) {
+    if (/** @type {Element} */ (event.target).closest('[data-compare-diff-only]')) {
       setCompareDifferencesOnly(!compareDifferencesOnly);
       return markViewDirty();
     }
-    if (event.target.closest('[data-compare-all-files]')) {
+    if (/** @type {Element} */ (event.target).closest('[data-compare-all-files]')) {
       compareAllFilesShown = true;
       return markViewDirty();
     }
-    if (event.target.closest('[data-compare-all-turns]')) {
+    if (/** @type {Element} */ (event.target).closest('[data-compare-all-turns]')) {
       compareAllTurnsShown = true;
       return markViewDirty();
     }
-    const tab = event.target.closest('[data-compare-tab]');
+    const tab = /** @type {Element} */ (event.target).closest('[data-compare-tab]');
     if (tab) {
-      setCompareTab(tab.dataset.compareTab);
+      setCompareTab(/** @type {string} */ (tab.dataset.compareTab));
       return markViewDirty();
     }
-    const context = event.target.closest('[data-compare-context]');
+    const context = /** @type {Element} */ (event.target).closest('[data-compare-context]');
     if (context) {
       openSessionView('context', context.dataset.compareContext);
-      return void selectScope(context.dataset.compareContext);
+      return void selectScope(/** @type {string} */ (context.dataset.compareContext));
     }
-    if (event.target.closest('[data-compare-wide]')) return toggleCompareWide();
-    const open = event.target.closest('[data-compare-open]');
+    if (/** @type {Element} */ (event.target).closest('[data-compare-wide]')) return toggleCompareWide();
+    const open = /** @type {Element} */ (event.target).closest('[data-compare-open]');
     if (!open) return;
     openSessionView('overview', open.dataset.compareOpen);
-    void selectScope(open.dataset.compareOpen);
+    void selectScope(/** @type {string} */ (open.dataset.compareOpen));
   });
   viewBox().addEventListener('keydown', event => {
-    const toggle = event.key === 'Enter' && event.target.closest('[data-compare-toggle-turn]');
+    const toggle = event.key === 'Enter' && /** @type {Element} */ (event.target).closest('[data-compare-toggle-turn]');
     if (toggle) toggleComparedTurn(toggle);
-    const drill = event.key === 'Enter' && event.target.closest('[data-drill]');
-    if (drill) openCompareDrill(drill.dataset.drill, Number(drill.dataset.seq));
-    if (event.key === 'Escape' && compareDrill && event.target.closest('.cmp')) {
+    const drill = event.key === 'Enter' && /** @type {Element} */ (event.target).closest('[data-drill]');
+    if (drill) openCompareDrill(/** @type {string} */ (drill.dataset.drill), Number(drill.dataset.seq));
+    if (event.key === 'Escape' && compareDrill && /** @type {Element} */ (event.target).closest('.cmp')) {
       compareDrill = null;
       markViewDirty();
     }
   });
   viewBox().addEventListener('change', event => {
-    const filter = event.target.closest('[data-compare-filter]');
+    const filter = /** @type {HTMLSelectElement | null} */ (/** @type {Element} */ (event.target).closest('[data-compare-filter]'));
     if (filter) {
-      comparePickerFilter[filter.dataset.compareFilter] = filter.value;
+      comparePickerFilter[/** @type {string} */ (filter.dataset.compareFilter)] = filter.value;
       filter.blur(); // the view is not redrawn while its menu has the focus (app/views.js)
       return markViewDirty();
     }
-    const picker = event.target.closest('[data-compare-add]');
+    const picker = /** @type {HTMLSelectElement | null} */ (/** @type {Element} */ (event.target).closest('[data-compare-add]'));
     if (!picker?.value) return;
     toggleCompared(picker.value);
     picker.blur(); // the view is not redrawn while its menu has the focus (app/views.js)

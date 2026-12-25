@@ -5,10 +5,13 @@
 // no tags: only the tag it is filtered by (a click on a topic in Usage), in its heading.
 
 // the colour slot of a tag: its place in the built-in list (other: grey)
+/** @param {string} id */
 const tagSlot = id => builtInTagIds().indexOf(id);
+/** @param {string} id */
 const tagStyle = id => (tagSlot(id) >= 0 ? `style="--tag:var(--tag-${tagSlot(id) + 1})"` : '');
 
 // one tag; `attributes` makes it a button (a filter, a remove)
+/** @param {string} id @param {{ button?: string, title?: string, extra?: string }} [options] */
 function tagChipHtml(id, { button = '', title = '', extra = '' } = {}) {
   const label = escapeHtml(tagLabel(id)), tip = title ? ` title="${escapeHtml(title)}"` : '';
   const cls = `tagchip${id === TAG_OTHER ? ' tag-other' : ''}`;
@@ -24,6 +27,7 @@ function tagFilterHtml() {
 }
 
 // who set the tags, and when: "by the model at prompt 1 · qwen2.5" or "set by you"
+/** @param {DashboardSession} session */
 function tagInfoText(session) {
   const info = session.tagInfo;
   if (!info) return TEXT.tags.waiting;
@@ -32,6 +36,7 @@ function tagInfoText(session) {
 }
 
 // Overview: the session's tags, a × on each, and a list to add one (at most 2), or '' while tags don't show
+/** @param {DashboardSession} session */
 function sessionOverviewTagsHtml(session) {
   if (!tagsShown() || !session.turns || session.parent) return '';
   const tags = sessionTags(session), text = TEXT.tags;

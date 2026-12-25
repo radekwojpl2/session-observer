@@ -7,6 +7,7 @@ const CARD_NOTE_MAX = 90;       // the one-line preview after a card's title
 const LONG_CARD_NOTE_MAX = 110; // the same for thinking and injected text, whose title is a single word
 const ASSISTANT_ITEM_KINDS = new Set(['step', 'thinking', 'text', 'call']);
 // ---- the blocks of a message
+/** @param {ContextAttachment} item @param {string} id @param {boolean} hasSteps */
 function attachmentBlockHtml(item, id, hasSteps) {
   // bookkeeping only when asked for; the lists pinned on top only when they change later in the session
   if (item.role === 'meta' ? !showBookkeeping : item.role === 'pinned' && !hasSteps) return '';
@@ -17,6 +18,7 @@ function attachmentBlockHtml(item, id, hasSteps) {
     `<div class="muted">${escapeHtml(note)}</div>${preText(item.text)}`);
 }
 
+/** @param {ContextResult} item @param {string} id */
 function toolResultBlockHtml(item, id) {
   const call = item.call;
   const failed = item.error ? ` <span class="err">✕ ${escapeHtml(TEXT.failedLc)}</span>` : '';
@@ -26,12 +28,14 @@ function toolResultBlockHtml(item, id) {
 }
 
 // a subagent hangs under the call that started it: its own prompt and conversation
+/** @param {ContextSubagent} subagent @param {string} id @param {string} searchText */
 function subagentUnderCallHtml(subagent, id, searchText) {
   const toolCalls = subagent.items.filter(item => item.kind === 'call').length;
   const title = `${iconSvg('agents')} ${escapeHtml(TEXT.subagent)}${subagent.type ? ' · ' + escapeHtml(subagent.type) : ''}${subagent.description ? ` <span class="muted">${escapeHtml(subagent.description)}</span>` : ''} <span class="muted">· ${escapeHtml(TEXT.ownContext(countOf(toolCalls, 'toolCall')))}</span>`;
   return `<div class="cxsub"><div class="cxl">${title}</div>${contextPreludeHtml(subagent, id + '.', false)}${contextMessagesHtml(subagent.items, id + '.', searchText, true)}</div>`;
 }
 
+/** @param {ContextCall} item @param {string} id @param {string} searchText */
 function toolCallBlockHtml(item, id, searchText) {
   const result = item.result, group = toolGroupOf(item.name, item.input);
   const status = !result ? `<span class="run">● ${escapeHtml(TEXT.running)}</span>` : result.error ? `<span class="err">✕ ${escapeHtml(TEXT.failedLc)}</span>` : '<span class="ok">✓</span>';
@@ -41,9 +45,11 @@ function toolCallBlockHtml(item, id, searchText) {
   return contextCardHtml(id, 'tool', header, `<div class="lbl2">${escapeHtml(TEXT.input)}</div>${fullToolInputHtml(item.name, item.input)}${subagent}`);
 }
 
+/** @param {ContextViewItem} item @param {string} searchText */
 const matchesSearch = (item, searchText) => !searchText || itemSearchText(item).includes(searchText)
-  || (item.sub && item.sub.items.some(subItem => itemSearchText(subItem).includes(searchText)));
+  || (item.kind === 'call' && item.sub && item.sub.items.some(subItem => itemSearchText(subItem).includes(searchText)));
 
+/** @param {ContextViewItem} item @param {string} id @param {string} searchText @param {boolean} hasSteps */
 function blockHtml(item, id, searchText, hasSteps) {
   if (!matchesSearch(item, searchText)) return '';
   switch (item.kind) {
@@ -65,9 +71,11 @@ function blockHtml(item, id, searchText, hasSteps) {
 // ---- messages
 // items → messages: { role, step, change (context since the step before), ts, prompt, items, blocks, size } or
 // { compaction, summary } (summary: the html of the summary the agent wrote, when it comes right after)
+/** @param {ContextViewItem[]} items @param {string} idPrefix @param {string} searchText */
 function groupIntoMessages(items, idPrefix, searchText) {
+  /** @type {ContextLine[]} */
   const messages = [];
-  let current = null, lastContextTokens = null, hasSteps = false;
+  let /** @type {ContextMessage | null} */ current = null, /** @type {number | null} */ lastContextTokens = null, hasSteps = false;
   items.forEach((item, index) => {
     if (item.kind === 'compact') {
       messages.push({ compaction: item, summary: '' });
@@ -79,6 +87,7 @@ function groupIntoMessages(items, idPrefix, searchText) {
       previous.summary = blockHtml(item, idPrefix + index, searchText, hasSteps);
       return;
     }
+    /** @type {ContextMessage['role']} */
     const role = ASSISTANT_ITEM_KINDS.has(item.kind) ? 'assistant' : 'user';
     if (!current || current.role !== role || item.kind === 'step') messages.push(current = { role, blocks: [], size: 0 });
     if (item.kind === 'step') {
@@ -94,13 +103,14 @@ function groupIntoMessages(items, idPrefix, searchText) {
     const html = blockHtml(item, idPrefix + index, searchText, hasSteps);
     if (html) {
       current.blocks.push(html);
-      current.size += textLength(item.text) + (item.kind === 'call' ? callInputLength(item) : 0);
+      current.size += textLength(/** @type {SearchedItem} */ (item).text) + (item.kind === 'call' ? callInputLength(item) : 0);
     }
   });
   return messages;
 }
 
 // the compaction line, with the summary on the side its words point to; tokens: before → after, when known
+/** @param {ContextCompactionLine} message @param {boolean} oldestFirst */
 function compactionHtml(message, oldestFirst) {
   const item = message.compaction;
   const tokens = item.preTokens ? formatCompactNumber(item.preTokens) + (item.postTokens ? ' → ' + formatCompactNumber(item.postTokens) : '') : '';
@@ -109,10 +119,11 @@ function compactionHtml(message, oldestFirst) {
   return oldestFirst ? line + message.summary : message.summary + line;
 }
 
+/** @param {ContextMessage} message @param {number} number @param {boolean} isSubagent */
 function messageHtml(message, number, isSubagent) {
   const step = message.step, ts = step?.ts || message.ts;
   // the assistant by name: "Claude", or the product's name for another agent ("Codex")
-  const agent = agentOfSession(contextView.sessionId);
+  const agent = agentOfSession(/** @type {string} */ (contextView.sessionId));
   const assistantName = agent === DEFAULT_AGENT ? TEXT.claude : agentName(agent);
   const label = message.role === 'assistant' ? `${iconSvg('model')} ${escapeHtml(assistantName)}`
     : isSubagent ? `${iconSvg('model')} ${escapeHtml(TEXT.taskAndResults)}` : `${iconSvg('you')} ${escapeHtml(TEXT.groups.you)}`;
@@ -127,6 +138,7 @@ function messageHtml(message, number, isSubagent) {
 }
 
 // the conversation of the session (in turns) or of a subagent (a plain list of messages)
+/** @param {ContextViewItem[]} items @param {string} idPrefix @param {string} searchText */
 function contextMessagesHtml(items, idPrefix, searchText, isSubagent = false) {
   const messages = groupIntoMessages(items, idPrefix, searchText);
   const oldestFirst = contextOrder === 'old';
@@ -145,7 +157,9 @@ function contextMessagesHtml(items, idPrefix, searchText, isSubagent = false) {
 
 // ---- turns
 // The turn of Details that a group of messages matches: by the hook events its messages match (the most common wins).
+/** @param {ContextLine[]} messages */
 function detailsTurnKeyOf(messages) {
+  /** @type {Map<string, number>} */
   const votes = new Map();
   for (const message of messages) {
     for (const seq of message.seqs || []) {
@@ -156,6 +170,7 @@ function detailsTurnKeyOf(messages) {
   return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 }
 
+/** @param {ContextTurnGroup} group @param {number} number @param {string} id @param {string | null} key @param {boolean} collapsed */
 function contextTurnHeaderHtml(group, number, id, key, collapsed) {
   const isSelected = key && key === state.selectedTurnKey;
   const steps = group.messages.filter(message => message.step).length;
@@ -170,8 +185,11 @@ function contextTurnHeaderHtml(group, number, id, key, collapsed) {
 // The main conversation in turns, the same turns as Details: a turn starts at a prompt and runs to the next one. Each
 // turn is a box with a sticky header (its prompt, size, and a link that opens it in Details); the turn Details shows
 // is highlighted.
+/** @param {ContextLine[]} messages @param {string[]} messagesHtml @param {boolean} oldestFirst */
 function contextTurnsHtml(messages, messagesHtml, oldestFirst) {
+  /** @type {(ContextTurnGroup | { divider: string })[]} */
   const groups = [];
+  /** @type {ContextTurnGroup | null} */
   let group = null;
   messages.forEach((message, index) => {
     // a compaction between turns (a /compact: what follows opens a turn, or nothing follows yet) stands between the
@@ -201,8 +219,9 @@ function contextTurnsHtml(messages, messagesHtml, oldestFirst) {
 }
 
 // open or close a turn box in place (no re-render), and remember it for the next one
+/** @param {HTMLElement} section @param {boolean} collapsed */
 function setContextTurnCollapsed(section, collapsed) {
-  const id = section.dataset.cxt, toggle = section.querySelector(':scope > .cxth > .cxtog');
+  const id = /** @type {string} */ (section.dataset.cxt), toggle = section.querySelector(':scope > .cxth > .cxtog');
   if (collapsed) collapsedContextTurns.add(id);
   else collapsedContextTurns.delete(id);
   section.classList.toggle('shut', collapsed);

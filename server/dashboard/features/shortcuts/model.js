@@ -4,6 +4,7 @@
 // pressed one after the other. `what` is the TEXT.shortcuts key that says what they do.
 // The dashboard's own keys are handled in features/shortcuts/controls.js. The Claude
 // Code keys are the common ones from its docs (`docs`); Claude Code can change them, so the dialog links there.
+/** @type {ShortcutSection[]} */
 const SHORTCUT_SECTIONS = [
   {
     id: 'dashboard',
