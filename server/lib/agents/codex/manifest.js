@@ -1,8 +1,9 @@
 // Codex: its events come from hook commands (.codex-plugin/plugin.json, or scripts/setup-codex.js → scripts/hook.js
 // --agent codex); model steps come from its PostModelRequest events, texts from its rollout file.
 'use strict';
+/** @import { AgentManifest } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentManifest} */ ({
   id: 'codex',
   name: 'Codex',
   shortName: 'Codex',
@@ -18,4 +19,4 @@ module.exports = {
   statusLineContext: false,
   autocompactBuffer: false, // Codex compacts at its reported window, with no buffer kept free
   contextNoteKey: 'codexContextNote', // shown over its Context view: its session file's format is undocumented
-};
+});

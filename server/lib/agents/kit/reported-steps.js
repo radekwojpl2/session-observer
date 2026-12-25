@@ -2,15 +2,21 @@
 // from a session file: each one's tokens are added to its session's totals and, for the main agent, its context
 // window use. Agents whose server hooks take reported steps use these (agents/<agent>/server.js).
 'use strict';
+/** @import { Session, SessionEvent } from './agent-types' */
+const { str } = require('../../building-blocks/json-guards');
 const { CONTEXT_WINDOW } = require('../../building-blocks/config');
 
+/** @type {(event: SessionEvent) => boolean} */
 const isReportedStep = event => event.event === 'ModelStep' && !event.synthetic;
+/** @type {(value: unknown) => number} */
 const count = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
 // `fallbackWindow`: the window when the step names none
+/** @type {(session: Session, step: SessionEvent, fallbackWindow?: number) => void} */
 function addReportedUsage(session, step, fallbackWindow = CONTEXT_WINDOW) {
-  const { tokens, model, subagent } = step.data || {};
+  const { tokens, subagent } = step.data || {};
   if (!tokens) return;
+  const model = str(step.data.model);
   const totals = session.usage;
   totals.input += count(tokens.input);
   totals.output += count(tokens.output);

@@ -44,6 +44,7 @@ flowchart LR
 
 | Kit file | Gives |
 | --- | --- |
+| `agent-types.d.ts` | The types: what each file of the folder exports (`AgentManifest`, `AgentTools`, `AgentServerHooks`, `AgentInstaller`), sessions and events, the Context view, `Emit` |
 | `reported-steps.js` | Model steps that the agent reports itself |
 | `listing-lines.js` | Skill listings |
 | `sessions.js` | What the agent can read or change of the server's sessions |
@@ -62,11 +63,13 @@ server/lib/agents/myagent/
 ├── manifest.js        name, colours, command, capture, runtime, context window
 ├── tools.js           tool names by group and role, file input fields, shell output fields
 ├── translate.js       native events → contract events (no I/O)
-├── server.js          optional server hooks
+├── server.js          server hooks: sessionContext, and the optional ones
 ├── FIDELITY.md        mapped, passed through, dropped, and why
 └── fixtures/
     └── fixtures.json  recorded sessions and expected results
 ~~~
+
+The files have JSDoc types from `agents/kit/agent-types.d.ts`, and `node scripts/typecheck.js` checks them. `/** @satisfies {AgentServerHooks} */` on an export makes the check name a function that is missing. What the agent sends or writes (events, transcripts) is `unknown`: read it with the guards of `building-blocks/json-guards.js`. A missing field is a normal case, not an error.
 
 | `manifest.js` field | Value |
 | --- | --- |
@@ -79,7 +82,7 @@ server/lib/agents/myagent/
 | `server.js` hook | Use |
 | --- | --- |
 | `modelStepFrom`, `addStepUsage` | The agent reports its model steps and tokens. |
-| `sessionContext` | Its Context view. |
+| `sessionContext` | Required. Its Context view, or `{ error, transcript }` when there is none. |
 | `ownSessionFile` | Where the agent keeps the session (transcript, database). |
 | `scratchpadOf` | The agent's own folder for a session's temporary files, from an event's data (the Left behind card). |
 | `sessionFiles`, `readSessionFileRow` | Files the server reads beside the events (a transcript), and what each line adds: model steps, texts, the name the agent gave the session (`setAgentTitle` in `agents/kit/sessions.js`). |
@@ -159,6 +162,7 @@ node scripts/scrub-fixture.js /tmp/so-record/sessions/<day>/<hash>.jsonl \
 
 ~~~sh
 node test/check.js                         # the folder is complete and registered
+node scripts/typecheck.js                  # its types (once before: npm install --prefix tools/typecheck)
 node --test test/agents/agents.test.js     # its sessions follow the contract and give the expected result
 node --test test/*/*.test.js
 ~~~

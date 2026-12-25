@@ -6,18 +6,23 @@
 // agent's, for Focus and Home's Running section. A subagent's session (one with a parent) keeps none: it runs in the same process, and
 // its window is its parent's.
 'use strict';
+/** @import { Fields, HookScript } from '../../kit/agent-types' */
 const os = require('os');
 const path = require('path');
+const { record } = require('../../../building-blocks/json-guards');
 const { createOpencodeTranslator } = require('../translate');
 
 const HOOK_SCRIPT = path.join(__dirname, '..', '..', '..', '..', '..', 'scripts', 'hook.js');
 const AGENT = 'opencode';
 
-const quietly = fn => async (...args) => { try { fn(...args); } catch { /* never reach OpenCode */ } };
+/** @type {(fn: (input: Fields, output: Fields) => unknown) => (input?: unknown, output?: unknown) => Promise<void>} */
+const quietly = fn => async (input, output) => { try { fn(record(input), record(output)); } catch { /* never reach OpenCode */ } };
 
 function createOpencodePlugin() {
   return async () => {
-    let hook = null;
+    /** @type {HookScript} */
+    let hook;
+    /** @type {typeof import('../../../building-blocks/agent-window').ownAgentProcess} */
     let ownAgentProcess;
     try {
       hook = require(HOOK_SCRIPT);

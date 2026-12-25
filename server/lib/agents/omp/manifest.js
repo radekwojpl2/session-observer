@@ -2,8 +2,9 @@
 // (agents/pi/capture/extension.js, installed by scripts/setup-pi.js omp) and shares pi's translation, server hooks and
 // Context view. Its task tool runs each subagent in a session of its own, nested under the session that ran it.
 'use strict';
+/** @import { AgentManifest } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentManifest} */ ({
   id: 'omp',
   name: 'omp', // product names: the same in every language
   shortName: 'omp',
@@ -19,4 +20,4 @@ module.exports = {
   contextNoteKey: 'harnessContextNote', // its session file's format is its own and can change
   noSystemNoteKey: 'harnessNoSystem', // its main session's file keeps only a digest of the system prompt
   instructionsInSystemPrompt: true, // AGENTS.md and the like sit inside the system prompt: no "none loaded" note
-};
+});
