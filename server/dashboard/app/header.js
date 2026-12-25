@@ -59,7 +59,7 @@ function applyTheme() {
   else root.dataset.theme = state.theme;
   // Theme: Auto, Light or Dark, the picked one raised
   for (const button of elementById('theme').querySelectorAll('[data-theme-pick]')) {
-    const pick = /** @type {string} */ (button.dataset.themePick);
+    const pick = dataOf(button, 'themePick');
     button.textContent = /** @type {Record<string, string>} */ (TEXT.themes)[pick] || pick;
     button.setAttribute('aria-checked', String(pick === state.theme));
   }
@@ -81,7 +81,7 @@ function initLanguageMenu() {
   menu.innerHTML = `<option value="">${escapeHtml(TEXT.langAuto)}</option>`
     + Object.entries(LANGUAGE_NAMES).map(([code, name]) => `<option value="${code}">${escapeHtml(name)}</option>`).join('');
   menu.value = TRANSLATIONS[saved] ? saved : '';
-  menu.onchange = event => { storage.set(LANGUAGE_STORAGE_KEY, /** @type {HTMLSelectElement} */ (event.target).value); location.reload(); };
+  menu.onchange = () => { storage.set(LANGUAGE_STORAGE_KEY, menu.value); location.reload(); };
 }
 
 // Freeze holds the live updates back; again lets them in (the button, or p)
@@ -116,14 +116,15 @@ function initHeaderButtons() {
   elementById('repoLink').href = REPO_URL;
   elementById('reportIssue').href = REPO_URL + '/issues/new';
   elementById('theme').onclick = event => {
-    const pick = /** @type {Element} */ (event.target).closest('[data-theme-pick]');
+    const pick = closestTo(event, '[data-theme-pick]');
     if (!pick) return;
-    state.theme = /** @type {string} */ (pick.dataset.themePick);
+    state.theme = dataOf(pick, 'themePick');
     storage.set(SETTING_KEYS.theme, state.theme);
     applyTheme();
   };
-  elementById('glass').onchange = event => {
-    storage.set(SETTING_KEYS.glass, /** @type {HTMLInputElement} */ (event.target).checked ? 'on' : 'off');
+  const glass = elementById('glass');
+  glass.onchange = () => {
+    storage.set(SETTING_KEYS.glass, glass.checked ? 'on' : 'off');
     applyGlass();
   };
   elementById('pause').onclick = toggleFrozen;
@@ -135,7 +136,7 @@ function initHeaderButtons() {
   // goes no further (it does not also close the turn)
   const menus = /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll('details.hmenu')]);
   document.addEventListener('click', event => {
-    for (const menu of menus) if (menu.open && !menu.contains(/** @type {Node} */ (event.target))) menu.open = false;
+    for (const menu of menus) if (menu.open && !menu.contains(targetOf(event, Node))) menu.open = false;
   });
   window.addEventListener('resize', () => { for (const menu of menus) if (menu.open) keepMenuInWindow(menu); });
   for (const menu of menus) {
@@ -147,5 +148,5 @@ function initHeaderButtons() {
       /** @type {HTMLElement} */ (menu.querySelector('summary')).focus();
     });
   }
-  elementById('hdrBusy').onclick = event => { if (/** @type {Element} */ (event.target).closest('[data-go-home]')) setView('home'); };
+  elementById('hdrBusy').onclick = event => { if (closestTo(event, '[data-go-home]')) setView('home'); };
 }

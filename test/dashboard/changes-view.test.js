@@ -23,6 +23,8 @@ const commit = (letter, files, more = {}) => ({ sha: letter.repeat(40), subject:
 const changed = (files, commits = []) => ({ commits, notCommitted: { state: 'ok', branch: 'main', files, left: 0 } });
 const diffOf = (...lines) => ({ cut: false, hunks: [{ header: '@@ -1,2 +1,2 @@', lines: lines.map(([kind, text], index) => ({ kind, old: kind === 'added' ? null : index + 1, new: kind === 'removed' ? null : index + 1, text })) }] });
 
+class FakeElement {}
+
 // a page with one session of two turns (calls 10 and 12 in them); answers: what the server has, by path
 function page(answers) {
   const env = { requests: [], opened: [], sizes: [], state: { view: 'changes', frozen: false, sessions: new Map([['s1', { id: 's1', name: 'One', eventCount: 1, last: 'a' }]]) } };
@@ -39,12 +41,12 @@ function page(answers) {
     const contextSessionId = () => (state.sessions.size === 1 ? 's1' : null), sessionName = session => session.name;
     const setDetailSize = size => { detailSize = size; env.sizes.push(size); }, openSessionView = id => env.opened.push(id), selectTurn = (key, seq) => env.opened.push([key, seq]);
     ${SCRIPTS.map(source).join('\n').replace("const viewBox = () => elementById('alt');", 'const viewBox = () => box;')}
-    return { ${NAMES.join(', ')} };`, ['env', 'fetch', 'document', 'localStorage', 'location', 'turns', 'box']);
-  Object.assign(env, run(env, fetch, { getElementById: () => null, documentElement: {} }, { getItem: () => null }, { hostname: '127.0.0.1' }, turns, box));
+    return { ${NAMES.join(', ')} };`, ['env', 'fetch', 'document', 'localStorage', 'location', 'turns', 'box', 'Element']);
+  Object.assign(env, run(env, fetch, { getElementById: () => null, documentElement: {} }, { getItem: () => null }, { hostname: '127.0.0.1' }, turns, box, FakeElement));
   env.initChangesControls();
   // draws as the page does, until what it asks the server for has come
   env.draw = async () => { for (let i = 0; i < 3; i++) { env.changesViewHtml(); await new Promise(resolve => setTimeout(resolve, 2)); } return env.changesViewHtml(); };
-  env.click = dataset => env.listener({ target: { closest: () => ({ dataset, getAttribute: () => String(dataset.expanded ?? false) }) } });
+  env.click = dataset => env.listener({ target: Object.assign(new FakeElement(), { closest: () => ({ dataset, getAttribute: () => String(dataset.expanded ?? false) }) }) });
   return env;
 }
 

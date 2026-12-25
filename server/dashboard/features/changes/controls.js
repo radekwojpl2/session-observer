@@ -41,19 +41,19 @@ function announceShownChange(sessionId) {
 
 function initChangesControls() {
   viewBox().addEventListener('click', event => {
-    const target = state.view === 'changes' && /** @type {Element} */ (event.target).closest('[data-chg-list], [data-chg-toggle], [data-chg-file], [data-chg-step], [data-chg-turn]');
+    const target = state.view === 'changes' && closestTo(event, '[data-chg-list], [data-chg-toggle], [data-chg-file], [data-chg-step], [data-chg-turn]');
     const { sessionId, data } = changesView;
     if (!target || !data || !sessionId) return;
     if (target.dataset.chgTurn) return openTurnOfChange(Number(target.dataset.chgTurn));
     if (target.dataset.chgList !== undefined) setChangesListCollapsed(!isChangesListCollapsed);
     else if (target.dataset.chgFile !== undefined) {
-      pickChange(sessionId, /** @type {string} */ (target.dataset.chgGroup), target.dataset.chgFile);
+      pickChange(sessionId, dataOf(target, 'chgGroup'), target.dataset.chgFile);
       announceShownChange(sessionId);
     } else if (target.dataset.chgStep) {
       stepChange(sessionId, Number(target.dataset.chgStep));
       announceShownChange(sessionId);
     }
-    else setChangesGroupOpen(sessionId, /** @type {string} */ (target.dataset.chgToggle), target.getAttribute('aria-expanded') !== 'true');
+    else setChangesGroupOpen(sessionId, dataOf(target, 'chgToggle'), target.getAttribute('aria-expanded') !== 'true');
     viewNeedsDrawing = true;
   });
 }

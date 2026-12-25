@@ -109,7 +109,7 @@ function measureChartWidths(container) {
   for (const chart of container.querySelectorAll('svg.vchart[data-w]')) {
     const width = Math.round(chart.getBoundingClientRect().width);
     if (width && Math.abs(width - Number(chart.dataset.w)) > 4) {
-      measuredChartWidths[/** @type {string} */ (chart.dataset.k)] = width;
+      measuredChartWidths[dataOf(chart, 'k')] = width;
       changed = true;
     }
   }

@@ -27,31 +27,31 @@ function showUsageDayCard(column) {
 function initUsageControls() {
   viewBox().addEventListener('click', event => {
     if (state.view !== 'usage') return;
-    const period = /** @type {Element} */ (event.target).closest('[data-usage-period]');
+    const period = closestTo(event, '[data-usage-period]');
     if (period) {
       setUsageChoice('period', Number(period.dataset.usagePeriod), SETTING_KEYS.usagePeriod);
       return showUsage();
     }
-    const grouping = /** @type {Element} */ (event.target).closest('[data-usage-grouping]');
-    if (grouping) return setUsageChoice('grouping', /** @type {string} */ (grouping.dataset.usageGrouping), SETTING_KEYS.usageGrouping);
-    const measure = /** @type {Element} */ (event.target).closest('[data-usage-measure]');
-    if (measure) return setUsageChoice('measure', /** @type {string} */ (measure.dataset.usageMeasure), SETTING_KEYS.usageMeasure);
-    const topic = /** @type {Element} */ (event.target).closest('[data-usage-topic]'); // By topic: the session list shows that tag's sessions
-    if (topic) { setTagFilter(/** @type {string} */ (topic.dataset.usageTopic)); return markViewDirty(); }
-    const older = /** @type {Element} */ (event.target).closest('[data-usage-load-older]');
-    if (older) return void loadOlderSessions(/** @type {HTMLButtonElement} */ (older));
-    const row = /** @type {Element} */ (event.target).closest('[data-usage-session]');
+    const grouping = closestTo(event, '[data-usage-grouping]');
+    if (grouping) return setUsageChoice('grouping', dataOf(grouping, 'usageGrouping'), SETTING_KEYS.usageGrouping);
+    const measure = closestTo(event, '[data-usage-measure]');
+    if (measure) return setUsageChoice('measure', dataOf(measure, 'usageMeasure'), SETTING_KEYS.usageMeasure);
+    const topic = closestTo(event, '[data-usage-topic]'); // By topic: the session list shows that tag's sessions
+    if (topic) { setTagFilter(dataOf(topic, 'usageTopic')); return markViewDirty(); }
+    const older = closestOfKind(event, '[data-usage-load-older]', HTMLButtonElement);
+    if (older) return void loadOlderSessions(older);
+    const row = closestTo(event, '[data-usage-session]');
     if (!row) return;
-    if (sendLinkedSession(/** @type {string} */ (row.dataset.usageSession))) return; // a linked tab beside this one opens it (features/linked)
+    if (sendLinkedSession(dataOf(row, 'usageSession'))) return; // a linked tab beside this one opens it (features/linked)
     openSessionView('overview', row.dataset.usageSession);
-    void selectScope(/** @type {string} */ (row.dataset.usageSession));
+    void selectScope(dataOf(row, 'usageSession'));
   });
   viewBox().addEventListener('mousemove', event => {
     if (state.view !== 'usage') return;
-    const day = /** @type {Element} */ (event.target).closest('[data-usage-day]');
+    const day = closestTo(event, '[data-usage-day]');
     showUsageDayCard(day);
-    const withTooltip = !day && /** @type {Element} */ (event.target).closest('[data-tip]');
-    if (withTooltip) showChartTooltip(/** @type {string} */ (withTooltip.dataset.tip), event.clientX, event.clientY);
+    const withTooltip = !day && closestTo(event, '[data-tip]');
+    if (withTooltip) showChartTooltip(dataOf(withTooltip, 'tip'), event.clientX, event.clientY);
     else hideChartTooltip();
   });
   viewBox().addEventListener('mouseleave', () => { hideChartTooltip(); showUsageDayCard(null); });

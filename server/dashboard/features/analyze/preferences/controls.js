@@ -26,7 +26,7 @@ const profilesDialog = () => elementById('analyzePrefs');
 const profileChanged = () => { viewNeedsDrawing = true; };
 
 // a field typed into: a name is kept only when it can be the profile's (one no other profile has)
-/** @param {HTMLInputElement | HTMLTextAreaElement} input */
+/** @param {{ value: string } & HTMLElement} input */
 function typeIntoProfile(input) {
   const field = input.dataset.profField;
   if (field === 'name') {
@@ -46,15 +46,15 @@ function typeIntoProfile(input) {
 }
 
 // a menu or a type's box changed. One type of change at least: the last one cannot be cleared.
-/** @param {HTMLInputElement | HTMLTextAreaElement} input */
+/** @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} input */
 function changeProfileChoice(input) {
-  if (input.dataset.profType) {
-    const boxes = /** @type {HTMLInputElement[]} */ ([...profilesDialog().querySelectorAll('[data-prof-type]')]);
-    if (!boxes.some(box => box.checked)) {
-      /** @type {HTMLInputElement} */ (input).checked = true;
+  if (input instanceof HTMLInputElement && input.dataset.profType) {
+    const picked = [...profilesDialog().querySelectorAll('[data-prof-type]:checked')].map(box => box.dataset.profType);
+    if (!picked.length) {
+      input.checked = true;
       return;
     }
-    changeProfile(editingProfileId, { types: boxes.filter(box => box.checked).map(box => /** @type {ChangeType} */ (box.dataset.profType)) });
+    changeProfile(editingProfileId, { types: CHANGE_TYPES.filter(type => picked.includes(type)) });
   } else if (input.dataset.profField === 'name') {
     // the name left as one that cannot be the profile's: back to its last
     input.value = profileById(editingProfileId)?.name ?? input.value;
@@ -71,7 +71,7 @@ function changeProfileChoice(input) {
 /** @param {MouseEvent} event */
 function clickInProfilesDialog(event) {
   const dialog = profilesDialog();
-  const target = /** @type {Element} */ (event.target).closest('[data-prof-close], [data-prof-pick], [data-prof-add], [data-prof-delete]');
+  const target = closestTo(event, '[data-prof-close], [data-prof-pick], [data-prof-add], [data-prof-delete]');
   if (event.target === dialog || target?.hasAttribute('data-prof-close')) return dialog.close(); // the backdrop, × or Done
   if (!target) return;
   if (target.dataset.profPick) editingProfileId = target.dataset.profPick;
@@ -94,19 +94,21 @@ function clickInProfilesDialog(event) {
 
 function initAnalyzePreferenceControls() {
   viewBox().addEventListener('change', event => {
-    const select = state.view === 'analyze' && /** @type {Element} */ (event.target).closest('select[data-anprof]');
-    if (select) pickAnalyzeProfile(/** @type {HTMLSelectElement} */ (select));
+    const select = state.view === 'analyze' && closestOfKind(event, 'select[data-anprof]', HTMLSelectElement);
+    if (select) pickAnalyzeProfile(select);
   });
   viewBox().addEventListener('click', event => {
-    if (state.view === 'analyze' && /** @type {Element} */ (event.target).closest('[data-anprof-edit]')) openProfilesDialog();
+    if (state.view === 'analyze' && closestTo(event, '[data-anprof-edit]')) openProfilesDialog();
   });
   const dialog = profilesDialog();
   dialog.addEventListener('click', clickInProfilesDialog);
   dialog.addEventListener('input', event => {
-    if (/** @type {Element} */ (event.target).matches('input[data-prof-field], textarea[data-prof-field]')) typeIntoProfile(/** @type {HTMLInputElement | HTMLTextAreaElement} */ (event.target));
+    const field = fieldOf(event);
+    if (field?.matches('input[data-prof-field], textarea[data-prof-field]')) typeIntoProfile(field);
   });
   dialog.addEventListener('change', event => {
-    if (/** @type {Element} */ (event.target).matches('[data-prof-field], [data-prof-type]')) changeProfileChoice(/** @type {HTMLInputElement | HTMLTextAreaElement} */ (event.target));
+    const field = fieldOf(event);
+    if (field?.matches('[data-prof-field], [data-prof-type]')) changeProfileChoice(field);
   });
   dialog.addEventListener('close', profileChanged);
   // another tab changed the profiles, or which one is selected

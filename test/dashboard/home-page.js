@@ -73,6 +73,13 @@ class Element extends Node {
 }
 Element.focused = null;
 
+// the browser's class for a tag: what `instanceof HTMLButtonElement` asks
+const classOfTag = tag => ({ [Symbol.hasInstance]: value => value instanceof Element && value.nodeName === tag });
+const ELEMENT_CLASSES = {
+  Node, Element, HTMLElement: Element, HTMLButtonElement: classOfTag('BUTTON'), HTMLInputElement: classOfTag('INPUT'),
+  HTMLSelectElement: classOfTag('SELECT'), HTMLTextAreaElement: classOfTag('TEXTAREA'), HTMLDetailsElement: classOfTag('DETAILS'), HTMLAnchorElement: classOfTag('A'),
+};
+
 // "div.home .a[data-x]": the last part is the element, the parts before it are ancestors, in order
 function matchesChain(element, parts) {
   if (!matchesOne(element, parts[parts.length - 1])) return false;
@@ -120,6 +127,7 @@ function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } 
     get activeElement() { return Element.focused || body; },
   };
   const page = vm.createContext({
+    ...ELEMENT_CLASSES,
     document, console, URL, URLSearchParams, Intl, devicePixelRatio: 1, navigator: { languages: [language] }, CSS: { escape: text => text },
     localStorage: { getItem: key => store[key] ?? null, setItem: (key, value) => { store[key] = value; } },
     location: { hostname: host, href: `http://${host}/`, hash: '', pathname: '/', search: '' }, history: { replaceState() {}, pushState() {} },

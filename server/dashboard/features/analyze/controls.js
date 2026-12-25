@@ -10,7 +10,7 @@ function copyAnalyzePrompt(button) {
   if (!prompt || !sessionId) return;
   navigator.clipboard?.writeText(prompt).then(
     () => {
-      markCopied(sessionId, /** @type {string} */ (button.dataset.reportKind));
+      markCopied(sessionId, dataOf(button, 'reportKind'));
       viewNeedsDrawing = true;
       setTimeout(() => { viewNeedsDrawing = true; }, ANALYZE_COPIED_MS); // "Copied" goes back to "Copy prompt"
     },
@@ -23,7 +23,7 @@ function copyAnalyzePrompt(button) {
 function pickAnalyzeChoice(select) {
   const sessionId = analyzeView.sessionId, value = Number(select.value);
   if (!sessionId || !Number.isFinite(value)) return;
-  const card = /** @type {'compaction' | 'turn'} */ (select.dataset.ans);
+  const card = select.dataset.ans === 'compaction' ? 'compaction' : 'turn';
   analyzeChoice = { ...analyzeChoice, sessionId, [card]: value };
   const picked = card === 'compaction' && value ? { index: value } : null; // the compaction picker's 0: when to compact
   const profile = selectedProfile();
@@ -74,17 +74,17 @@ function initAnalyzeControls() {
   });
   viewBox().addEventListener('click', event => {
     if (state.view !== 'analyze') return;
-    const target = /** @type {Element} */ (event.target).closest('[data-anc], [data-anshow], [data-anr-open], [data-anr-close], [data-anr-remove]');
+    const target = closestOfKind(event, '[data-anc], [data-anshow], [data-anr-open], [data-anr-close], [data-anr-remove]', HTMLButtonElement);
     if (!target) return;
-    if (target.dataset.anc) return copyAnalyzePrompt(/** @type {HTMLButtonElement} */ (target));
+    if (target.dataset.anc) return copyAnalyzePrompt(target);
     if (target.dataset.anshow) analyzePromptShown = analyzePromptShown === target.dataset.anshow ? null : target.dataset.anshow;
     else if (target.dataset.anrOpen) openReport = { sessionId: /** @type {string} */ (analyzeReports.sessionId), kind: target.dataset.anrOpen };
     else if (target.hasAttribute('data-anr-close')) openReport = null;
-    else if (target.dataset.anrRemove) removeReport(analyzeReports.sessionId, target.dataset.anrRemove, /** @type {HTMLButtonElement} */ (target));
+    else if (target.dataset.anrRemove) removeReport(analyzeReports.sessionId, target.dataset.anrRemove, target);
     viewNeedsDrawing = true;
   });
   viewBox().addEventListener('change', event => {
-    const select = state.view === 'analyze' && /** @type {Element} */ (event.target).closest('select[data-ans]');
-    if (select) pickAnalyzeChoice(/** @type {HTMLSelectElement} */ (select));
+    const select = state.view === 'analyze' && closestOfKind(event, 'select[data-ans]', HTMLSelectElement);
+    if (select) pickAnalyzeChoice(select);
   });
 }

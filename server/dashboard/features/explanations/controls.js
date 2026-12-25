@@ -18,6 +18,7 @@ function takeExplainClick(target) {
 function initExplanationControls() {
   // the capture phase: before the click selects the turn around the button
   document.addEventListener('click', event => {
-    if (takeExplainClick(/** @type {Element} */ (event.target))) event.stopPropagation();
+    const target = targetOf(event, Element);
+    if (target && takeExplainClick(target)) event.stopPropagation();
   }, true);
 }

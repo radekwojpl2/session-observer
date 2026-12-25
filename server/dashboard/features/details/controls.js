@@ -15,7 +15,7 @@ function toggleEventRow(seq, callSeq) {
 function initDetailsPanel() {
   const panel = elementById('detail');
   panel.addEventListener('mouseover', event => {
-    const row = /** @type {Element} */ (event.target).closest('.frow[data-seq]'), seq = row ? Number(row.dataset.seq) : null;
+    const row = closestTo(event, '.frow[data-seq]'), seq = row ? Number(row.dataset.seq) : null;
     if (seq === hoveredDetailSeq) return;
     hoveredDetailSeq = seq;
     applyHoverHighlights();
@@ -28,22 +28,22 @@ function initDetailsPanel() {
   });
   // remember which Details sections are open ('toggle' does not bubble, so listen in the capture phase)
   panel.addEventListener('toggle', event => {
-    const section = /** @type {HTMLDetailsElement} */ (event.target), id = section.dataset?.dsec;
-    if (!id) return;
+    const section = targetOf(event, HTMLDetailsElement), id = section?.dataset.dsec;
+    if (!section || !id) return;
     detailSectionOpen[id] = section.open;
     storage.set(SETTING_KEYS.detailSections, JSON.stringify(detailSectionOpen));
   }, true);
   panel.onclick = event => {
-    if (/** @type {Element} */ (event.target).closest('#closeTurn')) return closeSelectedTurn();
-    if (/** @type {Element} */ (event.target).closest('#prevTurn')) return selectAdjacentTurn(-1);
-    if (/** @type {Element} */ (event.target).closest('#nextTurn')) return selectAdjacentTurn(1);
-    if (/** @type {Element} */ (event.target).closest('pre.raw, .evx')) return; // inside an open card
-    const row = /** @type {Element} */ (event.target).closest('.erow');
+    if (closestTo(event, '#closeTurn')) return closeSelectedTurn();
+    if (closestTo(event, '#prevTurn')) return selectAdjacentTurn(-1);
+    if (closestTo(event, '#nextTurn')) return selectAdjacentTurn(1);
+    if (closestTo(event, 'pre.raw, .evx')) return; // inside an open card
+    const row = closestTo(event, '.erow');
     if (!row) return;
     const seq = Number(row.id.slice(3)), callSeq = Number(row.dataset.pre);
     // beside the Context view a row click brings up its message there, and only the arrow opens or closes the row
-    if (state.view === 'context' && !/** @type {Element} */ (event.target).closest('.etog')) {
-      if (!/** @type {Element} */ (event.target).closest('.erh')) return;
+    if (state.view === 'context' && !closestTo(event, '.etog')) {
+      if (!closestTo(event, '.erh')) return;
       return focusContextMessage([callSeq, seq], state.events.find(other => other.seq === callSeq)?.ts);
     }
     toggleEventRow(seq, callSeq);
