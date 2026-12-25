@@ -65,7 +65,7 @@ jobs:
       RUN: ${{ github.run_number }}
       ATTEMPT: ${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -234,11 +234,11 @@ jobs:
           [ -n "$TAGGED" ] \
             || { echo "::error::$TAG was deleted after a failed run. Use \"Re-run all jobs\", not \"Re-run failed jobs\"."; exit 1; }
           [ "$TAGGED" = "$COMMIT" ] || { echo "::error::$TAG was moved to $TAGGED after the build made it at $COMMIT."; exit 1; }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Install the prerelease and ask its dashboard
@@ -281,7 +281,7 @@ jobs:
     steps:
       # the commit the build made, from the pull requests in its summary; not what the tag names now: a tag can be
       # moved while the build waits for the approval
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           fetch-depth: 2
