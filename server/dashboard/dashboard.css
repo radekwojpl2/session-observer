@@ -2594,7 +2594,7 @@ a.vrow { color: inherit; }
 
 /* ── Home, redesigned ── what needs you is the one loud thing: an amber panel with dark text, the same in both themes.
    The rest is quiet: the numbers, a card per running agent, then a short timeline. */
-.home { --h-hot: #ffb938; --h-hot-ink: #241700; --h-hot-code: #1d1505; --h-hot-code-ink: #ffe9c2; }
+:root { --h-hot: #ffb938; --h-hot-ink: #241700; --h-hot-code: #1d1505; --h-hot-code-ink: #ffe9c2; }
 .home-body { gap: 24px; }
 .home .home-heading h2 { font-size: 17px; }
 .home .vhead-title { font-size: 30px; }
@@ -2659,9 +2659,26 @@ a.vrow { color: inherit; }
 .ac-focus:hover { background: var(--accent-bg); }
 .ac-focus svg { width: 13px; height: 13px; }
 
-/* on Home the sessions list steps back: no agent colours, and only what needs you keeps its strength */
-.panels[data-layout="home"] #sessions .card:not(:hover) .agent-tag { color: var(--muted); font-weight: 400; }
-.panels[data-layout="home"] #sessions .card:not(.sel):not(:hover):not(:has(.dot.need)) .name { color: var(--muted); }
+/* the sessions list: what needs you and what runs come first, with a second line; what ended is quiet and folded */
+.swrap .filters > .search { flex: 1 1 0; }
+#sessions > .card[data-id="all"] { padding: 5px 12px; }
+#sessions > .card[data-id="all"] .meta { display: none; }
+.sess-list .sgrp-need, .sess-list .sgrp-run { color: var(--text); font-size: 13px; }
+.sess-list .sgrp-need { justify-content: flex-start; align-items: center; }
+.sess-list .sgrp-need span { padding: 1px 7px; border-radius: 999px; background: var(--h-hot); color: var(--h-hot-ink); font-size: 11px; font-weight: 700; }
+.sess-list .card.now { flex-direction: column; align-items: stretch; justify-content: center; height: auto; padding-block: 6px; }
+.sess-list .card.now .row1 { flex: none; align-items: flex-start; }
+.sess-list .card.now .row1 > .dot { margin-top: 5px; }
+.sess-list .card.now .row1 > .session-pin, .sess-list .card.now .row1 > .session-compare { margin-top: 2px; }
+.sess-list .card.now .row1 > .agent-mark { margin-top: 1px; }
+.sess-list .card.now .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.sess-list .snow { overflow: hidden; padding-left: 14px; color: var(--muted); font-size: 11.5px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sess-list .card:not(.now):not(.sel):not(:hover) .name { color: var(--muted); }
+.sess-list .card .row1 > .agent-mark { flex: none; min-width: 20px; padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--agent) 14%, transparent); color: var(--agent); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; }
+.sess-list .card .sacts-pill > .session-focus { min-width: 24px; }
+.smore { display: block; margin: 0 0 2px 16px; padding: 3px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; line-height: 18px; }
+.smore:hover { background: var(--panel-2); }
+.smore:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 @media (max-width: 760px) {
   .hnum { padding: 4px 12px 6px 14px; }
   .hnum b { font-size: 32px; }

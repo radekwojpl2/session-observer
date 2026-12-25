@@ -113,7 +113,7 @@ function selectSessionFromKeyboard(id) {
 // the next (+1) or previous (-1) entry of the sessions panel
 /** @param {number} direction */
 function selectAdjacentSession(direction) {
-  const ids = [ALL_SESSIONS, ...visibleSessions().map(session => session.id)];
+  const ids = [ALL_SESSIONS, ...listedSessions().map(session => session.id)];
   const index = ids.indexOf(state.scope);
   const next = index < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, index + direction));
   selectSessionFromKeyboard(ids[next]);
@@ -142,6 +142,12 @@ function initSessionsControls() {
     }
     const olderButton = closestOfKind(event, '[data-load-older]', HTMLButtonElement);
     if (olderButton) return loadOlderSessions(olderButton);
+    const moreButton = event.target.closest('[data-more-sessions]');
+    if (moreButton) {
+      const folder = moreButton.dataset.moreSessions;
+      if (!foldersShownWhole.delete(folder)) foldersShownWhole.add(folder);
+      return renderSessions();
+    }
     const card = closestTo(event, '.card');
     if (!card) return;
     // with Linked on, the linked tab beside this one opens it too; from Home or Usage, this tab then stays (features/linked)
