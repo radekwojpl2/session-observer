@@ -1,12 +1,19 @@
 'use strict';
 // Session Observer dashboard — page helpers: elements, the stage box, storage, and animations kept in phase.
-const elementById = id => document.getElementById(id);
+const elementById = /** @type {FindElement} */ ((/** @type {string} */ id) => document.getElementById(id));
 // the box the Route, Chat and Context views draw into
 const viewBox = () => elementById('alt');
 
 // localStorage that never throws (private windows, blocked storage)
 const storage = {
-  get(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } },
+  /**
+  * @template [Fallback=undefined]
+  * @param {string} key
+  * @param {Fallback} [fallback]
+  * @returns {string | Fallback}
+  */
+  get(key, fallback) { try { return localStorage.getItem(key) ?? /** @type {Fallback} */ (fallback); } catch { return /** @type {Fallback} */ (fallback); } },
+  /** @type {(key: string, value: string) => void} */
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignore */ } },
 };
 // the keys the page's settings are saved under; each is read in one file and written in another. (The language's key
@@ -27,11 +34,18 @@ const SETTING_KEYS = {
 // them in phase across renders
 const ANIMATION_PHASE = '__D__';
 const ANIMATION_PERIOD_MS = 1400;
+/** @type {(html: string, now: number) => string} */
 const withAnimationPhase = (html, now) => html.replaceAll(ANIMATION_PHASE, `-${Math.round(now % ANIMATION_PERIOD_MS)}ms`);
 
 // a select keeps a stored value only when it is one of its options
+/**
+ * @template {string | number} Value
+ * @param {string} id
+ * @param {Value} value
+ * @param {Value} fallback
+ */
 function setSelectValue(id, value, fallback) {
-  const select = elementById(id);
+  const select = /** @type {HTMLSelectElement} */ (elementById(id));
   select.value = String(value);
   if (select.value) return value;
   select.value = String(fallback);

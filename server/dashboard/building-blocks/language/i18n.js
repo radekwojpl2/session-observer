@@ -3,8 +3,10 @@
 // into TRANSLATIONS, and selected-language.js picks one as TEXT. Text with values in it is a function, so each language
 // writes the whole phrase itself. A new language: one more translations/<code>.js, one more line in LANGUAGE_NAMES,
 // and the file listed in dashboard.html.
+/** @type {Record<string, TextTable>} */
 const TRANSLATIONS = {};
 // the language menu, in this order: each language by its own name
+/** @type {Record<string, string>} */
 const LANGUAGE_NAMES = {
   en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', pt: 'Português',
   // scripts not everyone can read also carry their English name
@@ -15,6 +17,7 @@ const LANGUAGE_STORAGE_KEY = 'so.lang';
 // A plural noun, chosen by the language's own plural rules: pluralNoun('en', 'tool', 'tools').
 // Polish has a third form for 0 and 5+ (pluralNoun('pl', 'plik', 'pliki', 'plików')); Japanese, Chinese and Korean
 // have one form.
+/** @type {(language: string, one: string, few?: string, many?: string) => (count: number) => string} */
 function pluralNoun(language, one, few = one, many = few) {
   const rules = new Intl.PluralRules(language);
   return count => {
@@ -46,26 +49,33 @@ function pickLanguage() {
 }
 
 // the table for a language; anything it lacks comes from English (one level deep: groups, categories, nouns, …)
+/** @type {(language: string) => PageText} */
 function textTableFor(language) {
-  const english = TRANSLATIONS.en, chosen = TRANSLATIONS[language] || english;
+  /** @type {Record<string, unknown>} */
+  const english = TRANSLATIONS.en;
+  /** @type {Record<string, unknown>} */
+  const chosen = TRANSLATIONS[language] || english;
+  /** @type {Record<string, unknown>} */
   const table = { ...english, ...chosen };
   for (const [key, value] of Object.entries(english)) {
     if (value && typeof value === 'object') table[key] = { ...value, ...(chosen[key] || {}) };
   }
-  return table;
+  return /** @type {PageText} */ (table);
 }
 
 // the page's own text: data-t (text), data-t-title, data-t-ph (placeholder), data-t-aria (aria-label)
+/** @param {ParentNode} root */
 function applyPageText(root = document) {
+  /** @type {(attribute: string, apply: (element: HTMLElement, text: string) => void) => void} */
   const fill = (attribute, apply) => {
     for (const element of root.querySelectorAll(`[${attribute}]`)) {
-      const text = TEXT[element.getAttribute(attribute)];
+      const text = /** @type {Record<string, unknown>} */ (TEXT)[/** @type {string} */ (element.getAttribute(attribute))];
       if (typeof text === 'string') apply(element, text);
     }
   };
   fill('data-t', (element, text) => { element.textContent = text; });
   fill('data-t-title', (element, text) => { element.title = text; });
-  fill('data-t-ph', (element, text) => { element.placeholder = text; });
+  fill('data-t-ph', (element, text) => { /** @type {HTMLInputElement} */ (element).placeholder = text; });
   fill('data-t-aria', (element, text) => { element.setAttribute('aria-label', text); });
   document.documentElement.lang = LANGUAGE;
 }

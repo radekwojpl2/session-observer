@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Korean (한국어). Counts read as label then number ("도구 3"), as Korean dashboards do.
 TRANSLATIONS.ko = (() => {
+  /** @type {PluralForms} */
   const noun = word => pluralNoun('ko', word);
   return {
     decimalSeparator: '.',
@@ -410,7 +411,7 @@ TRANSLATIONS.ko = (() => {
     compactionSummary: '압축 요약', thinking: '생각', injected: '삽입됨', attachment: '첨부',
     notSentModel: '모델에 보내지 않음', pinnedChange: '위에 고정된 목록의 변경', sentAsText: '이 데이터로 만든 텍스트로 보냄',
     sentModel: '모델에 보냄', notSent: '보내지 않음', result: '결과', toolResult: '도구 결과',
-    ownContext: x => `자체 컨텍스트, ${x}`, afterCompaction: '압축 이후', beforeFirstPrompt: '첫 프롬프트 이전',
+    ownContext: x => `자체 컨텍스트, ${x}`, afterCompaction: '압축 이후',
     showTurnInDetails: '이 턴을 세부 정보에 표시', inDetails: '세부 정보에 표시됨', detailsGo: '세부 정보 ›',
     instructionKinds: { User: '전역, ~/.claude', Project: '프로젝트', Local: '로컬, 커밋 안 됨', AutoMem: '자동 메모리', Managed: '관리 정책' },
     measuredNote: (first, cpt) => `실측: 첫 요청은 ${first} 토큰이었습니다(시스템 프롬프트, 도구, 지침, 목록, 첫 프롬프트). ${cpt

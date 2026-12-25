@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Portuguese (português, Brazilian).
 TRANSLATIONS.pt = (() => {
+  /** @type {PluralForms} */
   const noun = (...forms) => pluralNoun('pt', ...forms);
   return {
     decimalSeparator: ',',
@@ -412,7 +413,7 @@ TRANSLATIONS.pt = (() => {
     compactionSummary: 'Resumo da compactação', thinking: 'raciocínio', injected: 'injetado', attachment: 'anexo',
     notSentModel: 'não enviado ao modelo', pinnedChange: 'mudança numa lista fixada no topo', sentAsText: 'enviado como texto feito a partir destes dados',
     sentModel: 'enviado ao modelo', notSent: 'não enviado', result: 'resultado', toolResult: 'resultado da ferramenta',
-    ownContext: x => `contexto próprio, ${x}`, afterCompaction: 'Após a compactação', beforeFirstPrompt: 'Antes do primeiro prompt',
+    ownContext: x => `contexto próprio, ${x}`, afterCompaction: 'Após a compactação',
     showTurnInDetails: 'Mostrar este turno nos Detalhes', inDetails: 'nos Detalhes', detailsGo: 'Detalhes ›',
     instructionKinds: { User: 'global, ~/.claude', Project: 'projeto', Local: 'local, fora do repositório', AutoMem: 'memória automática', Managed: 'política gerenciada' },
     measuredNote: (first, cpt) => `Medido: a primeira requisição tinha ${first} tokens (prompt do sistema, ferramentas, instruções, listas e o primeiro prompt). ${cpt

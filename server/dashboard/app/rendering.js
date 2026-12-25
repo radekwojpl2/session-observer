@@ -2,6 +2,7 @@
 // Session Observer dashboard — render scheduling: parts of the page are rendered once per animation frame, and the
 // view in the stage is drawn when something changed.
 // Parts of the page to render on the next animation frame.
+/** @type {Record<string, () => void>} */
 const RENDERERS = {
   turns: () => { allTurns = buildTurns(state.events); },
   header: renderHeader,
@@ -18,6 +19,7 @@ let renderFrame = 0;
 // release would swap the button under the pointer and the click would be lost (initPointerHold)
 let pointerHeld = false;
 
+/** @type {(...parts: string[]) => void} */
 function scheduleRender(...parts) {
   for (const part of parts) partsToRender.add(part);
   if (!renderFrame) renderFrame = requestAnimationFrame(renderScheduledParts);
@@ -44,6 +46,7 @@ function initPointerHold() {
 }
 
 // every frame: the view in #alt is drawn when something changed
+/** @type {(now: number) => void} */
 function animationLoop(now) {
   requestAnimationFrame(animationLoop);
   if (document.hidden) return;

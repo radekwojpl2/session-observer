@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — French (français).
 TRANSLATIONS.fr = (() => {
+  /** @type {PluralForms} */
   const noun = (...forms) => pluralNoun('fr', ...forms);
   return {
     decimalSeparator: ',',
@@ -412,7 +413,7 @@ TRANSLATIONS.fr = (() => {
     compactionSummary: 'Résumé du compactage', thinking: 'réflexion', injected: 'injecté', attachment: 'pièce jointe',
     notSentModel: 'non envoyé au modèle', pinnedChange: 'modification d’une liste épinglée en haut', sentAsText: 'envoyé comme texte tiré de ces données',
     sentModel: 'envoyé au modèle', notSent: 'non envoyé', result: 'résultat', toolResult: 'résultat d’outil',
-    ownContext: x => `son propre contexte, ${x}`, afterCompaction: 'Après le compactage', beforeFirstPrompt: 'Avant le premier prompt',
+    ownContext: x => `son propre contexte, ${x}`, afterCompaction: 'Après le compactage',
     showTurnInDetails: 'Afficher ce tour dans les Détails', inDetails: 'dans les Détails', detailsGo: 'Détails ›',
     instructionKinds: { User: 'global, ~/.claude', Project: 'projet', Local: 'local, hors dépôt', AutoMem: 'mémoire automatique', Managed: 'stratégie gérée' },
     measuredNote: (first, cpt) => `Mesuré : la première requête faisait ${first} jetons (prompt système, outils, instructions, listes et premier prompt). ${cpt

@@ -8,6 +8,7 @@ const REPO_URL = 'https://github.com/radekwojpl2/session-observer';
 // the server's version, linked to its release notes (release-please tags each release v<version>). After an update with
 // new features it has a dot, and links to the notes of the release that brought them, until it is clicked
 // (features/updates)
+/** @type {(version: string) => void} */
 function renderVersion(version) {
   const label = elementById('ver');
   label.textContent = version || '';
@@ -22,11 +23,11 @@ function renderVersion(version) {
 
 let lastPauseHtml = '';
 function renderHeader() {
-  const connection = elementById('conn');
+  const connection = elementById('conn'), pill = /** @type {HTMLElement} */ (connection.parentElement);
   connection.className = 'dot ' + (state.connected ? 'on' : 'bad');
   elementById('connTxt').textContent = state.connected ? TEXT.live : TEXT.disconnected;
   // live is the normal state, so it shows nothing: the pill appears only while the connection is lost or not yet made
-  connection.parentElement.hidden = state.connected;
+  pill.hidden = state.connected;
   // a session waiting on you is counted there, not as working
   const workingSessions = [...state.sessions.values()].filter(session => sessionActivity(session) === 'working').length;
   const waitingOnYou = sessionsNeedingYou([...state.sessions.values()]).length;
@@ -38,7 +39,7 @@ function renderHeader() {
     + (waitingOnYou ? `<button class="hdr-need" data-go-home><span class="dot need"></span>${escapeHtml(TEXT.needYouN(waitingOnYou))}</button>` : '');
   // the browser tab says so too, so a wait shows from another tab
   document.title = (waitingOnYou ? `(${waitingOnYou}) ` : '') + PAGE_TITLE;
-  connection.parentElement.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
+  pill.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
   // Freeze with a pause mark; frozen, the button fills and says how many events wait
   const pause = elementById('pause');
   const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze);
@@ -58,8 +59,9 @@ function applyTheme() {
   else root.dataset.theme = state.theme;
   // Theme: Auto, Light or Dark, the picked one raised
   for (const button of elementById('theme').querySelectorAll('[data-theme-pick]')) {
-    button.textContent = TEXT.themes[button.dataset.themePick] || button.dataset.themePick;
-    button.setAttribute('aria-checked', String(button.dataset.themePick === state.theme));
+    const pick = /** @type {string} */ (button.dataset.themePick);
+    button.textContent = /** @type {Record<string, string>} */ (TEXT.themes)[pick] || pick;
+    button.setAttribute('aria-checked', String(pick === state.theme));
   }
 }
 
@@ -79,7 +81,7 @@ function initLanguageMenu() {
   menu.innerHTML = `<option value="">${escapeHtml(TEXT.langAuto)}</option>`
     + Object.entries(LANGUAGE_NAMES).map(([code, name]) => `<option value="${code}">${escapeHtml(name)}</option>`).join('');
   menu.value = TRANSLATIONS[saved] ? saved : '';
-  menu.onchange = event => { storage.set(LANGUAGE_STORAGE_KEY, event.target.value); location.reload(); };
+  menu.onchange = event => { storage.set(LANGUAGE_STORAGE_KEY, /** @type {HTMLSelectElement} */ (event.target).value); location.reload(); };
 }
 
 // Freeze holds the live updates back; again lets them in (the button, or p)
@@ -97,6 +99,7 @@ function toggleFrozen() {
 // can land at the left of a line, where that box would start outside the window: it moves back in, MENU_MARGIN_PX
 // from the edge
 const MENU_MARGIN_PX = 8;
+/** @type {(menu: HTMLDetailsElement) => void} */
 function keepMenuInWindow(menu) {
   const box = menu.querySelector('.hmenu-box');
   if (!box) return;
@@ -113,14 +116,14 @@ function initHeaderButtons() {
   elementById('repoLink').href = REPO_URL;
   elementById('reportIssue').href = REPO_URL + '/issues/new';
   elementById('theme').onclick = event => {
-    const pick = event.target.closest('[data-theme-pick]');
+    const pick = /** @type {Element} */ (event.target).closest('[data-theme-pick]');
     if (!pick) return;
-    state.theme = pick.dataset.themePick;
+    state.theme = /** @type {string} */ (pick.dataset.themePick);
     storage.set(SETTING_KEYS.theme, state.theme);
     applyTheme();
   };
   elementById('glass').onchange = event => {
-    storage.set(SETTING_KEYS.glass, event.target.checked ? 'on' : 'off');
+    storage.set(SETTING_KEYS.glass, /** @type {HTMLInputElement} */ (event.target).checked ? 'on' : 'off');
     applyGlass();
   };
   elementById('pause').onclick = toggleFrozen;
@@ -130,9 +133,9 @@ function initHeaderButtons() {
   elementById('repoLinkMenu').href = REPO_URL;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)
-  const menus = [...document.querySelectorAll('details.hmenu')];
+  const menus = /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll('details.hmenu')]);
   document.addEventListener('click', event => {
-    for (const menu of menus) if (menu.open && !menu.contains(event.target)) menu.open = false;
+    for (const menu of menus) if (menu.open && !menu.contains(/** @type {Node} */ (event.target))) menu.open = false;
   });
   window.addEventListener('resize', () => { for (const menu of menus) if (menu.open) keepMenuInWindow(menu); });
   for (const menu of menus) {
@@ -141,8 +144,8 @@ function initHeaderButtons() {
       if (event.key !== 'Escape' || !menu.open) return;
       event.stopPropagation();
       menu.open = false;
-      menu.querySelector('summary').focus();
+      /** @type {HTMLElement} */ (menu.querySelector('summary')).focus();
     });
   }
-  elementById('hdrBusy').onclick = event => { if (event.target.closest('[data-go-home]')) setView('home'); };
+  elementById('hdrBusy').onclick = event => { if (/** @type {Element} */ (event.target).closest('[data-go-home]')) setView('home'); };
 }
