@@ -35,10 +35,67 @@ test('a quiet wait whose agent may be closed is "may still be waiting", not "not
 
 test('without its connection, Home does not say that nothing needs you', () => {
   const page = openHome([homeSession('one')]);
-  page.run('state.connected = false; state.lastUpdateAt = Date.now();');
-  assert.match(page.draw().querySelector('.hneeds-lost').textContent, /disconnected · last update/);
-  page.run('state.connected = true');
+  page.run('state.connected = false; state.connectionLostAt = Date.now();'); // no event ever came
+  const box = page.draw();
+  assert.match(box.querySelector('.hneeds-lost').textContent, /Connection to the server lost at .* start a new agent session/);
+  assert.doesNotMatch(box.textContent, /Nothing needs you/);
+  assert.ok(box.querySelector('.home.lost'));
+  page.run('state.connected = true; state.connectionLostAt = null');
   assert.match(page.draw().querySelector('.hneeds-empty').textContent, /Nothing needs you/);
+});
+
+test('without its connection, what waited still shows, under a line that says it may be out of date', () => {
+  const page = openHome([homeSession('one', { needsYou: [permission()] })]);
+  page.run('state.connected = false; state.connectionLostAt = Date.now();');
+  const box = page.draw();
+  assert.ok(box.querySelector('.hneeds-lost'));
+  assert.equal(box.querySelectorAll('.hneed').length, 1);
+});
+
+test('while the sessions load, Home says so and no more', () => {
+  const page = openHome([]);
+  page.run('state.connected = false; state.sessionsLoaded = false');
+  const box = page.draw();
+  assert.match(box.textContent, /Loading the sessions…/);
+  assert.equal(box.querySelector('.hnums'), null);
+  assert.doesNotMatch(box.textContent, /Nothing needs you|No sessions/);
+});
+
+test('a lost connection, and its return, are said to a screen reader once', () => {
+  const page = openHome([]);
+  const news = () => page.document.getElementById('waitNews').textContent;
+  page.run('announceConnection()');
+  assert.equal(news(), '');
+  page.run('state.connectionLostAt = Date.now(); announceConnection()');
+  assert.match(news(), /Connection to the server lost/);
+  page.run('state.connectionLostAt = null; announceConnection()');
+  assert.equal(news(), 'Connected to the server again.');
+});
+
+test('a frozen page holds Home as it was, but for what needs you', () => {
+  const working = fields => homeSession('one', { busy: true, promptAt: ago(MINUTE_MS), ...fields });
+  const page = openHome([working(), homeSession('two')], { store: { 'so.missionControlMode': 'cards' } });
+  page.run('toggleFrozen()');
+  page.setSessions([working({ busy: false }), homeSession('two', { needsYou: [permission()] }), homeSession('three')]);
+  let box = page.draw();
+  const count = activity => box.querySelector(`[data-home-state="${activity}"] b`).textContent;
+  assert.deepEqual(['needsYou', 'working', 'yourTurn'].map(count), ['1', '1', '0']);
+  assert.deepEqual(box.querySelectorAll('.ac-name').map(name => name.textContent), ['one'], 'the one that waits stands above');
+  assert.match(box.querySelector('.vhead-sub').textContent, /Frozen: only what needs you is live/);
+  page.run('toggleFrozen()');
+  box = page.draw();
+  assert.deepEqual(['needsYou', 'working', 'yourTurn'].map(count), ['1', '0', '2']);
+});
+
+test('a Focus that failed says why beside its button, not in an alert', async () => {
+  const page = openHome([homeSession('one', { needsYou: [permission()] }), homeSession('two')], { store: { 'so.missionControlMode': 'cards' } });
+  page.draw();
+  await page.run("focusSessionWindow(document.querySelector('.hneed-focus'))");
+  const box = page.draw();
+  assert.equal(box.querySelectorAll('.focus-failed').length, 1);
+  assert.match(box.querySelector('.hneed .focus-failed').textContent, /Something went wrong while bringing the window/);
+  page.run('showFocusFailure(null)');
+  assert.equal(page.draw().querySelector('.focus-failed'), null);
 });
 
 test('the whole command is on its tile; one the server cut ends with "…"', () => {

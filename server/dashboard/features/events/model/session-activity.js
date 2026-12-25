@@ -3,9 +3,10 @@
 //   needsYou — waiting on you: a permission, a question, an MCP server asking (the server tracks these). It counts
 //              for as long as its agent is open. With no open agent known (always so on Linux) it counts for
 //              LIVE_SESSION_MS, as a session closed mid-wait sends no end; after that Home says it may still wait.
-//   working  — a turn is running
+//   working  — a turn is running, or its subagents still are after it. A turn stays working however quiet it is while
+//              its agent is known to be open: Home says for how long nothing happened (mission-control/activity-card.js)
 //   yourTurn — the turn is done and the session is still open: it waits for your next prompt
-//   idle     — nothing happened for LIVE_SESSION_MS, but its agent is open and asks nothing (the server knows its process: agentOpen)
+//   idle     — nothing happened for LIVE_SESSION_MS, no turn runs, and its agent is open (the server knows its process: agentOpen)
 //   inactive — nothing happened for LIVE_SESSION_MS, and no open agent is known
 //   ended    — the session ended
 // A session in any of the first four is running.
@@ -20,13 +21,16 @@ const waitsOf = session => (session.ended || !(isLive(session) || session.agentO
 const isMaybeWaiting = session => !session.ended && !isLive(session) && !session.agentOpen && !session.agentGone
   && !!session.needsYou?.length && Date.now() - Date.parse(session.last) < MAYBE_WAITING_MS;
 
+// its subagents that still run, also those in the background after its turn ended
+const runningSubagentsOf = session => (session.subagentList || []).filter(subagent => subagent.started && !subagent.ended).length;
+
 function sessionActivity(session) {
   if (session.ended) return 'ended';
   if (waitsOf(session).length) return 'needsYou';
   // A closed CLI can miss its Stop/answer hook, leaving busy or needsYou set in the log.
   // Only recent activity, or an open agent, should keep a session in the live sections of Home.
-  if (!isLive(session)) return session.agentOpen ? 'idle' : 'inactive';
-  if (session.busy) return 'working';
+  if (!isLive(session)) return !session.agentOpen ? 'inactive' : session.busy ? 'working' : 'idle';
+  if (session.busy || runningSubagentsOf(session)) return 'working';
   return 'yourTurn';
 }
 

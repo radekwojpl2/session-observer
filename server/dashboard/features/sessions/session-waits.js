@@ -12,7 +12,7 @@ function sessionWaitsHtml(session) {
   const waits = session ? waitsOf(session) : [];
   if (!waits.length) return '';
   return `<section class="swaits" aria-label="${escapeHtml(TEXT.home.needsYou)}"><div class="swaits-asks">${waits.map(bigWaitHtml).join('')}</div>`
-    + (canFocusHere(session) ? `<button class="hot-btn" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : '') + '</section>';
+    + (canFocusHere(session) ? `<button class="hot-btn" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${escapeHtml(TEXT.home.bringToFront)}</button>` : '') + focusFailureHtml(session, 'view') + '</section>';
 }
 
 let lastSessionWaitsHtml = '';

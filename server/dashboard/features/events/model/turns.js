@@ -139,7 +139,7 @@ function turnMatchesFilters(turn) {
 // a compaction with no PostCompact yet is running while its session is live; in a session that went quiet it never ended
 function isCompactionRunning(turn) {
   const session = state.sessions.get(turn.sessionId);
-  return turn.compacting && !!session && !isQuietSession(session);
+  return turn.compacting && !!session && isLive(session) && !isQuietSession(session);
 }
 
 function isTurnRunning(turn) {

@@ -29,7 +29,7 @@ function summaryTileHtml(session) {
   const id = escapeHtml(session.id), focusable = canFocusHere(session);
   return `<div class="mc-card sum-card"${focusable ? ` data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}"` : ''}>`
     + waitsOf(session).map(cardWaitHtml).join('')
-    + `<div class="mc-card-body">${progress ? progressHtml(progress, !isQuietSession(session)) : ended ? resultHtml(ended) : unsummedTurnHtml(session, result)}</div>`
+    + `<div class="mc-card-body">${progress ? progressHtml(progress, isLive(session) && !isQuietSession(session)) : ended ? resultHtml(ended) : unsummedTurnHtml(session, result)}</div>`
     + (note ? `<p class="mc-card-note"><span class="sum-mark" aria-hidden="true">✦</span>${escapeHtml(note)}</p>` : '')
     + (focusable ? `<button class="mc-focus" type="button" data-focus-session="${id}" aria-label="${escapeHtml(TEXT.missionControl.focus(homeSessionName(session)))}">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</button>` : '') + '</div>';
 }

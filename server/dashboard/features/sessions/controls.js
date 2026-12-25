@@ -33,13 +33,27 @@ async function setSessionPin(id, pin, button) {
   }
 }
 
+// why the last Focus failed, beside its button until the next one or FOCUS_FAILURE_MS: { id, place, text }. place: where
+// the button was ('list', 'pin' or 'view'), as a session can have one in each.
+const FOCUS_FAILURE_MS = 30000;
+let focusFailure = null;
+function showFocusFailure(failure) {
+  focusFailure = failure;
+  scheduleRender('sessions', 'header');
+  if (failure) setTimeout(() => { if (focusFailure === failure) showFocusFailure(null); }, FOCUS_FAILURE_MS);
+}
+const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id === session.id && focusFailure.place === place
+  ? `<p class="focus-failed" role="alert">${escapeHtml(focusFailure.text)}</p>` : '');
+
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
 async function focusSessionWindow(button) {
   if (button.disabled) return;
   button.disabled = true;
+  const id = button.dataset.focusSession, place = button.closest('#sessions') ? 'list' : button.closest('.hpins') ? 'pin' : 'view';
+  if (focusFailure) showFocusFailure(null);
   let failure;
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(button.dataset.focusSession)}/focus`, { method: 'POST' });
+    const response = await fetch(`/api/sessions/${encodeURIComponent(id)}/focus`, { method: 'POST' });
     const result = await response.json().catch(() => ({}));
     if (result.ok) return;
     const reason = result.reason === 'ended' ? 'gone' : result.reason || (response.status === 403 ? 'remote' : null);
@@ -49,7 +63,7 @@ async function focusSessionWindow(button) {
   } finally {
     button.disabled = false;
   }
-  alert(failure);
+  showFocusFailure({ id, place, text: failure });
 }
 
 async function deleteSessionFromDashboard(button) {

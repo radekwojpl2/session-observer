@@ -43,6 +43,13 @@ function fitPanelsToWindow() {
   document.documentElement.style.setProperty('--ptop', Math.round(elementById('panels').getBoundingClientRect().top + scrollY) + 'px');
 }
 
+// the render loop starts once everything is loaded; Home does not wait for it
+function drawHomeEarly() {
+  if (state.view !== 'home') return;
+  viewNeedsDrawing = true;
+  drawView(performance.now());
+}
+
 async function boot() {
   initControls();
   fitPanelsToWindow();
@@ -57,9 +64,11 @@ async function boot() {
     }, RESIZE_SETTLE_MS);
   });
   setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'replace');
+  drawHomeEarly(); // "Loading the sessions…"
   await loadSessions();
   state.scope = sessionFromAddress() || state.scope;
   leaveUnavailableView(); // a saved Changes, Context or Analyze, opened with no session to show
+  drawHomeEarly(); // Home needs the sessions only, not their events
   await loadScope();
   selectTarget(targetFromAddress());
   connectLiveUpdates();

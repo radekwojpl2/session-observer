@@ -20,6 +20,31 @@ test('a card says what its agent does and for how long, with or without a window
   assert.equal(box.querySelectorAll('.ac-focus').length, 1);
 });
 
+test('a working agent with no event for a while says for how long, in amber from 10 minutes', () => {
+  const quiet = (ms, fields) => openHome([working('one', { last: ago(ms), promptAt: ago(3 * HOUR_MS), ...fields })], { store: { ...CARDS } });
+  assert.equal(quiet(2 * MINUTE_MS).draw().querySelector('.ac-quiet'), null);
+  let line = quiet(4.5 * MINUTE_MS).draw().querySelector('.ac-quiet');
+  assert.deepEqual([line.textContent, line.classList.contains('long')], ['no activity for 4m', false]);
+  line = quiet(45.5 * MINUTE_MS).draw().querySelector('.ac-quiet');
+  assert.deepEqual([line.textContent, line.classList.contains('long')], ['no activity for 45m', true]);
+  assert.equal(quiet(45 * MINUTE_MS, { busy: false }).draw().querySelector('.ac-quiet'), null, 'an idle agent has its time in its state');
+  for (const held of ['state.connectionLostAt = Date.now()', 'toggleFrozen()']) {
+    const page = quiet(45 * MINUTE_MS);
+    page.run(held);
+    assert.equal(page.draw().querySelector('.ac-quiet'), null, held);
+  }
+});
+
+test('a session whose turn ended works on while its subagents run', () => {
+  const subagent = fields => ({ id: 'a', type: 'Explore', started: ago(MINUTE_MS), ended: null, background: true, ...fields });
+  const page = openHome([homeSession('one', { subagentList: [subagent(), subagent({ id: 'b' }), subagent({ id: 'c', ended: ago(1000) })] })], { store: { ...CARDS } });
+  let box = page.draw();
+  assert.match(box.querySelector('.ac-state').textContent, /^working · 2 subagents running/);
+  assert.equal(box.querySelector('[data-home-state="working"] b').textContent, '1');
+  page.setSessions([homeSession('one', { subagentList: [subagent({ ended: ago(1000) })] })]);
+  assert.match(page.draw().querySelector('.ac-state').textContent, /^your turn/);
+});
+
 test('a tool call of an earlier turn is not what it does now', () => {
   const box = openHome([working('one', { lastTool: { name: 'Bash', arg: 'old', ts: ago(HOUR_MS) } })], { store: { ...CARDS } }).draw();
   assert.equal(box.querySelector('.ac-call'), null);

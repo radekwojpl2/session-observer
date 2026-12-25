@@ -28,6 +28,15 @@ function announceWaits(waiting) {
   if (saidWaitKeys || state.connected) saidWaitKeys = waitKeysOf(waiting);
 }
 
+// says to a screen reader that the connection was lost, and that it is back
+let saidConnectionLost = false;
+function announceConnection() {
+  const lost = !!state.connectionLostAt;
+  if (lost === saidConnectionLost) return;
+  saidConnectionLost = lost;
+  elementById('waitNews').textContent = lost ? TEXT.home.connectionLost(formatTime(state.connectionLostAt)) : TEXT.home.connectionBack;
+}
+
 let lastPauseHtml = '', lastBusyHtml = '';
 function renderHeader() {
   const connection = elementById('conn');
@@ -38,6 +47,7 @@ function renderHeader() {
   // a session waiting on you is counted there, not as working
   const workingSessions = [...state.sessions.values()].filter(session => sessionActivity(session) === 'working').length;
   const waiting = sessionsNeedingYou([...state.sessions.values()]), waitingOnYou = waiting.length;
+  announceConnection(); // before the waits: a new one matters more
   announceWaits(waiting);
   // the working count is a number beside a dot; its tooltip says it in words
   const busy = elementById('hdrBusy');
@@ -95,8 +105,11 @@ function initLanguageMenu() {
 // Freeze holds the live updates back; again lets them in (the button, or p)
 function toggleFrozen() {
   state.frozen = !state.frozen;
+  state.frozenSessions = state.frozen ? new Map(state.sessions) : null;
   if (!state.frozen) {
     applyFrozenEvents();
+    if (state.eventsMissed) void loadScope();
+    state.eventsMissed = false;
     if (usageView.stale) requestUsage(); // features/usage: held back while frozen
     scheduleRender('sessions', 'mid');
   }

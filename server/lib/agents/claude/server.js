@@ -5,7 +5,11 @@
 const { readSessionFileRow, sessionFiles } = require('./transcript-events');
 const { claudeSessionContext } = require('./context');
 
+// what Claude Code sends itself as a prompt: a background task's end, or an agent's message
+const OWN_PROMPT = /^\s*<(?:task-notification|agent-message)[\s>]/;
+
 module.exports = {
+  isOwnPrompt: prompt => OWN_PROMPT.test(prompt),
   // the files to tail: the main transcript and each subagent's
   sessionFiles,
   // the events one line makes, ingested through the generic reader

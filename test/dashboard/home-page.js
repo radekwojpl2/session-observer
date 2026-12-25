@@ -83,6 +83,8 @@ function matchesChain(element, parts) {
 function matchesOne(element, part) {
   const tag = part.match(/^[a-z][\w-]*/i);
   if (tag && element.nodeName !== tag[0].toUpperCase()) return false;
+  const id = part.replace(/\[[^\]]*\]/g, '').match(/#([\w-]+)/);
+  if (id && element.id !== id[1]) return false;
   if ([...part.replace(/\[[^\]]*\]/g, '').matchAll(/\.([\w-]+)/g)].some(([, name]) => !element.classList.contains(name))) return false;
   return [...part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, name, value]) => element.hasAttribute(name) && (value === undefined || element.getAttribute(name) === value));
 }
@@ -138,7 +140,7 @@ function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } 
   run('setAgents')(agents);
   const setSessions = list => { page.testSessions = new Map(list.map(session => [session.id, session])); run('state.sessions = testSessions; forgetSessionLinks();'); };
   setSessions(sessions);
-  run("state.view = 'home'; allReports.list = [];");
+  run("state.view = 'home'; allReports.list = []; state.connected = true; state.sessionsLoaded = true;");
   return { run, requests, setSessions, store, document, box: elementOf('alt'), draw() { run('viewNeedsDrawing = true; drawView(Date.now());'); return elementOf('alt'); } };
 }
 

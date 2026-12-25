@@ -35,7 +35,7 @@ function newSession(id) {
     pid: null, pidStarted: null, pidAt: null, processGone: false, processTakenOver: false, endedAt: null,
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
-    lastPrompt: null, // the start of its newest prompt, the one sent at promptAt
+    lastPrompt: null, // the start of the newest prompt you sent (its agent can start a turn itself: promptAt is that one's too)
     // its names: the start of its first prompt, and the name its agent gave it (setAgentTitle). The API's `title` is
     // the agent's name, or else the first prompt (sessionSummary).
     firstPrompt: null, agentTitle: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -142,7 +142,7 @@ function updateLifecycle(session, event, data) {
       session.busy = true;
       if (!session.promptAt || event.ts > session.promptAt) {
         session.promptAt = event.ts;
-        session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
+        if (!data.prompt || !agentServer(session.agent)?.isOwnPrompt?.(String(data.prompt))) session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
       }
       if (!session.firstPrompt && data.prompt) session.firstPrompt = oneLine(data.prompt);
       break;

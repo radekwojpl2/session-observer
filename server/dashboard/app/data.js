@@ -93,10 +93,15 @@ function applyFrozenEvents() {
 function connectLiveUpdates() {
   const stream = new EventSource('/api/stream');
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
-  stream.onerror = () => { state.connected = false; scheduleRender('header'); };
+  stream.onerror = () => {
+    state.connected = false;
+    state.connectionLostAt ??= Date.now(); // (each new try fails here too)
+    scheduleRender('header');
+  };
   stream.addEventListener('hello', message => {
     const { version, canPictureWindows, startedAt } = JSON.parse(message.data);
     if (state.serverStartedAt && startedAt !== state.serverStartedAt) takeServerRestart();
+    else if (state.connectionLostAt || !state.sessionsLoaded) catchUp();
     state.serverStartedAt = startedAt;
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
@@ -150,7 +155,10 @@ function connectLiveUpdates() {
     loadSessions().then(() => {
       leaveUnavailableView();
       requestUsage();
-      if (state.frozen) return scheduleRender('sessions', 'header');
+      if (state.frozen) {
+        state.frozenSessions = new Map(state.sessions);
+        return scheduleRender('sessions', 'header');
+      }
       return loadScope();
     });
   });
@@ -170,9 +178,20 @@ function takeServerRestart() {
   void loadSessions().then(loadScope);
 }
 
+// The same server answers again: what happened in between was not sent, so it is loaded. A frozen page takes the
+// sessions only, for what needs you, and its events on Unfreeze.
+function catchUp() {
+  void loadSessions().then(() => {
+    if (!state.frozen) return loadScope();
+    state.eventsMissed = true;
+    scheduleRender('header');
+  });
+}
+
 // the whole log changed (it was cleared, or the session in view is gone): back to every session
 function resetView() {
   state.sessions.clear();
+  state.frozenSessions = null;
   forgetAnalyzeReports();
   forgetExplanations();
   forgetChanges();
@@ -202,6 +221,8 @@ async function loadSessions() {
     renderAgentFilterOptions();
     state.sessions = new Map(sessions.map(session => [session.id, session]));
     state.history = history;
+    state.sessionsLoaded = true;
+    if (state.connected) state.connectionLostAt = null; // what the page shows is up to date again
   } catch { /* server down */ }
   checkAlerts(); // the first call only records what already waits
 }
