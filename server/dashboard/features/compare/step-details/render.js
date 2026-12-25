@@ -4,6 +4,7 @@
 // Its events are the compared session's, with secrets already hidden (compare/model.js).
 
 // the call's result, and the model response that made the call
+/** @param {DashboardEvent[]} events @param {DashboardEvent} event */
 function drillEventsOf(events, event) {
   const callId = event.data?.tool_use_id;
   const result = callId ? events.find(other => (other.event === 'PostToolUse' || other.event === 'PostToolUseFailure') && other.data?.tool_use_id === callId) : null;
@@ -11,24 +12,26 @@ function drillEventsOf(events, event) {
   return { result, step };
 }
 
+/** @param {DashboardEvent | null | undefined} step */
 function drillTokensHtml(step) {
   if (!step) return '';
   const tokens = step.data?.tokens || {}, words = TEXT.compare;
   const parts = [
     words.tokensIn(formatCompactNumber((tokens.input || 0) + (tokens.cache_read || 0) + (tokens.cache_write || 0))),
     words.tokensOut(formatCompactNumber(tokens.output || 0)),
-    Number.isFinite(step.cost_usd) ? formatUsd(step.cost_usd) : '',
+    Number.isFinite(step.cost_usd) ? formatUsd(/** @type {number} */ (step.cost_usd)) : '',
     step.data?.model || '',
   ].filter(Boolean);
   return `<div class="cmp-drill-meta" title="${escapeHtml(words.madeByTitle)}">${escapeHtml(words.madeBy)} ${escapeHtml(parts.join(' · '))}</div>`;
 }
 
+/** @param {DashboardSession[]} sessions */
 function compareDrillHtml(sessions) {
   if (!compareDrill) return '';
-  const index = sessions.findIndex(session => session.id === compareDrill.sessionId);
+  const index = sessions.findIndex(session => session.id === compareDrill?.sessionId);
   const events = compareData.get(compareDrill.sessionId)?.events;
-  const event = index >= 0 && events?.find(one => one.seq === compareDrill.seq);
-  if (!event) return '';
+  const event = index >= 0 && events?.find(one => one.seq === compareDrill?.seq);
+  if (!events || !event) return '';
   const words = TEXT.compare, data = event.data || {};
   const { result, step } = drillEventsOf(events, event);
   const failed = result?.event === 'PostToolUseFailure';

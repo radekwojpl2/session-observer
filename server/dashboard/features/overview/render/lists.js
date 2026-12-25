@@ -2,14 +2,20 @@
 // Session Observer dashboard — Overview lists: the files worked on, shell commands, subagents and problems.
 const LIST_ROWS_MAX = 8;
 
+/** @param {string[]} rows */
 const listHtml = rows => `<div class="vlist">${rows.join('')}</div>`;
+/** @param {string} text */
 const noneHtml = text => `<div class="none">${escapeHtml(text)}</div>`;
 // "<b>3</b> edits" in the language's order
+/** @param {number} count @param {(count: number) => string} nounOf */
 const boldCount = (count, nounOf) => TEXT.count(`<b>${count}</b>`, escapeHtml(nounOf(count)));
 
 // paths relative to the session's folder when inside it; a long folder keeps its last part
+/** @type {(scopeFolder: string) => (filePath: string) => string} */
 function pathParts(scopeFolder) {
+  /** @param {string} filePath */
   const relative = filePath => (scopeFolder && filePath.startsWith(scopeFolder + '/') ? filePath.slice(scopeFolder.length + 1) : filePath);
+  /** @param {string} filePath */
   return filePath => {
     const path = relative(filePath), folder = path.slice(0, Math.max(0, path.length - baseName(path).length));
     return folder.length > 36 ? '…' + folder.slice(-35) : folder;
@@ -17,7 +23,9 @@ function pathParts(scopeFolder) {
 }
 
 // ---- the files the agent worked on most
+/** @param {DashboardEvent[]} events */
 function filesListHtml(events) {
+  /** @type {Map<string, { reads: number, writes: number, seq: number }>} */
   const byPath = new Map();
   for (const event of events) {
     const tool = event.data?.tool_name;
@@ -37,16 +45,19 @@ function filesListHtml(events) {
   const rows = top.map(([filePath, file]) => {
     const counts = (file.writes ? boldCount(file.writes, TEXT.nouns.edit) : '') + (file.writes && file.reads ? ' · ' : '') + (file.reads ? boldCount(file.reads, TEXT.nouns.read) : '');
     return `<div class="vrow" data-seq="${file.seq}" ${tooltipAttribute(filePath + '\n' + TEXT.openLatest)}>
-    <span class="a mono">${techBadgeIcon(techOfFile(filePath)) || iconSvg('files')}<span class="d">${escapeHtml(truncateToColumns(folderOf(filePath), 40))}</span>${escapeHtml(baseName(filePath))}</span><span class="b">${counts}</span></div>`;
+    <span class="a mono">${techBadgeIcon(/** @type {string} */ (techOfFile(filePath))) || iconSvg('files')}<span class="d">${escapeHtml(truncateToColumns(folderOf(filePath), 40))}</span>${escapeHtml(baseName(filePath))}</span><span class="b">${counts}</span></div>`;
   });
   return overviewCardHtml(TEXT.files, escapeHtml(TEXT.filesSub(byPath.size, top.length)), listHtml(rows));
 }
 
 // ---- shell commands by program (the part after any leading `cd … &&`)
+/** @param {string} command */
 const isSetupCommand = command => /^(cd|export|for)\s/.test(command);
 
+/** @param {DashboardEvent[]} events */
 function commandsListHtml(events) {
   const failedCalls = new Set(events.filter(event => event.event === 'PostToolUseFailure').map(event => event.data?.tool_use_id));
+  /** @type {Map<string, { runs: number, failures: number, seq: number, example: string }>} */
   const byProgram = new Map();
   for (const event of events) {
     if (event.event !== 'PreToolUse' || !SHELL_TOOLS.has(event.data?.tool_name)) continue;
@@ -64,11 +75,12 @@ function commandsListHtml(events) {
   const top = [...byProgram.entries()].sort((a, b) => b[1].runs - a[1].runs).slice(0, LIST_ROWS_MAX);
   if (!top.length) return overviewCardHtml(TEXT.commands, '', noneHtml(TEXT.noCommands));
   const rows = top.map(([program, entry]) => `<div class="vrow ${entry.failures === entry.runs ? 'fail' : ''}" data-seq="${entry.seq}" ${tooltipAttribute(TEXT.latestX(shorten(entry.example, 300)))}>
-    <span class="a mono">${techBadgeIcon(techOfProgram(program)) || iconSvg('shell')}${escapeHtml(program)}</span><span class="b">${boldCount(entry.runs, TEXT.nouns.run)}${entry.failures ? ` · <span class="err">✕ ${entry.failures}</span>` : ''}</span></div>`);
+    <span class="a mono">${techBadgeIcon(/** @type {string} */ (techOfProgram(program))) || iconSvg('shell')}${escapeHtml(program)}</span><span class="b">${boldCount(entry.runs, TEXT.nouns.run)}${entry.failures ? ` · <span class="err">✕ ${entry.failures}</span>` : ''}</span></div>`);
   return overviewCardHtml(TEXT.commands, escapeHtml(`${countOf(byProgram.size, 'program')} · ${TEXT.topN(top.length)}`), listHtml(rows));
 }
 
 // ---- subagents: what type, what they were asked, how long they ran
+/** @param {DashboardEvent[]} events */
 function subagentsListHtml(events) {
   const subagents = new Map(), descriptionsWaiting = [];
   for (const event of events) {
@@ -91,6 +103,7 @@ function subagentsListHtml(events) {
 }
 
 // ---- the latest failures and denials
+/** @param {DashboardEvent[]} events */
 function problemsListHtml(events) {
   const problems = events.filter(isProblemEvent);
   if (!problems.length) return '';

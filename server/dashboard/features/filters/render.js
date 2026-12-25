@@ -1,5 +1,6 @@
 'use strict';
 // Session Observer dashboard — Filters, and the event-type chips at the foot of Details: a chip per category, a click filters.
+/** @param {string} category */
 const categoryColor = category => (CATEGORY_COLOR[category] === 'err' ? 'var(--err)' : `var(--s-${CATEGORY_COLOR[category]})`);
 
 // whether any filter is set (Range is a window, not a filter)
@@ -7,6 +8,7 @@ const filtersActive = () => anyFilterActive() || !!state.agent || !!state.projec
 
 // the project filter: shown with more than one project to choose from (or one picked); its choices are drawn again only
 // when they change, so an open list does not shut
+/** @type {string | null} */
 let projectChoicesKey = null;
 function renderProjectFilter() {
   elementById('projectFilter').style.display = seesSeveralProjects() || state.project ? '' : 'none';
@@ -23,7 +25,8 @@ function renderProjectFilter() {
 
 // a chip per event category in the loaded events, with its count and problems; a click filters to it
 function renderCategoryChips() {
-  const counts = {}, problems = {};
+  /** @type {Record<string, number>} */
+  const counts = {}, /** @type {Record<string, number>} */ problems = {};
   for (const event of state.events) {
     counts[event.category] = (counts[event.category] || 0) + 1;
     if (isProblemEvent(event)) problems[event.category] = (problems[event.category] || 0) + 1;

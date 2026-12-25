@@ -9,38 +9,46 @@ const AUTOCOMPACT_BUFFER_TOKENS = 33000; // what Claude Code holds back for auto
 const USAGE_CATEGORY_CARD = { sys: 'sys', tools: 'tools', mcpt: 'tools', mcpi: 'mcp', mem: 'ins', skills: 'skills', agents: 'agents', defer: 'deferred', msgs: '@msgs' };
 
 // 12345 → "12.3k", 1000000 → "1m"
+/** @param {number} count */
 function formatTokenCount(count) {
   if (count >= 1e6) return localizeDecimal(+(count / 1e6).toFixed(1)) + 'm';
   if (count >= 1e3) return localizeDecimal(+(count / 1e3).toFixed(1)) + 'k';
   return String(Math.round(count));
 }
+/** @param {number} count @param {number} window */
 const formatPercentOfWindow = (count, window) => localizeDecimal((count / window * 100).toFixed(1)) + '%';
 
 // [category, label, tokens] for every category with something in it; Messages last, as the rest of the total
+/** @param {SessionContext} data @param {number} usedTokens */
 function usageCategories(data, usedTokens) {
+  /** @param {number} chars */
   const tokensOf = chars => Math.round(chars / charsPerToken());
+  /** @param {{ name: string }} tool */
   const isMcpTool = tool => /^mcp__/.test(tool.name);
   const hasSystemPrompt = data.system != null, labels = TEXT.usageCategories;
-  const categories = [
-    hasSystemPrompt && ['sys', labels.sys, tokensOf(data.system.length)],
-    hasSystemPrompt && ['tools', labels.tools, tokensOf(sumLengths(data.tools.filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
-    hasSystemPrompt && ['mcpt', labels.mcpt, tokensOf(sumLengths(data.tools.filter(isMcpTool), toolDefinitionLength))],
+  const categories = /** @type {UsageCategory[]} */ (/** @type {(UsageCategory | false)[]} */ ([
+    hasSystemPrompt && ['sys', labels.sys, tokensOf(/** @type {string} */ (data.system).length)],
+    hasSystemPrompt && ['tools', labels.tools, tokensOf(sumLengths(/** @type {ContextToolDefinition[]} */ (data.tools).filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
+    hasSystemPrompt && ['mcpt', labels.mcpt, tokensOf(sumLengths(/** @type {ContextToolDefinition[]} */ (data.tools).filter(isMcpTool), toolDefinitionLength))],
     ['mcpi', labels.mcpi, tokensOf(sumLengths(data.mcp || [], server => textLength(server.description)))],
     ['mem', labels.mem, tokensOf(sumLengths(data.instructions || [], file => textLength(file.content)))],
     ['skills', labels.skills, tokensOf(listingLength(data.skills))],
     ['agents', labels.agents, tokensOf(listingLength(data.agents))],
     ['defer', labels.defer, tokensOf(deferredNamesLength(data.deferred))],
-  ].filter(category => category && category[2] > 0);
+  ]).filter(category => category && category[2] > 0));
   const rest = Math.max(0, usedTokens - categories.reduce((sum, category) => sum + category[2], 0));
   categories.push(['msgs', hasSystemPrompt ? labels.msgs : labels.msgsAll, rest]);
   return categories;
 }
 
+/** @param {string} kind */
 const usageCell = kind => `<i class="c ${kind}"></i>`;
+/** @type {string | null} */
 let contextUsagePick = null; // the category whose row was clicked last: its row stays tinted (context/controls.js)
 
 // each category gets its share of the cells, at least one; a category's last cell is half-filled when the share isn't
 // whole; then free space, then the autocompact buffer
+/** @param {UsageCategory[]} categories @param {number} window @param {number} bufferTokens */
 function usageGridCells(categories, window, bufferTokens) {
   const cells = [];
   for (const [category, , tokens] of categories) {
@@ -55,7 +63,9 @@ function usageGridCells(categories, window, bufferTokens) {
 }
 
 // a row per category: its colour, name, tokens and share of the window; a category with a card opens it below
+/** @param {UsageCategory[]} categories @param {number} window @param {number} freeTokens @param {number} bufferTokens */
 function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
+  /** @param {string} kind @param {string} label @param {number} tokens */
   const inner = (kind, label, tokens) => `${usageCell(`full ${kind}`)}<span class="cu-name">${escapeHtml(label)}</span><b>${formatTokenCount(tokens)}</b><span class="cu-pct">${formatPercentOfWindow(tokens, window)}</span>`;
   return categories.map(([category, label, tokens]) =>
     `<button type="button" class="cu-go cu-row${category === contextUsagePick ? ' on' : ''}" data-cxgo="${USAGE_CATEGORY_CARD[category]}" data-cxcat="${category}" title="${escapeHtml(TEXT.showBelow)}">${inner(`cu-${category}`, label, tokens)}</button>`).join('')
@@ -65,6 +75,7 @@ function usageLegendHtml(categories, window, freeTokens, bufferTokens) {
 
 // The window, cell by cell (each 0.5% of it), and the categories beside it, as a tile. (The model, its thinking level
 // and the total are in the view's header.)
+/** @param {SessionContext} data @param {string} idPrefix @param {(string | null)[]} [efforts] */
 function contextUsageHtml(data, idPrefix, efforts = []) {
   const lastStep = data.items.filter(item => item.kind === 'step').at(-1);
   if (!lastStep) return '';

@@ -6,17 +6,23 @@
 const RADAR = { width: 460, height: 380, radius: 130, labelGap: 18, rings: 4 };
 
 // a round top for the radar's scale: 10 %, 20 %, 40 %, 60 %, 80 % or 100 %
+/** @param {number} highest */
 const radarScale = highest => [0.1, 0.2, 0.4, 0.6, 0.8, 1].find(step => step >= highest) || 1;
+/** @param {number} share */
 const percent = share => `${Math.round(share * 100)}%`;
 
+/** @param {TopicSummary} topics */
 function radarSvg(topics) {
   const { width, height, radius, labelGap, rings } = RADAR;
   const spokes = topics.spokes, count = spokes.length;
   const centreX = width / 2, centreY = height / 2;
   // scaled for this period: the period before can be all one tag (few of its sessions loaded), and its line stops at the edge
   const scale = radarScale(Math.max(0, ...spokes.map(spoke => spoke.share)));
+  /** @param {number} index */
   const angleOf = index => -Math.PI / 2 + index * 2 * Math.PI / count;
+  /** @param {number} index @param {number} share */
   const pointAt = (index, share) => { const reach = radius * Math.min(share, scale) / scale; return [centreX + Math.cos(angleOf(index)) * reach, centreY + Math.sin(angleOf(index)) * reach]; };
+  /** @param {number} value */
   const f = value => value.toFixed(1);
   let svg = '';
   for (let ring = 1; ring <= rings; ring++) {
@@ -31,6 +37,7 @@ function radarSvg(topics) {
   [rings / 2, rings].forEach(ring => {
     svg += `<text class="ax rscale" x="${centreX + 4}" y="${f(centreY - radius * ring / rings + 11)}">${percent(scale * ring / rings)}</text>`;
   });
+  /** @param {'share' | 'before'} key */
   const shape = key => spokes.map((spoke, index) => pointAt(index, spoke[key]).map(f).join(',')).join(' ');
   svg += `<polygon class="rbefore" points="${shape('before')}"/>`;
   svg += `<polygon class="rnow" points="${shape('share')}"/>`;
@@ -47,11 +54,13 @@ function radarSvg(topics) {
 }
 
 // "Dec 10–12" or "Nov 28 – Dec 4"
+/** @param {string[]} options */
 function dayRangeLabel([first, last]) {
   if (first === last) return formatUsageDay(first);
   return first.slice(0, 7) === last.slice(0, 7) ? `${formatUsageDay(first)}–${Number(last.slice(8))}` : `${formatUsageDay(first)} – ${formatUsageDay(last)}`;
 }
 
+/** @param {TopicSummary} topics */
 function radarCardHtml(topics) {
   const legend = `<span class="rlegend"><span><i class="rkey-now"></i>${escapeHtml(dayRangeLabel(topics.period))}</span><span><i class="rkey-before"></i>${escapeHtml(dayRangeLabel(topics.before))}</span></span>`;
   const body = topics.tagged > 0 ? `<div class="uradar-box">${radarSvg(topics)}</div>${legend}` : `<div class="none">${escapeHtml(TEXT.usage.noTopics)}</div>`;
@@ -59,12 +68,14 @@ function radarCardHtml(topics) {
 }
 
 // the change against the period before: ▲ 3, ▼ 2 or ±0
+/** @param {number} change */
 function topicChangeHtml(change) {
   const rounded = Math.round(change);
   if (!rounded) return '<span class="tchange">±0</span>';
   return `<span class="tchange ${rounded > 0 ? 'up' : 'down'}">${rounded > 0 ? '▲' : '▼'} ${Math.abs(rounded)}</span>`;
 }
 
+/** @param {TopicSummary} topics */
 function topicListHtml(topics) {
   const highest = Math.max(0, ...topics.rows.map(row => row.share));
   const rows = topics.rows.map(row => `<button type="button" class="urow utopic${tagView.filter === row.id ? ' cur' : ''}" data-usage-topic="${escapeHtml(row.id)}" aria-pressed="${tagView.filter === row.id}" ${tooltipAttribute(TEXT.tags.filterBy(tagLabel(row.id)))}>
@@ -79,6 +90,7 @@ function topicListHtml(topics) {
 }
 
 // the radar and By topic, side by side, or '' when Usage is not grouped by topic
+/** @param {UsageSummary} summary */
 function usageTopicsHtml(summary) {
   if (!summary.topics) return '';
   return `<div class="utopics">${radarCardHtml(summary.topics)}${topicListHtml(summary.topics)}</div>`;

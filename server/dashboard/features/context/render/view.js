@@ -3,20 +3,23 @@
 // reply, thinking block, tool call with its full input and result, subagent and compaction.
 const CONTEXT_REFETCH_MS = 1500;
 
+/** @param {string} attribute @param {string} value @param {boolean} isCurrent @param {string} label */
 const segmentButton = (attribute, value, isCurrent, label, extra = '') => `<button type="button" ${attribute}="${value}" class="${isCurrent ? 'cur' : ''}" ${extra}>${escapeHtml(label)}</button>`;
 
 // context now: the session's latest model step, and its change from the one before (the subagents' don't count); after
 // a compaction it is what the compaction left, until the next step (when the agent says: Claude Code does)
+/** @param {SessionContext} data */
 function contextNowOf(data) {
   const steps = data.items.filter(item => item.kind === 'step'), lastStep = steps.at(-1);
   const lastCompaction = data.items.findLast(item => item.kind === 'compact');
-  const compactedSince = lastCompaction?.postTokens && data.items.lastIndexOf(lastCompaction) > data.items.lastIndexOf(lastStep);
-  return compactedSince ? contextSizeInfo(lastCompaction.postTokens, lastStep ? lastCompaction.postTokens - lastStep.ctx : null)
-    : lastStep ? contextSizeInfo(lastStep.ctx, steps.length > 1 ? lastStep.ctx - steps.at(-2).ctx : null) : null;
+  const compactedSince = lastCompaction?.postTokens && data.items.lastIndexOf(lastCompaction) > data.items.lastIndexOf(/** @type {SentStep} */ (lastStep));
+  return lastCompaction && compactedSince ? contextSizeInfo(/** @type {number} */ (lastCompaction.postTokens), lastStep ? /** @type {number} */ (lastCompaction.postTokens) - lastStep.ctx : null)
+    : lastStep ? contextSizeInfo(lastStep.ctx, steps.length > 1 ? lastStep.ctx - /** @type {SentStep} */ (steps.at(-2)).ctx : null) : null;
 }
 
 // The view's header, on the band: the agent, model, thinking level and counts; the session's name; and the context
 // now, large, of the window, with its change since the last step and a bar (the red mark: where autocompact starts).
+/** @param {SessionContext} data @param {ContextViewItem[]} items @param {DashboardSession | null} session @param {(string | null)[]} efforts */
 function contextHeaderHtml(data, items, session, efforts) {
   const toolCalls = items.filter(item => item.kind === 'call').length;
   const prompts = items.filter(item => item.kind === 'user').length;
@@ -38,6 +41,7 @@ function contextHeaderHtml(data, items, session, efforts) {
 }
 
 // the options, as glass segmented controls at the view's foot
+/** @param {ContextViewItem[]} items @param {boolean} compacted */
 function contextOptionsHtml(items, compacted) {
   const bookkeeping = items.filter(item => item.kind === 'attachment' && item.role === 'meta').length;
   return `<div class="cxopts">
@@ -49,12 +53,14 @@ function contextOptionsHtml(items, compacted) {
 }
 
 // what fills the context before the first prompt, as one tile (only when there is something in it)
+/** @param {SessionContext} data */
 function contextPreludeTileHtml(data) {
   const prelude = contextPreludeHtml(data, '', true);
   return prelude ? `<section class="vtile cxtile cxpre"><div class="cxtile-h"><b>${escapeHtml(TEXT.beforeFirstPrompt)}</b></div>${prelude}</section>` : '';
 }
 
 // `efforts`: the session's thinking levels, shown beside its model
+/** @param {SessionContext} data @param {string} searchText @param {(string | null)[]} [efforts] @param {DashboardSession | null} [session] */
 function contextBodyHtml(data, searchText, efforts = [], session = null) {
   const { items, compacted } = itemsInRange(data);
   const conversation = contextMessagesHtml(items, 'i', searchText);
@@ -62,6 +68,7 @@ function contextBodyHtml(data, searchText, efforts = [], session = null) {
   return `<div class="ctxv"><div class="cxs">${contextHeaderHtml(data, items, session, efforts)}${contextUsageHtml(data, '', efforts)}${contextPreludeTileHtml(data)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div>${contextOptionsHtml(items, compacted)}</div>`;
 }
 
+/** @param {unknown} text */
 const contextMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
 
 function contextViewHtml() {
