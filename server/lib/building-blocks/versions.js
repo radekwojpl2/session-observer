@@ -4,13 +4,17 @@
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
+/** @param {unknown} version @returns {version is string} */
 const isVersion = version => typeof version === 'string' && VERSION_PATTERN.test(version);
 // a dev build, or another prerelease
+/** @type {(version: unknown) => boolean} */
 const isPrerelease = version => isVersion(version) && version.includes('-');
 
 // < 0 when a comes first. A dev build comes before its release (0.31.0-dev.7 < 0.31.0), and numbers in it compare as
 // numbers (dev.12 > dev.3).
+/** @type {(a: string, b: string) => number} */
 function compareVersions(a, b) {
+  /** @type {(version: string) => [core: number[], prerelease: string[]]} */
   const split = version => {
     const dash = version.indexOf('-');
     return [(dash < 0 ? version : version.slice(0, dash)).split('.').map(Number), dash < 0 ? [] : version.slice(dash + 1).split('.')];

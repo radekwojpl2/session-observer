@@ -6,8 +6,10 @@
 //   Herdr: its terminals run under herdr-core, which outlives the window of herdr-app, so that window is found by the
 // app's name, and Focus asks the app to show the agent's terminal.
 'use strict';
+/** @import { ConsoleScreen, FocusResult, ParentProcess, WindowHelper, WindowPicture, WindowText } from './process-types' */
 const { execFile, execFileSync, spawn } = require('child_process');
 
+/** @type {[program: string, args: string[]]} */
 const POWERSHELL = ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command']];
 // the hook's walk up the parents: it runs async, so nothing waits for it, but PowerShell can take seconds to start on
 // a busy machine (a CI runner), and a walk cut short records no agent
@@ -18,6 +20,7 @@ const PARENTS_WALKED = 8;
 
 // this process and its parents, nearest first: [{ pid, started, name }] (started: ms since 1970). One query for every
 // process is quicker than one for each parent (about 0.1 s against 0.8 s).
+/** @type {(startPid: number) => ParentProcess[]} */
 function processParents(startPid) {
   const script = `$all=@{}; foreach($w in Get-CimInstance Win32_Process -Property ProcessId,Name,ParentProcessId,CreationDate){$all[[int]$w.ProcessId]=$w};`
     + `$p=${Number(startPid)}; $o=@(); for($i=0;$i -lt ${PARENTS_WALKED} -and $all.ContainsKey($p);$i++){$w=$all[$p];`
@@ -159,6 +162,7 @@ function Get-TabSelected($Tab) { $Tab.GetCurrentPattern([System.Windows.Automati
 
 // the values the scripts start with: the agent and when it started (ms since 1970), and how far apart two readings of
 // that may be
+/** @type {(pid: number, started: number) => string} */
 function scriptValues(pid, started) {
   const { START_TOLERANCE_MS } = require('./agent-window');
   return `$TargetPid = ${Number(pid)}; $TargetStarted = ${Number(started)}; $StartTolerance = ${START_TOLERANCE_MS}`;
@@ -198,11 +202,12 @@ try { Show-HerdrTerminal $TargetPid } catch { }
 
 // brings the window of a running agent process to the front → { ok, reason? }; reason: gone | nowindow | refused | failed
 // `started`: when the agent started (ms since 1970)
+/** @type {(pid: number, started: number) => Promise<FocusResult>} */
 function focusWindow(pid, started) {
   const script = `${scriptValues(pid, started)}\n${WINDOW_SCRIPT}\n${FOCUS_SCRIPT}`;
   return new Promise(resolve => {
     execFile(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, timeout: FOCUS_TIMEOUT_MS, encoding: 'utf8' }, (error, output) => {
-      const answer = String(output || '').trim().split(/\r?\n/).pop();
+      const answer = /** @type {string} */ (String(output || '').trim().split(/\r?\n/).pop());
       if (answer === 'focused') return resolve({ ok: true });
       resolve({ ok: false, reason: ['gone', 'nowindow', 'refused'].includes(answer) ? answer : 'failed' });
     });
@@ -409,8 +414,10 @@ while ($null -ne ($line = $in.ReadLine())) {
 const HELPER_TIMEOUT_MS = 10000;
 const HELPER_IDLE_MS = 60000; // it stops when nothing was asked of it this long
 
+/** @type {WindowHelper | null} */
 let windowHelper = null; // { child, waiting: [{ resolve, timer }], buffered, idleTimer }
 
+/** @type {(helper: WindowHelper) => void} */
 function stopWindowHelper(helper) {
   if (windowHelper === helper) windowHelper = null;
   clearTimeout(helper.idleTimer);
@@ -420,6 +427,7 @@ function stopWindowHelper(helper) {
 
 // the question PowerShell works on now gets its time: no answer in time, and PowerShell is stuck, so it goes, with
 // everything asked of it
+/** @type {(helper: WindowHelper) => void} */
 function timeFirstQuestion(helper) {
   const first = helper.waiting[0];
   if (first && !first.timer) first.timer = setTimeout(() => stopWindowHelper(helper), HELPER_TIMEOUT_MS);
@@ -432,7 +440,8 @@ ${WINDOW_SCRIPT}
 ${SCREEN_SCRIPT}
 ${HELPER_SCRIPT}`;
   const child = spawn(POWERSHELL[0], [...POWERSHELL[1], script], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
-  const helper = { child, waiting: [], buffered: '', idleTimer: null };
+  /** @type {WindowHelper} */
+  const helper = { child, waiting: [], buffered: '', idleTimer: undefined };
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', chunk => {
     helper.buffered += chunk;
@@ -455,13 +464,14 @@ ${HELPER_SCRIPT}`;
 }
 
 // asks the helper one line → its answer line ('failed' when it is stuck or ends)
+/** @type {(question: string) => Promise<string>} */
 function askWindowHelper(question) {
   const helper = windowHelper || (windowHelper = startWindowHelper());
   clearTimeout(helper.idleTimer);
   helper.idleTimer = setTimeout(() => stopWindowHelper(helper), HELPER_IDLE_MS);
   helper.idleTimer.unref?.();
   return new Promise(resolve => {
-    helper.waiting.push({ resolve, timer: null });
+    helper.waiting.push({ resolve, timer: undefined });
     timeFirstQuestion(helper);
     helper.child.stdin.write(`${question}\n`);
   });
@@ -470,6 +480,7 @@ function askWindowHelper(question) {
 // a picture of a running agent process's window → { ok, image?: Buffer (JPEG), window?, inFront?, reason? }; `started`:
 // when it started. window: the window's handle, the same for agents in the tabs of one window; inFront: false when
 // another tab of that window shows, so the picture is of that tab, null when it can't tell. reason: gone | nowindow | minimized | failed
+/** @type {(pid: number, started: number, maxWidth: number) => Promise<WindowPicture>} */
 async function pictureOfWindow(pid, started, maxWidth) {
   const line = await askWindowHelper(`picture ${Number(pid)} ${Number(started)} ${Number(maxWidth)}`);
   const image = /^image (\d+) ([01?]) (\S+)$/.exec(line);
@@ -480,12 +491,13 @@ async function pictureOfWindow(pid, started, maxWidth) {
 // the text a running agent process's console shows → { ok, window?, cols?, rows?, cursor?, lines?, reason? } (lines:
 // runs of [text, colors] for each row; colors: foreground + 16 × background, of the console's 16). window: as for a
 // picture, null when none was found. reason: gone | noconsole (a desktop app's agent, as Codex's) | failed
+/** @type {(pid: number, started: number) => Promise<WindowText>} */
 async function textOfWindow(pid, started) {
   const line = await askWindowHelper(`text ${Number(pid)} ${Number(started)}`);
   const text = /^text (\d+) (\S+)$/.exec(line);
   if (!text) return { ok: false, reason: ['gone', 'noconsole'].includes(line) ? line : 'failed' };
   try {
-    const screen = JSON.parse(Buffer.from(text[2], 'base64').toString('utf8'));
+    const screen = /** @type {ConsoleScreen} */ (JSON.parse(Buffer.from(text[2], 'base64').toString('utf8')));
     return { ok: true, window: text[1] === '0' ? null : text[1], ...screen };
   } catch { return { ok: false, reason: 'failed' }; }
 }

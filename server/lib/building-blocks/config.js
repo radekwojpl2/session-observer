@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { record, str } = require('./json-guards');
 
 const SERVER_DIR = path.join(__dirname, '..', '..');
 
@@ -41,7 +42,7 @@ const DASHBOARD_ASSETS_DIR = path.join(SERVER_DIR, 'dashboard'); // the page's s
 function readPluginVersion() {
   try {
     const manifest = path.join(SERVER_DIR, '..', '.claude-plugin', 'plugin.json');
-    return JSON.parse(fs.readFileSync(manifest, 'utf8')).version || null;
+    return str(record(JSON.parse(fs.readFileSync(manifest, 'utf8'))).version) || null;
   } catch {
     return null;
   }

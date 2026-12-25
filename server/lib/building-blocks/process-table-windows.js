@@ -2,6 +2,7 @@
 // environment of each program from its own memory, as Windows has no query for it. That is read with the rights you have:
 // an elevated program, or another user's, refuses it. A machine that does not let the environment be read still gives the list.
 'use strict';
+/** @import { ProgramOfWindows, RunningProgram } from './process-types' */
 const { execFile } = require('child_process');
 const { argumentsOf } = require('./process-table');
 
@@ -45,6 +46,7 @@ public static class SessionObserverEnvironment {
 }`;
 
 // the list as JSON in base64: a console's own encoding would spoil other letters
+/** @type {(names: string[]) => string} */
 const scriptFor = names => `$ErrorActionPreference='SilentlyContinue'; $names=@(${names.map(name => `'${name}'`).join(',')}); $canRead=$false;`
   + `if([IntPtr]::Size -eq 8){ try { Add-Type -ErrorAction Stop @"\n${ENVIRONMENT_READER}\n"@\n $canRead=$true } catch { } }\n`
   + '$list=foreach($w in Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CreationDate,CommandLine,KernelModeTime,UserModeTime,WorkingSetSize){'
@@ -53,6 +55,7 @@ const scriptFor = names => `$ErrorActionPreference='SilentlyContinue'; $names=@(
   + '@{pid=$w.ProcessId;ppid=$w.ParentProcessId;started=$started;name=$w.Name;line=$w.CommandLine;cpu=($w.KernelModeTime+$w.UserModeTime);memory=$w.WorkingSetSize;variables=$variables}};'
   + '[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -Compress -Depth 3 @($list))))';
 
+/** @type {(names: string[]) => Promise<RunningProgram[]>} */
 function readProcesses(names) {
   if (!names.every(name => /^\w+$/.test(name))) return Promise.reject(new Error('bad variable name'));
   return new Promise((resolve, reject) => {
@@ -64,7 +67,8 @@ function readProcesses(names) {
   });
 }
 
-const parseProcesses = json => JSON.parse(json).map(each => ({
+/** @type {(json: string) => RunningProgram[]} */
+const parseProcesses = json => /** @type {ProgramOfWindows[]} */ (JSON.parse(json)).map(each => ({
   pid: each.pid, ppid: each.ppid, started: each.started ?? null, name: each.name || '', args: argumentsOf(each.line),
   cpuMs: Number(each.cpu || 0) / TICKS_PER_MS, memory: Number(each.memory || 0), variables: each.variables || {},
 }));
