@@ -11,7 +11,7 @@
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { list, num, record, str } = require('../../building-blocks/json-guards');
+const { list, record, str } = require('../../building-blocks/json-guards');
 const { clipText, clipDeep } = require('../../building-blocks/transcript-rows');
 
 /** @typedef {import('node:sqlite').DatabaseSync} DatabaseSync */

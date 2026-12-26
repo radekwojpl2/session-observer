@@ -30,7 +30,7 @@ const { spawnSync } = require('child_process');
 /** @typedef {'stable' | 'dev'} Channel */
 /** @typedef {typeof import('../server/lib/agents/registry')} Registry a copy's agents/registry.js */
 /** @typedef {{ status: number, headers: import('http').IncomingHttpHeaders, body: Buffer }} Answer */
-/** @typedef {{ id: string, version: string, scope?: string, installPath?: string, channel: Channel }} Plugin the installed Claude Code plugin */
+/** @typedef {{ id: string, version: string, scope?: string | undefined, installPath?: string | undefined, channel: Channel }} Plugin the installed Claude Code plugin */
 /** @typedef {Plugin & { installPath: string }} LocatedPlugin */
 /** @typedef {{ id: string, name: string, at: { root: string }, version: string }} AgentOnCopy at: what its installer's installed() gave */
 

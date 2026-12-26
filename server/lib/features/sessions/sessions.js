@@ -1,7 +1,7 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
 // ingest() takes each event in and calls the trackers in tracking/, which each keep one part of the session up to date.
 'use strict';
-/** @import { ModelSummary, ObservedContext, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
+/** @import { ModelSummary, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
 const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
 const { record, str } = require('../../building-blocks/json-guards');

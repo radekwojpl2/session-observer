@@ -6,7 +6,7 @@ interface ComparedEntry {
   measure?: SessionMeasure;
   loading?: boolean;
   stale?: boolean;
-  timer?: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout> | undefined;
   loadedAt?: number;
 }
 

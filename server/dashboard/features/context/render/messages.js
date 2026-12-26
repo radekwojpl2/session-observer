@@ -39,7 +39,7 @@ function subagentUnderCallHtml(subagent, id, searchText) {
 function toolCallBlockHtml(item, id, searchText) {
   const result = item.result, group = toolGroupOf(item.name, item.input);
   const status = !result ? `<span class="run">● ${escapeHtml(TEXT.running)}</span>` : result.error ? `<span class="err">✕ ${escapeHtml(TEXT.failedLc)}</span>` : '<span class="ok">✓</span>';
-  const argument = toolArgument({ tool_name: item.name, tool_input: item.input || {} });
+  const argument = toolArgument({ tool_name: item.name ?? null, tool_input: item.input || {} });
   const header = `${toolIconHtml(item.name, item.input, group)}<b>${escapeHtml(toolDisplayName(item.name))}</b> <span class="muted mono">${escapeHtml(shorten(argument, 100))}</span><span class="grow"></span><span class="sz">${status} ${approxTokensLabel(callInputLength(item))}</span>`;
   const subagent = item.sub ? subagentUnderCallHtml(item.sub, id, searchText) : '';
   return contextCardHtml(id, 'tool', header, `<div class="lbl2">${escapeHtml(TEXT.input)}</div>${fullToolInputHtml(item.name, item.input)}${subagent}`);

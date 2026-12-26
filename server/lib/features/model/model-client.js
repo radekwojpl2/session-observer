@@ -85,7 +85,7 @@ function failureOf(error, limit, timeoutMs) {
  * @param {string} url
  * @param {RequestInit} init
  * @param {number} timeoutMs
- * @param {{ signal?: AbortSignal, read: (response: Response) => Promise<Body> }} options
+ * @param {{ signal?: AbortSignal | undefined, read: (response: Response) => Promise<Body> }} options
  * @returns {Promise<Body>}
  */
 async function call(url, init, timeoutMs, { signal, read }) {

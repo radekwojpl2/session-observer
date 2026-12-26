@@ -121,8 +121,8 @@ export interface Prelude {
 
 type Time = string | null;
 export type TextItem = { kind: 'user' | 'meta' | 'summary' | 'text' | 'thinking'; ts: Time; text: string };
-export type CallItem = { kind: 'call'; ts: Time; id?: string | null; name?: string; input: unknown };
-export type ResultItem = { kind: 'result'; ts: Time; id?: string | null; error: boolean; text: string; agentId: string | null };
+export type CallItem = { kind: 'call'; ts: Time; id?: string | null | undefined; name?: string | undefined; input: unknown };
+export type ResultItem = { kind: 'result'; ts: Time; id?: string | null | undefined; error: boolean; text: string; agentId: string | null };
 export type AttachmentItem = { kind: 'attachment'; ts: Time; type: string | null; role: 'sent' | 'pinned' | 'meta'; rendered: boolean; label: string; text: string };
 export type StepItem = { kind: 'step'; ts: Time; model: string | null; out: number; ctx: number };
 export type CompactItem = { kind: 'compact'; ts: Time; trigger: string | null; preTokens: number | null; postTokens?: number | null };
@@ -135,10 +135,10 @@ export interface SentBlock {
   type: string;
   text?: string;
   signature?: number;
-  id?: string;
-  name?: string;
+  id?: string | undefined;
+  name?: string | undefined;
   input?: unknown;
-  error?: boolean;
+  error?: boolean | undefined;
   description?: string;
   schema?: unknown;
 }

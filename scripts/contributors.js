@@ -10,7 +10,7 @@ const path = require('node:path');
 const { record, str } = require('../server/lib/building-blocks/json-guards');
 
 // a contributor as GitHub lists it; url: the profile's, in the API
-/** @typedef {{ type?: string, login: string, name?: string, html_url: string, avatar_url: string, url: string }} Contributor */
+/** @typedef {{ type?: string | undefined, login: string, name?: string | undefined, html_url: string, avatar_url: string, url: string }} Contributor */
 /** @typedef {{ login: string, name: string, url: string, avatar: string }} Person */
 
 const README = path.join(__dirname, '..', 'README.md');

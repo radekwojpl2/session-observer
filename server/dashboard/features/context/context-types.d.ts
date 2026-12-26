@@ -40,7 +40,7 @@ type ContextViewItem = ContextCall | ContextResult | ContextOrphan | ContextAtta
 interface SearchedItem {
   _search?: string;
   text?: string | null;
-  name?: string | null;
+  name?: string | null | undefined;
   label?: string | null;
   input?: ToolInput | null;
   result?: SentResult | null;
