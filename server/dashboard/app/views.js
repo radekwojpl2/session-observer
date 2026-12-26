@@ -27,15 +27,7 @@ const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'left-behind'].map(
 const VIEW_LETTERS = { 'left-behind': 'b' };
 /** @type {(view: View, index: number) => string} */
 const viewKey = (view, index) => VIEW_LETTERS[view.id] || String(index + 1); // index: among the views shown; those with a letter come last
-/** @type {() => Set<string>} */
-function loadHiddenViews() {
-try {
-  const parsed = JSON.parse(storage.get(SETTING_KEYS.hiddenViews, '[]'));
-if (Array.isArray(parsed)) return new Set(parsed.filter(id => TOGGLEABLE_VIEWS.has(id)));
-} catch { /* ignore */ }
-return new Set();
-}
-const hiddenViews = loadHiddenViews();
+const hiddenViews = new Set(savedList(SETTING_KEYS.hiddenViews, isString).filter(id => TOGGLEABLE_VIEWS.has(id)));
 /** @type {(id: string) => boolean} */
 function isViewShown(id) { return VIEWS.some(view => view.id === id) && !hiddenViews.has(id); }
 /** @type {(key: string) => View | undefined} */

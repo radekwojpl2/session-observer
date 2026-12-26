@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const JSON_GUARDS_JS = path.join(__dirname, '../../server/dashboard/building-blocks/json-guards.js');
 const VIEWS_JS = path.join(__dirname, '../../server/dashboard/app/views.js');
 const SHORTCUTS_JS = path.join(__dirname, '../../server/dashboard/features/shortcuts/controls.js');
 const SESSIONS_RENDER_JS = path.join(__dirname, '../../server/dashboard/features/sessions/render.js');
@@ -59,6 +60,7 @@ function createSandbox(initialStore = {}) {
     document: { querySelector: sel => (sel === '.stage' ? stageEl : null), body: { toggleAttribute() {} }, addEventListener() {} },
     URL, Map, Set, Array, Object, Number, String, JSON, Math, Date,
   });
+  vm.runInContext(fs.readFileSync(JSON_GUARDS_JS, 'utf8'), context, { filename: 'json-guards.js' });
   vm.runInContext(fs.readFileSync(VIEWS_JS, 'utf8'), context, { filename: 'views.js' });
   vm.runInContext(fs.readFileSync(SHORTCUTS_JS, 'utf8'), context, { filename: 'shortcuts/controls.js' });
   vm.runInContext(fs.readFileSync(SESSIONS_RENDER_JS, 'utf8'), context, { filename: 'sessions/render.js' });

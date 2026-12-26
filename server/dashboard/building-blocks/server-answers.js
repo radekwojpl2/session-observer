@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — what the server answers and sends, by the list the server itself sends by
 // (server/lib/features/web/api-types.d.ts). A route is "<method> <path>" as the list names it, so an answer always has the
-// type of the URL it came from. These are the only places that say what an answer is: nothing else casts one.
+// type of the URL it came from. These are the only places that say what an answer is: nothing else casts or checks one.
 
 // the URL of a route: the params it names in its path (<id>) go there, the others in the query
 /** @type {<Route extends ApiRoute>(route: Route, params: RouteParams<Route>) => string} */
@@ -20,12 +20,24 @@ function serverUrl(route, params) {
 /** @type {(response: Response) => Promise<string>} */
 const failureOfResponse = async response => /** @type {{ error?: string }} */ (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;
 
+// The routes that answer a list; all others answer an object. The type check holds this to the list of answers.
+/** @type {{ [Route in ApiRoute as ApiAnswers[Route] extends unknown[] ? Route : never]: true }} */
+const LIST_ANSWERS = {
+  'GET /api/agents': true, 'GET /api/sessions': true, 'GET /api/events': true, 'GET /api/analyses': true, 'GET /api/sessions/<id>/analyses': true,
+  'GET /api/sessions/<id>/left-behind/packages': true, 'GET /api/storage/left-behind/packages': true,
+};
+// Whether an answer is a list or an object, as its route says. A light check: the type check already holds the server to
+// the fields, so this is for a page left open while the server was updated.
+/** @template {ApiRoute} Route @param {Route} route @param {unknown} answer @returns {answer is ApiAnswers[Route]} */
+const isAnswerOf = (route, answer) => (Object.hasOwn(LIST_ANSWERS, route) ? Array.isArray(answer) : isRecord(answer));
+
 // what a response of the route holds: its answer, or why there is none
 /** @type {<Route extends ApiRoute>(route: Route, response: Response) => Promise<ServerAnswer<Route>>} */
 async function readAnswer(route, response) {
   const { status } = response;
   if (!response.ok) return { answer: null, error: await failureOfResponse(response), status };
-  return { answer: /** @type {ApiAnswers[typeof route]} */ (await response.json()), error: null, status };
+  const answer = await response.json();
+  return isAnswerOf(route, answer) ? { answer, error: null, status } : { answer: null, error: 'unexpected answer: reload the page', status };
 }
 
 // asks the server. Like fetch, it throws only when no answer came
@@ -44,8 +56,15 @@ async function answerOrThrow(route, params, body) {
   return answer;
 }
 
+// each live message is an object
+/** @template {keyof LiveMessages} Name @param {Name} _name @param {unknown} message @returns {message is LiveMessages[Name]} */
+const isLiveMessage = (_name, message) => isRecord(message);
+
 // calls take() with each live message of that name
 /** @type {<Name extends keyof LiveMessages>(stream: EventSource, name: Name, take: (message: LiveMessages[Name]) => void) => void} */
 function onLiveMessage(stream, name, take) {
-  stream.addEventListener(name, message => take(/** @type {LiveMessages[typeof name]} */ (JSON.parse(message.data))));
+  stream.addEventListener(name, sent => {
+    const message = JSON.parse(sent.data);
+    if (isLiveMessage(name, message)) take(message);
+  });
 }

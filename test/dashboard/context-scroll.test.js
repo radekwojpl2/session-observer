@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const JSON_GUARDS_JS = path.join(__dirname, '../../server/dashboard/building-blocks/json-guards.js');
 const VIEWS_JS = path.join(__dirname, '../../server/dashboard/app/views.js');
 
 test('a second draw with the same turn selected does not scroll or open anything again', () => {
@@ -20,6 +21,7 @@ test('a second draw with the same turn selected does not scroll or open anything
     setContextTurnCollapsed: (section, collapsed) => opened.push(collapsed),
     box: { querySelector: () => scroller },
   });
+  vm.runInContext(fs.readFileSync(JSON_GUARDS_JS, 'utf8'), context);
   vm.runInContext(fs.readFileSync(VIEWS_JS, 'utf8'), context);
   vm.runInContext('restoreContextScroll(box)', context);
   assert.equal(scroller.scrollTop, 100);

@@ -14,7 +14,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/icons.js', 'building-blocks/format.js',
+  'building-blocks/dom.js', 'building-blocks/json-guards.js', 'building-blocks/icons.js', 'building-blocks/format.js',
   'features/overview/render/page.js', 'features/summaries/render.js',
 ];
 const state = { sessions: new Map() };

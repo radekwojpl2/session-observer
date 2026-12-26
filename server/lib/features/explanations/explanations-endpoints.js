@@ -9,6 +9,7 @@
 /**
  * @import { Handler, Request, Response } from '../web/web-types'
  * @import { Failure } from '../model/model-types'
+ * @import { ExplanationLine } from './explanation-types'
  */
 const { sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
@@ -28,7 +29,7 @@ async function postExplanation(request, response, sessionId) {
   const started = service.startExplanation(sessionId, ask, ended.signal);
   if ('error' in started) return sendError(response, started.status, started.error);
   response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
-  /** @type {(line: object) => void} */
+  /** @type {(line: ExplanationLine) => void} */
   const send = line => { if (!response.writableEnded) response.write(JSON.stringify(line) + '\n'); };
   send({ type: 'start', model: started.model, cut: started.cut });
   try {

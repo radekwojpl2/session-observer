@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', 'building-blocks', 'server-answers.js'), 'utf8');
+const SOURCE = ['json-guards.js', 'server-answers.js'].map(file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', 'building-blocks', file), 'utf8')).join('\n');
 
 // respond: what fetch answers
 function page(respond = () => ({ ok: true, status: 200, json: async () => [] })) {
@@ -42,9 +42,21 @@ test('an error is never an answer: its message, or the HTTP status without one',
   await assert.rejects(page(refused(500, { error: 'it broke' })).answerOrThrow('GET /api/sessions', {}), { message: 'it broke' });
 });
 
-test('a live message is read as JSON', () => {
+test('an answer of another kind than the route has is an error: a list for an object, an object for a list', async () => {
+  const ask = (route, body) => page(() => ({ ok: true, status: 200, json: async () => body })).askServer(route, {});
+  for (const [route, right, wrong] of [['GET /api/sessions', [], {}], ['GET /api/storage', {}, []], ['GET /api/storage', {}, null]]) {
+    assert.equal((await ask(route, right)).error, null, route);
+    const { answer, error } = await ask(route, wrong);
+    assert.equal(answer, null, route);
+    assert.match(error, /unexpected answer/, route);
+  }
+});
+
+test('a live message is read as JSON, and one that is no object is left out', () => {
   const listeners = {}, taken = [];
   page().onLiveMessage({ addEventListener: (name, listener) => { listeners[name] = listener; } }, 'session-deleted', message => taken.push(message.id));
   listeners['session-deleted']({ data: '{"id":"s1"}' });
+  listeners['session-deleted']({ data: '["s2"]' });
+  listeners['session-deleted']({ data: 'null' });
   assert.deepEqual(taken, ['s1']);
 });

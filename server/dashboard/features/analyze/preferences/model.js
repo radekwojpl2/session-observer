@@ -33,7 +33,7 @@ const pickFrom = (values, value, fallback) => (values.includes(/** @type {typeof
 // a profile as stored, whatever was in storage: every field one of its values
 /** @type {(raw: unknown) => AnalyzeProfile} */
 function normalizeProfile(raw) {
-  const profile = /** @type {Record<string, unknown>} */ (raw && typeof raw === 'object' ? raw : {});
+  const profile = isRecord(raw) ? raw : {};
   const given = profile.types;
   const types = Array.isArray(given) ? CHANGE_TYPES.filter(type => given.includes(type)) : [];
   return {
@@ -58,11 +58,7 @@ function forgetProfiles() {
 }
 
 function allProfiles() {
-  if (!analyzeProfiles) {
-    let stored;
-    try { stored = JSON.parse(storage.get(SETTING_KEYS.analyzeProfiles, '[]')); } catch { stored = []; }
-    analyzeProfiles = (Array.isArray(stored) ? stored : []).map(normalizeProfile).filter(profile => profile.id && profile.name);
-  }
+  analyzeProfiles ??= savedList(SETTING_KEYS.analyzeProfiles, isRecord).map(normalizeProfile).filter(profile => profile.id && profile.name);
   return analyzeProfiles;
 }
 

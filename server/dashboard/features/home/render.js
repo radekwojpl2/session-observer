@@ -29,11 +29,7 @@ function homeSectionHtml(section, className, { title, count, extra = '', summary
 }
 
 // the projects you collapsed, by section ("running D:\git\shop"): in Running and in the timeline each on its own
-/** @type {Set<string>} */
-const homeProjectsCollapsed = new Set(savedHomeProjects());
-function savedHomeProjects() {
-  try { const saved = JSON.parse(storage.get(SETTING_KEYS.homeProjectsCollapsed, '[]')); return Array.isArray(saved) ? saved : []; } catch { return []; }
-}
+const homeProjectsCollapsed = new Set(savedList(SETTING_KEYS.homeProjectsCollapsed, isString));
 /** @param {string} section @param {string} path */
 const homeProjectKey = (section, path) => `${section} ${path}`;
 /** @param {string} section @param {Pick<HomeProject, 'path'>} project */
