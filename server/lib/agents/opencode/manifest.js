@@ -2,8 +2,9 @@
 // translates its plugin hooks and bus events into contract events (translate.js). Each subagent is a session of its
 // own, linked to the task call that started it.
 'use strict';
+/** @import { AgentManifest } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentManifest} */ ({
   id: 'opencode',
   name: 'OpenCode', // product names: the same in every language
   shortName: 'OpenCode',
@@ -18,4 +19,4 @@ module.exports = {
   statusLineContext: false,
   autocompactBuffer: false,
   contextNoteKey: null,
-};
+});

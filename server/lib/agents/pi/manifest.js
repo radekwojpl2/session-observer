@@ -3,8 +3,9 @@
 // own model steps, with tokens and the model's window; the Context view reads pi's session file (context.js).
 // omp (oh-my-pi), its fork, uses the same extension (agents/omp/).
 'use strict';
+/** @import { AgentManifest } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentManifest} */ ({
   id: 'pi',
   name: 'pi', // product names: the same in every language
   shortName: 'pi',
@@ -20,4 +21,4 @@ module.exports = {
   contextNoteKey: 'harnessContextNote', // its session file's format is its own and can change
   noSystemNoteKey: 'harnessNoSystem', // when the system prompt isn't in its file or the log
   instructionsInSystemPrompt: true, // AGENTS.md and the like sit inside the system prompt: no "none loaded" note
-};
+});

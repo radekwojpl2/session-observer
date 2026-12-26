@@ -6,22 +6,31 @@
 // (from the PostModelRequest hook) has as msg_id: the texts wait for that row, then go out with that id.
 // The file is Codex's own record, not a stable interface: rows this reader doesn't know are skipped.
 'use strict';
+/** @import { Fields, NewEvent, Session, SessionEvent } from '../kit/agent-types' */
+const { list, record, str } = require('../../building-blocks/json-guards');
+
+/** @typedef {{ kind: 'text' | 'thinking', text: string }} ModelText */
 
 const MODEL_TEXT_MAX = 2000; // characters kept of one text / reasoning summary
+/** @type {Map<string, (ModelText & { ts: string })[]>} */
 const waitingTexts = new Map(); // session id → [{ kind, text, ts }] since the last token_usage_record
 
-const payloadOf = row => (row && typeof row.payload === 'object' && row.payload) || {};
-const partsText = parts => (Array.isArray(parts) ? parts : [])
-  .map(part => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
+/** @type {(row: unknown) => Fields} */
+const payloadOf = row => record(record(row).payload);
+/** @type {(parts: unknown) => string} */
+const partsText = parts => list(parts)
+  .map(part => str(part) ?? str(record(part).text) ?? '')
   .filter(Boolean).join('\n\n').trim();
 
 // a response_item's text: an assistant message's reply, or a reasoning row's summary
+/** @type {(payload: Fields) => ModelText | null} */
 function textOf(payload) {
   if (payload.type === 'message' && payload.role === 'assistant') return { kind: 'text', text: partsText(payload.content) };
   if (payload.type === 'reasoning') return { kind: 'thinking', text: partsText(payload.summary) };
   return null;
 }
 
+/** @type {(session: Session, item: ModelText, responseId: string | null, ts: string) => NewEvent} */
 function modelTextEvent(session, item, responseId, ts) {
   const text = item.text.length > MODEL_TEXT_MAX ? item.text.slice(0, MODEL_TEXT_MAX) + '…' : item.text;
   return {
@@ -32,15 +41,17 @@ function modelTextEvent(session, item, responseId, ts) {
 
 // one row of the rollout → the ModelText events it completes. `stepOf(responseId)`: that response's ModelStep, if it
 // arrived already (the texts then take its time, so they show with it)
-function codexRolloutTexts(session, row, stepOf) {
-  const payload = payloadOf(row);
+/** @type {(session: Session, line: unknown, stepOf: (responseId: string) => SessionEvent | undefined) => NewEvent[]} */
+function codexRolloutTexts(session, line, stepOf) {
+  const row = record(line), payload = payloadOf(row), ts = str(row.timestamp);
   // only from the logged part of the session: after "Clear log" the earlier history must not come back
-  const logged = !(session.started && row.timestamp && row.timestamp < session.started);
+  const logged = !(session.started && ts && ts < session.started);
   if (row.type === 'response_item') {
     const item = textOf(payload);
     if (!item?.text || !logged) return [];
-    if (!waitingTexts.has(session.id)) waitingTexts.set(session.id, []);
-    waitingTexts.get(session.id).push({ ...item, ts: row.timestamp || new Date().toISOString() });
+    const waiting = waitingTexts.get(session.id) || [];
+    waiting.push({ ...item, ts: ts || new Date().toISOString() });
+    waitingTexts.set(session.id, waiting);
     return [];
   }
   // the response is done: its token use, or the turn ended without one (cancelled)
@@ -48,12 +59,13 @@ function codexRolloutTexts(session, row, stepOf) {
   if (row.type !== 'token_usage_record' && !turnEnded) return [];
   const items = waitingTexts.get(session.id) || [];
   waitingTexts.delete(session.id);
-  const responseId = row.type === 'token_usage_record' ? payload.response_id || null : null;
+  const responseId = row.type === 'token_usage_record' ? str(payload.response_id) || null : null;
   const step = responseId && stepOf(responseId);
   return items.map(item => modelTextEvent(session, item, responseId, step ? step.ts : item.ts));
 }
 
 const resetCodexRolloutTexts = () => waitingTexts.clear();
+/** @type {(sessionId: string) => boolean} */
 const clearCodexSession = sessionId => waitingTexts.delete(sessionId);
 
 module.exports = { codexRolloutTexts, resetCodexRolloutTexts, clearCodexSession };

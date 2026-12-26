@@ -27,8 +27,8 @@ export interface ContextUse {
   tokens: number;
   window: number;
   pct: number;
-  ts: string;
-  model: string | null;
+  ts?: string; // not there when the agent's file has no time
+  model?: string | null; // not there: the session's
 }
 
 // the context window an agent's status line reported

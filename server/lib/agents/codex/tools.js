@@ -1,8 +1,9 @@
 // Codex's tools: which part of the dashboard's map each belongs to, what role it plays, and where its input names a
 // file. Recent Codex versions report their shell tool as Bash.
 'use strict';
+/** @import { AgentTools } from '../kit/agent-types' */
 
-module.exports = {
+module.exports = /** @satisfies {AgentTools} */ ({
   groups: {
     files: ['apply_patch'],
     shell: ['Bash', 'exec_command', 'shell', 'local_shell'],
@@ -20,4 +21,4 @@ module.exports = {
   },
   pathFields: [],
   shellOutputFields: [], // (a shell tool's result is the text it printed)
-};
+});

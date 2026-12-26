@@ -38,7 +38,7 @@ const fileWrittenAt = new Map();      // session id → the newest line's timest
 const sessionFileHooks = session => {
   const hooks = agentServer(session.agent);
   const { sessionFiles, readSessionFileRow } = hooks || {};
-  return session.transcript_path && sessionFiles && readSessionFileRow ? { ...hooks, sessionFiles, readSessionFileRow } : null;
+  return hooks && session.transcript_path && sessionFiles && readSessionFileRow ? { ...hooks, sessionFiles, readSessionFileRow } : null;
 };
 
 // takes an event into its session and, unless it came from a session file itself, reads the files soon after.
@@ -111,7 +111,7 @@ function rememberStep(messageId, step) {
 
 // a later line of a response we already have: tool calls usually arrive here, so add them to its ModelStep and send
 // that step again (same seq: the dashboard updates it in place)
-/** @type {(messageId: string, toolCalls: { id: string, name: string }[], fresh: SessionEvent[]) => void} */
+/** @type {(messageId: string, toolCalls: { id: string | null, name: string }[], fresh: SessionEvent[]) => void} */
 function addLateToolCalls(messageId, toolCalls, fresh) {
   const step = stepByMessageId.get(messageId);
   if (!step) return;
@@ -142,7 +142,7 @@ function readerFor(session, fresh) {
     seen: seenIdsOf(session.id),
     fresh,
     ingestEvent,
-    ingestAll: events => ingestAll(events, fresh),
+    ingestAll: events => ingestAll(/** @type {SessionEvent[]} */ (events), fresh), // (complete once ingested)
     rememberStep,
     // (the remembered steps are the newest of every session: at start-up other sessions' files, read first, can push
     // this one's out, so its own events are looked through then)

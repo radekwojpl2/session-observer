@@ -1,6 +1,18 @@
 // What an agent's folder gives the features: its manifest, its tools, its server hooks and its installer
 // (docs/adding-an-agent.md).
-import type { Session, SessionEvent, SessionEventData } from '../../features/sessions/session-types';
+import type { AgentProcess } from '../../building-blocks/process-types';
+import type { ParentSession } from '../../building-blocks/event-types';
+import type { ContextUse, Session, SessionEvent, SessionEventData } from '../../features/sessions/session-types';
+
+// what an agent may use of the sessions: agents take these types from here, never from a feature
+export type { ContextUse, ParentSession, Session, SessionEvent, SessionEventData };
+
+// an object from outside (a transcript line, a plugin's event): what its fields hold is not known until a guard of
+// building-blocks/json-guards.js says so, and any of them can be missing
+export type Fields = Record<string, unknown>;
+
+// an event an agent's reader makes; it gets its seq and category when it is ingested
+export type NewEvent = Omit<SessionEvent, 'seq' | 'category' | 'agent'> & { agent?: string };
 
 export type ToolRole = 'command' | 'subagentCall' | 'subagent' | 'question' | 'asyncQuestion' | 'task' | 'patch' | 'read' | 'edit';
 
@@ -37,13 +49,14 @@ export interface Agent extends AgentManifest {
 export interface SessionFileReader {
   seen: Set<string>;
   fresh: SessionEvent[];
-  ingestEvent(event: SessionEvent): Session;
-  ingestAll(events: SessionEvent[]): void;
+  ingestEvent(event: NewEvent): Session;
+  ingestAll(events: NewEvent[]): void;
   rememberStep(messageId: string, step: SessionEvent): void;
   stepOf(messageId: string): SessionEvent | undefined;
-  addLateToolCalls(messageId: string, toolCalls: { id: string; name: string }[]): void;
+  addLateToolCalls(messageId: string, toolCalls: { id: string | null; name: string }[]): void;
 }
 
+// every agent has a Context view; the other hooks are for what it does differently (docs/adding-an-agent.md)
 export interface AgentServerHooks {
   noteEvent?(event: SessionEvent): void;
   modelStepFrom?(event: SessionEvent): boolean;
@@ -52,7 +65,7 @@ export interface AgentServerHooks {
   readSessionFileRow?(session: Session, row: unknown, isSubagentFile: boolean, read: SessionFileReader): void;
   readSessionName?(session: Session): void;
   readBeforeSubagentStart?: boolean;
-  sessionContext?(session: Session): unknown;
+  sessionContext(session: Session): SessionContext | NoContext;
   ownSessionFile?(session: Session): string | null | undefined;
   scratchpadOf?(data: SessionEventData): unknown;
   reset?(): void;
@@ -64,4 +77,128 @@ export interface AgentInstaller {
   installed(env?: NodeJS.ProcessEnv): { root: string } | null;
   install(env?: NodeJS.ProcessEnv, options?: Record<string, unknown>): unknown;
   next: string;
+}
+
+// ---- the Context view (GET /api/context)
+
+export interface Listed {
+  name: string;
+  description: string;
+}
+
+export interface ToolDefinition extends Listed {
+  schema: unknown;
+}
+
+export interface InstructionFile {
+  path: string;
+  type: string | null;
+  content: string;
+}
+
+export interface DeferredTools {
+  tools: { name: string; loaded: boolean }[];
+  failedMcp: { name: string; error: string }[];
+}
+
+// what the model is given before the conversation; null: not known, or none
+export interface Prelude {
+  system: string | null;
+  tools: ToolDefinition[] | null;
+  instructions: InstructionFile[];
+  skills: Listed[] | null;
+  agents: Listed[] | null;
+  mcp: Listed[] | null;
+  deferred?: DeferredTools | null;
+}
+
+type Time = string | null;
+export type TextItem = { kind: 'user' | 'meta' | 'summary' | 'text' | 'thinking'; ts: Time; text: string };
+export type CallItem = { kind: 'call'; ts: Time; id?: string | null; name?: string; input: unknown };
+export type ResultItem = { kind: 'result'; ts: Time; id?: string | null; error: boolean; text: string; agentId: string | null };
+export type AttachmentItem = { kind: 'attachment'; ts: Time; type: string | null; role: 'sent' | 'pinned' | 'meta'; rendered: boolean; label: string; text: string };
+export type StepItem = { kind: 'step'; ts: Time; model: string | null; out: number; ctx: number };
+export type CompactItem = { kind: 'compact'; ts: Time; trigger: string | null; preTokens: number | null; postTokens?: number | null };
+
+// the conversation, in order
+export type ContextItem = TextItem | CallItem | ResultItem | AttachmentItem | StepItem | CompactItem;
+
+// a content block of a request, as the page shows it; which fields it has depends on its type
+export interface SentBlock {
+  type: string;
+  text?: string;
+  signature?: number;
+  id?: string;
+  name?: string;
+  input?: unknown;
+  error?: boolean;
+  description?: string;
+  schema?: unknown;
+}
+
+// the messages of the latest request, as they were sent
+export interface SentRequest {
+  ts: Time;
+  requests: number;
+  model: string | null;
+  edits: string[];
+  firstChars: number | null;
+  messages: { role: string; recorded: boolean; missing: boolean; blocks: SentBlock[] }[];
+}
+
+// the first step's context; cpt: characters per token, null when that is not plausible
+export interface MeasuredSize {
+  firstCtx: number;
+  chars: number | null;
+  cpt: number | null;
+}
+
+export interface SubagentContext extends Partial<Prelude> {
+  type: string | null;
+  description: string | null;
+  toolUseId: string | null;
+  items: ContextItem[];
+}
+
+export interface SessionContext extends Prelude {
+  session: string;
+  agent?: string;
+  transcript: string | null;
+  model: string | null;
+  context: ContextUse | null;
+  window: number | null;
+  items: ContextItem[];
+  subagents: Record<string, SubagentContext>;
+  wire: SentRequest | null;
+  measured: MeasuredSize | null;
+}
+
+export interface NoContext {
+  error: string;
+  missing?: boolean;
+  transcript: string | null;
+  session?: string;
+}
+
+// ---- in-process plugins and extensions (<agent>/translate.js, <agent>/capture/)
+
+// the agent's own event, kept beside the contract event
+export interface NativeEvent {
+  event: string;
+  data?: unknown;
+}
+
+export interface EmitOptions {
+  native?: NativeEvent | null;
+  parents?: ParentSession[];
+  ts?: string | null;
+}
+
+// writes one contract event
+export type Emit = (eventName: string, sessionId: string, data: Fields, options?: EmitOptions) => unknown;
+
+// scripts/hook.js, as the plugins load it
+export interface HookScript {
+  recordEvent(payload: Fields, eventName: string, agent: string, extraParents?: ParentSession[], native?: NativeEvent | null, ts?: string | null, agentProcess?: AgentProcess | null): unknown;
+  ensureServer(node?: string): Promise<unknown>;
 }
