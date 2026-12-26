@@ -27,12 +27,8 @@ function fetchAnalyzeSummary(sessionId, version) {
   analyzeView.loading = true;
   /** @param {Partial<AnalyzeView>} fields */
   const loaded = fields => Object.assign(analyzeView, { sessionId, version, fetchedAt: Date.now(), renderKey: '', ...fields });
-  fetch(exportPath(sessionId, '&turns=0'))
-    .then(response => response.json())
-    .then(answer => {
-      const data = /** @type {AnalyzedSession & { error?: string }} */ (answer);
-      loaded({ data: data.error ? null : data, error: data.error || null });
-    })
+  answerOrThrow('GET /api/export', { session: sessionId, turns: '0' })
+    .then(data => loaded({ data, error: null }))
     .catch(error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { analyzeView.loading = false; viewNeedsDrawing = true; });
 }
@@ -58,14 +54,13 @@ function analyzeChoiceFor(sessionId, data) {
 const analyzeReports = { sessionId: null, list: [], loaded: false };
 /** @type {OpenReport | null} */
 let openReport = null; // { sessionId, kind }
-/** @param {string} sessionId */
-const reportsPath = (sessionId, kind = '') => `/api/sessions/${encodeURIComponent(sessionId)}/analyses${kind ? '/' + kind : ''}`;
+/** @param {string} sessionId @param {string} kind */
+const reportPath = (sessionId, kind) => serverUrl('PUT /api/sessions/<id>/analyses/<kind>', { id: sessionId, kind });
 
 /** @param {string} sessionId */
 function fetchAnalyzeReports(sessionId) {
   Object.assign(analyzeReports, { sessionId, list: [], loaded: false });
-  fetch(reportsPath(sessionId))
-    .then(response => response.json())
+  answerOrThrow('GET /api/sessions/<id>/analyses', { id: sessionId })
     .then(list => {
       // (a live message that came first is newer than this answer)
       if (analyzeReports.sessionId !== sessionId || analyzeReports.loaded || !Array.isArray(list)) return;
@@ -158,8 +153,7 @@ const byNewest = (a, b) => b.savedAt.localeCompare(a.savedAt);
 
 function fetchAllReports() {
   allReports.list = [];
-  fetch('/api/analyses')
-    .then(response => response.json())
+  answerOrThrow('GET /api/analyses', {})
     .then(list => { if (Array.isArray(list)) allReports.list = list.sort(byNewest); })
     .catch(() => { /* none to show */ })
     .finally(() => { viewNeedsDrawing = true; });
@@ -204,7 +198,7 @@ const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${locati
 // the curl line that sends the report back: a write needs this server's Origin (features/web/request-guard.js)
 /** @param {string} sessionId @param {string} kind @param {string} file */
 const reportCurl = (sessionId, kind, file) => `curl -s -X PUT --data-binary "@<temp folder>/${file}" -H "Content-Type: text/html"` +
-  ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportsPath(sessionId, kind)}"`;
+  ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportPath(sessionId, kind)}"`;
 
 // The prompts ask an agent for changes to how such sessions run: checks, pointers, rules, skills, hooks and settings
 // for the agent, and habits for the person prompting it, each ready to apply, with its evidence and what it would save. They name no

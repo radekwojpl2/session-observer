@@ -6,7 +6,7 @@
  * @import { Session } from '../sessions/session-types'
  * @import { GitLookup, ReflogCommit } from './git-types'
  */
-const { broadcast } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { sessionSummary } = require('../sessions/sessions');
 const { takeWaitingSessions, gitOf } = require('./git-calls');
 const { reflogCommits } = require('./git-repository');

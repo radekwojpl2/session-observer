@@ -12,7 +12,8 @@
 const { FileTail } = require('../../building-blocks/file-tail');
 const { record } = require('../../building-blocks/json-guards');
 const { sessions, ingest, sessionSummary } = require('./sessions');
-const { broadcast, isBroadcasting } = require('../../building-blocks/live-updates');
+const { isBroadcasting } = require('../../building-blocks/live-updates');
+const { broadcast } = require('../web/live-messages');
 const { noteContextThresholds } = require('./tracking/context-thresholds');
 const { agentServer, allAgentServers } = require('../../agents/registry');
 

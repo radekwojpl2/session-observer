@@ -34,7 +34,7 @@ function initStorageControls() {
     }
     if (/** @type {Element} */ (event.target).closest('[data-storage-clear]')) {
       if (!confirm(TEXT.clearConfirm)) return;
-      await fetch('/api/clear', { method: 'POST' });
+      await askServer('POST /api/clear', {});
       return void loadStorage();
     }
   });

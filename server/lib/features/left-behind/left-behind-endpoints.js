@@ -10,8 +10,11 @@
 //   GET /api/storage/left-behind/packages         those of every session in the log (packages-service.js)
 //   PUT|DELETE /api/storage/left-behind/packages/<package id>/keep   hide a package from the lists, or show it again
 'use strict';
-/** @import { Handler, Request, Response } from '../web/web-types' */
-const { sendJson, sendError, sendServerError } = require('../web/http');
+/**
+ * @import { ApiAnswers, ApiRoute } from '../web/api-types'
+ * @import { Handler, Request, Response } from '../web/web-types'
+ */
+const { sendAnswer, sendError, sendServerError } = require('../web/http');
 const { findSession } = require('../sessions/sessions-service');
 const service = require('./left-behind-service');
 const packages = require('./packages-service');
@@ -21,8 +24,8 @@ const ALL_PACKAGES_PATH = ALL_PATH + '/packages';
 const KEEP_PATH = /^\/api\/storage\/left-behind\/packages\/(?<id>[^/]+)\/keep$/;
 const LEFT_BEHIND_PATH = /^\/api\/sessions\/(?<id>[^/]+)\/left-behind(?<packages>\/packages)?$/;
 
-/** @type {(response: Response, found: Promise<unknown>) => boolean} */
-const answer = (response, found) => { found.then(leftBehind => sendJson(response, 200, leftBehind)).catch(error => sendServerError(response, error)); return true; };
+/** @type {<Route extends ApiRoute>(response: Response, route: Route, found: Promise<ApiAnswers[Route]>) => boolean} */
+const answer = (response, route, found) => { found.then(leftBehind => sendAnswer(response, route, leftBehind)).catch(error => sendServerError(response, error)); return true; };
 
 /** @type {(request: Request, response: Response, encodedId: string) => void} */
 function keepPackage(request, response, encodedId) {
@@ -30,7 +33,7 @@ function keepPackage(request, response, encodedId) {
   const isKept = request.method === 'PUT';
   try {
     if (!packages.keepPackage(decodeURIComponent(encodedId), isKept)) return sendError(response, 400, 'bad package id');
-    sendJson(response, 200, { kept: isKept });
+    sendAnswer(response, 'PUT /api/storage/left-behind/packages/<id>/keep', { kept: isKept }); // the DELETE answers the same
   } catch (error) {
     if (error instanceof URIError) sendError(response, 400, 'bad package id');
     else sendServerError(response, error);
@@ -44,7 +47,8 @@ function handleLeftBehind(request, response, url) {
   if (keep) { keepPackage(request, response, keep[1]); return true; }
   if (url.pathname === ALL_PATH || url.pathname === ALL_PACKAGES_PATH) {
     if (request.method !== 'GET') { sendError(response, 405, 'GET what the sessions left behind'); return true; }
-    return answer(response, url.pathname === ALL_PATH ? service.allLeftBehind() : packages.leftPackages());
+    if (url.pathname === ALL_PATH) return answer(response, 'GET /api/storage/left-behind', service.allLeftBehind());
+    return answer(response, 'GET /api/storage/left-behind/packages', packages.leftPackages());
   }
   const match = LEFT_BEHIND_PATH.exec(url.pathname);
   if (!match) return false;
@@ -53,7 +57,8 @@ function handleLeftBehind(request, response, url) {
   try { sessionId = decodeURIComponent(match[1]); } catch { sendError(response, 400, 'bad session id'); return true; }
   const session = findSession(sessionId);
   if (!session) { sendError(response, 404, 'unknown session'); return true; }
-  return answer(response, match[2] ? packages.sessionPackages(session) : service.sessionLeftBehind(session));
+  if (match[2]) return answer(response, 'GET /api/sessions/<id>/left-behind/packages', packages.sessionPackages(session));
+  return answer(response, 'GET /api/sessions/<id>/left-behind', service.sessionLeftBehind(session));
 }
 
 module.exports = { handleLeftBehind };

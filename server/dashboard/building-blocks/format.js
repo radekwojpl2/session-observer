@@ -143,7 +143,3 @@ function formatAgo(ts) {
 // an error as a hook gives it: text, or an object with a message
 /** @type {(error: string | { message?: string } | null | undefined) => string} */
 const errorText = error => (typeof error === 'string' ? error : error?.message || (error ? JSON.stringify(error) : ''));
-
-// why a request failed: the server's error message, or the HTTP status when the reply is not JSON
-/** @type {(response: Response) => Promise<string>} */
-const failureOfResponse = async response => /** @type {{ error?: string }} */ (await response.json().catch(() => ({}))).error || `HTTP ${response.status}`;

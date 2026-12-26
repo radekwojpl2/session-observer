@@ -72,15 +72,11 @@ async function loadUsage() {
   usageView.timer = 0;
   if (usageView.loading) { usageView.stale = true; return; }
   const days = periodDays(usageView.period * 2); // and the period before, for Topic's change
-  const query = new URLSearchParams({ from: days[0], to: days[days.length - 1], tz: browserTimeZone() });
   usageView.loading = true;
   usageView.stale = false;
   usageView.lastLoadAt = Date.now();
   try {
-    const response = await fetch('/api/usage?' + query);
-    const body = /** @type {UsageAnswer & { error?: string }} */ (await response.json());
-    if (!response.ok) throw new Error(String(body.error || response.status));
-    usageView.answer = body;
+    usageView.answer = await answerOrThrow('GET /api/usage', { from: days[0], to: days[days.length - 1], tz: browserTimeZone() });
     usageView.error = null;
   } catch (error) {
     usageView.error = /** @type {Error} */ (error).message;

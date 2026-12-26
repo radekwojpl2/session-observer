@@ -16,11 +16,10 @@ async function setSessionPin(id, pin, button) {
   if (pendingSessionPins.has(id)) return;
   pendingSessionPins.add(id);
   button?.setAttribute('aria-disabled', 'true');
-  const method = pin ? 'PUT' : 'DELETE';
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(id)}/pin`, { method });
-    if (!response.ok) {
-      alert(TEXT.home.pinFailed(await failureOfResponse(response)));
+    const { error } = await askServer(pin ? 'PUT /api/sessions/<id>/pin' : 'DELETE /api/sessions/<id>/pin', { id });
+    if (error !== null) {
+      alert(TEXT.home.pinFailed(error));
       return;
     }
     if (!state.connected || state.frozen) {
@@ -42,11 +41,10 @@ async function focusSessionWindow(button) {
   button.disabled = true;
   let failure;
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(/** @type {string} */ (button.dataset.focusSession))}/focus`, { method: 'POST' });
-    const result = /** @type {{ ok?: boolean, reason?: string, error?: string }} */ (await response.json().catch(() => ({})));
-    if (result.ok) return;
-    const reason = result.reason === 'ended' ? 'gone' : result.reason || (response.status === 403 ? 'remote' : null);
-    failure = /** @type {Record<string, string>} */ (/** @type {unknown} */ (TEXT.home.focusFailed))[/** @type {string} */ (reason)] || TEXT.home.focusFailed.other(reason || result.error || `HTTP ${response.status}`);
+    const { answer, error, status } = await askServer('POST /api/sessions/<id>/focus', { id: /** @type {string} */ (button.dataset.focusSession) });
+    if (answer?.ok) return;
+    const reason = answer?.reason === 'ended' ? 'gone' : answer?.reason || (status === 403 ? 'remote' : null);
+    failure = /** @type {Record<string, string>} */ (/** @type {unknown} */ (TEXT.home.focusFailed))[/** @type {string} */ (reason)] || TEXT.home.focusFailed.other(reason || error || `HTTP ${status}`);
   } catch (error) {
     failure = TEXT.home.focusFailed.other(/** @type {Error} */ (error).message);
   } finally {
@@ -63,9 +61,9 @@ async function deleteSessionFromDashboard(button) {
   button.disabled = true;
   let failure;
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (response.ok) return;
-    failure = await failureOfResponse(response);
+    const { error } = await askServer('DELETE /api/sessions/<id>', { id });
+    if (error === null) return;
+    failure = error;
   } catch (error) {
     failure = /** @type {Error} */ (error).message;
   }
@@ -77,8 +75,8 @@ async function deleteSessionFromDashboard(button) {
 async function loadOlderSessions(button) {
   button.disabled = true;
   try {
-    const response = await fetch('/api/history/older', { method: 'POST' });
-    if (response.ok) state.history = /** @type {OlderDays} */ (await response.json()); // the server also sends history, which reloads the page's data
+    const { answer } = await askServer('POST /api/history/older', {});
+    if (answer) state.history = answer; // the server also sends history, which reloads the page's data
   } catch { /* server down */ }
   button.disabled = false;
 }

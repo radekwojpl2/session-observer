@@ -7,7 +7,7 @@
 'use strict';
 /**
  * @import { Session, SessionEvent, SessionEventData, SessionSummary, Subagent } from '../sessions/session-types'
- * @import { CompactionFields, CompactionNode, ExportDocument, ExportOptions, Known, NodeFields, TimelineNode, TokenCounts } from './export-types'
+ * @import { CompactionFields, CompactionNode, ExportDocument, ExportOptions, Known, NodeFields, SentExport, TimelineNode, TokenCounts } from './export-types'
  */
 const { VERSION } = require('../../building-blocks/config');
 const { sessionSummary } = require('../sessions/sessions');
@@ -373,7 +373,7 @@ function sessionExport(session, options = {}) {
 // Where the dashboard shows a turn or a tool call: link templates a reader fills with a node's turn or id, to give its
 // evidence as links a person can open. Said once, in the header, so no node pays for it. The server adds them as it
 // answers (export-endpoints.js), as only it knows the address it was asked on.
-/** @type {(document: ExportDocument, origin: string) => object} */
+/** @type {(document: ExportDocument, origin: string) => SentExport} */
 function withInspectLinks(document, origin) {
   const page = `${origin}/?layout=route#session=${encodeURIComponent(document.id)}`;
   const { format, about, docs, ...rest } = document;

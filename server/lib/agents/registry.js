@@ -2,7 +2,7 @@
 // its recorded sessions. Other features look an agent up here instead of naming one; the dashboard gets the same
 // through /api/agents. Adding an agent: its folder, and one line in AGENT_IDS.
 'use strict';
-/** @import { Agent, AgentInstaller, AgentServerHooks, ToolRole } from './kit/agent-types' */
+/** @import { Agent, AgentInstaller, AgentServerHooks, PublicAgent, ToolRole } from './kit/agent-types' */
 const { EVENTS } = require('../building-blocks/event-contract');
 const { isRecord, record } = require('../building-blocks/json-guards');
 const { patchedFiles, isHashlinePatch } = require('./kit/patch-files');
@@ -85,6 +85,7 @@ const eventsOf = id => Object.entries(EVENTS).filter(([, { agents }]) => agents.
 
 // what the dashboard gets: names, colours, tools, the events it sends (so a number it can't have shows as n/a, not 0),
 // and how its context window and Context view differ
+/** @type {() => PublicAgent[]} */
 const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey, instructionsInSystemPrompt }) =>
   ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey: noSystemNoteKey || null, instructionsInSystemPrompt: !!instructionsInSystemPrompt }));
 

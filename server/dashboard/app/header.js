@@ -8,7 +8,7 @@ const REPO_URL = 'https://github.com/radekwojpl2/session-observer';
 // the server's version, linked to its release notes (release-please tags each release v<version>). After an update with
 // new features it has a dot, and links to the notes of the release that brought them, until it is clicked
 // (features/updates)
-/** @type {(version: string) => void} */
+/** @type {(version: string | null) => void} */
 function renderVersion(version) {
   const label = elementById('ver');
   label.textContent = version || '';

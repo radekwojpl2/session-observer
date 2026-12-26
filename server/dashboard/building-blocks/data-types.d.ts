@@ -4,9 +4,14 @@ type DashboardSession = import('../../lib/features/sessions/session-types').Sess
 type SentEvent = import('../../lib/features/sessions/session-types').SessionEvent;
 type OlderDays = Pick<import('../../lib/features/event-log/event-log-types').LogHistory, 'loadedFrom' | 'olderDays'>;
 
-// the first message of the live updates
-interface ServerHello {
-  version: string;
-  canPictureWindows: boolean;
-  startedAt: number;
-}
+// ---- what each URL answers and each live message holds (building-blocks/server-answers.js)
+type ApiAnswers = import('../../lib/features/web/api-types').ApiAnswers;
+type ApiRoute = import('../../lib/features/web/api-types').ApiRoute;
+type LiveMessages = import('../../lib/features/web/api-types').LiveMessages;
+
+type ServerAnswer<Route extends ApiRoute> = { answer: ApiAnswers[Route]; error: null; status: number } | { answer: null; error: string; status: number };
+
+// the names in a route's path: "id" and "kind" of "GET /api/sessions/<id>/analyses/<kind>"
+type NamesInPath<Route extends string> = Route extends `${string}<${infer Name}>${infer Rest}` ? Name | NamesInPath<Rest> : never;
+// a value for each of them, and what goes in the query
+type RouteParams<Route extends ApiRoute> = Record<NamesInPath<Route>, string> & Record<string, string>;

@@ -9,9 +9,9 @@ const updateView = { status: null }; // { version, channel, dev, newer, command 
 
 async function requestUpdateStatus() {
   try {
-    const response = await fetch('/api/update');
-    if (!response.ok) return; // a server from before the dev channel has no /api/update
-    updateView.status = /** @type {UpdateStatus} */ (await response.json());
+    const { answer } = await askServer('GET /api/update', {});
+    if (!answer) return; // a server from before the dev channel has no /api/update
+    updateView.status = answer;
   } catch {
     return;
   }
@@ -28,10 +28,10 @@ function featureNumbers(version) {
 // The feature release (x.y.0) to mark as new when the server runs this version, or null. Its notes have the highlights,
 // so 0.36.1 gives 0.36.0 to a browser that last saw 0.35.0; a version with only fixes gives nothing. With no version
 // seen yet there is nothing to compare with: this one is kept.
-/** @param {string} version */
+/** @param {string | null} version */
 function newFeatureRelease(version) {
   const numbers = featureNumbers(version);
-  if (!numbers) return null;
+  if (!version || !numbers) return null;
   const seen = featureNumbers(storage.get(SETTING_KEYS.versionSeen));
   if (!seen) {
     markVersionSeen(version);

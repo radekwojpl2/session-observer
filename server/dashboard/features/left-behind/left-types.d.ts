@@ -5,14 +5,10 @@ type LeftWorktree = import('../../../lib/features/left-behind/left-behind-types'
 type LeftScratchpad = import('../../../lib/features/left-behind/left-behind-types').LeftScratchpad;
 type MeasuredFolder = import('../../../lib/features/left-behind/left-behind-types').MeasuredFolder;
 type UntrackedFiles = import('../../../lib/features/left-behind/left-behind-types').UntrackedFiles;
-type LeftPackage = import('../../../lib/features/left-behind/left-behind-types').LeftPackage & { kept: boolean };
+type LeftPackage = import('../../../lib/features/left-behind/left-behind-types').KeptPackage;
 
 // GET /api/sessions/<id>/left-behind
-interface LeftBehind {
-  scratchpad: MeasuredFolder | null;
-  worktrees: LeftWorktree[];
-  untracked: UntrackedFiles;
-}
+type LeftBehind = import('../../../lib/features/left-behind/left-behind-types').LeftOfSession;
 
 interface LeftBehindView {
   sessionId: string | null;

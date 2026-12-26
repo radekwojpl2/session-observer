@@ -1,6 +1,11 @@
 'use strict';
 // Session Observer dashboard — what an event means: its tool group, its badges and icon, and its label and description.
 const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
+// The events as the page reads them. The contract leaves a tool's input and answer as they came (unknown), and
+// DashboardEventData names the fields the page uses of them, each of which can be missing: every view asks before it reads.
+/** @param {SentEvent[]} events */
+const asDashboardEvents = events => /** @type {DashboardEvent[]} */ (events);
+
 /** @param {DashboardEvent} event */
 const isToolResult = event => event.event === 'PostToolUse' || event.event === 'PostToolUseFailure';
 

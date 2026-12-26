@@ -7,14 +7,14 @@
 // <kind> is "session", "context", "compaction-<n>" or "turn-<n>". Open pages hear of each change.
 'use strict';
 /** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
-const { sendJson, sendError, sendServerError, readBody, originOf } = require('../web/http');
+const { sendAnswer, sendError, sendServerError, readBody, originOf } = require('../web/http');
 const service = require('./analyses-service');
 
 const SESSION_REPORTS_PATH = /^\/api\/sessions\/([^/]+)\/analyses(?:\/([^/]+))?$/;
 
 /** @type {Endpoint} */
 function getAllReports(request, response) {
-  sendJson(response, 200, service.listAllReports());
+  sendAnswer(response, 'GET /api/analyses', service.listAllReports());
 }
 
 /** @type {(response: Response, sessionId: string, kind: string) => void} */
@@ -29,7 +29,7 @@ function getReport(response, sessionId, kind) {
 /** @type {(response: Response, sessionId: string, kind: string) => void} */
 function deleteReport(response, sessionId, kind) {
   if (!service.removeReport(sessionId, kind)) return sendError(response, 404, 'no such report');
-  sendJson(response, 200, { ok: true });
+  sendAnswer(response, 'DELETE /api/sessions/<id>/analyses/<kind>', { ok: true });
 }
 
 /** @type {(request: Request, response: Response, sessionId: string, kind: string) => Promise<void>} */
@@ -40,14 +40,14 @@ async function putReport(request, response, sessionId, kind) {
   if (!html.trim()) return sendError(response, 400, 'the body is the report: one HTML page');
   service.saveReport(sessionId, kind, html);
   const view = `${originOf(request)}/?layout=analyze#session=${encodeURIComponent(sessionId)}&report=${kind}`;
-  sendJson(response, 201, { ok: true, kind, view });
+  sendAnswer(response, 'PUT /api/sessions/<id>/analyses/<kind>', { ok: true, kind, view }, 201);
 }
 
 /** @type {(request: Request, response: Response, sessionId: string, kind: string | undefined) => Promise<void>} */
 async function serveSessionReports(request, response, sessionId, kind) {
   if (kind === undefined) {
     if (request.method !== 'GET') return sendError(response, 405, 'GET the list; PUT or DELETE one report');
-    return sendJson(response, 200, service.listReports(sessionId));
+    return sendAnswer(response, 'GET /api/sessions/<id>/analyses', service.listReports(sessionId));
   }
   if (!service.isReportKind(kind)) return sendError(response, 400, 'a report is about "session", "compaction-<n>" or "turn-<n>"');
   if (request.method === 'GET') return getReport(response, sessionId, kind);

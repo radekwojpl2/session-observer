@@ -4,7 +4,7 @@
 'use strict';
 /**
  * @import { Session } from '../sessions/session-types'
- * @import { InstalledPackages, Judgement, LeftPackage, LoggedPackageCall } from './left-behind-types'
+ * @import { InstalledPackages, Judgement, KeptPackage, LeftPackage, LoggedPackageCall } from './left-behind-types'
  */
 const { MANAGER_IDS } = require('./install-commands');
 const { installed, uninstallCommand, keyOf } = require('./package-managers');
@@ -67,7 +67,7 @@ async function readPackages() {
 
 // [{ id, manager, name, version, installedAt, confidence, reason?, uninstall, command, ranAt, session, agent, title, kept }],
 // the newest first. Requests at the same time share one reading.
-/** @type {() => Promise<(LeftPackage & { kept: boolean })[]>} */
+/** @type {() => Promise<KeptPackage[]>} */
 async function leftPackages() {
   reading ||= readPackages().finally(() => { reading = null; });
   const packages = await reading, kept = repository.keptPackages();
@@ -75,7 +75,7 @@ async function leftPackages() {
 }
 
 // a session's own. One that ran no install asks no package manager
-/** @type {(session: Session) => Promise<(LeftPackage & { kept: boolean })[]>} */
+/** @type {(session: Session) => Promise<KeptPackage[]>} */
 const sessionPackages = async session => (await repository.hasPackageCalls(session.id) ? (await leftPackages()).filter(each => each.session === session.id) : []);
 
 // false: not the id of a package

@@ -9,10 +9,11 @@ let latestLoad = 0; // a newer load makes an older one's answer stale
 /** @type {(event: DashboardEvent) => boolean} */
 const isEventShown = event => isAgentShown(agentOfEvent(event)) && isEventProjectShown(event);
 
-function eventsUrl() {
-  if (state.scope !== ALL_SESSIONS) return `/api/events?session=${encodeURIComponent(state.scope)}`;
-  const cutoff = rangeCutoffIso();
-  return `/api/events?session=all${cutoff ? '&since=' + encodeURIComponent(cutoff) : ''}`;
+/** @type {() => RouteParams<'GET /api/events'>} */
+function eventsToLoad() {
+  if (state.scope !== ALL_SESSIONS) return { session: state.scope };
+  const since = rangeCutoffIso();
+  return since ? { session: 'all', since } : { session: 'all' };
 }
 
 /** @type {(a: DashboardEvent, b: DashboardEvent) => number} */
@@ -23,8 +24,8 @@ async function loadScope() {
   /** @type {DashboardEvent[]} */
   let events = [];
   try {
-    const response = await fetch(eventsUrl());
-    if (response.ok) events = /** @type {DashboardEvent[]} */ (await response.json());
+    const { answer } = await askServer('GET /api/events', eventsToLoad());
+    if (answer) events = asDashboardEvents(answer);
   } catch { /* offline */ }
   if (load !== latestLoad) return;
   if (state.scope === ALL_SESSIONS) events = events.filter(isEventShown);
@@ -102,8 +103,7 @@ function connectLiveUpdates() {
   const stream = new EventSource('/api/stream');
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
-  stream.addEventListener('hello', message => {
-    const { version, canPictureWindows, startedAt } = /** @type {ServerHello} */ (JSON.parse(message.data));
+  onLiveMessage(stream, 'hello', ({ version, canPictureWindows, startedAt }) => {
     if (state.serverStartedAt && startedAt !== state.serverStartedAt) takeServerRestart();
     state.serverStartedAt = startedAt;
     renderVersion(version);
@@ -111,8 +111,7 @@ function connectLiveUpdates() {
     scheduleRender('mid');
     requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
-  stream.addEventListener('session', message => {
-    const session = /** @type {DashboardSession} */ (JSON.parse(message.data));
+  onLiveMessage(stream, 'session', session => {
     const previous = state.sessions.get(session.id)?.observedContext;
     const namedTurns = state.sessions.get(session.id)?.modelSummary?.turns?.length || 0; // features/summaries: the Details panel names its turn
     state.sessions.set(session.id, session);
@@ -126,8 +125,8 @@ function connectLiveUpdates() {
     if (previous?.window !== session.observedContext?.window || previous?.model !== session.observedContext?.model
       || namedTurns !== (session.modelSummary?.turns?.length || 0)) scheduleRender('detail');
   });
-  stream.addEventListener('event', message => {
-    const event = /** @type {DashboardEvent} */ (JSON.parse(message.data));
+  onLiveMessage(stream, 'event', sent => {
+    const [event] = asDashboardEvents([sent]);
     state.lastUpdateAt = Date.now();
     if (!state.frozen) noteComparedEvent(event); // Compare loads its sessions' events itself
     if (!isInScope(event)) return;
@@ -138,8 +137,7 @@ function connectLiveUpdates() {
     takeEvent(event);
   });
   // one session gone: the other tabs keep their view, unless they were looking at that session
-  stream.addEventListener('session-deleted', message => {
-    const { id } = /** @type {{ id: string }} */ (JSON.parse(message.data));
+  onLiveMessage(stream, 'session-deleted', ({ id }) => {
     state.sessions.delete(id);
     forgetSessionLinks();
     uncompareSession(id);
@@ -153,8 +151,8 @@ function connectLiveUpdates() {
   });
   // older days were loaded: the sessions, and the events of this scope and range, once (a frozen page
   // keeps its events until it resumes)
-  stream.addEventListener('history', message => {
-    state.history = /** @type {OlderDays} */ (JSON.parse(message.data));
+  onLiveMessage(stream, 'history', history => {
+    state.history = history;
     loadSessions().then(() => {
       leaveUnavailableView();
       requestUsage();
@@ -162,10 +160,10 @@ function connectLiveUpdates() {
       return loadScope();
     });
   });
-  stream.addEventListener('analyses', message => takeAnalyzeReports(/** @type {{ id: string, reports: unknown }} */ (JSON.parse(message.data)))); // features/analyze
-  stream.addEventListener('model', message => takeModelState(/** @type {ModelState} */ (JSON.parse(message.data)))); // features/model
-  stream.addEventListener('tags', message => takeTagSettings(/** @type {TagState} */ (JSON.parse(message.data)))); // features/tags
-  stream.addEventListener('reset', () => resetView());
+  onLiveMessage(stream, 'analyses', takeAnalyzeReports); // features/analyze
+  onLiveMessage(stream, 'model', takeModelState); // features/model
+  onLiveMessage(stream, 'tags', takeTagSettings); // features/tags
+  onLiveMessage(stream, 'reset', () => resetView());
 }
 
 // Another server process answers now. It numbers the events anew, so the ones here would name other events (Explain asks
@@ -204,8 +202,7 @@ function resetView() {
 
 async function loadSessions() {
   try {
-    const answers = await Promise.all([fetch('/api/sessions'), fetch('/api/history'), fetch('/api/agents')].map(async request => (await request).json()));
-    const [sessions, history, agents] = /** @type {[DashboardSession[], OlderDays, unknown]} */ (answers);
+    const [sessions, history, agents] = await Promise.all([answerOrThrow('GET /api/sessions', {}), answerOrThrow('GET /api/history', {}), answerOrThrow('GET /api/agents', {})]);
     setAgents(agents);
     renderAgentColors();
     renderAgentFilterOptions();

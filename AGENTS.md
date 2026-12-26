@@ -30,6 +30,9 @@ and serve a live dashboard on http://127.0.0.1:4777.
 - A server feature that answers HTTP splits by role: `<feature>-endpoints.js` (requests and responses),
   `<feature>-service.js` (rules, live updates), `<feature>-repository.js` (files on disk). `features/web/routes.js`
   maps every URL to its endpoint; a new endpoint goes there and in its feature folder.
+- What each URL answers, and each message of the live updates, is listed in `features/web/api-types.d.ts`. The server
+  answers with `sendAnswer(response, '<method> <path>', answer)` and sends with `broadcast` of `features/web/live-messages.js`;
+  the page asks with `askServer` or `answerOrThrow` (`building-blocks/server-answers.js`), never with `fetch` and a cast.
 - The hook must never block or fail Claude: it always exits 0 and swallows errors.
 - Events follow the contract in `server/lib/building-blocks/event-contract.js`. `docs/events.md` is generated from it
   (`node scripts/events-doc.js`): change the contract, never the doc. Each agent's recorded sessions live in

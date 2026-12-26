@@ -29,7 +29,7 @@ function refreshProcesses(session, drawn) {
   processesView.loading = true;
   /** @param {Partial<ProcessesView>} fields */
   const loaded = fields => Object.assign(processesView, { sessionId: session.id, readAt: Date.now(), ...fields });
-  readJson(`/api/sessions/${encodeURIComponent(session.id)}/processes`)
-    .then(data => loaded({ data: /** @type {SessionPrograms} */ (data), error: null }), error => loaded({ data: null, error: String(error.message || error) }))
+  answerOrThrow('GET /api/sessions/<id>/processes', { id: session.id })
+    .then(data => loaded({ data, error: null }), error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { processesView.loading = false; drawn(); });
 }

@@ -2,7 +2,7 @@
 //   GET /api/events?session=<id>|all[&since=<ISO time>]
 'use strict';
 /** @import { Endpoint } from '../web/web-types' */
-const { sendJson, sendError } = require('../web/http');
+const { sendAnswer, sendError } = require('../web/http');
 const service = require('./events-service');
 
 /** @type {Endpoint} */
@@ -11,7 +11,7 @@ function getEvents(request, response, url) {
   const since = url.searchParams.get('since') || null;
   const events = service.eventsOf(sessionId, since);
   if (!events) return sendError(response, 404, 'unknown session');
-  sendJson(response, 200, events);
+  sendAnswer(response, 'GET /api/events', events);
 }
 
 module.exports = { getEvents };

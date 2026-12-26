@@ -4,23 +4,23 @@
 //   POST /api/clear            delete every session and its files
 'use strict';
 /** @import { Endpoint, Handler, Response } from '../web/web-types' */
-const { sendJson, sendServerError } = require('../web/http');
+const { sendAnswer, sendServerError } = require('../web/http');
 const service = require('./event-log-service');
 
 /** @type {Endpoint} */
 function getHistory(request, response) {
-  sendJson(response, 200, service.logHistory());
+  sendAnswer(response, 'GET /api/history', service.logHistory());
 }
 
 /** @type {(response: Response) => void} */
 function loadOlderDays(response) {
-  try { return sendJson(response, 200, service.loadOlderDays()); } catch (error) { return sendServerError(response, error); }
+  try { return sendAnswer(response, 'POST /api/history/older', service.loadOlderDays()); } catch (error) { return sendServerError(response, error); }
 }
 
 /** @type {(response: Response) => void} */
 function clearLog(response) {
   try { service.clearLog(); } catch (error) { return sendServerError(response, error); }
-  sendJson(response, 200, { ok: true });
+  sendAnswer(response, 'POST /api/clear', { ok: true });
 }
 
 // the POSTs. Returns false when the request is not one of them.

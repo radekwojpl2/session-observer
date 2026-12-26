@@ -36,7 +36,7 @@ function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picke
     <h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(about)}</p>${body}</section>`;
 }
 
-/** @param {number | undefined} tokens */
+/** @param {unknown} tokens */
 const tokensText = tokens => (Number.isFinite(tokens) ? formatCompactNumber(/** @type {number} */ (tokens)) : '?');
 
 /** @param {AnalyzedCompaction} compaction */
@@ -44,7 +44,7 @@ function compactionOptionText(compaction) {
   const tokens = Number.isFinite(compaction.tokensBefore) || Number.isFinite(compaction.contextTokensAfter)
     ? ` · ${tokensText(compaction.tokensBefore)} → ${tokensText(compaction.contextTokensAfter)}` : '';
   const turns = TEXT.analyze.turnsAround(compaction.turnBefore, compaction.turnAfter ?? compaction.turnBefore);
-  return `#${compaction.index} · ${formatTime(compaction.startTime)}${compaction.trigger ? ` · ${compaction.trigger}` : ''}${tokens} · ${turns}`;
+  return `#${compaction.index}${compaction.startTime ? ` · ${formatTime(compaction.startTime)}` : ''}${compaction.trigger ? ` · ${compaction.trigger}` : ''}${tokens} · ${turns}`;
 }
 
 // a report already there is marked in the picker: ✓
@@ -156,7 +156,7 @@ function analyzeReportsHtml(sessionId) {
 /** @param {string} sessionId @param {AnalyzeReport} report */
 function analyzeReportPageHtml(sessionId, report) {
   markReportSeen(sessionId, report);
-  const src = `${reportsPath(sessionId, report.kind)}?v=${encodeURIComponent(report.savedAt)}`;
+  const src = `${reportPath(sessionId, report.kind)}?v=${encodeURIComponent(report.savedAt)}`;
   const title = reportKindText(report.kind);
   const tabs = analyzeReports.list.length > 1
     ? `<div class="vseg" role="tablist">${analyzeReports.list.map(listed => `<button type="button" role="tab" data-anr-open="${escapeHtml(listed.kind)}"`

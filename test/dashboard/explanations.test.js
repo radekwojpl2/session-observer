@@ -14,7 +14,7 @@ const path = require('node:path');
 const source = file => fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'dashboard', file), 'utf8');
 const SCRIPTS = [
   'building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'building-blocks/language/selected-language.js',
-  'building-blocks/dom.js', 'building-blocks/format.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
+  'building-blocks/dom.js', 'building-blocks/format.js', 'building-blocks/server-answers.js', 'features/model/model.js', 'features/explanations/model.js', 'features/explanations/render.js',
 ];
 const NAMES = ['explain', 'explainAgain', 'stopExplanation', 'hideExplanation', 'forgetExplanations', 'explanations', 'explanationAtHtml', 'explainButtonHtml', 'setModelAnswer', 'modelConnectionView'];
 

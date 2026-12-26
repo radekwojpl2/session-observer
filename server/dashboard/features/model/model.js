@@ -39,17 +39,9 @@ function setModelAnswer(answer) {
 /** @param {ModelState} answer */
 const draftFromAnswer = answer => ({ provider: answer.provider, url: answer.url, model: answer.model, key: '', removeKey: false, contextTokens: answer.contextTokens });
 
-/** @param {string} path @param {unknown} [body] */
-async function modelRequest(path, method = 'GET', body) {
-  const response = await fetch(path, body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const answer = await response.json();
-  if (!response.ok) throw new Error(String(/** @type {{ error?: string }} */ (answer).error || response.status));
-  return answer;
-}
-
 async function loadModelConnection() {
   try {
-    const answer = /** @type {ModelState} */ (await modelRequest('/api/model'));
+    const answer = await answerOrThrow('GET /api/model', {});
     setModelAnswer(answer);
     modelConnectionView.error = null;
     modelConnectionView.draft = draftFromAnswer(answer);
@@ -75,8 +67,7 @@ async function loadProviderModels() {
   if (customUrlUnsaved(draft)) return renderModelDialog(); // the dialog asks for Save
   renderModelDialog();
   try {
-    const answer = /** @type {{ models: string[], failed?: undefined } | { failed: { message: string }, models?: undefined }} */ (
-      await modelRequest('/api/model/models', 'POST', { provider: draft.provider, key: draft.key || undefined }));
+    const answer = await answerOrThrow('POST /api/model/models', {}, { provider: draft.provider, key: draft.key || undefined });
     if (modelConnectionView.modelsFor !== url) return; // the URL changed meanwhile
     if (answer.failed) modelConnectionView.modelsError = answer.failed.message;
     else modelConnectionView.models = answer.models;
@@ -115,7 +106,7 @@ async function saveModelConnection() {
   modelConnectionView.busy = 'save';
   renderModelDialog();
   try {
-    const answer = /** @type {ModelState} */ (await modelRequest('/api/model', 'PUT', settingsOfDraft(/** @type {ModelDraft} */ (modelConnectionView.draft))));
+    const answer = await answerOrThrow('PUT /api/model', {}, settingsOfDraft(/** @type {ModelDraft} */ (modelConnectionView.draft)));
     setModelAnswer(answer);
     modelConnectionView.draft = draftFromAnswer(answer);
     modelConnectionView.result = { ok: true, text: TEXT.modelSettings.saved };
@@ -137,7 +128,7 @@ async function testModelConnection() {
   modelConnectionView.result = null;
   renderModelDialog();
   try {
-    const answer = /** @type {ModelTestResult} */ (await modelRequest('/api/model/test', 'POST', {}));
+    const answer = await answerOrThrow('POST /api/model/test', {}, {});
     modelConnectionView.result = answer.ok
       ? { ok: true, text: TEXT.modelSettings.testOk(answer.reply, formatDuration(answer.ms)) }
       : { ok: false, text: TEXT.modelSettings.testFailed(answer.message) };
@@ -152,10 +143,10 @@ async function testModelConnection() {
 // Language reloads it) tells the server, when the model is on
 async function syncModelLanguage() {
   try {
-    const answer = /** @type {ModelState} */ (await modelRequest('/api/model'));
+    const answer = await answerOrThrow('GET /api/model', {});
     if (!modelConnectionView.answer) takeModelState(answer); // whether the model is on: tags show only then (features/tags)
     if (isRemoteDashboard()) return;
-    if (answer.on && answer.language !== LANGUAGE) await modelRequest('/api/model', 'PUT', { language: LANGUAGE });
+    if (answer.on && answer.language !== LANGUAGE) await answerOrThrow('PUT /api/model', {}, { language: LANGUAGE });
   } catch { /* an older server, or none: the summaries keep their language */ }
 }
 

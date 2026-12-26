@@ -9,6 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SESSION = 's1';
+const SERVER_ANSWERS = fs.readFileSync(path.join(__dirname, '../../server/dashboard/building-blocks/server-answers.js'), 'utf8');
 const MODEL = fs.readFileSync(path.join(__dirname, '../../server/dashboard/features/analyze/model.js'), 'utf8');
 const CONTROLS = fs.readFileSync(path.join(__dirname, '../../server/dashboard/features/analyze/controls.js'), 'utf8');
 
@@ -24,9 +25,10 @@ function page({ stored = {} } = {}) {
     TEXT: { analyze: {} },
     SETTING_KEYS: { reportsSeen: 'so.reportsSeen' },
     storage: { get: (key, fallback) => stored[key] ?? fallback, set: (key, value) => { stored[key] = value; } },
-    fetch: () => new Promise(resolve => answers.push(body => resolve({ json: () => body }))),
+    fetch: () => new Promise(resolve => answers.push(body => resolve({ ok: true, json: async () => body }))),
     viewNeedsDrawing: false,
   });
+  vm.runInContext(SERVER_ANSWERS, context, { filename: 'server-answers.js' });
   vm.runInContext(MODEL, context, { filename: 'model.js' });
   vm.runInContext(CONTROLS, context, { filename: 'controls.js' });
   const run = code => vm.runInContext(code, context);

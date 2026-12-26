@@ -15,12 +15,10 @@ async function loadStorage() {
   storageView.loading = true;
   renderStorageDialog();
   try {
-    const response = await fetch('/api/storage');
-    const body = /** @type {StorageUse & { error?: string }} */ (await response.json());
-    if (!response.ok) throw new Error(String(body.error || response.status));
-    storageView.answer = body;
+    const answer = await answerOrThrow('GET /api/storage', {});
+    storageView.answer = answer;
     storageView.error = null;
-    storageView.deleteBefore ||= defaultDeleteBefore(body);
+    storageView.deleteBefore ||= defaultDeleteBefore(answer);
   } catch (error) {
     storageView.error = /** @type {Error} */ (error).message;
   }
@@ -73,10 +71,8 @@ async function deleteDaysBefore(day) {
   storageView.deleting = true;
   renderStorageDialog();
   try {
-    const response = await fetch('/api/storage/delete-before?day=' + encodeURIComponent(day), { method: 'POST' });
-    const body = /** @type {{ sessions: number, bytes: number, error?: string }} */ (await response.json());
-    if (!response.ok) throw new Error(String(body.error || response.status));
-    storageView.result = { ok: true, text: TEXT.storage.deleted(body.sessions, formatBytes(body.bytes)) };
+    const deleted = await answerOrThrow('POST /api/storage/delete-before', { day });
+    storageView.result = { ok: true, text: TEXT.storage.deleted(deleted.sessions, formatBytes(deleted.bytes)) };
   } catch (error) {
     storageView.result = { ok: false, text: TEXT.storage.deleteFailed(/** @type {Error} */ (error).message) };
   }
