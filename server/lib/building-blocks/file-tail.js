@@ -3,17 +3,22 @@
 const fs = require('fs');
 
 class FileTail {
+  /** @param {string} file */
   constructor(file) {
     this.file = file;
     this.reset();
   }
 
   reset() {
+    /** @type {number} */
     this.offset = 0;
+    /** @type {Buffer} */
     this.unfinishedLine = Buffer.alloc(0);
+    /** @type {number} */
     this.unfinishedLineOffset = 0;
   }
 
+  /** @param {number} offset */
   setOffset(offset) {
     this.offset = Math.max(0, Number(offset) || 0);
     this.unfinishedLine = Buffer.alloc(0);
@@ -43,6 +48,7 @@ class FileTail {
     this.offset += chunk.length;
 
     const data = Buffer.concat([this.unfinishedLine, chunk]);
+    /** @type {{ line: string, offset: number }[]} */
     const records = [];
     let start = 0;
     let lineOffset = this.unfinishedLine.length ? this.unfinishedLineOffset : chunkOffset;

@@ -8,6 +8,15 @@ and serve a live dashboard on http://127.0.0.1:4777.
 
 ## Rules
 - Zero dependencies and no build step. Node built-ins only; the dashboard is plain browser scripts.
+  The root `package.json` gets no `devDependencies` either (Claude Code installs them for every user of the plugin) and
+  no `scripts`: the type checker, which never runs on a user's machine, has its own in `tools/typecheck/`.
+- Types are JSDoc comments that `tsc` checks (`strict`); files stay `.js`. A folder joins `include` in `tsconfig.json`
+  only when it has no type errors. Shared types go in a `.d.ts` in the folder that owns them, never with the name of a
+  `.js` file beside it. Event types come from the contract (`event-types.d.ts`): `EventData<'ModelStep'>`.
+- Data from outside (transcripts, hook input, HTTP bodies, files) is `unknown` until a guard of
+  `building-blocks/json-guards.js` narrows it. No `any` in a `.js` file, no `@ts-ignore` or `@ts-nocheck`;
+  `@ts-expect-error` only with a reason on the same line. `test/check.js` enforces it.
+- Write `const { name } = require('./x')`, not `require('./x').name`: TypeScript gives that no type.
 - `server/dashboard/**/*.js` share one global scope and load in the order `server/dashboard.html` lists
   them. Every script starts with `'use strict';`, and the page and the folder must list the same files.
 - Layers, in `server/lib/` and `server/dashboard/`: `building-blocks/` never use a feature; `features/<feature>/` group
@@ -29,6 +38,7 @@ and serve a live dashboard on http://127.0.0.1:4777.
 
 ## Check your work
 - `node test/check.js` — JSON parses, JS compiles, hooks point at real scripts, dashboard files match.
+- `node scripts/typecheck.js` — the type check, as CI runs it. Run `npm install --prefix tools/typecheck` once before it.
 - `node --test test/*/*.test.js` — smoke tests: hook → log → server → HTTP API. `test/agents/agents.test.js` is the
   conformance test every agent folder passes: its recorded sessions, through a real server, make the sessions
   `fixtures.json` expects.

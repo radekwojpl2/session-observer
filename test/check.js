@@ -100,7 +100,8 @@ if (codexPlugin.version !== plugin.version) fail(`.codex-plugin/plugin.json: ver
 if (codexPlugin.name !== plugin.name) fail('.codex-plugin/plugin.json: name differs from .claude-plugin/plugin.json');
 
 // 5b. The npm package (the `session-observer` command, run with npx) has the plugin's version and name, no
-//     dependencies, and ships its command: npm publishes only the files in "files".
+//     dependencies, and ships its command: npm publishes only the files in "files". No devDependencies either: Claude
+//     Code installs them with the plugin, for every user. The type checker has its own package.json, in tools/typecheck/.
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 if (pkg.version !== plugin.version) fail(`package.json: version "${pkg.version}" differs from "${plugin.version}"`);
 if (pkg.name !== plugin.name) fail('package.json: name differs from .claude-plugin/plugin.json');
@@ -263,6 +264,40 @@ for (const broken of require('../scripts/wiki').brokenLinks()) fail(`${broken} (
       const set = new RegExp(`^\\s*${key}:\\s*['"]?${value}['"]?\\s*(#.*)?$`);
       if (!lines.slice(start, end).some(l => set.test(l))) fail(`${at}: ${action} uses the Actions cache unless the step sets "${off}". ${why}`);
     });
+  }
+}
+
+// 6f. Nothing turns the type check (scripts/typecheck.js) off: no @ts-ignore and no @ts-nocheck, a reason on the line of
+//     each @ts-expect-error, and no `any` (or `*`, the same in JSDoc) in the JSDoc types of a .js file. And no .d.ts
+//     beside a .js file of the same name: TypeScript would read the .d.ts and not check the .js.
+{
+  // the text in the braces that open at `open`, braces inside them included
+  const inBraces = (text, open) => {
+    let depth = 0;
+    for (let i = open; i < text.length; i++) {
+      if (text[i] === '{') depth++;
+      else if (text[i] === '}' && --depth === 0) return text.slice(open + 1, i);
+    }
+    return '';
+  };
+  for (const file of files.filter(p => /^(?:server|scripts)\/.*\.js$/.test(rel(p)))) {
+    const source = fs.readFileSync(file, 'utf8');
+    const failAt = (index, what) => fail(`${rel(file)}:${source.slice(0, index).split('\n').length}: ${what}`);
+    for (const match of source.matchAll(/(?:\/\/|\/\*|^[ \t]*\*)[ \t*]*@ts-(?<kind>ignore|nocheck|expect-error)(?<reason>[^\r\n]*)/gm)) {
+      const { kind, reason } = match.groups;
+      if (kind !== 'expect-error') failAt(match.index, `@ts-${kind} turns the type check off; fix the type, or use @ts-expect-error with a reason`);
+      else if (!/\w/.test(reason)) failAt(match.index, '@ts-expect-error needs a reason on the same line');
+    }
+    for (const comment of source.matchAll(/\/\*\*[\s\S]*?\*\//g)) {
+      for (const tag of comment[0].matchAll(/@(?!import\b)\w+\s*\{/g)) {
+        const type = inBraces(comment[0], tag.index + tag[0].length - 1).replace(/'[^']*'|"[^"]*"/g, "''");
+        if (/\bany\b/.test(type) || type.trim() === '*') failAt(comment.index + tag.index, 'a type is "any"; use "unknown" and narrow it (building-blocks/json-guards.js)');
+      }
+    }
+  }
+  const names = new Set(files.map(rel));
+  for (const name of names) {
+    if (name.endsWith('.d.ts') && names.has(name.replace(/\.d\.ts$/, '.js'))) fail(`${name}: has the name of a .js file beside it, which TypeScript then does not check`);
   }
 }
 

@@ -1,0 +1,9 @@
+{
+  "name": "session-observer-typecheck",
+  "private": true,
+  "description": "The type checker that scripts/typecheck.js runs. Not in the root package.json: Claude Code installs what that lists, devDependencies too, for every user of the plugin.",
+  "devDependencies": {
+    "@types/node": "18.19.130",
+    "typescript": "7.0.2"
+  }
+}

@@ -3,6 +3,10 @@
 // the agent's own event as `native` when one is given, cuts long fields, links the sessions this one was started
 // from, and never throws: an observer error must never reach the agent.
 'use strict';
+/**
+ * @import { EventName, LoggedEvent, ParentSession } from './event-types'
+ * @import { Environment, ParentSource, Recorder, RecordNamed } from './recorder-types'
+ */
 const { CONTRACT_VERSION } = require('./event-contract');
 const { appendSessionEvent } = require('./session-logs');
 
@@ -11,6 +15,7 @@ const MAX_DEPTH = 8;
 const maxString = () => Number(process.env.OBSERVER_MAX_FIELD || 8000); // chars kept per string field
 
 // the value with long strings and arrays cut short, so one huge tool output can't bloat the log
+/** @type {(value: unknown, depth?: number, limit?: number) => unknown} */
 function truncate(value, depth = 0, limit = maxString()) {
   if (typeof value === 'string') {
     return value.length > limit ? value.slice(0, limit) + `… [+${value.length - limit} chars]` : value;
@@ -21,6 +26,7 @@ function truncate(value, depth = 0, limit = maxString()) {
     if (value.length > MAX_ARRAY_ITEMS) items.push(`… [+${value.length - MAX_ARRAY_ITEMS} items]`);
     return items;
   }
+  /** @type {Record<string, unknown>} */
   const truncated = {};
   for (const [key, item] of Object.entries(value)) truncated[key] = truncate(item, depth + 1, limit);
   return truncated;
@@ -31,8 +37,16 @@ function truncate(value, depth = 0, limit = maxString()) {
 // [names], toolCall? }], from scripts/hook.js); an in-process plugin names the session it runs in
 // (OBSERVER_PARENT_AGENT / OBSERVER_PARENT_SESSION). They carry on down a chain of agents, so a session can see
 // several; the server takes the one that started last, its direct parent.
+/**
+ * @param {string} ownId
+ * @param {Environment} [env]
+ * @param {Set<string> | null} [knownAgents]
+ * @param {ParentSource[]} [sources]
+ */
 function parentsFromEnvironment(ownId, env = process.env, knownAgents = null, sources = []) {
+  /** @type {ParentSession[]} */
   const parents = [];
+  /** @type {(agent: string, sessionId?: string, toolCallId?: string) => void} */
   const add = (agent, sessionId, toolCallId) => {
     if (!sessionId || sessionId === ownId || parents.some(parent => parent.session_id === sessionId)) return;
     parents.push(toolCallId ? { agent, session_id: sessionId, tool_call_id: toolCallId } : { agent, session_id: sessionId });
@@ -48,24 +62,27 @@ function parentsFromEnvironment(ownId, env = process.env, knownAgents = null, so
 
 // `agent`: who sends the events; `logDir`: the sessions folder; `env` and `parentSources`: where to look for the
 // sessions that started this one (see parentsFromEnvironment)
+/** @type {(options: { agent: string, logDir: string, env?: Environment, parentSources?: ParentSource[], append?: typeof appendSessionEvent }) => Recorder} */
 function createRecorder({ agent, logDir, env = process.env, parentSources = [], append = appendSessionEvent }) {
   // writes one event and returns it (null when writing failed). `sessionId`: its session; `native`: the agent's own
   // event as `{ event, data }`, kept beside the translation; `parents`: sessions known to have started this one;
   // `pid`: the agent's process, when known, and `pidStarted`: when it started (building-blocks/agent-window.js), or
   // `pidMissing`: why it is not known
+  /** @type {Recorder['record']} */
   function record(eventName, data, { sessionId, native = null, parents = [], ts = null, pid = null, pidStarted = null, pidMissing = null } = {}) {
     try {
-      const id = sessionId || (data && data.session_id) || 'unknown';
+      const id = /** @type {string} */ (sessionId || (data && data.session_id) || 'unknown');
+      /** @type {LoggedEvent} */
       const event = {
         ts: ts || new Date().toISOString(),
         event: eventName,
         session_id: id,
         agent,
         v: CONTRACT_VERSION,
-        data: truncate(data && typeof data === 'object' ? data : {}),
+        data: /** @type {Record<string, unknown>} */ (truncate(data && typeof data === 'object' ? data : {})),
       };
-      if (native) event.native = truncate(native);
-      if (Number.isInteger(pid) && pid > 0 && Number.isFinite(pidStarted) && pidStarted > 0) { event.pid = pid; event.pidStarted = pidStarted; }
+      if (native) event.native = /** @type {Record<string, unknown>} */ (truncate(native));
+      if (typeof pid === 'number' && Number.isInteger(pid) && pid > 0 && typeof pidStarted === 'number' && Number.isFinite(pidStarted) && pidStarted > 0) { event.pid = pid; event.pidStarted = pidStarted; }
       else if (pidMissing) event.pidMissing = String(pidMissing).slice(0, 500);
       const linked = parentsFromEnvironment(id, env, null, parentSources);
       for (const parent of parents) {
@@ -84,6 +101,7 @@ function createRecorder({ agent, logDir, env = process.env, parentSources = [], 
 
   // the contract's events by name, for translations: each takes the session id, the contract fields, and options
   // ({ native, parents, ts }); fields the contract doesn't name are kept as they are
+  /** @type {(eventName: EventName) => RecordNamed} */
   const named = eventName => (sessionId, fields = {}, options = {}) => record(eventName, { ...fields, session_id: sessionId, hook_event_name: eventName }, { ...options, sessionId });
   return {
     record,

@@ -2,16 +2,26 @@
 // agents send it. The one source for docs/events.md (written by scripts/events-doc.js), the event categories and
 // the tests. An agent's own events are translated into these; anything else it sends is kept, never fatal.
 'use strict';
+/** @import { EventSpec, FieldSpec, FieldValues } from './event-types' */
+const { isRecord, str } = require('./json-guards');
 
 // bumped when a field or event is renamed or removed (adding one is free); stored on each event as `v`
 const CONTRACT_VERSION = 1;
 
 // a field: its type ('string' | 'number' | 'boolean' | 'object' | 'array' | 'any'), whether every event of its kind
 // has it, and what it holds
-const field = (type, about, required = false) => ({ type, required, about });
+/**
+ * @template {keyof FieldValues} Type
+ * @template {boolean} [Required=false]
+ * @param {Type} type
+ * @param {string} about
+ * @param {Required} [required]
+ */
+const field = (type, about, required = /** @type {Required} */ (false)) => ({ type, required, about });
 
 // a thinking level as the agents send it (a name, or Claude Code's `{ level }`) → its name, or null
-const effortLevel = effort => (typeof effort === 'string' ? effort || null : typeof effort?.level === 'string' ? effort.level || null : null);
+/** @type {(effort: unknown) => string | null} */
+const effortLevel = effort => (typeof effort === 'string' ? effort || null : isRecord(effort) ? str(effort.level) || null : null);
 
 // the line the log holds for one event
 const ENVELOPE = {
@@ -176,16 +186,19 @@ const EVENTS = {
   },
 };
 
+/** @type {Record<keyof FieldValues, (value: unknown) => boolean>} */
 const TYPE_CHECKS = {
   string: value => typeof value === 'string',
   number: value => typeof value === 'number' && Number.isFinite(value),
   boolean: value => typeof value === 'boolean',
-  object: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+  object: isRecord,
   array: value => Array.isArray(value),
   any: () => true,
 };
 
+/** @type {(fields: Record<string, FieldSpec>, values: Record<string, unknown>, at: string) => string[]} */
 function fieldProblems(fields, values, at) {
+  /** @type {string[]} */
   const problems = [];
   for (const [name, spec] of Object.entries(fields)) {
     const value = values[name];
@@ -198,12 +211,13 @@ function fieldProblems(fields, values, at) {
 
 // what is wrong with an event, as a list of sentences (empty: it follows the contract). Events the contract doesn't
 // know only need a valid envelope: agents add events, and they are kept.
+/** @type {(event: unknown) => string[]} */
 function eventProblems(event) {
-  if (!TYPE_CHECKS.object(event)) return ['the event is not an object'];
+  if (!isRecord(event)) return ['the event is not an object'];
   const problems = fieldProblems(ENVELOPE, event, '');
   if (typeof event.ts === 'string' && Number.isNaN(Date.parse(event.ts))) problems.push('ts is not a date');
-  const known = EVENTS[event.event];
-  if (known && TYPE_CHECKS.object(event.data)) problems.push(...fieldProblems(known.fields, event.data, 'data.'));
+  const known = /** @type {Record<string, EventSpec>} */ (EVENTS)[String(event.event)];
+  if (known && isRecord(event.data)) problems.push(...fieldProblems(known.fields, event.data, 'data.'));
   return problems;
 }
 
