@@ -9,7 +9,10 @@ const mcpServerOf = tool => splitMcpToolName(tool.name)?.[0] || '';
 /** @type {<Entry>(list: Entry[], lengthOf: (entry: Entry) => number) => number} */
 const sumLengths = (list, lengthOf) => list.reduce((sum, entry) => sum + lengthOf(entry), 0);
 
-/** @param {ContextPrelude} prompt @param {string} idPrefix */
+/**
+ * @param {ContextPrelude} prompt
+ * @param {string} idPrefix
+ */
 function systemPromptCardHtml(prompt, idPrefix) {
   const system = /** @type {string} */ (prompt.system);
   const size = `${escapeHtml(TEXT.charsN(formatCompactNumber(system.length)))} · ${approxTokensLabel(system.length)}`;
@@ -17,7 +20,10 @@ function systemPromptCardHtml(prompt, idPrefix) {
 }
 
 // built-in tools first, then each MCP server's, largest first
-/** @param {ContextPrelude} prompt @param {string} idPrefix */
+/**
+ * @param {ContextPrelude} prompt
+ * @param {string} idPrefix
+ */
 function toolDefinitionsCardHtml(prompt, idPrefix) {
   const definitions = /** @type {ContextToolDefinition[]} */ (prompt.tools);
   const groups = groupEntries(definitions.map((tool, index) => ({ ...tool, index })), mcpServerOf, toolDefinitionLength);
@@ -36,10 +42,16 @@ function toolDefinitionsCardHtml(prompt, idPrefix) {
     cardHeader({ icon: `${iconSvg('other')} `, title: escapeHtml(TEXT.toolDefs), note, size: approxTokensLabel(sumLengths(definitions, toolDefinitionLength)) }), body);
 }
 
-/** @param {ContextInstructionFile[]} files @param {string} idPrefix */
+/**
+ * @param {ContextInstructionFile[]} files
+ * @param {string} idPrefix
+ */
 function instructionsCardHtml(files, idPrefix) {
   const note = escapeHtml(files.map(file => file.path.split(/[\\/]/).pop()).join(', '));
-  /** @param {ContextInstructionFile} file @param {number} index */
+  /**
+   * @param {ContextInstructionFile} file
+   * @param {number} index
+   */
   const fileCard = (file, index) => contextCardHtml(idPrefix + 'ins.' + index, 'tdef',
     `<b class="mono">${escapeHtml(file.path)}</b> <span class="muted">${escapeHtml(/** @type {Record<string, string>} */ (INSTRUCTION_KINDS)[/** @type {string} */ (file.type)] || file.type || '')}</span><span class="grow"></span><span class="sz">${approxTokensLabel(textLength(file.content))}</span>`,
     preText(file.content));
@@ -53,12 +65,18 @@ function instructionsCardHtml(files, idPrefix) {
 const pluginOfSkill = skill => (skill.name.includes(':') ? skill.name.slice(0, skill.name.indexOf(':')) : '');
 const CLAUDE_AI_SKILLS_PLUGIN = 'anthropic-skills';
 
-/** @param {ListedName[]} skills @param {string} idPrefix */
+/**
+ * @param {ListedName[]} skills
+ * @param {string} idPrefix
+ */
 function skillsCardHtml(skills, idPrefix) {
   const groups = groupEntries(skills, pluginOfSkill, skill => listingLength([skill]));
   const plugins = groups.filter(([plugin]) => plugin).length;
   const note = `${escapeHtml(countOf(skills.length, 'skill'))}${plugins ? ` · ${escapeHtml(countOf(plugins, 'plugin'))}` : ''}`;
-  /** @param {string} plugin @param {ListedName[]} list */
+  /**
+   * @param {string} plugin
+   * @param {ListedName[]} list
+   */
   const groupNote = (plugin, list) => `${plugin === CLAUDE_AI_SKILLS_PLUGIN ? TEXT.claudeSync + ' · ' : plugin ? TEXT.pluginLc + ' · ' : ''}${countOf(list.length, 'skill')}`;
   /** @type {(plugin: string) => (skill: ListedName) => string} */
   const skillLine = plugin => skill => `<div><b class="mono">${escapeHtml(plugin ? skill.name.slice(plugin.length + 1) : skill.name)}</b>${skill.description ? ` <span class="muted">${escapeHtml(skill.description)}</span>` : ''}</div>`;
@@ -70,9 +88,15 @@ function skillsCardHtml(skills, idPrefix) {
 }
 
 // subagent types: one section each, its description inside
-/** @param {ListedName[]} agents @param {string} idPrefix */
+/**
+ * @param {ListedName[]} agents
+ * @param {string} idPrefix
+ */
 function subagentTypesCardHtml(agents, idPrefix) {
-  /** @param {ListedName} agent @param {number} index */
+  /**
+   * @param {ListedName} agent
+   * @param {number} index
+   */
   const agentCard = (agent, index) => contextCardHtml(idPrefix + 'agents.' + index, 'tdef',
     `<b class="mono">${escapeHtml(agent.name)}</b> <span class="muted">${escapeHtml(shorten(agent.description, 100))}</span><span class="grow"></span><span class="sz">${approxTokensLabel(listingLength([agent]))}</span>`,
     agent.description ? preText(agent.description) : `<div class="muted">${escapeHtml(TEXT.noDescription)}</div>`);
@@ -81,9 +105,15 @@ function subagentTypesCardHtml(agents, idPrefix) {
     agents.map(agentCard).join(''));
 }
 
-/** @param {ListedName[]} servers @param {string} idPrefix */
+/**
+ * @param {ListedName[]} servers
+ * @param {string} idPrefix
+ */
 function mcpInstructionsCardHtml(servers, idPrefix) {
-  /** @param {ListedName} server @param {number} index */
+  /**
+   * @param {ListedName} server
+   * @param {number} index
+   */
   const serverCard = (server, index) => contextCardHtml(idPrefix + 'mcp.' + index, 'tdef',
     `<b class="mono">${escapeHtml(server.name)}</b><span class="grow"></span><span class="sz">${approxTokensLabel(textLength(server.description))}</span>`, preText(server.description));
   return contextCardHtml(idPrefix + 'mcp', 'sys',
@@ -92,7 +122,11 @@ function mcpInstructionsCardHtml(servers, idPrefix) {
 }
 
 // deferred tool names by MCP server (built-in first); a server that failed to connect shows its error
-/** @param {ContextPrelude} prompt @param {ContextDeferredTools} deferred @param {string} idPrefix */
+/**
+ * @param {ContextPrelude} prompt
+ * @param {ContextDeferredTools} deferred
+ * @param {string} idPrefix
+ */
 function deferredToolGroupsHtml(prompt, deferred, idPrefix) {
   const groups = groupEntries(deferred.tools, mcpServerOf, tool => textLength(tool.name));
   for (const failed of deferred.failedMcp) if (!groups.some(([server]) => server === failed.name)) groups.push([failed.name, []]);
@@ -112,7 +146,10 @@ function deferredToolGroupsHtml(prompt, deferred, idPrefix) {
   }).join('');
 }
 
-/** @param {ContextPrelude} prompt @param {string} idPrefix */
+/**
+ * @param {ContextPrelude} prompt
+ * @param {string} idPrefix
+ */
 function deferredToolsCardHtml(prompt, idPrefix) {
   const deferred = /** @type {ContextDeferredTools} */ (prompt.deferred);
   const loaded = deferred.tools.filter(tool => isDeferredToolLoaded(prompt, tool)).length;
@@ -126,7 +163,11 @@ function deferredToolsCardHtml(prompt, idPrefix) {
 const contextNoteHtml = text => `<div class="cxnote muted">${escapeHtml(text)}</div>`;
 
 // everything above the conversation; `isMainAgent`: the session itself (notes on what is missing), not a subagent
-/** @param {ContextPrelude} prompt @param {string} idPrefix @param {boolean} isMainAgent */
+/**
+ * @param {ContextPrelude} prompt
+ * @param {string} idPrefix
+ * @param {boolean} isMainAgent
+ */
 function contextPreludeHtml(prompt, idPrefix, isMainAgent) {
   let html = '';
   const contextNote = agentContextNote(prompt.agent); // an agent whose session file is read with caveats (Codex)

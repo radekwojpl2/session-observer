@@ -3,9 +3,16 @@
 // card's meta line and its raw hook payload.
 // collapsible sections of the Details panel; which ones you closed is remembered across turns and reloads
 const detailSectionOpen = savedRecord(SETTING_KEYS.detailSections, isBoolean);
-/** @param {string} id */
+/**
+ * @param {string} id
+ * @param {boolean} [openByDefault]
+ */
 const isDetailSectionOpen = (id, openByDefault = true) => detailSectionOpen[id] ?? openByDefault;
-/** @param {string} id @param {string} title @param {string} body */
+/**
+ * @param {string} id
+ * @param {string} title
+ * @param {string} body
+ */
 const detailSectionHtml = (id, title, body) =>
   `<details class="dsec" data-dsec="${id}"${isDetailSectionOpen(id) ? ' open' : ''}><summary class="lbl2">${title}</summary>${body}</details>`;
 
@@ -29,7 +36,11 @@ const COMMON_HOOK_FIELDS = new Set(['session_id', 'transcript_path', 'cwd', 'hoo
 /** @param {...string} fields */
 const fieldsShownElsewhere = (...fields) => new Set([...COMMON_HOOK_FIELDS, ...fields]);
 // a whole card: its body, a meta line (time, agent, effort, mode, seq) and, by default, the event's raw payload
-/** @param {DashboardEvent} event @param {string} body @param {string | null} [footer] */
+/**
+ * @param {DashboardEvent} event
+ * @param {string} body
+ * @param {string | null} [footer]
+ */
 function eventCardHtml(event, body, footer) {
   const data = event.data || {};
   const agent = data.agent_type ? `${TEXT.subagentLc} ${data.agent_type}` : data.subagent ? TEXT.subagentLc : TEXT.mainAgentLc;

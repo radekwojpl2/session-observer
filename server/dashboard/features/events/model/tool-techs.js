@@ -23,5 +23,8 @@ function techsOfToolCall(tool, input) {
 }
 
 // the first of them (the one a Route stop is drawn with), or null
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 const firstTechOfToolCall = (tool, input) => techsOfToolCall(tool, input)[0] || null;

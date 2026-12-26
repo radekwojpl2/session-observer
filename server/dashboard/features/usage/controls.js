@@ -1,7 +1,11 @@
 'use strict';
 // Session Observer dashboard — Usage, the controls: the period, the grouping and the measure (each kept in the
 // browser), a session that opens its Overview, loading older days, and the tooltips of its chart and lists.
-/** @param {'period' | 'grouping' | 'measure'} field @param {string | number} value @param {string} settingKey */
+/**
+ * @param {'period' | 'grouping' | 'measure'} field
+ * @param {string | number} value
+ * @param {string} settingKey
+ */
 function setUsageChoice(field, value, settingKey) {
   Object.assign(usageView, { [field]: value });
   storage.set(settingKey, String(value));

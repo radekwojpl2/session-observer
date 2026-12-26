@@ -3,9 +3,16 @@
 const WRITE_PREVIEW_MAX = 20000;
 const READ_PREVIEW_MAX = 1500;
 
-/** @param {unknown} before @param {unknown} after */
+/**
+ * @param {unknown} before
+ * @param {unknown} after
+ */
 function diffHtml(before, after) {
-  /** @param {unknown} text @param {string} className @param {string} marker */
+  /**
+   * @param {unknown} text
+   * @param {string} className
+   * @param {string} marker
+   */
   const linesOf = (text, className, marker) => String(text ?? '').split('\n').map(line => `<span class="${className}">${marker} ${escapeHtml(line)}</span>`).join('\n');
   return `<pre class="code diff">${linesOf(before, 'del', '-')}\n${linesOf(after, 'ins', '+')}</pre>`;
 }
@@ -30,7 +37,10 @@ function patchHtml(text) {
 }
 
 // a file's new content: JSON laid out, code coloured
-/** @param {ToolInput} input @param {string | undefined} [file] */
+/**
+ * @param {ToolInput} input
+ * @param {string | undefined} [file]
+ */
 function writtenContentHtml(input, file = input.file_path) {
   if (input.content == null) return '';
   const language = codeLanguageOfFile(file);
@@ -47,7 +57,10 @@ const questionsHtml = questions => (questions || []).map(question =>
 const subagentCallFieldsHtml = input => fieldTableHtml({ [TEXT.fields.description]: input.description, [TEXT.fields.type]: input.subagent_type, [TEXT.fields.model]: input.model }, NO_FIELDS_SKIPPED);
 
 // a tool's input, shaped per tool
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 function toolInputHtml(tool, input) {
   input = input || {};
   const fields = TEXT.fields;
@@ -87,7 +100,10 @@ function subagentResultHtml(response) {
 }
 
 // a tool's result (its PostToolUse / PostToolUseFailure), shaped per tool
-/** @param {string | null | undefined} tool @param {DashboardEvent} resultEvent */
+/**
+ * @param {string | null | undefined} tool
+ * @param {DashboardEvent} resultEvent
+ */
 function toolOutputHtml(tool, resultEvent) {
   const data = resultEvent.data || {}, response = data.tool_response;
   const noOutput = `<div class="muted">${escapeHtml(TEXT.noOutput)}</div>`;

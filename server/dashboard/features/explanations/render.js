@@ -6,7 +6,10 @@
 // only while a model is on, and on the server's machine: from another one the server takes no such request
 const canExplain = () => isModelOn() && !isRemoteDashboard();
 
-/** @param {string} sessionId @param {number} seq */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ */
 const explainButtonHtml = (sessionId, seq) => (canExplain()
   ? `<button type="button" class="xpl-btn" data-explain="${seq}" data-xsession="${escapeHtml(sessionId)}" title="${escapeHtml(TEXT.explain.title)}">✦ ${escapeHtml(TEXT.explain.button)}</button>`
   : '');
@@ -67,7 +70,10 @@ function explanationHtml(entry) {
 }
 
 // the answer shown below an error
-/** @param {string} sessionId @param {number} seq */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ */
 function explanationAtHtml(sessionId, seq) {
   const entry = explanations.get(explanationKey(sessionId, seq));
   return entry?.shown ? explanationHtml(entry) : '';

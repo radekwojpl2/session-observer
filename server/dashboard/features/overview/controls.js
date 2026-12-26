@@ -36,7 +36,11 @@ const TOOLTIP_OFFSET = { right: 14, below: 16, above: 10, windowMargin: 8 };
 // chart tooltips: one floating box for every [data-tip], here and in the Usage view (features/usage)
 /** @type {HTMLElement | null} */
 let chartTooltip = null;
-/** @param {string} text @param {number} x @param {number} y */
+/**
+ * @param {string} text
+ * @param {number} x
+ * @param {number} y
+ */
 function showChartTooltip(text, x, y) {
   chartTooltip ||= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'vtip' }));
   const tooltip = chartTooltip;
@@ -57,7 +61,10 @@ function initChartTooltips() {
   const hideCrosshairs = () => { for (const crosshair of elementById('mid').querySelectorAll('.xhair')) crosshair.style.display = 'none'; };
 
   // the context chart: the step nearest the mouse, with its time and context size
-  /** @param {HTMLElement} chart @param {MouseEvent} event */
+  /**
+   * @param {HTMLElement} chart
+   * @param {MouseEvent} event
+   */
   const showCrosshair = (chart, event) => {
     const geometry = /** @type {NonNullable<typeof contextChartGeometry>} */ (contextChartGeometry), bounds = chart.getBoundingClientRect();
     const mouseX = (event.clientX - bounds.left) * geometry.width / bounds.width;

@@ -32,7 +32,10 @@ function setAgents(list) {
   for (const set of [FILE_TOOLS, SHELL_TOOLS, COMMAND_TOOLS, SUBAGENT_CALL_TOOLS, PATCH_TOOLS, READ_TOOLS, EDIT_TOOLS, QUESTION_TOOLS]) set.clear();
   PATH_FIELDS.length = 0;
   for (const { tools } of AGENTS.values()) {
-    /** @param {Set<string>} set @param {string[] | undefined} names */
+    /**
+     * @param {Set<string>} set
+     * @param {string[] | undefined} names
+     */
     const add = (set, names) => (names || []).forEach(name => set.add(name));
     add(FILE_TOOLS, tools?.groups?.files);
     add(SHELL_TOOLS, tools?.groups?.shell);
@@ -63,7 +66,10 @@ const agentReportsContextWindow = agent => !!AGENTS.get(agentKey(agent))?.report
 const agentKeepsAutocompactBuffer = agent => AGENTS.get(agentKey(agent))?.autocompactBuffer !== false;
 // a note the agent's manifest names by TEXT key (contextNoteKey, noSystemNoteKey), in the chosen language, or null. A
 // note that is a function gets the agent's name (one text for pi and omp).
-/** @param {string | null | undefined} agent @param {AgentNoteField} field */
+/**
+ * @param {string | null | undefined} agent
+ * @param {AgentNoteField} field
+ */
 const agentNote = (agent, field) => {
   const key = AGENTS.get(agentKey(agent))?.[field];
   const text = key && TEXT[/** @type {'codexContextNote' | 'harnessNoSystem'} */ (key)];
@@ -77,7 +83,10 @@ const agentContextNote = agent => agentNote(agent, 'contextNoteKey');
 const agentKeepsInstructionsInPrompt = agent => !!AGENTS.get(agentKey(agent))?.instructionsInSystemPrompt;
 // the agent sends this event (the contract's list, from /api/agents): a number made from an event it never sends is
 // n/a for it, not 0. An agent the server did not describe is taken to send everything.
-/** @param {string | null | undefined} agent @param {string} event */
+/**
+ * @param {string | null | undefined} agent
+ * @param {string} event
+ */
 const agentSends = (agent, event) => { const events = AGENTS.get(agentKey(agent))?.events; return !Array.isArray(events) || events.includes(event); };
 /** @param {string} sessionId */
 const agentOfSession = sessionId => state.sessions.get(sessionId)?.agent || DEFAULT_AGENT;

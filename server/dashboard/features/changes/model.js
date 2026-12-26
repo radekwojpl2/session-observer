@@ -25,7 +25,11 @@ function setChangesListCollapsed(isCollapsed) {
   storage.set(SETTING_KEYS.changesList, isCollapsed ? 'collapsed' : '');
 }
 
-/** @param {string} sessionId @param {string} group @param {string} path */
+/**
+ * @param {string} sessionId
+ * @param {string} group
+ * @param {string} path
+ */
 const changesFileKey = (sessionId, group, path) => [sessionId, group, path].join('\n');
 
 // what is kept of the server's answers: gone when the server started again (its calls have new numbers) or the log did
@@ -34,7 +38,10 @@ function forgetChanges() {
   Object.assign(changesDiff, { file: null, listAt: 0, stamp: null, data: null, error: null });
 }
 
-/** @param {string} sessionId @param {string} version */
+/**
+ * @param {string} sessionId
+ * @param {string} version
+ */
 function fetchChanges(sessionId, version) {
   if (changesView.loading) return;
   changesView.loading = true;
@@ -71,7 +78,10 @@ const isUncommittedGroup = id => id === NOT_COMMITTED || id.startsWith(IN_WORKTR
 
 /** @param {Pick<SessionChanges, 'notCommitted' | 'commits'> & Partial<Pick<SessionChanges, 'worktrees'>>} options */
 function changesGroups({ notCommitted, worktrees = [], commits }) {
-  /** @param {SessionChanges['worktrees'][number]} options @param {string} id */
+  /**
+   * @param {SessionChanges['worktrees'][number]} options
+   * @param {string} id
+   */
   const uncommitted = ({ folder, branch, head, repository, files, others, left }, id) => ({ id, commit: null, folder, branch, head, repository, files: files || [], others: others || 0, left: left || 0 });
   const groups = [
     uncommitted(notCommitted, NOT_COMMITTED),
@@ -93,7 +103,10 @@ function changesGroups({ notCommitted, worktrees = [], commits }) {
 /** @type {(sessionId: string, groups: ChangesGroup[]) => ShownChange | null} */
 function shownChange(sessionId, groups) {
   const isOwnPick = changesPicked?.sessionId === sessionId;
-  /** @param {ChangesGroup | undefined} group @param {number} index */
+  /**
+   * @param {ChangesGroup | undefined} group
+   * @param {number} index
+   */
   const at = (group, index) => (group && index >= 0 ? { group, index, file: group.files[index] } : null);
   /** @param {ChangesGroup | undefined} group */
   const indexIn = group => (group ? group.files.findIndex(file => file.path === changesPicked?.path) : -1);
@@ -109,13 +122,24 @@ function shownChange(sessionId, groups) {
 }
 
 // a group is open while you have not closed it: the one with the file shown, and those you opened
-/** @param {string} sessionId @param {ChangesGroup} group @param {ShownChange | null} shown */
+/**
+ * @param {string} sessionId
+ * @param {ChangesGroup} group
+ * @param {ShownChange | null} shown
+ */
 const isChangesGroupOpen = (sessionId, group, shown) => changesGroupsOpen.get(`${sessionId} ${group.id}`) ?? group === shown?.group;
-/** @param {string} sessionId @param {string} groupId @param {boolean} open */
+/**
+ * @param {string} sessionId
+ * @param {string} groupId
+ * @param {boolean} open
+ */
 const setChangesGroupOpen = (sessionId, groupId, open) => changesGroupsOpen.set(`${sessionId} ${groupId}`, open);
 
 // reads the diff of the file shown, when it is another one, or one not committed whose list was read again
-/** @param {string} sessionId @param {ShownChange | null} shown */
+/**
+ * @param {string} sessionId
+ * @param {ShownChange | null} shown
+ */
 function refreshChangesDiff(sessionId, shown) {
   if (!shown || changesDiff.loading || shown.file.secret) return;
   const file = changesFileKey(sessionId, shown.group.id, shown.file.path);

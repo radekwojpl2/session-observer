@@ -141,7 +141,10 @@ function setViewVisible(id, visible) {
   if (id === 'analyze' && state.view === 'home') { viewNeedsDrawing = true; if (typeof scheduleRender === 'function') scheduleRender('view'); }
 }
 
-/** @param {string} id */
+/**
+ * @param {string} id
+ * @param {string} [sessionId]
+ */
 function openSessionView(id, sessionId = state.scope) {
   const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
   const canOpen = isViewShown(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession);

@@ -71,9 +71,15 @@ function priceKey(model) {
 }
 
 const PRICE_FIELDS = ['input', 'output', 'cache_read', 'cache_write', 'cache_write_1h'];
-/** @param {unknown} value @returns {value is number} */
+/**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
 const isRate = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isPrice = value => isRecord(value) && ['input', 'output'].every(name => isRate(value[name]));
 
 // a price from prices.json: input and output are needed; a missing cache price is the input price (no discount, no
@@ -97,7 +103,8 @@ function priceTable() {
   prices = { ...BUILT_IN_PRICES };
   try {
     const file = JSON.parse(fs.readFileSync(PRICES_FILE, 'utf8'));
-    for (const [model, value] of Object.entries(/** @type {object} */ (file))) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
+    if (!isRecord(file)) console.error('prices.json was not read: it is not an object of models');
+    else for (const [model, value] of Object.entries(file)) if (isPrice(value)) prices[priceKey(model)] = priceFromFile(value);
   } catch (error) {
     const { code, message } = /** @type {NodeJS.ErrnoException} */ (error);
     if (code !== 'ENOENT') console.error(`prices.json was not read: ${message}`);

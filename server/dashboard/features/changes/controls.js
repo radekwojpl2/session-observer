@@ -3,7 +3,11 @@
 // next one, and opening the turn a file comes from.
 let changesPickJustMade = false; // with ‹ or ›: the next draw brings the file into sight (render.js); one you click is in sight
 
-/** @param {string} sessionId @param {string} group @param {string} path */
+/**
+ * @param {string} sessionId
+ * @param {string} group
+ * @param {string} path
+ */
 function pickChange(sessionId, group, path) {
   // the group of the file shown until now was open because of that file: it stays open, so the list does not move
   const shown = shownChange(sessionId, changesGroups(/** @type {SessionChanges} */ (changesView.data)));
@@ -12,7 +16,10 @@ function pickChange(sessionId, group, path) {
 }
 
 // ‹ and ›: the file before or after the one shown, in its group
-/** @param {string} sessionId @param {number} by */
+/**
+ * @param {string} sessionId
+ * @param {number} by
+ */
 function stepChange(sessionId, by) {
   const shown = shownChange(sessionId, changesGroups(/** @type {SessionChanges} */ (changesView.data)));
   const next = shown?.group.files[shown.index + by];

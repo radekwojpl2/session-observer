@@ -4,7 +4,11 @@
 const SHORT_SHA = 7;
 /** @param {string} text */
 const changesMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
-/** @param {string} text */
+/**
+ * @param {string} text
+ * @param {string} [className]
+ * @param {string} [title]
+ */
 const changesTag = (text, className = '', title = '') => `<span class="chg-tag ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
 
 /** @param {number} others */
@@ -41,14 +45,24 @@ function changesTagsHtml(file) {
 const changesCountsHtml = file => (file.secret || file.binary || file.added === null ? '' : `<span class="chg-counts"><span class="ins">+${file.added}</span> <span class="del">−${file.removed}</span></span>`);
 const turnNotKnownHtml = () => changesTag(TEXT.changes.turnNotKnown, 'warn', TEXT.changes.turnNotKnownTitle);
 
-/** @param {ChangesGroup} group @param {ChangesFile} file @param {boolean} isShown */
+/**
+ * @param {ChangesGroup} group
+ * @param {ChangesFile} file
+ * @param {boolean} isShown
+ */
 function changesFileHtml(group, file, isShown) {
   return `<button type="button" class="chg-file${isShown ? ' cur' : ''}" data-chg-file="${escapeHtml(file.path)}" data-chg-group="${escapeHtml(group.id)}"${isShown ? ' aria-current="true"' : ''} title="${escapeHtml(file.path)}">`
     + `${changesPathHtml(file.path)}${file.turn ? '' : turnNotKnownHtml()}${changesTagsHtml(file)}${changesCountsHtml(file)}</button>`;
 }
 
 // graph: what graph.js draws beside the group → { row, laneCount }
-/** @param {string} sessionId @param {ChangesGroup} group @param {ShownChange | null} shown @param {SessionChanges} data @param {{ row: GraphRow, laneCount: number }} options */
+/**
+ * @param {string} sessionId
+ * @param {ChangesGroup} group
+ * @param {ShownChange | null} shown
+ * @param {SessionChanges} data
+ * @param {{ row: GraphRow, laneCount: number }} options
+ */
 function changesGroupHtml(sessionId, group, shown, data, { row, laneCount }) {
   const { commit, files, left: leftOut } = group;
   const isOpen = files.length > 0 && isChangesGroupOpen(sessionId, group, shown);
@@ -66,7 +80,10 @@ function changesGroupHtml(sessionId, group, shown, data, { row, laneCount }) {
 // ---- the diff
 
 // a text's lines as coloured HTML; a token over more than one line (a comment) is closed and opened again at each
-/** @param {string[]} lines @param {string | null} language */
+/**
+ * @param {string[]} lines
+ * @param {string | null} language
+ */
 function highlightedLines(lines, language) {
   let open = '';
   return highlightCode(lines.join('\n'), language).split('\n').map(line => {
@@ -80,7 +97,10 @@ const DIFF_MARKS = { added: '+', removed: '−', same: ' ' };
 const DIFF_CLASSES = { added: ' ins', removed: ' del', same: '' };
 
 // each side of a hunk is coloured on its own, as it was one text: the lines before, and the lines after
-/** @param {ChangesHunk} hunk @param {string | null} language */
+/**
+ * @param {ChangesHunk} hunk
+ * @param {string | null} language
+ */
 function hunkHtml(hunk, language) {
   const before = hunk.lines.filter(line => line.kind !== 'added'), after = hunk.lines.filter(line => line.kind !== 'removed');
   const beforeHtml = highlightedLines(before.map(line => line.text), language), afterHtml = highlightedLines(after.map(line => line.text), language);
@@ -95,7 +115,10 @@ function hunkHtml(hunk, language) {
 
 // ---- a binary file: the image before and after, or only its size
 
-/** @param {string} label @param {ShownSide} side */
+/**
+ * @param {string} label
+ * @param {ShownSide} side
+ */
 function previewSideHtml(label, side) {
   const text = TEXT.changes;
   const why = side.unreadable ? text.cantReadFile : side.tooLarge ? text.tooLarge : text.noPreview;
@@ -106,7 +129,10 @@ function previewSideHtml(label, side) {
 /** @param {Pick<ChangesFileDiff, 'before' | 'after'>} options */
 const binaryHtml = ({ before, after }) => `<div class="chg-preview" tabindex="0">${before ? previewSideHtml(TEXT.changes.before, before) : ''}${after ? previewSideHtml(TEXT.changes.after, after) : ''}</div>`;
 
-/** @param {string} sessionId @param {ShownChange} shown */
+/**
+ * @param {string} sessionId
+ * @param {ShownChange} shown
+ */
 function changesDiffHtml(sessionId, shown) {
   const text = TEXT.changes, { file, group } = shown;
   /** @param {string} message */
@@ -133,7 +159,10 @@ function changesTurnHtml(file) {
 // the panel as it was last drawn with its diff: it stays until the next file's diff is read, so the page does not flicker
 /** @type {{ sessionId: string | null, html: string }} */
 let lastFilePanel = { sessionId: null, html: '' };
-/** @param {string} sessionId @param {ShownChange | null} shown */
+/**
+ * @param {string} sessionId
+ * @param {ShownChange | null} shown
+ */
 function changesFilePanelHtml(sessionId, shown) {
   if (!shown) return '';
   const { file, group } = shown;
@@ -144,10 +173,17 @@ function changesFilePanelHtml(sessionId, shown) {
   return `<section class="vtile chg-diff">${html}</section>`;
 }
 
-/** @param {string} sessionId @param {ShownChange} shown */
+/**
+ * @param {string} sessionId
+ * @param {ShownChange} shown
+ */
 function changesFileHeadAndDiffHtml(sessionId, shown) {
   const { file, group, index } = shown, text = TEXT.changes;
-  /** @param {number} by @param {string} label @param {string} mark */
+  /**
+   * @param {number} by
+   * @param {string} label
+   * @param {string} mark
+   */
   const step = (by, label, mark) => `<button type="button" class="chg-step" data-chg-step="${by}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"${group.files[index + by] ? '' : ' disabled'}>${mark}</button>`;
   return `<div class="chg-fhead">${changesPathHtml(file.path)}${changesTagsHtml(file)}${changesCountsHtml(file)}<span class="grow"></span>`
     + `${changesTurnHtml(file)}<span class="chg-steps">${escapeHtml(text.fileOf(index + 1, group.files.length))} ${step(-1, text.previousFile, '‹')}${step(1, text.nextFile, '›')}</span></div>`
@@ -158,7 +194,10 @@ function changesFileHeadAndDiffHtml(sessionId, shown) {
 /** @param {boolean} isOpen */
 const listToggleHtml = isOpen => `<button type="button" class="chg-list-toggle" data-chg-list aria-expanded="${isOpen}"><span class="chg-chev" aria-hidden="true"></span>${escapeHtml(TEXT.changes.graph)}</button>`;
 
-/** @param {string} sessionId @param {SessionChanges} data */
+/**
+ * @param {string} sessionId
+ * @param {SessionChanges} data
+ */
 function changesBodyHtml(sessionId, data) {
   const groups = changesGroups(data), shown = shownChange(sessionId, groups), { notCommitted, commits } = data;
   const { rows, laneCount } = changesGraph(groups), isCollapsed = isChangesListCollapsed && !!shown;
@@ -194,7 +233,10 @@ function rememberChangesScroll(box) {
 
 /** @type {string | null} */
 let shownChangesFile = null; // the file the diff on the page is of
-/** @param {HTMLElement} box @param {ReturnType<typeof rememberChangesScroll> | undefined} before */
+/**
+ * @param {HTMLElement} box
+ * @param {ReturnType<typeof rememberChangesScroll> | undefined} before
+ */
 function restoreChangesScroll(box, before) {
   const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
   if (!list) return;

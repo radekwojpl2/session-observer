@@ -4,7 +4,10 @@
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
-/** @param {unknown} version @returns {version is string} */
+/**
+ * @param {unknown} version
+ * @returns {version is string}
+ */
 const isVersion = version => typeof version === 'string' && VERSION_PATTERN.test(version);
 // a dev build, or another prerelease
 /** @type {(version: unknown) => boolean} */

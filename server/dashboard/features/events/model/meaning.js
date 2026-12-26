@@ -19,14 +19,25 @@ function techsOfEvent(event) {
 const firstTechOfEvent = event => techsOfEvent(event)[0] || null;
 
 // the icons for a tool call: its language / tool badges when there are any, otherwise its group's icon
-/** @param {DashboardEvent} event @param {string} group @param {number | undefined} [max] */
+/**
+ * @param {DashboardEvent} event
+ * @param {string} group
+ * @param {number | undefined} [max]
+ */
 const eventIconHtml = (event, group, max) => techBadgeIcons(techsOfEvent(event), max) || iconSvg(group);
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input @param {string} group */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ * @param {string} group
+ */
 const toolIconHtml = (tool, input, group) => techBadgeIcons(techsOfToolCall(tool, input)) || iconSvg(group);
 
 const BROWSER_MCP = /chrome|browser|playwright|puppeteer/i;
 
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 function toolGroupOf(tool, input) {
   if (!tool) return 'other';
   if (SHELL_TOOLS.has(tool)) return /^\s*(git|gh)\b/.test((input && input.command) || '') ? 'git' : 'shell';

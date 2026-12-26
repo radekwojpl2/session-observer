@@ -28,7 +28,10 @@ function missionControlSessions() {
 }
 
 // a tile's state; an idle agent's with the time since its last event: "idle · 2h"
-/** @param {DashboardSession} session @param {SessionActivity} activity */
+/**
+ * @param {DashboardSession} session
+ * @param {SessionActivity} activity
+ */
 function tileStateText(session, activity) {
   const text = TEXT.sessionState[activity];
   return activity === 'idle' && session.last ? `${text} · ${formatAge(Date.now() - Date.parse(session.last))}` : text;
@@ -39,7 +42,10 @@ function tileStateText(session, activity) {
 const CONTEXT_WARN_PCT = 80, CONTEXT_MID_PCT = 50;
 /** @param {number} pct */
 const contextLevel = pct => (pct >= CONTEXT_WARN_PCT ? 'warn' : pct >= CONTEXT_MID_PCT ? 'mid' : 'ok');
-/** @param {DashboardSession} session @param {SessionActivity} activity */
+/**
+ * @param {DashboardSession} session
+ * @param {SessionActivity} activity
+ */
 function tileFactsHtml(session, activity) {
   /** @type {string[]} */
   const facts = [];
@@ -87,7 +93,11 @@ function screenModeSwitchHtml() {
 /** @param {ScreenText} screen */
 function screenTextHtml(screen) {
   const [cursorX, cursorY] = screen.cursor || [-1, -1];
-  /** @param {string} text @param {number} colors */
+  /**
+   * @param {string} text
+   * @param {number} colors
+   * @param {string} [extra]
+   */
   const runHtml = (text, colors, extra = '') => {
     const foreground = colors & 15, background = colors >> 4;
     const classes = [foreground !== 7 && `t-f${foreground}`, background !== 0 && `t-b${background}`, extra].filter(Boolean).join(' ');

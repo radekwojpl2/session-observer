@@ -22,14 +22,23 @@ const lastAlertActivity = new Map(); // session id → its activity at the last 
 /** @type {Set<string>} */
 const alertedCrossingKeys = new Set(); // the context crossings already seen
 
-/** @param {DashboardSession} session @param {SessionWait} wait */
+/**
+ * @param {DashboardSession} session
+ * @param {SessionWait} wait
+ */
 const alertWaitKey = (session, wait) => [session.id, wait.kind, wait.tool || '', wait.agentId ?? '', wait.since || ''].join('|');
 // (by time, not seq: a restarted server numbers the events again)
-/** @param {DashboardSession} session @param {ContextCrossing} crossing */
+/**
+ * @param {DashboardSession} session
+ * @param {ContextCrossing} crossing
+ */
 const alertCrossingKey = (session, crossing) => [session.id, crossing.threshold, crossing.ts].join('|');
 
 // the context crossings of a session not seen before that are still recent
-/** @param {DashboardSession} session @param {number} now */
+/**
+ * @param {DashboardSession} session
+ * @param {number} now
+ */
 function freshContextCrossings(session, now) {
   /** @type {ContextCrossing[]} */
   const fresh = [];
@@ -43,7 +52,10 @@ function freshContextCrossings(session, now) {
 }
 
 // the alerts due now: [{ session, kind: 'needsYou', waits } | { session, kind: 'done' } | { session, kind: 'context', crossing }]
-/** @param {DashboardSession[]} sessions */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {number} [now]
+ */
 function newAlerts(sessions, now = Date.now()) {
   /** @type {DashboardAlert[]} */
   const due = [];

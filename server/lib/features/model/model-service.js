@@ -26,11 +26,20 @@ const TEST_TIMEOUT_MS = 60000;
 
 const DEFAULT_LANGUAGE = 'en'; // the dashboard's language when the settings were saved: the language of the summaries
 const OFF = { provider: 'off', url: '', model: '', key: '', contextTokens: CONTEXT_TOKENS.default, language: DEFAULT_LANGUAGE };
-/** @param {unknown} code @returns {code is string} */
+/**
+ * @param {unknown} code
+ * @returns {code is string}
+ */
 const isLanguage = code => typeof code === 'string' && /^[a-z]{2}$/.test(code);
-/** @param {unknown} id @returns {id is string} */
+/**
+ * @param {unknown} id
+ * @returns {id is string}
+ */
 const isProvider = id => typeof id === 'string' && Object.hasOwn(PROVIDERS, id);
-/** @param {unknown} tokens @returns {tokens is number} */
+/**
+ * @param {unknown} tokens
+ * @returns {tokens is number}
+ */
 const isContextSize = tokens => typeof tokens === 'number' && Number.isInteger(tokens) && tokens >= CONTEXT_TOKENS.min && tokens <= CONTEXT_TOKENS.max;
 // the settings that change where the requests go, and how
 /** @type {(keyof ModelSettings)[]} */

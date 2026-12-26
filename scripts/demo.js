@@ -40,7 +40,11 @@ const SUBAGENT_TOOLS = [
 const SUBAGENT_TASKS = ['find all route handlers', 'check how auth middleware is wired', 'list existing tests for routes'];
 const FAILURE_RATE = 0.08;
 
-/** @template Item @param {Item[]} list @returns {Item} */
+/**
+ * @template Item
+ * @param {Item[]} list
+ * @returns {Item}
+ */
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 /** @type {(low: number, high: number) => number} */
 const randomBetween = (low, high) => low + Math.random() * (high - low);
@@ -60,7 +64,10 @@ function transcriptResponse(ts, tools, stopReason, usage, extra = {}) {
 }
 
 // a made-up session: writes its hook events to the log and its model steps to its transcript
-/** @param {string} id @param {string} project */
+/**
+ * @param {string} id
+ * @param {string} project
+ */
 function createSession(id, project) {
   const cwd = `D:/git/${project}`;
   const transcript = path.join(DEMO_DIR, 'projects', `${id}.jsonl`);
@@ -68,14 +75,23 @@ function createSession(id, project) {
   let contextTokens = 18000;
   return {
     id, cwd, transcript,
-    /** @param {number} ts @param {string} event @param {Record<string, unknown>} [data] */
+    /**
+     * @param {number} ts
+     * @param {string} event
+     * @param {Record<string, unknown>} [data]
+     */
     hook(ts, event, data = {}) {
       const payload = { session_id: id, transcript_path: transcript, cwd, hook_event_name: event, ...data };
       const time = new Date(ts).toISOString();
       appendSessionEvent(SESSION_LOG_DIR, id, time, JSON.stringify({ ts: time, event, session_id: id, data: payload }) + '\n');
     },
     // a subagent's model step: its own transcript under <session>/subagents/, as Claude Code writes it
-    /** @param {number} ts @param {string} agentId @param {string[]} tools @param {string} [stopReason] */
+    /**
+     * @param {number} ts
+     * @param {string} agentId
+     * @param {string[]} tools
+     * @param {string} [stopReason]
+     */
     subagentStep(ts, agentId, tools, stopReason = 'tool_use') {
       const file = path.join(path.dirname(transcript), id, 'subagents', `agent-${agentId}.jsonl`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -83,7 +99,11 @@ function createSession(id, project) {
       fs.appendFileSync(file, transcriptResponse(ts, tools, stopReason, usage, { isSidechain: true, agentId }));
     },
     // a main-agent model step; the context grows a little with each one
-    /** @param {number} ts @param {string[]} tools @param {string} [stopReason] */
+    /**
+     * @param {number} ts
+     * @param {string[]} tools
+     * @param {string} [stopReason]
+     */
     step(ts, tools, stopReason = 'tool_use') {
       contextTokens += 1500 + Math.floor(Math.random() * 4000);
       const usage = { input_tokens: 3, output_tokens: 120 + Math.floor(Math.random() * 900), cache_read_input_tokens: contextTokens - 1200, cache_creation_input_tokens: 1200 };

@@ -21,7 +21,10 @@ function analyzeSessionId() {
   return state.sessions.size === 1 ? [...state.sessions.keys()][0] : null;
 }
 
-/** @param {string} sessionId @param {string} version */
+/**
+ * @param {string} sessionId
+ * @param {string} version
+ */
 function fetchAnalyzeSummary(sessionId, version) {
   if (analyzeView.loading) return;
   analyzeView.loading = true;
@@ -35,7 +38,10 @@ function fetchAnalyzeSummary(sessionId, version) {
 
 // The compaction and turn picked for this session: the first compaction (or, without one, when to compact) and the
 // last turn until one is picked. compaction: null is "when to compact" (the picker's 0), for the whole session.
-/** @param {string} sessionId @param {AnalyzedSession | null} data */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzedSession | null} data
+ */
 function analyzeChoiceFor(sessionId, data) {
   if (analyzeChoice.sessionId !== sessionId) analyzeChoice = { sessionId, compaction: 1, turn: null };
   const compactions = data?.compactions || [];
@@ -54,7 +60,10 @@ function analyzeChoiceFor(sessionId, data) {
 const analyzeReports = { sessionId: null, list: [], loaded: false };
 /** @type {OpenReport | null} */
 let openReport = null; // { sessionId, kind }
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 const reportPath = (sessionId, kind) => serverUrl('PUT /api/sessions/<id>/analyses/<kind>', { id: sessionId, kind });
 
 /** @param {string} sessionId */
@@ -71,7 +80,10 @@ function fetchAnalyzeReports(sessionId) {
     .finally(() => { viewNeedsDrawing = true; });
 }
 
-/** @param {string | null | undefined} sessionId @param {string} kind */
+/**
+ * @param {string | null | undefined} sessionId
+ * @param {string} kind
+ */
 const reportOf = (sessionId, kind) => (analyzeReports.sessionId === sessionId ? analyzeReports.list.find(report => report.kind === kind) : null);
 
 // what a report is about, in the page's language
@@ -91,9 +103,15 @@ const REPORTS_SEEN_MAX = 300;
 let reportsSeen = null;
 const forgetSeenReports = () => { reportsSeen = null; };
 const seenReports = () => (reportsSeen ??= savedRecord(SETTING_KEYS.reportsSeen, isString));
-/** @param {string} sessionId @param {AnalyzeReport} report */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzeReport} report
+ */
 const isReportNew = (sessionId, report) => seenReports()[`${sessionId}/${report.kind}`] !== report.savedAt;
-/** @param {string} sessionId @param {AnalyzeReport} report */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzeReport} report
+ */
 function markReportSeen(sessionId, report) {
   const key = `${sessionId}/${report.kind}`;
   if (seenReports()[key] === report.savedAt) return;
@@ -113,13 +131,22 @@ function markReportSeen(sessionId, report) {
 const analyzeWaiting = new Map();
 const ANALYZE_COPIED_MS = 1500; // how long Copy says "Copied"
 const ANALYZE_WAIT_MAX_MS = 30 * 60 * 1000;
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 const copiedAt = (sessionId, kind) => analyzeWaiting.get(sessionId + ' ' + kind)?.at || 0;
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 const markCopied = (sessionId, kind) => analyzeWaiting.set(sessionId + ' ' + kind, { at: Date.now(), before: reportOf(sessionId, kind)?.savedAt ?? null });
 
 // the waits whose reports are in a session's list, which came after the prompt was copied: over
-/** @param {string} sessionId @param {AnalyzeReport[]} reports */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzeReport[]} reports
+ */
 function forgetArrivedWaits(sessionId, reports) {
   for (const report of reports) {
     const key = sessionId + ' ' + report.kind;
@@ -130,7 +157,10 @@ function forgetArrivedWaits(sessionId, reports) {
 let analyzePromptShown = null; // the prompt whose text is shown under the cards: 'session', 'compaction' or 'turn'
 
 // where the report a prompt asks for stands: 'waiting' (copied, not come yet), 'ready' or 'none'
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 function reportStatus(sessionId, kind) {
   const report = reportOf(sessionId, kind);
   const waiting = analyzeWaiting.get(sessionId + ' ' + kind);
@@ -142,7 +172,10 @@ function reportStatus(sessionId, kind) {
 // every session's reports, newest first ({ sessionId, kind, savedAt, bytes }), for Home; null until read
 /** @type {{ list: SessionAnalyzeReport[] | null }} */
 const allReports = { list: null };
-/** @param {AnalyzeReport} a @param {AnalyzeReport} b */
+/**
+ * @param {AnalyzeReport} a
+ * @param {AnalyzeReport} b
+ */
 const byNewest = (a, b) => b.savedAt.localeCompare(a.savedAt);
 
 function fetchAllReports() {
@@ -183,14 +216,24 @@ function takeAnalyzeReports({ id, reports }) {
 }
 
 // ---- the prompts
-/** @param {string} sessionId */
+/**
+ * @param {string} sessionId
+ * @param {string} [query]
+ */
 const exportPath = (sessionId, query = '') => `/api/export?session=${encodeURIComponent(sessionId)}${query}`;
 // the curl line the agent runs; from another machine it needs the server's OBSERVER_TOKEN
 const tokenHeader = () => (isRemoteDashboard() ? ' -H "Authorization: Bearer <OBSERVER_TOKEN>"' : '');
-/** @param {string} sessionId */
+/**
+ * @param {string} sessionId
+ * @param {string} [query]
+ */
 const exportCurl = (sessionId, query = '') => `curl -s${tokenHeader()} "${location.origin}${exportPath(sessionId, query)}"`;
 // the curl line that sends the report back: a write needs this server's Origin (features/web/request-guard.js)
-/** @param {string} sessionId @param {string} kind @param {string} file */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ * @param {string} file
+ */
 const reportCurl = (sessionId, kind, file) => `curl -s -X PUT --data-binary "@<temp folder>/${file}" -H "Content-Type: text/html"` +
   ` -H "Origin: ${location.origin}"${tokenHeader()} "${location.origin}${reportPath(sessionId, kind)}"`;
 
@@ -219,10 +262,17 @@ skill, and what a machine can check in a check or a hook. Prefer fixing a check 
 // dashboard, which shows it in the Analyze view with its links working (a terminal shows a link's whole address, or
 // none it can click). kind: what it is about ("session", "compaction-<n>", "turn-<n>"); a new report of a kind
 // replaces the last.
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 const reportFileName = (sessionId, kind) => `session-analysis-${String(sessionId).replace(/[^\w-]/g, '').slice(0, 8)}-${kind}.html`;
 // profile: the preference profile the prompt carries (preferences/model.js), or null for "None"
-/** @param {string} sessionId @param {string} kind @param {AnalyzeProfile | null} [profile] */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ * @param {AnalyzeProfile | null} [profile]
+ */
 const REPORT = (sessionId, kind, profile = null) => `${profile ? `${reportOpening(profile)}
 ${reportTypesLine(profile)}` : `Report a table, ranked by estimated saving, with these columns:
 - type: check, pointer, rule, removal, skill, hook, permission, tool, information, compaction, prompt habit, or model/effort;`}

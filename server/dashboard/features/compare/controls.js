@@ -45,7 +45,10 @@ function toggleCompareWide() {
 }
 
 // a step's details, under the comparison; the same step again closes them
-/** @param {string} sessionId @param {number} seq */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ */
 function openCompareDrill(sessionId, seq) {
   compareDrill = compareDrill?.sessionId === sessionId && compareDrill.seq === seq ? null : { sessionId, seq };
   markViewDirty();

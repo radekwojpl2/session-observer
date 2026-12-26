@@ -35,6 +35,8 @@ jobs:
       - name: Run tests with coverage
         run: |
           mkdir -p .qodana/code-coverage
+          # the servers the tests stop write their coverage too
+          export NODE_OPTIONS="--require $PWD/test/coverage-on-stop.js"
           node --test --experimental-test-coverage \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=lcov --test-reporter-destination=.qodana/code-coverage/lcov.info \

@@ -36,7 +36,10 @@ function modelChoicesHtml() {
   };
 }
 
-/** @param {ModelState} answer @param {ModelDraft} draft */
+/**
+ * @param {ModelState} answer
+ * @param {ModelDraft} draft
+ */
 function modelFormHtml(answer, draft) {
   const text = TEXT.modelSettings, off = draft.provider === 'off', remote = isRemoteDashboard(), busy = !!modelConnectionView.busy;
   const providers = Object.keys(answer.providers).map(id => `<option value="${id}"${id === draft.provider ? ' selected' : ''}>${escapeHtml(/** @type {Record<string, string>} */ (text.providers)[id] || id)}</option>`).join('');

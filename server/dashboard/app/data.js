@@ -109,7 +109,7 @@ function connectLiveUpdates() {
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
     scheduleRender('mid');
-    requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
+    void requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   onLiveMessage(stream, 'session', session => {
     const previous = state.sessions.get(session.id)?.observedContext;
@@ -202,12 +202,12 @@ function resetView() {
 
 async function loadSessions() {
   try {
-    const [sessions, history, agents] = await Promise.all([answerOrThrow('GET /api/sessions', {}), answerOrThrow('GET /api/history', {}), answerOrThrow('GET /api/agents', {})]);
+    const [sessions, history, agents] = await Promise.all([answerOrThrow('GET /api/sessions', {}), askServer('GET /api/history', {}), answerOrThrow('GET /api/agents', {})]);
     setAgents(agents);
     renderAgentColors();
     renderAgentFilterOptions();
     state.sessions = new Map(sessions.map(session => [session.id, session]));
-    state.history = history;
+    if (history.answer) state.history = history.answer; // the sessions show without it too
   } catch { /* server down */ }
   checkAlerts(); // the first call only records what already waits
 }

@@ -156,7 +156,9 @@ function takeModelState(answer) {
   const saved = modelConnectionView.answer;
   setModelAnswer(answer);
   if (!modelConnectionView.draft || !saved) return;
-  const changedElsewhere = /** @type {const} */ (['provider', 'url', 'model', 'contextTokens']).some(field => saved[field] !== answer[field]);
+  /** @type {('provider' | 'url' | 'model' | 'contextTokens')[]} */
+  const fields = ['provider', 'url', 'model', 'contextTokens'];
+  const changedElsewhere = fields.some(field => saved[field] !== answer[field]);
   if (changedElsewhere && !modelConnectionView.busy) modelConnectionView.draft = draftFromAnswer(answer);
   if (changedElsewhere) renderModelDialog();
   else renderModelStatus();

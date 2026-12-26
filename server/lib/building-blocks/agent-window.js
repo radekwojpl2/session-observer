@@ -19,9 +19,15 @@ const processParents = pid => (process.platform === 'linux' ? require('./process
 // the programs between an agent and the hook command it runs: they are skipped on the way up to the agent
 const SHELLS = new Set(['cmd', 'conhost', 'powershell', 'pwsh', 'wsl', 'sh', 'bash', 'dash', 'zsh', 'fish', 'ksh', 'csh', 'tcsh', 'login', 'env']);
 
-/** @param {unknown} pid @returns {pid is number} */
+/**
+ * @param {unknown} pid
+ * @returns {pid is number}
+ */
 const isProcessId = pid => typeof pid === 'number' && Number.isInteger(pid) && pid > 0;
-/** @param {unknown} started @returns {started is number} */
+/**
+ * @param {unknown} started
+ * @returns {started is number}
+ */
 const isStartTime = started => typeof started === 'number' && Number.isFinite(started) && started > 0;
 // how far apart two readings of one process's start may be: macOS gives it to the second
 const START_TOLERANCE_MS = 3000;

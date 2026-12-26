@@ -27,14 +27,20 @@ const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all'
 /** @param {string | null | undefined} iso */
 const timeMs = iso => (iso ? Date.parse(iso) : NaN);
 // a session's span: its first event, and its last one, or now while it goes on (an idle agent's ended when it went quiet)
-/** @param {DashboardSession} session @param {number} now */
+/**
+ * @param {DashboardSession} session
+ * @param {number} now
+ */
 function sessionSpanMs(session, now) {
   const start = timeMs(session.started) || timeMs(session.last) || now;
   return { start, end: isQuietSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
 }
 
 // the axis: { from, to, marks: [{ at, label }] }
-/** @param {DashboardSession[]} sessions @param {number} now */
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {number} now
+ */
 function homeAxis(sessions, now) {
   const span = currentHomeSpan();
   const earliest = Math.min(now - HOUR_MS, ...sessions.map(session => sessionSpanMs(session, now).start));
@@ -56,11 +62,18 @@ function homeAxis(sessions, now) {
   return { from, to: now, marks: marks.filter(mark => (now - mark.at) / (now - from) > 0.06 && (mark.at - from) / (now - from) > 0.02) };
 }
 
-/** @param {TimelineAxis} axis @param {number} ms */
+/**
+ * @param {TimelineAxis} axis
+ * @param {number} ms
+ */
 const axisPct = (axis, ms) => (Math.min(Math.max(ms, axis.from), axis.to) - axis.from) / (axis.to - axis.from) * 100;
 /** @param {number} value */
 const pctText = value => `${value.toFixed(2)}%`;
-/** @param {TimelineAxis} axis @param {number} start @param {number} end */
+/**
+ * @param {TimelineAxis} axis
+ * @param {number} start
+ * @param {number} end
+ */
 const barStyle = (axis, start, end) => `left:${pctText(axisPct(axis, start))};width:calc(${pctText(axisPct(axis, end) - axisPct(axis, start))} + 2px)`;
 
 // a time on the card: hours and minutes, with the day when it is not today
@@ -71,7 +84,13 @@ function cardTime(ms) {
 }
 
 // the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
-/** @param {DashboardSession} session @param {{ start: number, end: number }} span @param {DashboardSession | null | undefined} parent @param {string} id @param {string} place */
+/**
+ * @param {DashboardSession} session
+ * @param {{ start: number, end: number }} span
+ * @param {DashboardSession | null | undefined} parent
+ * @param {string} id
+ * @param {string} place
+ */
 function timelineCardHtml(session, span, parent, id, place) {
   const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
   const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
@@ -87,7 +106,11 @@ function timelineCardHtml(session, span, parent, id, place) {
 
 // a session's subagents, on one row under it: each a thin line from its start to its end, in as few lines as they fit
 // without overlapping; the label says how many, and how many run
-/** @param {DashboardSession} session @param {TimelineAxis} axis @param {number} now */
+/**
+ * @param {DashboardSession} session
+ * @param {TimelineAxis} axis
+ * @param {number} now
+ */
 function subagentRowHtml(session, axis, now) {
   const list = (session.subagentList || []).filter(subagent => subagent.started)
     .map(subagent => ({ subagent, start: timeMs(subagent.started), end: subagent.ended ? timeMs(subagent.ended) : now, lane: 0 }))
@@ -168,7 +191,10 @@ function homeTimelineHtml(shown) {
   const earlier = shown.length - inView.length;
   const { top, startedUnder } = homeStartedTree(inView);
   const projects = projectTree(top);
-  /** @param {DashboardSession} a @param {DashboardSession} b */
+  /**
+   * @param {DashboardSession} a
+   * @param {DashboardSession} b
+   */
   const byStart = (a, b) => sessionSpanMs(a, now).start - sessionSpanMs(b, now).start;
   // a session with those nested under it, at every depth
   /** @param {DashboardSession} session */

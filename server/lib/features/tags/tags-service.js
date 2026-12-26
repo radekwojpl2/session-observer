@@ -43,7 +43,10 @@ const endedTurns = session => (session.busy ? session.turns - 1 : session.turns)
 
 // a session the model tags: one with a prompt whose turn has ended, and no subagent's. It can be in its next turn by
 // the time the model is free.
-/** @param {Session | undefined} session @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @returns {session is Session}
+ */
 const isTaggable = session => !!session && endedTurns(session) > 0 && !parentOf(session, sessions);
 
 // the stage the session is at: "end" once it ended, else "first"
@@ -52,7 +55,10 @@ const stageOf = session => (session.ended ? 'end' : 'first');
 
 // whether the model should tag it now: never tagged, or it has ended and its tags are from before that (from its first
 // turns, or from an earlier end: a session can be resumed). Yours: never.
-/** @param {Session | undefined} session @returns {session is Session} */
+/**
+ * @param {Session | undefined} session
+ * @returns {session is Session}
+ */
 function needsTags(session) {
   if (!isTaggable(session)) return false;
   const entry = repository.tagsOf(session.id);

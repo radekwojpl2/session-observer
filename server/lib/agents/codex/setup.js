@@ -23,7 +23,10 @@ const COPY_OF_COMMAND = /^node "(?<root>.+?)[\\/]+scripts[\\/]+hook\.js"/; // th
 const codexHome = (env = process.env) => env.CODEX_HOME || path.join(os.homedir(), '.codex');
 /** @type {(env?: NodeJS.ProcessEnv) => string} */
 const hooksFile = (env = process.env) => path.join(codexHome(env), 'hooks.json');
-/** @param {unknown} handler @returns {handler is { command: string }} */
+/**
+ * @param {unknown} handler
+ * @returns {handler is { command: string }}
+ */
 const isOurHook = handler => {
   const { command } = record(handler);
   return typeof command === 'string' && OUR_COMMAND.test(command);

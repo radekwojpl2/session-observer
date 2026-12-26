@@ -97,7 +97,10 @@ async function tagRecentSessionsAgain() {
 }
 
 // your tags for a session: the model never changes them
-/** @param {string} sessionId @param {string[]} tags */
+/**
+ * @param {string} sessionId
+ * @param {string[]} tags
+ */
 async function saveSessionTags(sessionId, tags) {
   try {
     await answerOrThrow('PUT /api/sessions/<id>/tags', { id: sessionId }, { tags });

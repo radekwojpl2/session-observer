@@ -2,7 +2,7 @@
 // agents send it. The one source for docs/events.md (written by scripts/events-doc.js), the event categories and
 // the tests. An agent's own events are translated into these; anything else it sends is kept, never fatal.
 'use strict';
-/** @import { EventSpec, FieldSpec, FieldValues } from './event-types' */
+/** @import { EventSpec, FieldSpec, FieldValues, LoggedEvent } from './event-types' */
 const { isRecord, str } = require('./json-guards');
 
 // bumped when a field or event is renamed or removed (adding one is free); stored on each event as `v`
@@ -221,4 +221,36 @@ function eventProblems(event) {
   return problems;
 }
 
-module.exports = { CONTRACT_VERSION, ENVELOPE, COMMON, EVENTS, eventProblems, effortLevel };
+// the contract's fields of an event's data; the common ones only, for an event the contract doesn't know
+/** @type {(name: unknown) => Record<string, FieldSpec>} */
+const dataFields = name => ({ ...COMMON, .../** @type {Record<string, EventSpec>} */ (EVENTS)[String(name)]?.fields });
+
+/** @type {(spec: FieldSpec, value: unknown) => boolean} */
+const hasWrongType = (spec, value) => value !== undefined && value !== null && !TYPE_CHECKS[spec.type](value);
+
+// takes the optional fields of a wrong type out of an event, so an agent that changes one loses that field, not the event
+/** @type {(event: Record<string, unknown>) => void} */
+function dropWrongFields(event) {
+  /** @type {(fields: Record<string, FieldSpec>, values: Record<string, unknown>) => void} */
+  const dropFrom = (fields, values) => {
+    for (const [name, spec] of Object.entries(fields)) if (!spec.required && hasWrongType(spec, values[name])) delete values[name];
+  };
+  dropFrom(ENVELOPE, event);
+  if (isRecord(event.data)) dropFrom(dataFields(event.event), event.data);
+}
+
+// Can the server read it as an event of the log? It has its time, name, session and data, and no field of a wrong type.
+// Less strict than eventProblems, which is for what we write: a line of an earlier version may lack a newer field.
+/**
+ * @param {Record<string, unknown>} event
+ * @returns {event is LoggedEvent}
+ */
+function isLoggedEvent(event) {
+  const { ts, event: name, session_id: sessionId, data } = event;
+  if (typeof ts !== 'string' || Number.isNaN(Date.parse(ts)) || typeof name !== 'string' || typeof sessionId !== 'string' || !isRecord(data)) return false;
+  /** @type {(fields: Record<string, FieldSpec>, values: Record<string, unknown>) => boolean} */
+  const allRight = (fields, values) => Object.entries(fields).every(([field, spec]) => !hasWrongType(spec, values[field]));
+  return allRight(ENVELOPE, event) && allRight(dataFields(name), data);
+}
+
+module.exports = { CONTRACT_VERSION, ENVELOPE, COMMON, EVENTS, eventProblems, dropWrongFields, isLoggedEvent, effortLevel };

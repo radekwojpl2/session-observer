@@ -10,7 +10,10 @@ const reportTimeHtml = report => `<span class="muted" title="${escapeHtml(format
 const newPillHtml = () => `<span class="newpill">${escapeHtml(TEXT.analyze.reportNew)}</span>`;
 
 // what a card's report has come to: none yet, on its way (its prompt was copied), or ready to open
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 function analyzeStatusHtml(sessionId, kind) {
   const { status, report } = reportStatus(sessionId, kind);
   if (status === 'waiting') return `<div class="anstat wait" role="status"><span class="dot busy"></span>${escapeHtml(TEXT.analyze.waiting)}</div>`;
@@ -23,7 +26,11 @@ function analyzeStatusHtml(sessionId, kind) {
 // One prompt as a card: what it is for, its picker, Copy, and its report's status. The prompt itself is in the card,
 // hidden (Copy takes it from there); Show prompt shows it under the cards. data-anp names the card for the controls;
 // reportKind is the report its prompt asks for.
-/** @param {string} sessionId @param {string} card @param {AnalyzeCard} options */
+/**
+ * @param {string} sessionId
+ * @param {string} card
+ * @param {AnalyzeCard} options
+ */
 function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picker = '', note = '', reportKind = null }) {
   const shown = analyzePromptShown === card;
   const copied = Date.now() - copiedAt(sessionId, /** @type {string} */ (reportKind)) < ANALYZE_COPIED_MS;
@@ -48,17 +55,30 @@ function compactionOptionText(compaction) {
 }
 
 // a report already there is marked in the picker: ✓
-/** @param {string} sessionId @param {string} kind */
+/**
+ * @param {string} sessionId
+ * @param {string} kind
+ */
 const reportMark = (sessionId, kind) => (reportOf(sessionId, kind) ? ' ✓' : '');
 
 // The compaction card: when the session should have compacted (picked: null, the picker's 0), or the turns around one
 // of its compactions. A session never compacted gets the first, with a note saying so.
-/** @param {string} sessionId @param {PickedCompaction | null} picked @param {AnalyzeProfile | null} profile */
+/**
+ * @param {string} sessionId
+ * @param {PickedCompaction | null} picked
+ * @param {AnalyzeProfile | null} profile
+ */
 const compactionCardPrompt = (sessionId, picked, profile) => (picked ? ANALYZE_PROMPTS.compaction(sessionId, picked.index, profile) : ANALYZE_PROMPTS.context(sessionId, profile));
 /** @param {PickedCompaction | null} picked */
 const compactionCardKind = picked => (picked ? `compaction-${picked.index}` : 'context');
 
-/** @param {string} sessionId @param {AnalyzedCompaction[]} compactions @param {PickedCompaction | null} picked @param {number} turns @param {string | null} prompt */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzedCompaction[]} compactions
+ * @param {PickedCompaction | null} picked
+ * @param {number} turns
+ * @param {string | null} prompt
+ */
 function analyzeCompactionHtml(sessionId, compactions, picked, turns, prompt) {
   const card = { title: TEXT.analyze.compactionCard, about: TEXT.analyze.compactionAbout };
   if (!turns) return analyzePromptHtml(sessionId, 'compaction', { ...card, note: TEXT.analyze.noTurns });
@@ -69,7 +89,12 @@ function analyzeCompactionHtml(sessionId, compactions, picked, turns, prompt) {
     note: compactions.length ? '' : TEXT.analyze.noCompactions, reportKind: compactionCardKind(picked) });
 }
 
-/** @param {string} sessionId @param {number} turns @param {number} picked @param {string | null} prompt */
+/**
+ * @param {string} sessionId
+ * @param {number} turns
+ * @param {number} picked
+ * @param {string | null} prompt
+ */
 function analyzeTurnHtml(sessionId, turns, picked, prompt) {
   const card = { title: TEXT.analyze.turnTitle, about: TEXT.analyze.turnAbout };
   if (!turns) return analyzePromptHtml(sessionId, 'turn', { ...card, note: TEXT.analyze.noTurns });
@@ -97,7 +122,10 @@ function analyzeStepsHtml() {
 }
 
 // each card's prompt, with the selected preference profile (preferences/model.js); null for a card that has none yet
-/** @param {string} sessionId @param {AnalyzedSession} data */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzedSession} data
+ */
 function analyzeCardPrompts(sessionId, data) {
   const { compaction, turn } = analyzeChoiceFor(sessionId, data);
   const profile = selectedProfile();
@@ -108,7 +136,10 @@ function analyzeCardPrompts(sessionId, data) {
   };
 }
 
-/** @param {string} sessionId @param {AnalyzedSession} data */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzedSession} data
+ */
 function analyzeBodyHtml(sessionId, data) {
   const { compaction, turn } = analyzeChoiceFor(sessionId, data);
   const prompts = analyzeCardPrompts(sessionId, data);
@@ -122,7 +153,10 @@ function analyzeBodyHtml(sessionId, data) {
       prompt: prompts.compaction, html: analyzeCompactionHtml(sessionId, compactions, compaction, data.turns || 0, prompts.compaction) },
     { card: 'turn', title: TEXT.analyze.turnTitle, prompt: prompts.turn, html: analyzeTurnHtml(sessionId, data.turns || 0, turn, prompts.turn) },
   ];
-  /** @param {string} query @param {string} label */
+  /**
+   * @param {string} query
+   * @param {string} label
+   */
   const link = (query, label) => `<a class="vchip" href="${escapeHtml(exportPath(sessionId, query))}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`;
   // the header on the band: what the session holds, its name, its export; the preference profile on the right
   return `<div class="ctxv anv">
@@ -153,7 +187,10 @@ function analyzeReportsHtml(sessionId) {
 // One report, in place of the prompts, with a tab for each of the session's reports. Its frame is sandboxed twice
 // (here, and by the policy the server sends with it): no scripts, no access to this page or the API; a link opens in
 // this window. Its HTML stays the same while the session goes on (no "5 min ago" in it), so redraws leave the frame alone.
-/** @param {string} sessionId @param {AnalyzeReport} report */
+/**
+ * @param {string} sessionId
+ * @param {AnalyzeReport} report
+ */
 function analyzeReportPageHtml(sessionId, report) {
   markReportSeen(sessionId, report);
   const src = `${reportPath(sessionId, report.kind)}?v=${encodeURIComponent(report.savedAt)}`;
@@ -180,7 +217,10 @@ function rememberAnalyzeScroll(box) {
   return scroller ? { sessionId: analyzeView.sessionId, top: scroller.scrollTop } : null;
 }
 
-/** @param {HTMLElement} box @param {ReturnType<typeof rememberAnalyzeScroll>} remembered */
+/**
+ * @param {HTMLElement} box
+ * @param {ReturnType<typeof rememberAnalyzeScroll>} remembered
+ */
 function restoreAnalyzeScroll(box, remembered) {
   const scroller = state.view === 'analyze' && box.querySelector('.anv .cxs');
   if (scroller && remembered && remembered.sessionId === analyzeView.sessionId) scroller.scrollTop = remembered.top;

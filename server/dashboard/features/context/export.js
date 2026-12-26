@@ -1,6 +1,9 @@
 'use strict';
 // Session Observer dashboard — Context view, Copy: everything shown, as Markdown (always in English).
-/** @param {unknown} text */
+/**
+ * @param {unknown} text
+ * @param {string} [language]
+ */
 const markdownFence = (text, language = '') => '```' + language + '\n' + String(text ?? '').replace(/```/g, '`​``') + '\n```\n';
 
 /** @type {(item: ContextViewItem, depth: number) => string} */

@@ -11,9 +11,16 @@ const mutedHtml = text => `<span class="muted">${escapeHtml(text)}</span>`;
 
 // ---- a tool call: both hook events behind its one row, PreToolUse (the call) and PostToolUse / PostToolUseFailure
 // (the result)
-/** @param {DashboardEvent | null | undefined} call @param {DashboardEvent | null | undefined} result @param {boolean} failed */
+/**
+ * @param {DashboardEvent | null | undefined} call
+ * @param {DashboardEvent | null | undefined} result
+ * @param {boolean} failed
+ */
 function hookEventsHtml(call, result, failed) {
-  /** @param {DashboardEvent | null | undefined} event @param {string} missing */
+  /**
+   * @param {DashboardEvent | null | undefined} event
+   * @param {string} missing
+   */
   const hookEvent = (event, missing) => (event
     ? `<details class="hev"><summary><b>${escapeHtml(event.event)}</b> · ${escapeHtml(formatTime(event.ts))} · #${event.seq}${event !== call && call ? ` · +${escapeHtml(formatDuration(eventTime(event) - eventTime(call)))}` : ''}</summary>${rawPayloadHtml(event)}</details>`
     : `<div class="hev muted">${missing}</div>`);
@@ -21,11 +28,18 @@ function hookEventsHtml(call, result, failed) {
 }
 
 // an error, with Explain on its label and the explanation below it (features/explanations)
-/** @param {string} sessionId @param {number} seq @param {string} html */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ * @param {string} html
+ */
 const errorSectionHtml = (sessionId, seq, html) =>
   cardSectionHtml(escapeHtml(TEXT.error) + explainButtonHtml(sessionId, seq), html) + explanationAtHtml(sessionId, seq);
 
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function toolCallCardHtml(event, turn) {
   const toolUseId = event.data?.tool_use_id;
   const call = event.event === 'PreToolUse' ? event : turn.events.find(other => other.event === 'PreToolUse' && sameToolCall(toolUseId)(other));
@@ -44,7 +58,10 @@ function toolCallCardHtml(event, turn) {
 }
 
 // the Agent call that started a subagent: the latest one before it asking for that agent type
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function agentCallForSubagent(event, turn) {
   return turn.events.filter(other => other.event === 'PreToolUse' && isSubagentCall(other.data?.tool_name) && eventTime(other) <= eventTime(event)
     && (!event.data?.agent_type || other.data.tool_input?.subagent_type === event.data.agent_type)).pop();
@@ -54,7 +71,10 @@ function agentCallForSubagent(event, turn) {
 const backgroundWorkHtml = data =>
   cardSectionHtml(escapeHtml(TEXT.stillRunning), fieldTableHtml({ [TEXT.fields.tasks]: data.background_tasks, [TEXT.fields.crons]: data.session_crons }, NO_FIELDS_SKIPPED));
 
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function stopCardHtml(event, turn) {
   const data = event.data || {}, start = turn.events[0], duration = start ? eventTime(event) - eventTime(start) : null;
   const header = cardHeaderHtml('you', event.event === 'Stop' ? TEXT.turnFinished : TEXT.turnFailed, duration != null && escapeHtml(formatDuration(duration)), data.stop_hook_active && escapeHtml(TEXT.stopHookActive));
@@ -63,14 +83,20 @@ function stopCardHtml(event, turn) {
     + fieldTableHtml(data, fieldsShownElsewhere('last_assistant_message', 'background_tasks', 'session_crons', 'stop_hook_active', ...(error ? ['error'] : []))));
 }
 
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function subagentStartCardHtml(event, turn) {
   const data = event.data || {}, call = agentCallForSubagent(event, turn);
   const header = cardHeaderHtml('agents', data.agent_type || TEXT.subagent, escapeHtml(TEXT.event.started), data.agent_id && mutedHtml(data.agent_id));
   return eventCardHtml(event, header + (call ? cardSectionHtml(escapeHtml(TEXT.taskGiven), toolInputHtml(call.data.tool_name, call.data.tool_input)) : ''));
 }
 
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function subagentStopCardHtml(event, turn) {
   const data = event.data || {};
   const start = turn.events.find(other => other.event === 'SubagentStart' && other.data?.agent_id === data.agent_id);
@@ -148,7 +174,10 @@ function permissionCardHtml(event) {
     + fieldTableHtml(data, fieldsShownElsewhere('tool_name', 'tool_input', 'reason')));
 }
 
-/** @param {DashboardEvent} event @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} event
+ * @param {DashboardTurn} turn
+ */
 function eventCardFor(event, turn) {
   const build = Object.hasOwn(EVENT_CARDS, event.event) ? EVENT_CARDS[event.event] : null;
   return build ? build(event, turn, event.data || {}, TEXT.fields) : defaultCardHtml(event);
@@ -157,7 +186,10 @@ function eventCardFor(event, turn) {
 // ---- a model step
 // The events that belong to one model step: by message id (tool_use ids for tools), or — for steps logged before
 // those ids were recorded — the events of the same agent that follow it, up to its next step.
-/** @param {DashboardEvent} step @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} step
+ * @param {DashboardTurn} turn
+ */
 function modelStepParts(step, turn) {
   const data = step.data || {}, events = turn.events;
   /** @param {DashboardEvent} event */
@@ -194,7 +226,10 @@ function stepToolCallRowHtml(call) {
   return `<div class="tu"><span class="n" style="color:var(--s-${group})">${toolIconHtml(call.name, input, group)}${escapeHtml(toolDisplayName(call.name))}</span><span class="a" title="${escapeHtml(shorten(argument, TOOLTIP_PREVIEW_MAX))}">${escapeHtml(argument || '')}</span><span class="r">${outcome}</span></div>`;
 }
 
-/** @param {StepCall[]} calls @param {DashboardEventData} data */
+/**
+ * @param {StepCall[]} calls
+ * @param {DashboardEventData} data
+ */
 function stepToolCallsHtml(calls, data) {
   if (!calls.length) return data.stop_reason === 'tool_use' ? `<div class="muted">${escapeHtml(TEXT.toolNotLogged)}</div>` : '';
   const byOrderNote = calls.some(call => call.matchedByOrder) ? ` <span style="text-transform:none;letter-spacing:0">${escapeHtml(TEXT.matchedByOrder)}</span>` : '';
@@ -209,7 +244,11 @@ function stepTextsHtml(texts) {
 }
 
 // the context the step was given, as a bar of cache read / cache write / uncached input
-/** @param {StepTokens} tokens @param {number} contextTokens @param {number} window */
+/**
+ * @param {StepTokens} tokens
+ * @param {number} contextTokens
+ * @param {number} window
+ */
 function stepTokensHtml(tokens, contextTokens, window) {
   /** @type {[field: 'cache_read' | 'cache_write' | 'input', label: string, color: string][]} */
   const segments = [['cache_read', TEXT.cacheRead, 'var(--s-context)'], ['cache_write', TEXT.cacheWrite, 'var(--s-model)'], ['input', TEXT.uncached, 'var(--accent)']];
@@ -219,7 +258,10 @@ function stepTokensHtml(tokens, contextTokens, window) {
     <div class="toklg">${legend}<span>${escapeHtml(TEXT.outputLc)} <b>${formatCompactNumber(tokens.output || 0)}</b></span></div></div>`;
 }
 
-/** @param {DashboardEvent} step @param {DashboardTurn} turn */
+/**
+ * @param {DashboardEvent} step
+ * @param {DashboardTurn} turn
+ */
 function modelStepCardHtml(step, turn) {
   const data = step.data || {}, tokens = data.tokens || {}, contextTokens = tokens.context || 0;
   const session = state.sessions.get(step.session_id);

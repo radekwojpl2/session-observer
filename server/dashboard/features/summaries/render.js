@@ -18,7 +18,10 @@ function currentProgress(session) {
 const latestResult = session => (session?.modelSummary?.result?.line ? session.modelSummary.result : null);
 
 // who made a part, for which turn, and when: the grey note beside it
-/** @param {DashboardSession} session @param {TurnResult | TurnProgress} part */
+/**
+ * @param {DashboardSession} session
+ * @param {TurnResult | TurnProgress} part
+ */
 function summaryNote(session, part) {
   const parts = [TEXT.summaries.forTurn(part.turn)];
   if (session.modelSummary?.model) parts.push(session.modelSummary.model);
@@ -48,14 +51,20 @@ function summaryLineHtml(session) {
 }
 
 // the steps of the turn that runs: ✓ the finished ones, → the one under way (· in a session that went quiet: live false)
-/** @param {TurnProgress} progress @param {boolean} live */
+/**
+ * @param {TurnProgress} progress
+ * @param {boolean} live
+ */
 function progressStepsHtml(progress, live) {
   if (!progress.steps?.length) return '';
   return `<ol class="sum-steps">${progress.steps.map((step, index) => `<li class="${!step.now ? 'done' : live ? 'now' : 'quiet'}" data-item="${index}"><span aria-hidden="true">${!step.now ? '✓' : live ? '→' : '·'}</span>${escapeHtml(step.text)}</li>`).join('')}</ol>`;
 }
 
 // the progress of the turn that runs: what the agent does now, what it was asked and its steps
-/** @param {TurnProgress} progress */
+/**
+ * @param {TurnProgress} progress
+ * @param {boolean} [live]
+ */
 const progressHtml = (progress, live = true) => `<p class="sum-head${live ? ' live' : ''}">${escapeHtml(progress.headline)}</p>`
   + (progress.task ? `<p class="sum-task"><span>${escapeHtml(TEXT.summaries.asked)}:</span> ${escapeHtml(progress.task)}</p>` : '')
   + progressStepsHtml(progress, live);

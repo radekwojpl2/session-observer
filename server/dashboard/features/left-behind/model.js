@@ -41,7 +41,10 @@ async function loadSessionPackages(sessionId) {
 }
 
 // keeps a package, which hides it, or lists it again; both lists follow
-/** @param {string} id @param {boolean} isKept */
+/**
+ * @param {string} id
+ * @param {boolean} isKept
+ */
 async function keepLeftPackage(id, isKept) {
   const route = isKept ? 'PUT /api/storage/left-behind/packages/<id>/keep' : 'DELETE /api/storage/left-behind/packages/<id>/keep';
   if ((await askServer(route, { id })).error !== null) return;

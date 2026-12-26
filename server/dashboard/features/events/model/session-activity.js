@@ -41,11 +41,17 @@ const sessionsNeedingYou = sessions => sessions
 
 // Home → Running: what needs you first, then in the order they started. Not by the newest event: two agents that work
 // would change places all the time, under the pointer.
-/** @param {DashboardSession} a @param {DashboardSession} b */
+/**
+ * @param {DashboardSession} a
+ * @param {DashboardSession} b
+ */
 const byNeedsYouThenStart = (a, b) =>
   Number(sessionActivity(b) === 'needsYou') - Number(sessionActivity(a) === 'needsYou') || (a.started || '').localeCompare(b.started || '');
 
-/** @param {DashboardSession} a @param {DashboardSession} b */
+/**
+ * @param {DashboardSession} a
+ * @param {DashboardSession} b
+ */
 const byActivityThenRecent = (a, b) =>
   SESSION_ACTIVITY_ORDER.indexOf(sessionActivity(a)) - SESSION_ACTIVITY_ORDER.indexOf(sessionActivity(b))
   || (b.last || '').localeCompare(a.last || '');

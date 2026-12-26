@@ -238,7 +238,10 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     event: busEvent,
 
     // your prompt (a child session's comes from the task call that started it)
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     chatMessage(input, output) {
       const prompt = textOfParts(output?.parts);
       const effort = variantOf(input) || variantOf(output?.message);
@@ -248,7 +251,10 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
 
     // the model, window and thinking level of the call about to be made; its system prompt, recorded when it changes.
     // The title generator's call (agent "title") is OpenCode's own housekeeping and is left out.
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     chatParams(input, output) {
       if (!input?.sessionID || input.agent === 'title') return;
       const limit = num(record(record(input.model).limit).context);
@@ -273,7 +279,10 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     },
 
     // a tool as it is described to the model (its id, description and parameters)
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     toolDefinition(input, output) {
       if (!input?.toolID) return;
       // (OpenCode 1.17.8 hands over its own schema objects, not JSON Schema: only a JSON Schema is kept)
@@ -282,19 +291,28 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
       toolDefinitions.set(String(input.toolID), { name: String(input.toolID), description: String(output?.description || ''), schema: isJsonSchema ? parameters : null });
     },
 
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     systemTransform(input, output) {
       if (input?.sessionID && Array.isArray(output?.system)) systemPrompts.set(input.sessionID, output.system.join('\n\n'));
     },
 
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     toolBefore(input, output) {
       if (input?.tool === 'task' && input.sessionID) taskCalls.set(input.sessionID, input.callID);
       send('PreToolUse', input?.sessionID, { tool_name: input?.tool, tool_input: output?.args ?? {}, tool_use_id: input?.callID || null },
         { native: { event: 'tool.execute.before', data: { input, output } } });
     },
 
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     toolAfter(input, output) {
       if (input?.callID) answeredCalls.add(input.callID);
       send('PostToolUse', input?.sessionID, {
@@ -310,7 +328,10 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
         { native: { event: 'permission.ask', data: input } });
     },
 
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     textComplete(input, output) {
       const text = typeof output?.text === 'string' ? output.text.trim() : '';
       if (!text || !input?.sessionID) return;
@@ -325,7 +346,10 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     },
 
     // commands OpenCode runs see the session they run in: a session they start (claude -p, codex exec) links to it
-    /** @param {Fields | undefined} input @param {Fields | undefined} output */
+    /**
+     * @param {Fields | undefined} input
+     * @param {Fields | undefined} output
+     */
     shellEnv(input, output) {
       if (!input?.sessionID || !output?.env) return;
       Object.assign(output.env, { OBSERVER_PARENT_AGENT: AGENT, OBSERVER_PARENT_SESSION: input.sessionID });

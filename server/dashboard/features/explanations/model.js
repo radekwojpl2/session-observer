@@ -8,11 +8,17 @@
 /** @type {Map<string, Explanation>} */
 const explanations = new Map(); // key → { key, sessionId, seq, state, answer, model, cut, error, shown, controller }
 
-/** @param {string} sessionId @param {number} seq */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ */
 const explanationKey = (sessionId, seq) => `${sessionId} ${seq}`;
 
 // Explain was clicked: the answer this tab has (shown again: no request), or a new request. A failed one asks again.
-/** @param {string} sessionId @param {number} seq */
+/**
+ * @param {string} sessionId
+ * @param {number} seq
+ */
 function explain(sessionId, seq) {
   const key = explanationKey(sessionId, seq), known = explanations.get(key);
   if (known && known.state !== 'failed') {
@@ -55,7 +61,10 @@ function forgetExplanations() {
 }
 
 // one line of the answer (NDJSON): { type: start | text | done | error }; a text is the answer so far
-/** @param {Explanation} entry @param {ExplanationLine} line */
+/**
+ * @param {Explanation} entry
+ * @param {ExplanationLine} line
+ */
 function takeExplanationLine(entry, line) {
   if (line.type === 'start') Object.assign(entry, { model: line.model, cut: line.cut });
   else if (line.type === 'text') { entry.answer = line.text; entry.state = 'stream'; explanationTextChanged(entry); }
@@ -64,7 +73,10 @@ function takeExplanationLine(entry, line) {
 }
 
 // whether the JSON of a line is one of the lines the server writes
-/** @param {unknown} line @returns {line is ExplanationLine} */
+/**
+ * @param {unknown} line
+ * @returns {line is ExplanationLine}
+ */
 function isExplanationLine(line) {
   if (!isRecord(line)) return false;
   if (line.type === 'start') return isString(line.model) && isBoolean(line.cut);
@@ -74,7 +86,10 @@ function isExplanationLine(line) {
 }
 
 // a response's body, a line at a time: onLine(JSON) for each
-/** @param {Response} response @param {(line: ExplanationLine) => void} onLine */
+/**
+ * @param {Response} response
+ * @param {(line: ExplanationLine) => void} onLine
+ */
 async function readExplanationLines(response, onLine) {
   const reader = /** @type {ReadableStream<Uint8Array<ArrayBuffer>>} */ (response.body).getReader(), decoder = new TextDecoder();
   let pending = '';

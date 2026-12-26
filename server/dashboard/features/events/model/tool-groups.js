@@ -23,7 +23,10 @@ const isPatchTool = tool => PATCH_TOOLS.has(tool);
 
 // (a patch's text and files: building-blocks/patch-files.js)
 // a call that edits files with a patch: a patch tool's, or a hashline patch whatever its tool is named
-/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
+/**
+ * @param {string | null | undefined} tool
+ * @param {ToolInput | null | undefined} input
+ */
 const isPatchCall = (tool, input) => isPatchTool(tool) || isHashlinePatch(input);
 // the files a file tool call works on: the ones its patch names, or the first path field its input fills
 /** @type {(tool: string | null | undefined, input: ToolInput | null | undefined) => string[]} */

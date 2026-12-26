@@ -12,7 +12,10 @@ function cardWaitHtml(wait) {
 }
 
 // a turn the model did not sum up yet: its prompt and its last tool call, then an older result, dimmed
-/** @param {DashboardSession} session @param {TurnResult | null} older */
+/**
+ * @param {DashboardSession} session
+ * @param {TurnResult | null} older
+ */
 function unsummedTurnHtml(session, older) {
   const text = TEXT.summaries, prompt = stripTags(session.lastPrompt);
   const call = session.lastTool && session.lastTool.ts >= (session.promptAt || '') ? session.lastTool : null; // (not an earlier turn's)

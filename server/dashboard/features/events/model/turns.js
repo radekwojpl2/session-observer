@@ -62,7 +62,12 @@ const isBetweenTurns = turn => isEmptyPrelude(turn) && turn.compactions > 0;
 /** @param {DashboardTurn} turn */
 const preludeTitle = turn => (isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.sessionStart);
 
-/** @param {DashboardTurn} turn @param {DashboardEvent} event @param {string | null} subagentKey @param {Map<string, DashboardTurn>} turnBySubagent */
+/**
+ * @param {DashboardTurn} turn
+ * @param {DashboardEvent} event
+ * @param {string | null} subagentKey
+ * @param {Map<string, DashboardTurn>} turnBySubagent
+ */
 function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
   const group = toolGroupOfEvent(event), data = event.data || {};
   if (event.event === 'PreToolUse') {

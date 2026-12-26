@@ -12,7 +12,11 @@ function forgetSessionLinks() { sessionLinkIndex = null; }
 function sessionLinks() {
   if (sessionLinkIndex?.sessions === state.sessions) return sessionLinkIndex;
   const byParent = new Map(), byCall = new Map();
-  /** @param {Map<string, DashboardSession[]>} map @param {string} key @param {DashboardSession} session */
+  /**
+   * @param {Map<string, DashboardSession[]>} map
+   * @param {string} key
+   * @param {DashboardSession} session
+   */
   const add = (map, key, session) => { if (!map.has(key)) map.set(key, []); map.get(key)?.push(session); };
   const sessions = [...state.sessions.values()].sort((a, b) => (a.started || '').localeCompare(b.started || ''));
   for (const session of sessions) {

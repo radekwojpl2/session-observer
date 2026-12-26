@@ -4,12 +4,18 @@
 // the rows that the Left behind page (page.js) shows too. They only show what is there.
 const LEFT_FILES_SHOWN = 8;
 
-/** @param {number} files @param {boolean | undefined} moreFiles */
+/**
+ * @param {number} files
+ * @param {boolean | undefined} moreFiles
+ */
 const filesText = (files, moreFiles) => {
   const text = TEXT.count(files.toLocaleString(TIME_LOCALE), TEXT.nouns.file(files));
   return moreFiles ? TEXT.leftBehind.moreThan(text) : text;
 };
-/** @param {number} bytes @param {boolean | undefined} moreFiles */
+/**
+ * @param {number} bytes
+ * @param {boolean | undefined} moreFiles
+ */
 const bytesText = (bytes, moreFiles) => (moreFiles ? TEXT.leftBehind.moreThan(formatBytes(bytes)) : formatBytes(bytes));
 
 // "312 files · 8.5 MB · last change 7d ago"; past the most the server counts, "more than 100,000 files · more than …"
@@ -17,7 +23,10 @@ const bytesText = (bytes, moreFiles) => (moreFiles ? TEXT.leftBehind.moreThan(fo
 const leftBehindNote = ({ files, moreFiles, bytes, lastChange }) =>
   [filesText(files, moreFiles), bytesText(bytes, moreFiles), TEXT.leftBehind.lastChange(formatAgo(lastChange))].join(' · ');
 
-/** @param {string} label @param {string} html */
+/**
+ * @param {string} label
+ * @param {string} html
+ */
 const leftRowHtml = (label, html) => `<div class="left-path"><span class="muted">${escapeHtml(label)}</span> ${html}</div>`;
 
 // "branch fix/x · 3 changed files, 1 commit not pushed": what is in no other place is a warning
@@ -52,14 +61,20 @@ function confidenceHtml(each) {
 }
 
 // a session of the log by its name, as a button that opens it (controls.js); title: its name when it is not loaded
-/** @param {string} id @param {string | null} [title] */
+/**
+ * @param {string} id
+ * @param {string | null} [title]
+ */
 function leftSessionLinkHtml(id, title = null) {
   const session = state.sessions.get(id);
   return `<button type="button" class="left-link" data-left-session="${escapeHtml(id)}"${session ? '' : ` title="${escapeHtml(TEXT.loadOlderTitle)}"`}>${escapeHtml(session ? sessionName(session) : title || id)}</button>`;
 }
 
 // withSession: on the page, a row also names the session that ran the command
-/** @param {LeftPackage} each */
+/**
+ * @param {LeftPackage} each
+ * @param {boolean} [withSession]
+ */
 function leftPackageRowHtml(each, withSession = false) {
   const text = TEXT.leftBehind, session = withSession ? leftSessionLinkHtml(each.session, each.title) + ' · ' : '';
   const ranAt = new Date(each.ranAt);
