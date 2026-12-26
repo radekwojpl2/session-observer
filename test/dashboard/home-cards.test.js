@@ -4,6 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { openHome, homeSession, ago, MINUTE_MS, HOUR_MS } = require('./home-page.js');
+const { QUIET_GAP_MS } = require('../../server/lib/features/sessions/sessions.js');
 
 const CARDS = { 'so.missionControlMode': 'cards' };
 const noWindow = { canFocus: false, canPicture: false };
@@ -35,6 +36,12 @@ test('a working agent with no event for a while says for how long, in amber from
   }
 });
 
+test('a tile with a window says for how long its agent was quiet too, in place of its last event', () => {
+  const tile = openHome([working('one', { last: ago(12.5 * MINUTE_MS) })]).draw().querySelector('.mc-tile');
+  assert.ok(tile.querySelector('.ac-quiet').classList.contains('long'));
+  assert.doesNotMatch(tile.querySelector('.mc-facts').textContent, /ago/);
+});
+
 test('a card of a finished turn shows its reply in place of its last tool call; one with no prompt says so', () => {
   const box = openHome([working('one', { busy: false, lastReply: 'Fixed the cart total.' }), homeSession('shop', { turns: 0, lastPrompt: null })], { store: { ...CARDS } }).draw();
   const [one, empty] = ['one', 'shop'].map(id => box.querySelectorAll('.ac').find(card => card.dataset.item === id));
@@ -50,6 +57,8 @@ test('a session whose turn ended works on while its subagents run', () => {
   let box = page.draw();
   assert.match(box.querySelector('.ac-state').textContent, /^working · 2 subagents running/);
   assert.equal(box.querySelector('[data-home-state="working"] b').textContent, '1');
+  page.setSessions([homeSession('one', { last: ago(45 * MINUTE_MS), subagentList: [subagent()] })]);
+  assert.match(page.draw().querySelector('.ac-state').textContent, /^working · 1 subagent running/, 'also after a quiet half hour');
   page.setSessions([homeSession('one', { subagentList: [subagent({ ended: ago(1000) })] })]);
   assert.match(page.draw().querySelector('.ac-state').textContent, /^your turn/);
 });
@@ -118,6 +127,14 @@ test('a bar is pale where the session was quiet', () => {
   assert.equal(gaps([[ms(60), ms(0)]]), 0);
   assert.equal(gaps([[ms(60), ms(50)], [ms(20), ms(0)]]), 1);
   assert.equal(gaps([[ms(60), ms(50)], [ms(30), ms(25)]]), 2, 'also after its last event, while it is open');
+});
+
+test('the page and the server part a bar at the same time, and every language names it', () => {
+  for (const language of ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt', 'zh']) {
+    const page = openHome([], { language });
+    assert.equal(page.run('QUIET_GAP_MS'), QUIET_GAP_MS);
+    assert.ok(page.run('TEXT.home.quietGap').includes(String(QUIET_GAP_MS / MINUTE_MS)), language);
+  }
 });
 
 test('from the fourth wait on, a tile is compact', () => {

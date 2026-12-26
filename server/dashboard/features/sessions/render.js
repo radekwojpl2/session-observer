@@ -65,19 +65,29 @@ function byGroupOrder(a, b) {
   return group === LIST_GROUP.running ? byFolder(a, b) || byStarted(a, b) : 0;
 }
 
+// whether the filters, the search and the topic clicked in Usage (features/tags) leave a session in the list, whatever
+// its age; the open session stays
+/** @param {DashboardSession} session */
+const isInList = session => state.scope === session.id
+  || (isAgentShown(session.agent || DEFAULT_AGENT) && isProjectShown(session) && sessionMatchesSearch(session) && sessionMatchesTag(session));
+
+// why no session shows: the range when it leaves out some that match (hasEarlier), else the search or the filters; ''
+// when it is none of them
+/** @param {boolean} hasEarlier */
+function whyNoSessions(hasEarlier) {
+  if (hasEarlier) return TEXT.home.noSessions;
+  if (state.searchText) return TEXT.home.noMatchText(state.searchText);
+  return filtersActive() ? TEXT.home.noMatchFilters : '';
+}
+
 // Below the two groups, each folder's sessions together under its heading, the folders A–Z, and in each folder the pins
 // first, then the chosen order. Pins and what waits on you bypass the date range.
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
-  /** @param {DashboardSession} session */
-  const matchesSearch = session => sessionMatchesSearch(session) || state.scope === session.id; // (the open session stays)
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return [...state.sessions.values()]
     .filter(session => session.pinned || waitsOf(session).length || !cutoff || (session.last || '') >= cutoff)
-    .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) || state.scope === session.id)
-    .filter(session => isProjectShown(session) || state.scope === session.id)
-    .filter(matchesSearch)
-    .filter(session => sessionMatchesTag(session) || state.scope === session.id) // a topic clicked in Usage (features/tags)
+    .filter(isInList)
     .sort((a, b) => byListGroup(a, b) || byGroupOrder(a, b) || byFolder(a, b) || byPinned(a, b) || order(a, b));
 }
 
@@ -230,6 +240,16 @@ function olderSessionsHtml() {
   return `<button class="load-older" type="button" data-load-older title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(loadedFrom))}</button>`;
 }
 
+// the Focus button with its name on it, where the session's window can come to the front. attributes: more of them, as
+// HTML; after: what stands after the name
+/**
+ * @param {DashboardSession} session
+ * @param {string} className
+ * @param {{ attributes?: string, after?: string }} [more]
+ */
+const focusButtonHtml = (session, className, { attributes = '', after = '' } = {}) => (canFocusHere(session)
+  ? `<button class="${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}"${attributes}>${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}${after}</button>` : '');
+
 // one group of the list: its heading, its cards and, for a folder that folds some, "+5 more"
 /**
  * @param {string} className
@@ -301,7 +321,7 @@ function renderSessions() {
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
     <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span><button class="sect-toggle" type="button" data-list-toggle aria-expanded="${narrowListOpen}">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</button> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
-    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(state.searchText ? TEXT.home.noMatchText(state.searchText) : filtersActive() ? TEXT.home.noMatchFilters : TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
+    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(whyNoSessions([...state.sessions.values()].some(isInList)) || TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedControl) panel.querySelector(focusedControl)?.focus({ preventScroll: true });
   renderSessionHoverCard(); // the list was rebuilt: refresh (or hide) the hover card

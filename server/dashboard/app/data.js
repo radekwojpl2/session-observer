@@ -162,7 +162,7 @@ function connectLiveUpdates() {
       leaveUnavailableView();
       requestUsage();
       if (state.frozen) {
-        state.frozenSessions = new Map(state.sessions);
+        holdSessions();
         return scheduleRender('sessions', 'header');
       }
       return loadScope();

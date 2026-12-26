@@ -160,7 +160,7 @@ function needsYouHtml(sessions) {
         <b class="hneed-title">${escapeHtml(TEXT.home.waitingIn(agentShortName(session.agent), homeSessionName(session)))}</b>${waitProjectHtml(session)}
         ${session.needsYou.map(bigWaitHtml).join('')}
       </button>
-      ${canFocusHere(session) ? `<button class="session-focus hneed-focus vbtn-primary" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}"${session === focusedByKey ? ' aria-keyshortcuts="Shift+U"' : ''}>${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}${session === focusedByKey ? '<kbd class="hkey" aria-hidden="true">⇧U</kbd>' : ''}</button>` : `<span class="hneed-side"><button class="hneed-focus vbtn-primary" type="button" ${openAttributes(session)}>${escapeHtml(TEXT.home.open)}</button><span class="hneed-nowin">${escapeHtml(TEXT.home.noWindow)}</span></span>`}
+      ${canFocusHere(session) ? focusButtonHtml(session, 'session-focus hneed-focus vbtn-primary', session === focusedByKey ? { attributes: ' aria-keyshortcuts="Shift+U"', after: '<kbd class="hkey" aria-hidden="true">⇧U</kbd>' } : {}) : `<span class="hneed-side"><button class="hneed-focus vbtn-primary" type="button" ${openAttributes(session)}>${escapeHtml(TEXT.home.open)}</button><span class="hneed-nowin">${escapeHtml(TEXT.home.noWindow)}</span></span>`}
       ${focusFailureHtml(session, 'view')}
     </div>`).join('');
   return homeSectionHtml('needs', 'hneeds on', { title: TEXT.home.needsYou, count: waiting.length, tile: false, summary: waiting.map(homeSessionName).join(' · '),
@@ -231,7 +231,9 @@ function homeReportsHtml() {
     () => `<ul class="hreps">${reports.slice(0, HOME_REPORTS_SHOWN).map(homeReportRowHtml).join('')}${more}</ul>`);
 }
 
-// the view's header on the band: "Home", how many agents run and how many sessions the range holds, then the numbers
+// the view's header on the band: its title, then what else it says
+const homeTitleHtml = (rest = '') => `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2>${rest}</div></header>`;
+// what it says once the sessions are there: how many agents run and how many sessions the range holds, then the numbers
 // (every loaded session, as the Needs you section counts them; Running says "2 of 3" when it shows fewer)
 /**
  * @param {number} shownCount
@@ -242,30 +244,30 @@ function homeHeaderHtml(shownCount, allCount) {
   const rangeKey = HOME_RANGE_TEXT[state.rangeMs];
   const agents = running ? TEXT.home.running(running) : TEXT.home.noneRunning;
   const sessions = filtersActive() ? TEXT.home.matching(shownCount, allCount) : rangeKey ? TEXT.home.sessionsIn(shownCount, TEXT[rangeKey]) : TEXT.home.sessionsAll(shownCount);
-  return `<header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2>`
-    + `<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}${state.frozen ? ` · ${escapeHtml(TEXT.home.frozenNote)}` : ''}</div>${homeNumbersHtml()}</div></header>`;
+  return homeTitleHtml(`<div class="vhead-sub">${escapeHtml(agents)} · ${escapeHtml(sessions)}${state.frozen ? ` · ${escapeHtml(TEXT.home.frozenNote)}` : ''}</div>${homeNumbersHtml()}`);
 }
 
 // running: Home's Running section (runningTilesHtml), which app/views.js passes in
 function homeViewHtml(running = '') {
   if (!state.sessionsLoaded) {
-    return `<div class="home"><header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2></div></header><div class="home-body">${connectionLostHtml() || homeLoadingHtml()}</div></div>`;
+    return `<div class="home">${homeTitleHtml()}<div class="home-body">${connectionLostHtml() || homeLoadingHtml()}</div></div>`;
   }
   if (!state.sessions.size && !state.history.olderDays) { // the first run
-    return `<div class="home"><header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2></div></header><div class="home-body">${connectionLostHtml()}<section class="hsec hneeds hneeds-empty" data-item="first"><span>${escapeHtml(TEXT.home.firstRun)}</span></section></div></div>`;
+    return `<div class="home">${homeTitleHtml()}<div class="home-body">${connectionLostHtml()}<section class="hsec hneeds hneeds-empty" data-item="first"><span>${escapeHtml(TEXT.home.firstRun)}</span></section></div></div>`;
   }
   const matching = homeMatchingSessions();
   const cutoff = rangeCutoffIso();
   /** @param {DashboardSession} session */
   const isInRange = session => !cutoff || (session.last || '') >= cutoff;
   const shown = matching.filter(isInRange), inState = shown.filter(isInHomeState);
+  const timeline = foldEnded(inState), earlier = matching.filter(session => !isInRange(session) && isInHomeState(session)).length;
   const pinned = matching.filter(session => session.pinned).sort(byActivityThenRecent);
   const pins = pinned.length
     ? homeSectionHtml('pinned', 'hpins', { title: TEXT.home.pinned, count: pinned.length, summary: pinned.map(homeSessionName).join(' · ') },
       () => `<ul class="htree">${pinned.map(session => sessionRowHtml(session)).join('')}</ul>`) : '';
   const sessions = homeSectionHtml('sessions', 'hsessions', {
     title: TEXT.sessions, count: inState.length < shown.length ? TEXT.home.partOf(inState.length, shown.length) : shown.length, summary: TEXT.home.timeline.hint,
-    extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml(inState)}` : '',
-  }, () => homeTimelineHtml(inState));
+    extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml(timeline.kept)}` : '',
+  }, () => homeTimelineHtml(timeline, earlier));
   return `<div class="home${state.connectionLostAt ? ' lost' : ''}">${homeHeaderHtml(shown.length, homeSessions().filter(isInRange).length)}<div class="home-body">${connectionLostHtml()}${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

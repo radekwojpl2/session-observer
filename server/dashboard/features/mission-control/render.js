@@ -83,10 +83,11 @@ function windowTileHtml(session) {
 /** @param {DashboardSession} session */
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
+  const quiet = cardQuietHtml(session, activity); // in place of the time since its last event
   return `<li class="mc-tile act-${activity}" data-item="${id}">
       <div class="mc-head" title="${escapeHtml(session.cwd || '')}"><span class="${HOME_DOT[activity]}"></span>
         <button class="mc-name" type="button" ${openAttributes(session)}><span class="hname">${escapeHtml(name)}</span></button>${homeAgentChip(session)}
-        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${tileFactsHtml(session, activity)}${shownScreenMode() === 'summary' ? summaryTileHtml(session) : summaryLineHtml(session) + windowTileHtml(session)}${focusFailureHtml(session, 'view')}</li>`;
+        <span class="mc-state">${escapeHtml(tileStateText(session, activity))}</span></div>${quiet}${tileFactsHtml(session, quiet ? 'idle' : activity)}${shownScreenMode() === 'summary' ? summaryTileHtml(session) : summaryLineHtml(session) + windowTileHtml(session)}${focusFailureHtml(session, 'view')}</li>`;
 }
 
 // Picture | Text, and Summary while a model is on: how every tile shows its agent, at the right of the section's

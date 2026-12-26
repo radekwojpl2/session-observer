@@ -4,17 +4,21 @@
 // state; the sessions it started nest under it (homeStartedTree) with a line up to it, and its subagents run as thin
 // lines on one row under it. Hovering a session shows a card: when it ran, how long, its turns, and what it waits for.
 // The span switch zooms to the last hours; sessions that ended before them fold into one line that shows them all again.
+/** @type {HomeSpan[]} */
 const HOME_SPANS = ['all', '6', '1']; // the whole range, or the last 6 or 1 hours
 const SUBAGENT_LANES_MAX = 6; // a session's subagents share at most this many lines; more overlap on the last
 const HOUR_MS = 3600e3;
 // the step between the axis marks, by how long the axis is
 const AXIS_STEPS = [[1.5 * HOUR_MS, HOUR_MS / 4], [8 * HOUR_MS, HOUR_MS], [36 * HOUR_MS, 3 * HOUR_MS], [4 * 24 * HOUR_MS, 12 * HOUR_MS], [Infinity, 24 * HOUR_MS]];
 
-let homeSpan = storage.get(SETTING_KEYS.homeSpan, ''); // the one you picked; '' until you do
+const savedHomeSpan = storage.get(SETTING_KEYS.homeSpan, '');
+/** @type {HomeSpan | ''} */
+let homeSpan = HOME_SPANS.find(span => span === savedHomeSpan) || ''; // the one you picked; '' until you do
 
-/** @param {string | null | undefined} span */
-function setHomeSpan(span) {
-  if (!span || !HOME_SPANS.includes(span)) return;
+/** @param {string | null | undefined} picked */
+function setHomeSpan(picked) {
+  const span = HOME_SPANS.find(each => each === picked);
+  if (!span) return;
   homeSpan = span;
   storage.set(SETTING_KEYS.homeSpan, span);
   markViewDirty();
@@ -23,9 +27,9 @@ function setHomeSpan(span) {
 // the spans the switch offers: the whole range, and the hours shorter than it
 const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.rangeMs || Number(span) * HOUR_MS < state.rangeMs);
 // the span shown: the one picked, or else the shortest that holds every session whole
-/** @param {DashboardSession[]} sessions */
+/** @type {(sessions: DashboardSession[]) => HomeSpan} */
 function currentHomeSpan(sessions) {
-  if (homeSpans().includes(homeSpan)) return homeSpan;
+  if (homeSpan && homeSpans().includes(homeSpan)) return homeSpan;
   const now = Date.now(), earliest = Math.min(now, ...sessions.map(session => sessionSpanMs(session, now).start));
   return homeSpans().filter(span => span !== 'all').sort((a, b) => Number(a) - Number(b)).find(span => now - earliest <= Number(span) * HOUR_MS) || 'all';
 }
@@ -161,7 +165,7 @@ function subagentRowHtml(session, axis, now) {
 }
 
 // the quiet parts of a session's bar, drawn pale over it: between the stretches it was active in, and after the last
-const QUIET_GAP_MS = 15 * 60e3; // as the server parts them (sessions.js)
+const QUIET_GAP_MS = 15 * 60e3; // as the server parts them (sessions.js); test/dashboard/home-cards.test.js holds the two and the text to it
 /**
  * @param {DashboardSession} session
  * @param {{ start: number, end: number }} span
@@ -200,7 +204,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
 }
 
 // the switch's labels: the whole range as long as it is (24 h, 7 d), or All; then the hours
-/** @param {string} span */
+/** @param {HomeSpan} span */
 function spanLabel(span) {
   if (span !== 'all') return `${span} ${TEXT.units.h}`;
   const hours = state.rangeMs / HOUR_MS;
@@ -209,9 +213,9 @@ function spanLabel(span) {
 }
 
 // the Sessions section's tools, at the right of its heading: the span switch, then what each colour means
-/** @param {DashboardSession[]} sessions */
-function homeTimelineToolsHtml(sessions) {
-  const current = currentHomeSpan(foldEnded(sessions).kept);
+/** @param {DashboardSession[]} kept */
+function homeTimelineToolsHtml(kept) {
+  const current = currentHomeSpan(kept);
   const spans = `<span class="vseg htl-spans" role="group" aria-label="${escapeHtml(TEXT.home.timeline.span)}">${homeSpans().map(span =>
     `<button type="button" data-home-span="${span}" aria-pressed="${span === current}">${escapeHtml(spanLabel(span))}</button>`).join('')}</span>`;
   const legend = [['working', TEXT.sessionState.working], ['yourTurn', TEXT.sessionState.yourTurn], ['needsYou', TEXT.sessionState.needsYou],
@@ -220,12 +224,11 @@ function homeTimelineToolsHtml(sessions) {
   return `<span class="grow"></span>${spans}<span class="htl-legend">${legend}</span>`;
 }
 
-// the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
 // Finished sessions are folded away, but for the newest few, until you ask for them; with a filter or a search on, all
 // that match show.
 const HOME_ENDED_SHOWN = 3;
 let homeAllEndedShown = false;
-/** @param {DashboardSession[]} shown */
+/** @type {(shown: DashboardSession[]) => FoldedSessions} */
 function foldEnded(shown) {
   if (homeAllEndedShown || filtersActive()) return { kept: shown, folded: 0 };
   const quiet = shown.filter(session => !isSessionRunning(session)).sort((a, b) => (b.last || '').localeCompare(a.last || ''));
@@ -233,19 +236,20 @@ function foldEnded(shown) {
   return { kept: shown.filter(session => !folded.has(session)), folded: folded.size };
 }
 
-// why no session shows: the search, the filters, or the range, with a way out of each
-function noTimelineHtml() {
-  if (state.searchText) return `<div class="cempty">${escapeHtml(TEXT.home.noMatchText(state.searchText))}${homeResetHtml()}</div>`;
-  if (filtersActive()) return `<div class="cempty">${escapeHtml(TEXT.home.noMatchFilters)}${homeResetHtml()}</div>`;
-  const earlier = homeSessions().length;
+// why no session shows: the range, the search or the filters, with a way out of each
+/** @param {number} earlier how many match but are older than the range */
+function noTimelineHtml(earlier) {
   const wider = earlier ? ` <button class="hreset" type="button" data-home-range>${escapeHtml(TEXT.home.timeline.earlier(earlier))}</button>` : '';
-  return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}${wider}</div>`;
+  return `<div class="cempty">${escapeHtml(whyNoSessions(earlier > 0) || TEXT.home.noSessions)}${wider}${homeResetHtml()}</div>`;
 }
 
-/** @param {DashboardSession[]} all */
-function homeTimelineHtml(all) {
-  const { kept: shown, folded } = foldEnded(all);
-  if (!shown.length) return noTimelineHtml();
+// the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
+/**
+ * @param {FoldedSessions} sessions
+ * @param {number} olderThanRange how many match but are older than the range
+ */
+function homeTimelineHtml({ kept: shown, folded }, olderThanRange) {
+  if (!shown.length) return noTimelineHtml(olderThanRange);
   const now = Date.now();
   const axis = homeAxis(shown, now);
   const inView = shown.filter(session => sessionSpanMs(session, now).end >= axis.from);

@@ -1,5 +1,6 @@
 'use strict';
 // Session Observer dashboard — Sessions panel, the controls: a click picks the scope, hovering shows the hover card.
+/** @type {Set<string>} */
 const pendingSessionPins = new Set();
 
 // a pin button's click, or * for the selected session (features/shortcuts), which has no button to press
@@ -28,6 +29,8 @@ async function setSessionPin(id, pin, button) {
     }
     if (!state.connected || state.frozen) {
       await loadSessions();
+      const held = state.frozenSessions?.get(id); // a frozen Home shows the pin too
+      if (held) state.frozenSessions?.set(id, { ...held, pinned: pin });
       scheduleRender('sessions', 'mid');
     }
   } catch (error) {
@@ -56,6 +59,7 @@ function showFocusFailure(failure) {
 const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id === session.id && focusFailure.place === place
   ? `<p class="focus-failed" role="alert">${escapeHtml(focusFailure.text)}</p>` : '');
 
+/** @type {Set<string>} */
 const sessionsBeingFocused = new Set();
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
 /** @param {HTMLElement} pressed a button, or a whole card of Mission control */
@@ -158,9 +162,14 @@ function selectNextSessionNeedingYou() {
 
 // the window that waits on you the longest, of those Focus can bring to the front
 const longestWaitingWindow = () => sessionsNeedingYou([...state.sessions.values()]).find(canFocusHere);
-function focusLongestWaiting() {
+// a failure shows on its row in the list; on Home, or when that row is not in sight, on its tile on Home
+async function focusLongestWaiting() {
   const session = longestWaitingWindow();
-  if (session) void focusWindowOf(session.id, state.view === 'home' ? 'view' : 'list'); // where a failure is seen
+  if (!session) return;
+  const row = elementById('sessions').querySelector(`.card[data-id="${CSS.escape(session.id)}"]`);
+  const inList = state.view !== 'home' && !!row?.getClientRects().length; // (none when the list is hidden)
+  await focusWindowOf(session.id, inList ? 'list' : 'view');
+  if (!inList && focusFailure?.id === session.id) goToWaits(session.id);
 }
 
 function initSessionsControls() {

@@ -24,6 +24,7 @@ const state = {
   frozen: false,            // Freeze: new events wait in frozenEvents until resumed
   frozenEvents: [],
   frozenSessions: null,     // the sessions as they were when you froze the page: Home shows these (home/model.js)
+  frozenAt: null,           // when you froze it: those sessions are judged at that time (session-activity.js)
   eventsMissed: false,      // the connection was lost and came back while frozen: the events load again on Unfreeze
   sessionsLoaded: false,    // the server answered with its sessions at least once
   connected: false,
@@ -34,6 +35,12 @@ const state = {
   theme: storage.get(SETTING_KEYS.theme, 'auto'),
   view: 'overview',
 };
+
+// Freeze: Home shows the sessions as they are at this moment
+function holdSessions() {
+  state.frozenSessions = new Map(state.sessions);
+  state.frozenAt = Date.now();
+}
 
 // every turn of the loaded events (turns.js), and the turn each event belongs to
 /** @type {DashboardTurn[]} */

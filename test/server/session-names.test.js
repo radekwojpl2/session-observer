@@ -64,6 +64,10 @@ test('Claude Code: a prompt it sends itself is not the one you sent', () => {
   assert.equal(summaryOf('N-own').turns, 3, 'each one still starts a turn');
   send('N-own', 'claude', 'UserPromptSubmit', { prompt: 'what is <task-notification>?' });
   assert.equal(summaryOf('N-own').lastPrompt, 'what is <task-notification>?');
+  send('N-own-first', 'claude', 'UserPromptSubmit', { prompt: '<task-notification>\n<task-id>b1</task-id>' });
+  assert.equal(summaryOf('N-own-first').title, null, 'nor the name of the session');
+  send('N-own-first', 'claude', 'UserPromptSubmit', { prompt: 'review the page' });
+  assert.equal(summaryOf('N-own-first').title, 'review the page');
 });
 
 test("Claude Code: the transcript's last ai-title line names the session, and a new one renames it", () => {

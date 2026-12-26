@@ -68,6 +68,7 @@ class Element extends Node {
   matches(selector) { return selector.split(',').some(one => matchesChain(this, one.trim().split(/\s+(?![^[]*])/))); }
   closest(selector) { for (let at = this; at && at.nodeType === 1; at = at.parentNode) if (at.matches(selector)) return at; return null; }
   focus() { Element.focused = this; }
+  scrollIntoView() {}
   addEventListener(type, listener) { (this.listeners ||= []).push({ type, listener }); }
   getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
 }

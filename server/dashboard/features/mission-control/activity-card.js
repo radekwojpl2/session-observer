@@ -21,7 +21,7 @@ function cardStateText(session, activity) {
   return ms >= 60000 ? `${text} · ${formatAge(ms)}` : text;
 }
 
-// how long a working agent gave no sign of life. Not while the page is frozen or has lost its connection: its silence
+// how long a working agent gave no sign of life, on its card or its tile (render.js). Not while the page is frozen or has lost its connection: its silence
 // is the page's then.
 /**
  * @param {DashboardSession} session
@@ -51,6 +51,5 @@ function activityCardHtml(session) {
       <p class="ac-state"><span class="${HOME_DOT[activity]}"></span>${escapeHtml(cardStateText(session, activity))}<span class="ac-agent">${escapeHtml(agentShortName(session.agent))}</span></p>${cardQuietHtml(session, activity)}
       <button class="ac-name" type="button" ${openAttributes(session)}>${escapeHtml(name)}</button>
       ${session.turns ? '' : `<p class="ac-prompt">${escapeHtml(TEXT.home.noPrompt)}${session.started ? ` · ${escapeHtml(TEXT.startedAt(cardTime(Date.parse(session.started))))}` : ''}</p>`}${prompt && prompt !== name ? `<p class="ac-prompt">${escapeHtml(prompt)}</p>` : ''}${summaryLineHtml(session)}${reply ? `<p class="ac-reply">${escapeHtml(reply)}</p>` : cardCallHtml(session)}
-      <div class="ac-foot">${folder === name ? '' : waitProjectHtml(session)}${tileFactsHtml(session, 'idle')}${canFocusHere(session)
-    ? `<button class="ac-focus" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</button>` : ''}</div>${focusFailureHtml(session, 'view')}</li>`;
+      <div class="ac-foot">${folder === name ? '' : waitProjectHtml(session)}${tileFactsHtml(session, 'idle')}${focusButtonHtml(session, 'ac-focus', { attributes: ` aria-label="${escapeHtml(TEXT.missionControl.focus(name))}"` })}</div>${focusFailureHtml(session, 'view')}</li>`;
 }

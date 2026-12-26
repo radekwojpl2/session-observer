@@ -181,16 +181,18 @@ function updateLifecycle(session, event, data) {
       session.endReason = data.reason || null;
       session.pendingToolStarts.clear();
       break;
-    case 'UserPromptSubmit':
+    case 'UserPromptSubmit': {
+      const isYours = !data.prompt || !agentServer(session.agent)?.isOwnPrompt?.(String(data.prompt));
       session.turns++;
       session.busy = true;
       if (!session.promptAt || event.ts > session.promptAt) {
         session.promptAt = event.ts;
         session.lastReply = null;
-        if (!data.prompt || !agentServer(session.agent)?.isOwnPrompt?.(String(data.prompt))) session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
+        if (isYours) session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
       }
-      if (!session.firstPrompt && data.prompt) session.firstPrompt = oneLine(data.prompt);
+      if (!session.firstPrompt && data.prompt && isYours) session.firstPrompt = oneLine(data.prompt);
       break;
+    }
     case 'SessionTitle': setAgentTitle(session, data.title); break;
     case 'Stop':
     case 'StopFailure':
@@ -324,4 +326,4 @@ function sessionSummary(session) {
   };
 }
 
-module.exports = { sessions, ingest, isAgentOpen, sessionSummary, setAgentTitle };
+module.exports = { QUIET_GAP_MS, sessions, ingest, isAgentOpen, sessionSummary, setAgentTitle };

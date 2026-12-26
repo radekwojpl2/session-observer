@@ -63,17 +63,19 @@ const projectKey = cwd => String(cwd || '').replace(/[\\/]+$/, '');
 
 // [{ path, name, isTwin, sessions }]: the projects A–Z as the sessions list has them (no folder last), so none moves when
 // an agent changes its state; each one's sessions in the order given. isTwin: another one has the same folder name.
-/** @param {DashboardSession[]} sessions */
+/** @type {(sessions: DashboardSession[]) => HomeProject[]} */
 function projectTree(sessions) {
+  /** @type {Map<string, DashboardSession[]>} */
   const byProject = new Map();
   for (const session of sessions) {
     const key = projectKey(session.cwd);
     if (!byProject.has(key)) byProject.set(key, []);
-    byProject.get(key).push(session);
+    byProject.get(key)?.push(session);
   }
   const projects = [...byProject].map(([path, list]) => ({ path, name: baseName(path) || path || TEXT.noProject, sessions: list }))
     .sort((a, b) => byFolder({ cwd: a.path }, { cwd: b.path }));
+  /** @type {Map<string, number>} */
   const sameName = new Map();
   for (const { name } of projects) sameName.set(name.toLowerCase(), (sameName.get(name.toLowerCase()) || 0) + 1);
-  return projects.map(project => ({ ...project, isTwin: sameName.get(project.name.toLowerCase()) > 1 }));
+  return projects.map(project => ({ ...project, isTwin: (sameName.get(project.name.toLowerCase()) || 0) > 1 }));
 }

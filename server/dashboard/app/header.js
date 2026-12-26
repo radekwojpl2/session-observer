@@ -110,8 +110,9 @@ function initLanguageMenu() {
 // Freeze holds the live updates back; again lets them in (the button, or p)
 function toggleFrozen() {
   state.frozen = !state.frozen;
-  state.frozenSessions = state.frozen ? new Map(state.sessions) : null;
-  if (!state.frozen) {
+  if (state.frozen) holdSessions();
+  else {
+    state.frozenSessions = state.frozenAt = null;
     applyFrozenEvents();
     if (state.eventsMissed) void loadScope();
     state.eventsMissed = false;

@@ -160,6 +160,7 @@ interface PageState {
   frozen: boolean;
   frozenEvents: DashboardEvent[];
   frozenSessions: Map<string, DashboardSession> | null;
+  frozenAt: number | null;
   eventsMissed: boolean;
   sessionsLoaded: boolean;
   connected: boolean;

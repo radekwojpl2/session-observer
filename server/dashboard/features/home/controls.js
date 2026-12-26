@@ -21,13 +21,14 @@ function toggleHomeProject(section, path) {
   markViewDirty();
 }
 
-// Home, at the first session that waits for you (the header's "Needs you")
-function goToWaits() {
+// Home, at the first session that waits for you (the header's "Needs you"), or at the one given
+/** @param {string} [sessionId] */
+function goToWaits(sessionId) {
   setView('home');
   if (homeCollapsed.delete('needs')) storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
   viewNeedsDrawing = true;
   drawView(Date.now());
-  const first = viewBox().querySelector('.hneed-open');
+  const first = viewBox().querySelector(sessionId ? `.hneed[data-item="${CSS.escape(sessionId)}"] .hneed-open` : '.hneed-open');
   first?.focus();
   first?.scrollIntoView({ block: 'center' });
 }

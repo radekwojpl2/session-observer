@@ -89,6 +89,19 @@ test('a frozen page holds Home as it was, but for what needs you', () => {
   assert.deepEqual(['needsYou', 'working', 'yourTurn'].map(count), ['1', '0', '2']);
 });
 
+test('a frozen page judges its sessions at the time you froze it, and still shows a pin', async () => {
+  const page = openHome([homeSession('one', { busy: true, promptAt: ago(HOUR_MS), last: ago(29 * MINUTE_MS), ...closed })], { store: { 'so.missionControlMode': 'cards' } });
+  const later = 'const realNow = Date.now; Date.now = () => realNow() + 5 * 60000;';
+  page.run('toggleFrozen()');
+  page.run(later);
+  assert.equal(page.draw().querySelectorAll('.ac').length, 1);
+  page.run('answerOrThrow = askServer = async route => ({ answer: null, error: null }); loadSessions = async () => {}');
+  await page.run("setSessionPin('one', true)");
+  assert.equal(page.draw().querySelectorAll('.hpins .hsess').length, 1);
+  page.run('toggleFrozen()');
+  assert.equal(page.draw().querySelectorAll('.ac').length, 0);
+});
+
 test('a Focus that failed says why beside its button, not in an alert', async () => {
   const page = openHome([homeSession('one', { needsYou: [permission()] }), homeSession('two')], { store: { 'so.missionControlMode': 'cards' } });
   page.draw();
@@ -162,13 +175,38 @@ test('sessions older than the range: Home offers to show them all; with none at 
   assert.equal(box.querySelector('.hnums'), null);
 });
 
+test('a search that only sessions older than the range match says so, and counts those', () => {
+  const old = (id, fields) => homeSession(id, { last: ago(48 * HOUR_MS), ...closed, ...fields });
+  const page = openHome([homeSession('new'), old('cart'), old('login')]);
+  page.run("state.searchText = 'cart'");
+  const section = page.draw().querySelector('.hsessions');
+  assert.match(section.textContent, /No sessions in this range\./);
+  assert.equal(section.querySelector('[data-home-range]').textContent, '1 earlier session: show all');
+  assert.ok(section.querySelector('[data-home-reset]'));
+});
+
+test('Shift+U that fails shows why on Home when nothing else in sight can: with Needs you collapsed, or from another view', async () => {
+  const page = openHome([homeSession('one', { needsYou: [permission()] })]);
+  page.run('setView = view => { state.view = view; }'); // (the page's own needs the whole of dashboard.html)
+  page.draw();
+  page.run("toggleHomeSection('needs')");
+  assert.equal(page.draw().querySelector('.hneed'), null);
+  await page.run('focusLongestWaiting()');
+  assert.ok(page.draw().querySelector('.hneed .focus-failed'));
+  page.run("showFocusFailure(null); setView('usage')");
+  await page.run('focusLongestWaiting()');
+  assert.equal(page.run('state.view'), 'home');
+  assert.ok(page.draw().querySelector('.hneed .focus-failed'));
+});
+
 test('Shift+U focuses the window that waits the longest, and its button shows the key', async () => {
   const wait = minutes => [permission({ since: ago(minutes * MINUTE_MS) })];
   const page = openHome([homeSession('new', { needsYou: wait(1) }), homeSession('old', { needsYou: wait(9) }), homeSession('nowhere', { needsYou: wait(20), canFocus: false })]);
   const box = page.draw();
   const keyed = box.querySelectorAll('.hneed-focus').filter(button => button.hasAttribute('aria-keyshortcuts'));
   assert.deepEqual(keyed.map(button => button.dataset.focusSession), ['old']);
-  page.run('focusLongestWaiting()');
+  page.run('setView = view => { state.view = view; }'); // (the page's own needs the whole of dashboard.html)
+  await page.run('focusLongestWaiting()');
   assert.deepEqual(page.requests.filter(url => url.endsWith('/focus')), ['/api/sessions/old/focus']);
 });
 
