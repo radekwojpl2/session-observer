@@ -14,7 +14,7 @@ type Data = Record<string, unknown>;
 
 export interface RecordOptions {
   sessionId?: string | null;
-  native?: { event: string; data: unknown } | null; // the agent's own event, before the translation
+  native?: { event: string; data?: unknown } | null; // the agent's own event, before the translation
   parents?: ParentSession[];
   ts?: string | null;
   pid?: number | null;

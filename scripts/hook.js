@@ -4,6 +4,12 @@
 // it runs as an async hook, always exits 0, and swallows every error.
 // Usage: hook.js <EventName> [--agent codex]   (no --agent: Claude Code)
 'use strict';
+/**
+ * @import { HookScript } from '../server/lib/agents/kit/agent-types'
+ * @import { ParentSession } from '../server/lib/building-blocks/event-types'
+ * @import { AgentProcess } from '../server/lib/building-blocks/process-types'
+ * @import { Environment, ParentSource } from '../server/lib/building-blocks/recorder-types'
+ */
 const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
@@ -15,25 +21,35 @@ const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const DEFAULT_AGENT = 'claude';
 // which agent sent the event: Codex's hook commands pass --agent codex, Claude Code's pass nothing. Only an agent the
 // registry knows counts (loaded here, not at the top: a missing or broken module must not make the hook fail).
+/** @type {(args: string[]) => string} */
 function agentFromArguments(args) {
   const flag = args.indexOf('--agent');
   const named = flag >= 0 ? args[flag + 1] : null;
-  try { return named && require('../server/lib/agents/registry').isKnownAgent(named) ? named : DEFAULT_AGENT; } catch { return DEFAULT_AGENT; }
+  try {
+    const { isKnownAgent } = require('../server/lib/agents/registry');
+    return named && isKnownAgent(named) ? named : DEFAULT_AGENT;
+  } catch { return DEFAULT_AGENT; }
 }
 
 // loaded when needed, not at the top: a missing or broken module must not make the hook fail
 const recorderModule = () => require('../server/lib/building-blocks/event-recorder');
+/** @type {() => AgentProcess} */
 function agentProcess() {
-  try { return require('../server/lib/building-blocks/agent-window').agentProcess(); } catch (error) { return { missing: `failed: ${error && error.message}` }; }
+  try {
+    const { agentProcess: findAgentProcess } = require('../server/lib/building-blocks/agent-window');
+    return findAgentProcess();
+  } catch (error) { return { missing: `failed: ${error && /** @type {Error} */ (error).message}` }; }
 }
 
 // where each agent puts its session id in the commands it runs (its manifest's parentEnv)
+/** @type {() => ParentSource[]} */
 function parentSources() {
   const { AGENT_IDS, agentById } = require('../server/lib/agents/registry');
-  return AGENT_IDS.map(id => ({ agent: id, ...agentById(id).parentEnv })).filter(source => source.session);
+  return AGENT_IDS.map(id => ({ agent: id, ...agentById(id)?.parentEnv })).filter(source => source.session);
 }
 
 // the agent sessions this one was started from, as its environment shows (see event-recorder.js)
+/** @type {(ownId: string, env?: Environment) => ParentSession[]} */
 function parentSessions(ownId, env = process.env) {
   return recorderModule().parentsFromEnvironment(ownId, env, null, parentSources());
 }
@@ -44,12 +60,14 @@ function parentSessions(ownId, env = process.env) {
 // one file per session, in the folder of the UTC day it was last active (moved there by its first event of the day)
 // `ts`: when it happened, when not now (a model step placed where its request began); `agentProcess`: the agent's
 // process, { pid, started }, or { missing: why it was not found }
+/** @type {HookScript['recordEvent']} */
 function recordEvent(payload, eventName, agent, extraParents = [], native = null, ts = null, agentProcess = null) {
   const recorder = recorderModule().createRecorder({ agent: agent || DEFAULT_AGENT, logDir: SESSION_LOG_DIR, parentSources: parentSources() });
   const { pid = null, started = null, missing = null } = agentProcess || {};
-  return recorder.record(eventName, payload, { sessionId: payload && payload.session_id, parents: extraParents, native, ts, pid, pidStarted: started, pidMissing: missing });
+  return recorder.record(eventName, payload, { parents: extraParents, native, ts, pid, pidStarted: started, pidMissing: missing });
 }
 
+/** @type {(port: number) => Promise<boolean>} */
 function isPortInUse(port) {
   return new Promise(resolve => {
     const socket = net.connect({ port, host: '127.0.0.1' });
@@ -62,6 +80,7 @@ function isPortInUse(port) {
 
 // starts the dashboard server in the background unless it already runs (or autostart is off). `node`: the Node to
 // run it with: this process's own, unless an in-process plugin runs on another runtime (Bun) and passes 'node'
+/** @type {(node?: string) => Promise<void>} */
 async function ensureServer(node = process.execPath) {
   if (process.env.OBSERVER_AUTOSTART === '0') return;
   if (await isPortInUse(PORT)) return;
@@ -84,10 +103,15 @@ async function readStdin() {
 
 async function main() {
   const input = await readStdin();
+  /** @type {unknown} */
   let payload;
   try { payload = JSON.parse(input); } catch { payload = { raw: input }; }
 
-  const eventName = payload.hook_event_name || process.argv[2] || 'Unknown';
+  if (payload === null) return; // nothing to record
+
+  const { record, str } = require('../server/lib/building-blocks/json-guards');
+  const fields = record(payload);
+  const eventName = str(fields.hook_event_name) || process.argv[2] || 'Unknown';
   // once a session: the agent's process, for the dashboard's Focus button (under a second on Windows; the hook runs
   // async). Meanwhile the agent goes on, and the hooks of its next events may write first: the event keeps the time it
   // came, and the server puts it in its place. The server starts first, so the lookup does not hold it up.
@@ -95,7 +119,7 @@ async function main() {
   const ts = isStart ? new Date().toISOString() : null;
   if (isStart) await ensureServer();
   const agent = isStart ? agentProcess() : null;
-  recordEvent(payload, eventName, agentFromArguments(process.argv.slice(2)), [], null, ts, agent);
+  recordEvent(fields, eventName, agentFromArguments(process.argv.slice(2)), [], null, ts, agent);
 }
 
 if (require.main === module) main().catch(() => {}).finally(() => process.exit(0));

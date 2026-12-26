@@ -3,6 +3,7 @@
 // drift from the code. `--check`: write nothing, exit 1 when the doc is out of date (test/check.js runs this).
 // Usage: node scripts/events-doc.js [--check]
 'use strict';
+/** @import { FieldSpec } from '../server/lib/building-blocks/event-types' */
 const fs = require('node:fs');
 const path = require('node:path');
 const { CONTRACT_VERSION, ENVELOPE, EVENTS } = require('../server/lib/building-blocks/event-contract');
@@ -10,11 +11,16 @@ const { CONTRACT_VERSION, ENVELOPE, EVENTS } = require('../server/lib/building-b
 const DOC = path.join(__dirname, '..', 'docs', 'events.md');
 
 // a table cell's text: backslashes first, then the pipes that would end the cell
+/** @type {(text: unknown) => string} */
 const cell = text => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+/** @type {(fields: Record<string, FieldSpec>) => string[]} */
 const fieldRows = fields => Object.entries(fields)
   .map(([name, spec]) => `| \`${name}\` | ${spec.type} | ${spec.required ? 'yes' : ''} | ${cell(spec.about)} |`);
+/** @type {(fields: Record<string, FieldSpec>) => string[]} */
 const fieldTable = fields => ['| Field | Type | Always | What it holds |', '| --- | --- | --- | --- |', ...fieldRows(fields)];
+/** @type {Record<string, string>} */
 const AGENT_WORDS = { server: 'the server', translated: 'agents with a translation' };
+/** @type {(agents: readonly string[]) => string} */
 const agentList = agents => agents.map(agent => AGENT_WORDS[agent] || `\`${agent}\``).join(', ');
 
 function render() {
@@ -55,6 +61,7 @@ function render() {
   return lines.join('\r\n') + '\r\n';
 }
 
+/** @type {(a: string, b: string) => boolean} */
 const sameText = (a, b) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
 
 function isUpToDate() {
