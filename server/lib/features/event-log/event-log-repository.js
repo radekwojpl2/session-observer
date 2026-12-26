@@ -2,6 +2,10 @@
 // session was last active. Only the last LOAD_DAYS day folders are read at start, so every session active in those
 // days, and older folders when the dashboard asks. Each file is tailed: a read returns only the lines added since.
 'use strict';
+/**
+ * @import { SessionEvent } from '../sessions/session-types'
+ * @import { RemovedFiles } from './event-log-types'
+ */
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR, LOG_FILE, SESSION_LOG_DIR, LOAD_DAYS } = require('../../building-blocks/config');
@@ -9,25 +13,30 @@ const {
   sessionLogName, today, addDays, listDays, sessionFilesInDay, filesNamed, filesOfSession,
 } = require('../../building-blocks/session-logs');
 const { FileTail } = require('../../building-blocks/file-tail');
+const { isRecord } = require('../../building-blocks/json-guards');
 
 const ALL_DAYS = '0000-00-00';
 const firstLoadedDay = () => (LOAD_DAYS ? addDays(today(), 1 - LOAD_DAYS) : ALL_DAYS);
 // tags that earlier versions left on the lines they imported from the former combined log
 const COPY_FIELDS = ['_observer_migrated', '_session_observer_legacy_offset'];
 const LAST_IMPORTING_VERSION = '0.34.0'; // the last release that imports the former combined log
+/** @typedef {InstanceType<typeof FileTail>} Tail */
+/** @type {Map<string, Tail>} */
 const logTails = new Map(); // session file name → FileTail
 let loadedFrom = firstLoadedDay();
 let lastReadError = '';
 
+/** @type {(line: string) => SessionEvent | null} */
 function parseEvent(line) {
   if (!line.trim()) return null;
   let event;
   try { event = JSON.parse(line); } catch { return null; }
-  if (!event || typeof event !== 'object' || Array.isArray(event)) return null;
+  if (!isRecord(event)) return null;
   for (const field of COPY_FIELDS) delete event[field];
-  return event;
+  return /** @type {SessionEvent} */ (event); // a line the hook wrote (building-blocks/event-recorder.js)
 }
 
+/** @type {(tail: Tail, fresh: SessionEvent[]) => void} */
 function readTail(tail, fresh) {
   for (const { line } of tail.readNewRecords()) {
     const event = parseEvent(line);
@@ -39,6 +48,7 @@ function readTail(tail, fresh) {
 // One session file: the hook moves it to the day the session was last active, so a known file found in a newer
 // folder is the same bytes, and its tail keeps its offset. Should a session be split over days (the first two events of
 // a new session, sent at once on both sides of midnight, each create a file), its earlier files are read first.
+/** @type {(days: string[], name: string, file: string, fresh: SessionEvent[]) => void} */
 function readSessionFile(days, name, file, fresh) {
   let tail = logTails.get(name);
   if (!tail) {
@@ -59,7 +69,9 @@ function readSessionFile(days, name, file, fresh) {
 
 // The events added to the loaded day folders' session files since the last read, in time order. olderSessionIds:
 // sessions (the pinned ones) whose files are read even from a day folder older than the loaded ones.
+/** @type {(olderSessionIds?: string[]) => SessionEvent[]} */
 function readNewEvents(olderSessionIds = []) {
+  /** @type {SessionEvent[]} */
   const fresh = [];
   try {
     const days = listDays(SESSION_LOG_DIR);
@@ -78,7 +90,7 @@ function readNewEvents(olderSessionIds = []) {
     lastReadError = '';
   } catch (error) {
     // a polling error must not stop the server: report it once, and try again on the next tick
-    const message = String(error?.message || error);
+    const message = String(/** @type {Error | undefined} */ (error)?.message || error);
     if (message !== lastReadError) console.error('session-observer: reading the event log failed:', message);
     lastReadError = message;
   }
@@ -92,14 +104,16 @@ const olderDays = () => listDays(SESSION_LOG_DIR).filter(day => day < loadedFrom
 // the first loaded day, or null when every day is loaded
 const loadedFromDay = () => (loadedFrom === ALL_DAYS ? null : loadedFrom);
 // from now on, read the next LOAD_DAYS of the older day folders (olderDays()) too
+/** @type {(older: string[]) => void} */
 function loadOlderDayFolders(older) {
   loadedFrom = LOAD_DAYS ? older[Math.max(0, older.length - LOAD_DAYS)] : ALL_DAYS;
 }
 
 // a deleted session's log files, and its tail
+/** @type {(sessionId: string) => void} */
 function removeSessionFiles(sessionId) {
   for (const file of filesOfSession(SESSION_LOG_DIR, sessionId)) {
-    try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    try { fs.unlinkSync(file); } catch (error) { if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error; }
   }
   logTails.delete(sessionLogName(sessionId));
 }
@@ -110,7 +124,9 @@ function removeSessionFiles(sessionId) {
 // sessions kept there; and the files that could not be deleted (held open, say), which stay and are tried next time.
 // A file the hook moved meanwhile (its session resumed) is not deleted, and a session split over days whose later
 // file is in a kept folder is not gone: neither is in names.
+/** @type {(day: string, keepNames?: Set<string>) => RemovedFiles} */
 function removeDaysBefore(day, keepNames = new Set()) {
+  /** @type {RemovedFiles} */
   const removed = { days: [], names: [], bytes: 0, keptPinned: 0, failed: [] };
   const deleted = new Set(), keptPinned = new Set();
   for (const folder of listDays(SESSION_LOG_DIR).filter(name => name < day)) {
@@ -123,7 +139,7 @@ function removeDaysBefore(day, keepNames = new Set()) {
         bytes = fs.statSync(file).size;
         fs.unlinkSync(file);
       } catch (error) {
-        if (error.code !== 'ENOENT') removed.failed.push(file);
+        if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') removed.failed.push(file);
         continue;
       }
       deleted.add(name);
@@ -144,6 +160,7 @@ function removeDaysBefore(day, keepNames = new Set()) {
 // every log file, and what was read of them
 function removeAllFiles() {
   try { fs.rmSync(LOG_FILE, { force: true }); } catch { /* ignore */ }
+  /** @type {string[]} */
   let names = [];
   try { names = fs.readdirSync(SESSION_LOG_DIR); } catch { /* no sessions folder: nothing to remove */ }
   for (const name of names) {

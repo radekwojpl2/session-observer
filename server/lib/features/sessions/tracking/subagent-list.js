@@ -8,6 +8,8 @@
 // (run_in_background), or when its call returned while it still runs (Claude Code can start an agent in the
 // background without that flag; a foreground agent's call returns only after its SubagentStop).
 'use strict';
+/** @import { Session, SessionEvent, SessionEventData, Subagent, SubagentCall } from '../session-types' */
+const { record, str } = require('../../../building-blocks/json-guards');
 const { SUBAGENT_TOOLS } = require('./event-categories');
 
 const SUBAGENTS_KEPT_MAX = 50;
@@ -17,9 +19,11 @@ const ENDED_CALLS_KEPT_MAX = 50;
 
 // the ids of calls known to have started no subagent: the transcript can show a refusal before the log has given
 // its PreToolUse, which then must not join the queue
+/** @type {WeakMap<Session, string[]>} */
 const endedCalls = new WeakMap(); // session → [tool_use_id]
 
 // the waiting call a subagent of this type came from
+/** @type {(session: Session, agentType: string | null | undefined) => SubagentCall} */
 function takeSubagentCall(session, agentType) {
   const waiting = session.subagentDescriptionsWaiting;
   let index = agentType ? waiting.findIndex(call => call.type === agentType) : -1;
@@ -29,6 +33,7 @@ function takeSubagentCall(session, agentType) {
 }
 
 // a call that started no subagent: its description must not go to the next one
+/** @type {(session: Session, toolUseId: string | null | undefined) => void} */
 function dropSubagentCall(session, toolUseId) {
   if (!toolUseId) return;
   const ended = endedCalls.get(session) || [];
@@ -38,13 +43,14 @@ function dropSubagentCall(session, toolUseId) {
   session.subagentDescriptionsWaiting = session.subagentDescriptionsWaiting.filter(call => call.toolUseId !== toolUseId);
 }
 
+/** @type {(session: Session, event: SessionEvent, data: SessionEventData) => void} */
 function trackSubagents(session, event, data) {
   if (event.event === 'PreToolUse' && SUBAGENT_TOOLS.has(data.tool_name) && data.tool_name !== 'SendMessage') {
     if (data.tool_use_id && endedCalls.get(session)?.includes(data.tool_use_id)) return;
-    const input = data.tool_input || {};
+    const input = record(data.tool_input);
     session.subagentDescriptionsWaiting.push({
       toolUseId: data.tool_use_id || null,
-      type: input.subagent_type || input.agent_type || null,
+      type: str(input.subagent_type) || str(input.agent_type) || null,
       description: String(input.description || input.message || input.prompt || '').slice(0, DESCRIPTION_MAX),
       background: input.run_in_background === true,
     });
@@ -69,6 +75,7 @@ function trackSubagents(session, event, data) {
   } else if (event.event === 'Stop' || event.event === 'SessionEnd' || event.event === 'Interrupt') {
     // a turn that ends ends its subagents too, whether or not each one said so; a Stop leaves background agents
     // (an interrupt is read from the transcript, late: a subagent started after it goes on)
+    /** @type {(subagent: Subagent) => boolean} */
     const ends = subagent => !subagent.ended && subagent.started <= event.ts && !(event.event === 'Stop' && subagent.background);
     for (const subagent of session.subagentList) if (ends(subagent)) subagent.ended = event.ts;
     session.subagentDescriptionsWaiting = [];
@@ -76,6 +83,7 @@ function trackSubagents(session, event, data) {
 }
 
 // a still-running background subagent of this session
+/** @type {(session: Session, agentId: string | null) => boolean} */
 const isRunningBackgroundSubagent = (session, agentId) =>
   agentId != null && session.subagentList.some(subagent => subagent.id === agentId && subagent.background && !subagent.ended);
 

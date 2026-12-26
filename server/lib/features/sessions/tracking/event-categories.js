@@ -1,5 +1,9 @@
 // The category of each event: what the dashboard colours and counts it as.
 'use strict';
+/**
+ * @import { SessionEvent } from '../session-types'
+ * @import { EventSpec } from '../../../building-blocks/event-types'
+ */
 const { EVENTS } = require('../../../building-blocks/event-contract');
 const { toolsWithRole } = require('../../../agents/registry');
 
@@ -9,9 +13,13 @@ const SUBAGENT_TOOLS = toolsWithRole('subagent');
 const TASK_TOOLS = toolsWithRole('task');
 
 // each event's category, from the contract; tool events (category null there) take theirs from the tool
-const CATEGORY_BY_EVENT = new Map(Object.entries(EVENTS).filter(([, spec]) => spec.category).map(([name, spec]) => [name, spec.category]));
-const TOOL_EVENTS = new Set(Object.entries(EVENTS).filter(([, spec]) => !spec.category).map(([name]) => name));
+/** @type {[name: string, spec: EventSpec][]} */
+const SPECS = Object.entries(EVENTS);
+/** @type {Map<string, string>} */
+const CATEGORY_BY_EVENT = new Map(SPECS.flatMap(([name, { category }]) => (category ? [[name, category]] : [])));
+const TOOL_EVENTS = new Set(SPECS.filter(([, spec]) => !spec.category).map(([name]) => name));
 
+/** @type {(toolName: string) => string} */
 function toolCategory(toolName) {
   if (toolName === 'Skill') return 'skill';
   if (QUESTION_TOOLS.has(toolName)) return 'question';
@@ -21,6 +29,7 @@ function toolCategory(toolName) {
   return 'tool';
 }
 
+/** @type {(event: SessionEvent) => string} */
 function categoryOf(event) {
   if (TOOL_EVENTS.has(event.event)) return toolCategory((event.data || {}).tool_name || '');
   // everything else (ConfigChange, CwdChanged, FileChanged, Worktree*, model switches…) is the environment

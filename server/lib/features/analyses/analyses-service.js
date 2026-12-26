@@ -13,17 +13,21 @@ const MAX_REPORT_BYTES = 2 * 1024 * 1024; // a report is a page of tables: far s
 const { isReportKind, listReports, listAllReports, readReport } = repository;
 
 // a report can be sent for a session the server holds, or one with log files on disk
+/** @type {(sessionId: string) => boolean} */
 const isKnownSession = sessionId => sessions.has(sessionId) || filesOfSession(SESSION_LOG_DIR, sessionId).length > 0;
 
 // a report came or went: open pages hear of the session's reports (the Analyze view, Home's reports)
+/** @type {(sessionId: string) => void} */
 const announceReports = sessionId => broadcast('analyses', { id: sessionId, reports: listReports(sessionId) });
 
+/** @type {(sessionId: string, kind: string, html: string) => void} */
 function saveReport(sessionId, kind, html) {
   repository.saveReport(sessionId, kind, html);
   announceReports(sessionId);
 }
 
 // true when there was one to remove
+/** @type {(sessionId: string, kind: string) => boolean} */
 function removeReport(sessionId, kind) {
   if (!repository.removeReport(sessionId, kind)) return false;
   announceReports(sessionId);
@@ -49,6 +53,7 @@ const LOCAL_DASHBOARD_LINK = /(\bhref\s*=\s*["']?)https?:\/\/(?:127\.0\.0\.1|loc
 // The report as the dashboard serves it. Its links to a dashboard on this machine become links to this one (relative to
 // the report's own address, which this server serves), and <base target="_top">, as the head's first element (the
 // first base counts), opens them in the dashboard's window, not in the frame.
+/** @type {(html: string) => string} */
 function reportAsShown(html) {
   const here = html.replace(LOCAL_DASHBOARD_LINK, '$1/');
   const base = '<base target="_top">';

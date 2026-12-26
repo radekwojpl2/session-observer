@@ -2,6 +2,7 @@
 // from the first line of each file), the reports, and every other entry of the data folder, by name: files older
 // versions left (events.sqlite, backups) show there.
 'use strict';
+/** @import { EntrySize, LogDay, Size } from './storage-types' */
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR, SESSION_LOG_DIR, ANALYSES_DIR } = require('../../building-blocks/config');
@@ -10,10 +11,13 @@ const { listDays, sessionFilesInDay } = require('../../building-blocks/session-l
 const FIRST_LINE_BYTES = 4096; // the agent is a top-level field, written before the event's data
 const AGENT_FIELD = /^\{[^{]*?"agent"\s*:\s*"([\w-]+)"/;
 
+/** @type {(file: string) => import('fs').Stats | null} */
 const statOf = file => { try { return fs.statSync(file); } catch { return null; } };
+/** @type {(directory: string) => string[]} */
 const readNames = directory => { try { return fs.readdirSync(directory); } catch { return []; } };
 
 // bytes and files under a path, folders included
+/** @type {(target: string) => Size} */
 function sizeOf(target) {
   const stat = statOf(target);
   if (!stat) return { bytes: 0, files: 0 };
@@ -29,6 +33,7 @@ function sizeOf(target) {
 
 // the agent a session file is from, as its first event says; null when it doesn't say (Claude Code before agents
 // were named)
+/** @type {(file: string) => string | null} */
 function agentOfFile(file) {
   let descriptor;
   try {
@@ -44,6 +49,7 @@ function agentOfFile(file) {
 }
 
 // every day folder: [{ day, bytes, files: [{ name, bytes, agent }] }], oldest first
+/** @type {() => LogDay[]} */
 function sessionLogDays() {
   return listDays(SESSION_LOG_DIR).map(day => {
     const files = sessionFilesInDay(SESSION_LOG_DIR, day).map(name => {
@@ -55,6 +61,7 @@ function sessionLogDays() {
 }
 
 // the data folder's other entries, by name: [{ name, bytes, files }], the largest first
+/** @type {() => EntrySize[]} */
 function otherEntries() {
   const known = new Set([path.basename(SESSION_LOG_DIR), path.basename(ANALYSES_DIR)]);
   return readNames(DATA_DIR).filter(name => !known.has(name))

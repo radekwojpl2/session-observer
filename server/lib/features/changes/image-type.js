@@ -2,7 +2,9 @@
 // one of them: it is text, so it has a diff.
 'use strict';
 
+/** @type {(content: Buffer, bytes: string, at?: number) => boolean} */
 const startsWith = (content, bytes, at = 0) => content.subarray(at, at + bytes.length).equals(Buffer.from(bytes, 'latin1'));
+/** @type {[type: string, isType: (content: Buffer) => boolean][]} */
 const IMAGE_TYPES = [
   ['image/png', content => startsWith(content, '\x89PNG\r\n\x1a\n')],
   ['image/jpeg', content => startsWith(content, '\xff\xd8\xff')],
@@ -14,6 +16,7 @@ const IMAGE_TYPES = [
 ];
 
 // the type of an image, or null: not an image
+/** @type {(content: Buffer) => string | null} */
 const imageTypeOf = content => IMAGE_TYPES.find(([, isType]) => isType(content))?.[0] ?? null;
 
 module.exports = { imageTypeOf };

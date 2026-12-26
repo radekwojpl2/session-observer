@@ -3,16 +3,19 @@
 //   GET /api/changes/diff?session=<id>&file=<path>[&commit=<sha>]   one file's diff; no commit: a file not committed,
 //                                   in the session's folder, or with &worktree=<folder> in another one it worked in
 'use strict';
+/** @import { Endpoint } from '../web/web-types' */
 const { sendJson, sendError, sendServerError } = require('../web/http');
 const { findSession } = require('../sessions/sessions-service');
 const service = require('./changes-service');
 
+/** @type {Endpoint} */
 function getChanges(request, response, url) {
   const session = findSession(url.searchParams.get('session'));
   if (!session) return sendError(response, 404, 'unknown session');
   service.sessionChanges(session).then(changes => sendJson(response, 200, changes)).catch(error => sendServerError(response, error));
 }
 
+/** @type {Endpoint} */
 function getDiff(request, response, url) {
   const session = findSession(url.searchParams.get('session'));
   if (!session) return sendError(response, 404, 'unknown session');

@@ -3,6 +3,10 @@
 // session's events in memory, with secrets hidden, cut to fit the model's context. cut says whether something was left
 // out, so the page can say so. The answer is 2 or 3 short bullets: what went wrong, why, what would fix it.
 'use strict';
+/**
+ * @import { Session, SessionEvent, SessionEventData } from '../sessions/session-types'
+ * @import { Message, PromptOptions } from '../model/model-types'
+ */
 const { redactValue } = require('../../building-blocks/redact');
 const { LANGUAGE_NAMES, REPLY_TOKENS_SPARE, inputChars, flat, toolArgument } = require('../model/prompt-text');
 
@@ -13,14 +17,18 @@ const ERROR_EVENTS = new Set(['PostToolUseFailure', 'StopFailure']);
 
 // A value as the model reads it, secrets hidden. They are hidden in the value, before it becomes JSON: there the quotes
 // in its strings are escaped, and a field named like a secret is no field any more.
+/** @type {(value: unknown) => string} */
 const safeText = value => { const safe = redactValue(value ?? ''); return typeof safe === 'string' ? safe : JSON.stringify(safe, null, 1) ?? ''; };
 
 // what went wrong: a turn's error is a code (rate_limit), its message says the rest
+/** @type {(data: SessionEventData) => unknown} */
 const errorValue = data => data?.error ?? data?.tool_response;
+/** @type {(data: SessionEventData) => string} */
 const errorOf = data => [safeText(errorValue(data)), safeText(data?.last_assistant_message)].filter(Boolean).join(': ');
 
 // The log keeps the start of a long field, and says so at its end (building-blocks/event-recorder): true when it did
 const RECORDER_CUT = /… \[\+\d+ (?:chars|items)\]$/;
+/** @type {(value: unknown) => boolean} */
 function wasCutInLog(value) {
   if (typeof value === 'string') return RECORDER_CUT.test(value);
   return !!value && typeof value === 'object' && Object.values(value).some(wasCutInLog);
@@ -28,11 +36,14 @@ function wasCutInLog(value) {
 
 // ---------- the session's events: the turn an error is in, and the step before it ----------
 
+/** @type {(event: SessionEvent) => boolean} */
 const isPrompt = event => event.event === 'UserPromptSubmit' && !event.data?.agent_id;
+/** @type {(event: SessionEvent, result: SessionEvent) => boolean} */
 const isCallOf = (event, result) => event.event === 'PreToolUse' && !!result.data?.tool_use_id && event.data?.tool_use_id === result.data.tool_use_id;
 
 // The turn an event is in → { number, prompt }. A subagent can run on after its turn: its events belong to the turn it
 // started in.
+/** @type {(events: SessionEvent[], event: SessionEvent) => { number: number, prompt: string }} */
 function turnOf(events, event) {
   const agentId = event.data?.agent_id;
   const before = events.slice(0, events.indexOf(event) + 1);
@@ -42,6 +53,7 @@ function turnOf(events, event) {
 }
 
 // one event as a line, or '' for one that says nothing of the work
+/** @type {(event: SessionEvent, events: SessionEvent[]) => string} */
 function stepLine(event, events) {
   const data = event.data || {};
   if (event.event === 'ModelText' && data.kind !== 'thinking' && flat(data.text)) return 'Agent: ' + safeText(data.text);
@@ -52,6 +64,7 @@ function stepLine(event, events) {
 }
 
 // what the same agent said or did just before the step, so its reason shows; not past the turn's prompt
+/** @type {(events: SessionEvent[], event: SessionEvent) => string} */
 function stepBefore(events, event) {
   const call = events.find(other => isCallOf(other, event)) || event;
   for (let index = events.indexOf(call) - 1; index >= 0 && !isPrompt(events[index]); index--) {
@@ -64,6 +77,7 @@ function stepBefore(events, event) {
 // ---------- the texts, cut to fit ----------
 
 // a long text cut to max characters: its start and its end, which tell the most (an error's message, its last lines)
+/** @type {(text: string, max: number) => string} */
 function headAndTail(text, max) {
   if (text.length <= max) return text;
   const kept = Math.max(0, max - 50), head = Math.floor(kept * 0.6), tail = kept - head;
@@ -71,7 +85,9 @@ function headAndTail(text, max) {
 }
 
 // how much of each text fits in room: one shorter than its share leaves the rest to the others
+/** @type {(lengths: number[], room: number) => number[]} */
 function shares(lengths, room) {
+  /** @type {number[]} */
   const result = [];
   let left = room;
   lengths.map((length, index) => ({ length, index })).sort((one, other) => one.length - other.length).forEach(({ length, index }, at) => {
@@ -82,11 +98,14 @@ function shares(lengths, room) {
 }
 
 // the texts the model reads about an error: [{ title, text, cut }], cut: the log has only its start
+/** @type {(session: Session, event: SessionEvent) => { title: string, text: string, cut: boolean }[]} */
 function errorTexts(session, event) {
   const events = session.events, data = event.data || {};
   const turn = turnOf(events, event);
+  /** @type {{ title: string, text: string, cut: boolean }[]} */
   const texts = [];
   // value: the text as the log has it
+  /** @type {(title: string, text: string, value: unknown) => void} */
   const add = (title, text, value) => { if (text) texts.push({ title, text, cut: wasCutInLog(value) }); };
   add(`Turn ${turn.number}, the prompt:`, safeText(turn.prompt), turn.prompt);
   const before = stepBefore(events, event);
@@ -102,6 +121,7 @@ function errorTexts(session, event) {
 
 // ---------- the request ----------
 
+/** @type {(language: string, cut: boolean) => string} */
 const instructions = (language, cut) => [
   'You explain an error in a coding agent\'s session to the person who watches it in a dashboard.',
   `Write in ${LANGUAGE_NAMES[language] || 'English'}, whatever language the session is in.`,
@@ -117,6 +137,7 @@ const instructions = (language, cut) => [
 ].join('\n');
 
 // A request the page sends → { messages, cut } or { error, status }. seq: the number of the event that holds the error.
+/** @type {(session: Session, seq: unknown, options: PromptOptions) => { messages: Message[], cut: boolean } | { error: string, status: number }} */
 function explainMessages(session, seq, { contextTokens, language }) {
   if (!Number.isInteger(seq)) return { error: 'seq: the number of an event of the session', status: 400 };
   const event = session.events.find(other => other.seq === seq);

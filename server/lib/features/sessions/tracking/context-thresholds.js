@@ -6,6 +6,7 @@
 // or a model named as 1M. Otherwise the size is a guess (200k until the context goes past it), and a 1M model
 // guessed at 200k would alert at 100k, 150k and 180k for nothing.
 'use strict';
+/** @import { Session, SessionEvent } from '../session-types' */
 const { agentById } = require('../../../agents/registry');
 const { contextUsage } = require('./observed-context');
 const { hasOneMillionWindow } = require('../../../building-blocks/token-usage');
@@ -13,22 +14,27 @@ const { hasOneMillionWindow } = require('../../../building-blocks/token-usage');
 const CONTEXT_THRESHOLDS = [0.5, 0.75, 0.9];
 const CROSSINGS_KEPT_MAX = 20;
 
+/** @type {WeakMap<Session, { level: number, tokens: number | null }>} */
 const lastSeen = new WeakMap(); // session → { level, tokens } after its last main-agent step with a known window
 
 // how many thresholds a share of the window is at or past (0 – 3)
+/** @type {(pct: number) => number} */
 const levelOf = pct => CONTEXT_THRESHOLDS.filter(threshold => pct >= threshold).length;
 
+/** @type {(session: Session) => boolean} */
 function isWindowKnown(session) {
   const { context, observedContext } = session;
   if (agentById(session.agent)?.reportsContextWindow) return true;
-  if (observedContext && observedContext.model === context.model) return true;
-  return hasOneMillionWindow(context.model || session.model);
+  if (observedContext && observedContext.model === context?.model) return true;
+  return hasOneMillionWindow(context?.model || session.model);
 }
 
 // called after a main-agent ModelStep (already ingested, so it has its seq) set session.context
+/** @type {(session: Session, step: SessionEvent) => void} */
 function noteContextThresholds(session, step) {
   if (!session.context?.tokens || step?.seq == null || !isWindowKnown(session)) return;
   const context = contextUsage(session);
+  if (!context) return;
   const before = lastSeen.get(session) || { level: 0, tokens: null };
   const level = levelOf(context.pct);
   lastSeen.set(session, { level, tokens: context.tokens });

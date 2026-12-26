@@ -7,22 +7,26 @@
 // The changes and the calls the server makes for them are for this machine only: a dashboard opened from another one
 // can't send session text to an address of its choice.
 'use strict';
+/** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
 const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./model-service');
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+/** @type {Endpoint} */
 function getModel(request, response) {
   sendJson(response, 200, service.publicState());
 }
 
+/** @type {(request: Request) => Promise<{ body?: unknown, error?: string }>} */
 async function readJson(request) {
   const text = await readBody(request, MAX_BODY_BYTES);
   if (text === null) return { error: 'the body is too long' };
   try { return { body: JSON.parse(text || '{}') }; } catch { return { error: 'the body is JSON' }; }
 }
 
+/** @type {(request: Request, response: Response) => Promise<void>} */
 async function putModel(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
@@ -31,6 +35,7 @@ async function putModel(request, response) {
   sendJson(response, 200, result.state);
 }
 
+/** @type {(request: Request, response: Response) => Promise<void>} */
 async function postModels(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
@@ -39,10 +44,12 @@ async function postModels(request, response) {
   sendJson(response, 200, result);
 }
 
+/** @type {(request: Request, response: Response) => Promise<void>} */
 async function postTest(request, response) {
   sendJson(response, 200, await service.testModel());
 }
 
+/** @type {Record<string, (request: Request, response: Response) => Promise<void>>} */
 const CHANGES = {
   'PUT /api/model': putModel,
   'POST /api/model/models': postModels,
@@ -50,6 +57,7 @@ const CHANGES = {
 };
 
 // a change or a call. Returns false when the request is none of them.
+/** @type {Handler} */
 function handleModelChanges(request, response, url) {
   const change = CHANGES[`${request.method} ${url.pathname}`];
   if (!change) return false;

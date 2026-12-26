@@ -6,6 +6,7 @@
 //   PUT  /api/sessions/<id>/tags    set a session's tags yourself: { tags: [<id>] } → { tags }. The model never changes
 //                                   them. 409 while tags are off (the model off, or Tag sessions off). Each session's tags are in GET /api/sessions (tags, tagInfo).
 'use strict';
+/** @import { Endpoint, Handler, Request, Response } from '../web/web-types' */
 const { sendJson, sendError, sendServerError, readBody } = require('../web/http');
 const { isLoopbackPeer } = require('../web/request-guard');
 const service = require('./tags-service');
@@ -13,16 +14,19 @@ const service = require('./tags-service');
 const MAX_BODY_BYTES = 4 * 1024;
 const SESSION_TAGS = /^\/api\/sessions\/([^/]+)\/tags$/;
 
+/** @type {Endpoint} */
 function getTags(request, response) {
   sendJson(response, 200, service.publicState());
 }
 
+/** @type {(request: Request) => Promise<{ body?: unknown, error?: string }>} */
 async function readJson(request) {
   const text = await readBody(request, MAX_BODY_BYTES);
   if (text === null) return { error: 'the body is too long' };
   try { return { body: JSON.parse(text || '{}') }; } catch { return { error: 'the body is JSON' }; }
 }
 
+/** @type {(request: Request, response: Response) => Promise<void>} */
 async function putSettings(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
@@ -31,6 +35,7 @@ async function putSettings(request, response) {
   sendJson(response, 200, result.state);
 }
 
+/** @type {(request: Request, response: Response) => Promise<void>} */
 async function postAgain(request, response) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
@@ -39,17 +44,20 @@ async function postAgain(request, response) {
   sendJson(response, 200, result);
 }
 
+/** @type {(request: Request, response: Response, sessionId: string) => Promise<void>} */
 async function putSessionTags(request, response, sessionId) {
   const { body, error } = await readJson(request);
   if (error) return sendError(response, 400, error);
   const result = service.setTags(sessionId, body);
-  if (result.error) return sendError(response, result.status, result.error);
+  if (result.error) return sendError(response, result.status || 400, result.error);
   sendJson(response, 200, result);
 }
 
+/** @type {Record<string, (request: Request, response: Response) => Promise<void>>} */
 const CHANGES = { 'PUT /api/tags': putSettings, 'POST /api/tags/again': postAgain };
 
 // a change of the settings, Tag again, or a session's tags. Returns false when the request is none of them.
+/** @type {Handler} */
 function handleTagChanges(request, response, url) {
   const change = CHANGES[`${request.method} ${url.pathname}`];
   if (change) {
