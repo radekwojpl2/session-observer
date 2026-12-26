@@ -47,6 +47,7 @@ function createSandbox(initialStore = {}) {
     state: { view: 'home', scope: 's1', sessions: new Map([['s1', { id: 's1', name: 'Session One' }], ['s2', { id: 's2', name: 'Session Two' }]]) },
     compareWide: false, viewNeedsDrawing: false, activityChanged: false, COMPARE_LETTERS: ['A', 'B', 'C'],
     elementById: id => elements.get(id) || null,
+    closestTo: (event, selector) => event.target.closest(selector), dataOf: (element, name) => element.dataset[name] ?? '',
     escapeHtml: s => String(s), stripTags: s => String(s), baseName: s => String(s), shorten: s => String(s),
     sessionName: s => s.name || s.id,
     fitPanelsToWindow() {}, renderDetails() {}, scheduleRender: (...parts) => scheduled.push(...parts), showUsage() {}, loadLeftBehindPage() {},

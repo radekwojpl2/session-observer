@@ -40,6 +40,8 @@ function tab(channel, { scope = 's1', view = 'chat', sessionTurns = 2, linked = 
     setInterval: () => 0, addEventListener() {}, requestAnimationFrame() {},
     findTurn: key => turns.find(turn => turn.key === key),
     escapeHtml: text => String(text), elementById: id => buttons[id],
+    closestTo: (event, selector) => event.target.closest(selector), closestOfKind: (event, selector) => event.target.closest(selector),
+    dataOf: (element, name) => element.dataset[name] ?? '', HTMLButtonElement: class {}, HTMLAnchorElement: class {},
     sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
     document: {
       visibilityState: shown ? 'visible' : 'hidden',

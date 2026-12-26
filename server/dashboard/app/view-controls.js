@@ -4,9 +4,9 @@
 function initViewHover() {
   const box = viewBox();
   box.addEventListener('mouseover', event => {
-    const line = /** @type {Element} */ (event.target).closest('[data-ln]'), lineKey = line ? /** @type {string} */ (line.dataset.ln).split(' ')[0] : null;
+    const line = closestTo(event, '[data-ln]'), lineKey = line ? dataOf(line, 'ln').split(' ')[0] : null;
     // a chat item, route stop or model-step diamond under the mouse lights up its rows in Details
-    const item = /** @type {Element} */ (event.target).closest('[data-seqs]');
+    const item = closestTo(event, '[data-seqs]');
     const seqs = item?.dataset.seqs?.trim() ? item.dataset.seqs.trim().split(/\s+/) : null;
     const seqsChanged = String(seqs) !== String(hoveredViewSeqs), lineChanged = lineKey !== hoveredLineKey;
     hoveredViewSeqs = seqs;
@@ -28,17 +28,17 @@ function initViewClicks() {
   const settingsViews = elementById('settingsViews');
   if (settingsViews) {
     settingsViews.addEventListener('change', event => {
-      const box = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (event.target).closest('[data-toggle-view]'));
-      if (box) setViewVisible(/** @type {string} */ (box.dataset.toggleView), box.checked);
+      const box = closestOfKind(event, '[data-toggle-view]', HTMLInputElement);
+      if (box) setViewVisible(dataOf(box, 'toggleView'), box.checked);
       });
   }
   // the tabs in the header, and the places at the top of the sessions list (views.js)
   elementById('places').onclick = elementById('layouts').onclick = event => {
-    const tab = /** @type {Element} */ (event.target).closest('[data-layout]');
+    const tab = closestTo(event, '[data-layout]');
     if (!tab || tab.getAttribute('aria-disabled') === 'true') return; // Changes, Context or Analyze, with no session to show
     // the views are in the header, so they show while a widened Details covers the view: choosing one brings it back
     if (detailSize === 'wide') setDetailSize('side');
-    setView(/** @type {string} */ (tab.dataset.layout));
+    setView(dataOf(tab, 'layout'));
   };
   // also on a new #… in the same tab: following a second inspect link opens its turn, a report link its report
   addEventListener('popstate', () => {
@@ -52,27 +52,27 @@ function initViewClicks() {
     setView(new URLSearchParams(location.search).get('layout') || storage.get(SETTING_KEYS.layout, 'home'), 'none');
   });
   viewBox().addEventListener('click', event => {
-    anchorRouteClick(/** @type {Element} */ (event.target)); // a click inside the route keeps what it clicked in place (views.js)
-    if (/** @type {Element} */ (event.target).closest('[data-follow]')) {
+    anchorRouteClick(targetOf(event, Element)); // a click inside the route keeps what it clicked in place (views.js)
+    if (closestTo(event, '[data-follow]')) {
       state.selectedTurnKey = null;
       renderDetails();
       renderOverview();
       viewNeedsDrawing = true;
       return;
     }
-    const turnToggle = /** @type {Element} */ (event.target).closest('[data-tog]');
+    const turnToggle = closestTo(event, '[data-tog]');
     if (turnToggle) {
-      routeTurnOpen.set(/** @type {string} */ (turnToggle.dataset.tog), turnToggle.dataset.open !== '1');
+      routeTurnOpen.set(dataOf(turnToggle, 'tog'), turnToggle.dataset.open !== '1');
       viewNeedsDrawing = true;
       return;
     }
-    const turnLink = /** @type {Element} */ (event.target).closest('[data-key]');
+    const turnLink = closestTo(event, '[data-key]');
     if (turnLink) {
-      selectTurn(/** @type {string} */ (turnLink.dataset.key));
+      selectTurn(dataOf(turnLink, 'key'));
       viewNeedsDrawing = true;
       return;
     }
-    const eventLink = /** @type {Element} */ (event.target).closest('[data-seq]');
+    const eventLink = closestTo(event, '[data-seq]');
     if (eventLink && selectTurnOfSeq(Number(eventLink.dataset.seq))) viewNeedsDrawing = true;
   });
 }

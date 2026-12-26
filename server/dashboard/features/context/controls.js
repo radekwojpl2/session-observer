@@ -37,7 +37,7 @@ function initContextControls() {
   // The arrow only folds the turn: stop the click before it reaches the header's "show in Details". (Registered before
   // the view's other click handlers, so it runs first.)
   viewBox().addEventListener('click', event => {
-    const toggle = /** @type {Element} */ (event.target).closest('[data-cxtt]');
+    const toggle = closestTo(event, '[data-cxtt]');
     if (!toggle) return;
     event.stopImmediatePropagation();
     const section = /** @type {HTMLElement} */ (toggle.closest('.cxturn'));
@@ -46,43 +46,43 @@ function initContextControls() {
   });
   viewBox().addEventListener('click', () => { if (state.view === 'context') lastContextClickAt = Date.now(); }, true);
   viewBox().addEventListener('click', event => {
-    const rangeButton = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (event.target).closest('[data-cxm]'));
+    const rangeButton = closestOfKind(event, '[data-cxm]', HTMLButtonElement);
     if (rangeButton && !rangeButton.disabled) {
-      contextRange = /** @type {string} */ (rangeButton.dataset.cxm);
+      contextRange = dataOf(rangeButton, 'cxm');
       storage.set(SETTING_KEYS.contextRange, contextRange);
       viewNeedsDrawing = true;
       return;
     }
-    const orderButton = /** @type {Element} */ (event.target).closest('[data-cxo]');
+    const orderButton = closestTo(event, '[data-cxo]');
     if (orderButton) {
-      contextOrder = /** @type {string} */ (orderButton.dataset.cxo);
+      contextOrder = dataOf(orderButton, 'cxo');
       storage.set(SETTING_KEYS.contextOrder, contextOrder);
       viewNeedsDrawing = true;
       renderDetails();
       return;
     }
-    const bookkeepingBox = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (event.target).closest('[data-cxa]'));
+    const bookkeepingBox = closestOfKind(event, '[data-cxa]', HTMLInputElement);
     if (bookkeepingBox) {
       showBookkeeping = bookkeepingBox.checked;
       storage.set(SETTING_KEYS.contextBookkeeping, showBookkeeping ? '1' : '0');
       viewNeedsDrawing = true;
       return;
     }
-    const usageRow = /** @type {Element} */ (event.target).closest('[data-cxgo]');
+    const usageRow = closestTo(event, '[data-cxgo]');
     if (usageRow) {
-      contextUsagePick = /** @type {string} */ (usageRow.dataset.cxcat);
+      contextUsagePick = dataOf(usageRow, 'cxcat');
       for (const row of viewBox().querySelectorAll('.cu-row.on')) row.classList.remove('on');
       usageRow.classList.add('on');
-      return scrollToUsageCard(/** @type {string} */ (usageRow.dataset.cxgo));
+      return scrollToUsageCard(dataOf(usageRow, 'cxgo'));
     }
-    const actionButton = /** @type {Element} */ (event.target).closest('[data-cxx]');
+    const actionButton = closestTo(event, '[data-cxx]');
     if (actionButton) handleContextToolbarAction(actionButton);
   });
 
   // remember which cards are open ('toggle' does not bubble); "-id" marks a card that starts open but was closed
   viewBox().addEventListener('toggle', event => {
-    const card = /** @type {HTMLDetailsElement} */ (event.target), id = card.dataset?.cx;
-    if (id == null) return;
+    const card = targetOf(event, HTMLDetailsElement), id = card?.dataset.cx;
+    if (!card || id === undefined) return;
     if (card.open) {
       openContextCards.add(id);
       openContextCards.delete('-' + id);

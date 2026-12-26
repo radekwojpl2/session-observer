@@ -2,8 +2,8 @@
 // Session Observer dashboard — keyboard shortcuts, as listed in features/shortcuts/model.js: the turns, the sessions,
 // the views and panels, and ? for the list itself.
 // Keys typed into a field, or held with Ctrl, Alt or Cmd, are left alone.
-/** @param {Element} target */
-const isTypingIn = target => !!target.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]');
+/** @param {KeyboardEvent} event */
+const isTyping = event => !!closestTo(event, 'input, select, textarea, [contenteditable=""], [contenteditable="true"]');
 
 function toggleShortcutsDialog() {
   const dialog = elementById('shortcuts');
@@ -15,14 +15,13 @@ function toggleShortcutsDialog() {
 /** @param {KeyboardEvent} event */
 function handleShortcutKey(event) {
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-  if (event.key === '?' && !isTypingIn(/** @type {Element} */ (event.target))) {
+  if (event.key === '?' && !isTyping(event)) {
     event.preventDefault();
     return toggleShortcutsDialog();
   }
   if (document.querySelector('dialog[open]')) return; // the shortcuts, or another dialog
-  const target = /** @type {HTMLElement} */ (event.target);
-  if (isTypingIn(target)) {
-    if (event.key === 'Escape' && target.id === 'q') target.blur(); // Esc leaves the search
+  if (isTyping(event)) {
+    if (event.key === 'Escape') closestTo(event, '#q')?.blur(); // Esc leaves the search
     return;
   }
   const view = viewWithKey(event.key);
@@ -61,10 +60,10 @@ function initShortcutControls() {
   button.onclick = toggleShortcutsDialog;
   const dialog = elementById('shortcuts');
   dialog.addEventListener('click', event => {
-    if (event.target === dialog || /** @type {Element} */ (event.target).closest('[data-close-shortcuts]')) return dialog.close(); // the backdrop or ×
-    const tab = /** @type {Element} */ (event.target).closest('[data-shortcut-section]');
+    if (event.target === dialog || closestTo(event, '[data-close-shortcuts]')) return dialog.close(); // the backdrop or ×
+    const tab = closestTo(event, '[data-shortcut-section]');
     if (!tab) return;
-    shortcutSection = /** @type {string} */ (tab.dataset.shortcutSection);
+    shortcutSection = dataOf(tab, 'shortcutSection');
     renderShortcutsDialog();
   });
 }

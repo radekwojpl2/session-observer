@@ -4,6 +4,26 @@ const elementById = /** @type {FindElement} */ ((/** @type {string} */ id) => do
 // the box the Route, Chat and Context views draw into
 const viewBox = () => elementById('alt');
 
+// what an event happened on, when it is of that kind; null when it is not (the document is no element, say)
+/** @type {<Kind extends Node>(event: Event, kind: { new (): Kind }) => Kind | null} */
+const targetOf = ({ target }, kind) => (target instanceof kind ? target : null);
+// the closest element around what an event happened on that matches a selector, or null
+/** @type {(event: Event, selector: string) => HTMLElement | null} */
+const closestTo = (event, selector) => targetOf(event, Element)?.closest(selector) ?? null;
+// the same for an element of one kind, whose own properties are used. An element of another kind gives null: check that
+// everything the selector finds is of that kind
+/** @type {<Kind extends HTMLElement>(event: Event, selector: string, kind: { new (): Kind }) => Kind | null} */
+function closestOfKind(event, selector, kind) {
+  const found = closestTo(event, selector);
+  return found instanceof kind ? found : null;
+}
+// the field an event happened on: it has a value
+/** @type {(event: Event) => HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */
+const fieldOf = event => targetOf(event, HTMLInputElement) ?? targetOf(event, HTMLTextAreaElement) ?? targetOf(event, HTMLSelectElement);
+// a data- attribute that the page's own HTML gives the element: dataOf(row, 'id') reads its data-id
+/** @type {(element: HTMLElement | SVGElement, name: string) => string} */
+const dataOf = (element, name) => element.dataset[name] ?? '';
+
 // localStorage that never throws (private windows, blocked storage)
 const storage = {
   /**

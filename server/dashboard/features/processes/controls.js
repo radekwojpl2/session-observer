@@ -19,7 +19,7 @@ function checkProcesses() {
 
 function initProcessesControls() {
   elementById('mid').addEventListener('click', event => {
-    if (!/** @type {Element} */ (event.target).closest('[data-processes-toggle]')) return;
+    if (!closestTo(event, '[data-processes-toggle]')) return;
     setProcessesShut(!isProcessesShut);
     processesView.sessionId = null; // opened again: what it showed is old
     drawProcessesCard();

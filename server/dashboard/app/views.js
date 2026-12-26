@@ -268,14 +268,14 @@ const ROUTE_ANCHOR_MS = 2000; // how long a click inside the route holds its pla
 /** @type {{ selector: string, offset: number, at: number } | null} */
 let routeClickAnchor = null;  // { selector, offset, at }: what was clicked, and how far below the top of the box
 
-/** @type {(target: Element) => void} */
+/** @type {(target: Element | null) => void} */
 function anchorRouteClick(target) {
   const scroller = viewBox().querySelector('.mscroll');
-  const item = scroller?.contains(target) ? target.closest('[data-tog], [data-key], [data-seqs]') : null;
+  const item = target && scroller?.contains(target) ? target.closest('[data-tog], [data-key], [data-seqs]') : null;
   if (!scroller || !item || !scroller.contains(item)) { routeClickAnchor = null; return; }
   const selector = item.dataset.tog ? `[data-tog="${CSS.escape(item.dataset.tog)}"]`
     : item.dataset.key ? `[data-key="${CSS.escape(item.dataset.key)}"]`
-      : `[data-seqs~="${CSS.escape(/** @type {string} */ (item.dataset.seqs).trim().split(/\s+/)[0])}"]`;
+      : `[data-seqs~="${CSS.escape(dataOf(item, 'seqs').trim().split(/\s+/)[0])}"]`;
   routeClickAnchor = { selector, offset: item.getBoundingClientRect().top - scroller.getBoundingClientRect().top, at: Date.now() };
 }
 

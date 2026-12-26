@@ -221,7 +221,7 @@ function contextTurnsHtml(messages, messagesHtml, oldestFirst) {
 // open or close a turn box in place (no re-render), and remember it for the next one
 /** @param {HTMLElement} section @param {boolean} collapsed */
 function setContextTurnCollapsed(section, collapsed) {
-  const id = /** @type {string} */ (section.dataset.cxt), toggle = section.querySelector(':scope > .cxth > .cxtog');
+  const id = dataOf(section, 'cxt'), toggle = section.querySelector(':scope > .cxth > .cxtog');
   if (collapsed) collapsedContextTurns.add(id);
   else collapsedContextTurns.delete(id);
   section.classList.toggle('shut', collapsed);

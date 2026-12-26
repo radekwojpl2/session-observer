@@ -4,7 +4,7 @@ const pendingSessionPins = new Set();
 
 // a pin button's click, or * for the selected session (features/shortcuts), which has no button to press
 /** @param {HTMLButtonElement} button */
-const toggleSessionPin = button => setSessionPin(/** @type {string} */ (button.dataset.pinSession), button.getAttribute('aria-pressed') !== 'true', button);
+const toggleSessionPin = button => setSessionPin(dataOf(button, 'pinSession'), button.getAttribute('aria-pressed') !== 'true', button);
 
 function toggleSelectedSessionPin() {
   const session = state.sessions.get(state.scope);
@@ -34,28 +34,32 @@ async function setSessionPin(id, pin, button) {
   }
 }
 
+const sessionsBeingFocused = new Set();
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
-/** @param {HTMLButtonElement} button */
-async function focusSessionWindow(button) {
-  if (button.disabled) return;
-  button.disabled = true;
+/** @param {HTMLElement} pressed a button, or a whole card of Mission control */
+async function focusSessionWindow(pressed) {
+  const id = dataOf(pressed, 'focusSession'), button = pressed instanceof HTMLButtonElement ? pressed : null;
+  if (sessionsBeingFocused.has(id)) return;
+  sessionsBeingFocused.add(id);
+  if (button) button.disabled = true;
   let failure;
   try {
-    const { answer, error, status } = await askServer('POST /api/sessions/<id>/focus', { id: /** @type {string} */ (button.dataset.focusSession) });
+    const { answer, error, status } = await askServer('POST /api/sessions/<id>/focus', { id });
     if (answer?.ok) return;
     const reason = answer?.reason === 'ended' ? 'gone' : answer?.reason || (status === 403 ? 'remote' : null);
     failure = /** @type {Record<string, string>} */ (/** @type {unknown} */ (TEXT.home.focusFailed))[/** @type {string} */ (reason)] || TEXT.home.focusFailed.other(reason || error || `HTTP ${status}`);
   } catch (error) {
     failure = TEXT.home.focusFailed.other(/** @type {Error} */ (error).message);
   } finally {
-    button.disabled = false;
+    sessionsBeingFocused.delete(id);
+    if (button) button.disabled = false;
   }
   alert(failure);
 }
 
 /** @param {HTMLButtonElement} button */
 async function deleteSessionFromDashboard(button) {
-  const id = /** @type {string} */ (button.dataset.deleteSession);
+  const id = dataOf(button, 'deleteSession');
   const session = state.sessions.get(id);
   if (!confirm(TEXT.deleteSessionConfirm(session ? sessionName(session) : id))) return;
   button.disabled = true;
@@ -120,41 +124,41 @@ function selectNextSessionNeedingYou() {
 
 function initSessionsControls() {
   elementById('sessions').onclick = event => {
-    const pinButton = /** @type {Element} */ (event.target).closest('[data-pin-session]');
-    if (pinButton) return toggleSessionPin(/** @type {HTMLButtonElement} */ (pinButton));
-    const focusButton = /** @type {Element} */ (event.target).closest('[data-focus-session]');
-    if (focusButton) return void focusSessionWindow(/** @type {HTMLButtonElement} */ (focusButton));
-    const compareButton = /** @type {Element} */ (event.target).closest('[data-compare-session]');
-    if (compareButton) return toggleCompared(/** @type {string} */ (compareButton.dataset.compareSession));
-    const deleteButton = /** @type {Element} */ (event.target).closest('[data-delete-session]');
+    const pinButton = closestOfKind(event, '[data-pin-session]', HTMLButtonElement);
+    if (pinButton) return toggleSessionPin(pinButton);
+    const focusButton = closestTo(event, '[data-focus-session]');
+    if (focusButton) return void focusSessionWindow(focusButton);
+    const compareButton = closestTo(event, '[data-compare-session]');
+    if (compareButton) return toggleCompared(dataOf(compareButton, 'compareSession'));
+    const deleteButton = closestOfKind(event, '[data-delete-session]', HTMLButtonElement);
     if (deleteButton) {
       event.preventDefault();
       event.stopPropagation();
-      return deleteSessionFromDashboard(/** @type {HTMLButtonElement} */ (deleteButton));
+      return deleteSessionFromDashboard(deleteButton);
     }
-    const olderButton = /** @type {Element} */ (event.target).closest('[data-load-older]');
-    if (olderButton) return loadOlderSessions(/** @type {HTMLButtonElement} */ (olderButton));
-    const card = /** @type {Element} */ (event.target).closest('.card');
+    const olderButton = closestOfKind(event, '[data-load-older]', HTMLButtonElement);
+    if (olderButton) return loadOlderSessions(olderButton);
+    const card = closestTo(event, '.card');
     if (!card) return;
     // with Linked on, the linked tab beside this one opens it too; from Home or Usage, this tab then stays (features/linked)
-    if (!sendLinkedSession(/** @type {string} */ (card.dataset.id))) {
-      openSessionViews(/** @type {string} */ (card.dataset.id)); // from Home, Usage or Compare, on to the session's views (app/views.js)
-      void selectScope(/** @type {string} */ (card.dataset.id));
+    if (!sendLinkedSession(dataOf(card, 'id'))) {
+      openSessionViews(dataOf(card, 'id')); // from Home, Usage or Compare, on to the session's views (app/views.js)
+      void selectScope(dataOf(card, 'id'));
     }
     if (isSessionsOverlay()) setSessionsHidden(true); // over the view (size.js): picked, it gives the view back
   };
   initSessionsSizeControls();
-  elementById('sessions').addEventListener('mouseover', event => hoverSession(/** @type {Element} */ (event.target).closest('.sess-list .card')?.dataset.id ?? null));
+  elementById('sessions').addEventListener('mouseover', event => hoverSession(closestTo(event, '.sess-list .card')?.dataset.id ?? null));
   elementById('sessions').addEventListener('mouseleave', () => hoverSession(null));
   elementById('sessions').addEventListener('scroll', () => { if (hoveredSessionId) hoverSession(null); });
   // a link to a session started by, or starting, another (links.js) opens that session on its Route, wherever it is
   document.addEventListener('click', event => {
-    const link = /** @type {Element} */ (event.target).closest('[data-open-session]');
+    const link = closestTo(event, '[data-open-session]');
     if (!link) return;
     event.preventDefault();
     event.stopPropagation();
-    if (sendLinkedSession(/** @type {string} */ (link.dataset.openSession))) return; // a linked tab beside this one opens it (features/linked)
+    if (sendLinkedSession(dataOf(link, 'openSession'))) return; // a linked tab beside this one opens it (features/linked)
     openSessionView('route', link.dataset.openSession);
-    void selectScope(/** @type {string} */ (link.dataset.openSession));
+    void selectScope(dataOf(link, 'openSession'));
   }, true);
 }

@@ -318,7 +318,7 @@ function inBraces(text, open) {
 //     area has exactly as many as its limit, so a change that removes some lowers the limit in the same commit.
 //     /** @type {const} */ is not one: it only keeps a value's exact type.
 {
-  const CASTS_MAX = { 'server/lib': 82, 'server/dashboard': 498, scripts: 10 };
+  const CASTS_MAX = { 'server/lib': 82, 'server/dashboard': 259, scripts: 10 };
   for (const [area, max] of Object.entries(CASTS_MAX)) {
     let casts = 0;
     for (const file of files.filter(p => rel(p).startsWith(area + '/') && p.endsWith('.js'))) {

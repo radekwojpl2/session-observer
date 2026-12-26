@@ -93,9 +93,9 @@ function initDetailSizeControls() {
   elementById('panels').dataset.detail = detailSize;
   initDetailSplitter();
   elementById('detailWrap').addEventListener('click', event => {
-    if (/** @type {Element} */ (event.target).closest('#detailShow')) setDetailSize('side');
-    else if (/** @type {Element} */ (event.target).closest('#detailHide')) setDetailSize('hidden');
-    else if (/** @type {Element} */ (event.target).closest('#detailWide')) setDetailSize(detailSize === 'wide' ? 'side' : 'wide');
+    if (closestTo(event, '#detailShow')) setDetailSize('side');
+    else if (closestTo(event, '#detailHide')) setDetailSize('hidden');
+    else if (closestTo(event, '#detailWide')) setDetailSize(detailSize === 'wide' ? 'side' : 'wide');
   });
   // the saved width may not fit a narrower window: fit it, and grow back to it when the window does
   addEventListener('resize', () => {
