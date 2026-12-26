@@ -45,6 +45,7 @@ function fitPanelsToWindow() {
 async function boot() {
   initControls();
   fitPanelsToWindow();
+  /** @type {number | undefined} */
   let resizeTimer;
   addEventListener('resize', () => {
     clearTimeout(resizeTimer);

@@ -12,7 +12,9 @@ and serve a live dashboard on http://127.0.0.1:4777.
   no `scripts`: the type checker, which never runs on a user's machine, has its own in `tools/typecheck/`.
 - Types are JSDoc comments that `tsc` checks (`strict`); files stay `.js`. A folder joins `include` in `tsconfig.json`
   only when it has no type errors. Shared types go in a `.d.ts` in the folder that owns them, never with the name of a
-  `.js` file beside it. Event types come from the contract (`event-types.d.ts`): `EventData<'ModelStep'>`.
+  `.js` file beside it. The dashboard has its own config, `server/dashboard/tsconfig.json` (browser types, no Node ones);
+  `globals.d.ts` there is only for what comes from outside its scripts. Event types come from the contract
+  (`event-types.d.ts`): `EventData<'ModelStep'>`.
 - Data from outside (transcripts, hook input, HTTP bodies, files) is `unknown` until a guard of
   `building-blocks/json-guards.js` narrows it. No `any` in a `.js` file, no `@ts-ignore` or `@ts-nocheck`;
   `@ts-expect-error` only with a reason on the same line. `test/check.js` enforces it.

@@ -6,6 +6,7 @@ const RESENT_STEP_SEARCH_MAX = 4000; // how far back a re-sent model step is loo
 let latestLoad = 0; // a newer load makes an older one's answer stale
 
 // All activity shows the events of the sessions that the agent and project filters show
+/** @type {(event: DashboardEvent) => boolean} */
 const isEventShown = event => isAgentShown(agentOfEvent(event)) && isEventProjectShown(event);
 
 function eventsUrl() {
@@ -14,14 +15,16 @@ function eventsUrl() {
   return `/api/events?session=all${cutoff ? '&since=' + encodeURIComponent(cutoff) : ''}`;
 }
 
+/** @type {(a: DashboardEvent, b: DashboardEvent) => number} */
 const byTimeThenSeq = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
 
 async function loadScope() {
   const load = ++latestLoad;
+  /** @type {DashboardEvent[]} */
   let events = [];
   try {
     const response = await fetch(eventsUrl());
-    if (response.ok) events = await response.json();
+    if (response.ok) events = /** @type {DashboardEvent[]} */ (await response.json());
   } catch { /* offline */ }
   if (load !== latestLoad) return;
   if (state.scope === ALL_SESSIONS) events = events.filter(isEventShown);
@@ -34,6 +37,7 @@ async function loadScope() {
   scheduleRender(...ALL_PARTS);
 }
 
+/** @type {(id: string) => Promise<void>} */
 function selectScope(id) {
   state.scope = id;
   leaveUnavailableView(); // All activity under Changes, Context or Analyze: to Overview (views.js)
@@ -48,9 +52,11 @@ function selectScope(id) {
   return loadScope();
 }
 
+/** @type {(event: DashboardEvent) => boolean} */
 const isInScope = event => (state.scope === ALL_SESSIONS ? isEventShown(event) : event.session_id === state.scope);
 
 // inserts an event in time order; true when it went at the end
+/** @type {(event: DashboardEvent) => boolean} */
 function insertEvent(event) {
   const events = state.events;
   let index = events.length;
@@ -61,6 +67,7 @@ function insertEvent(event) {
 }
 
 // the server re-sends a model step when later transcript lines add its tool calls: update it in place
+/** @type {(event: DashboardEvent) => boolean} */
 function updateResentEvent(event) {
   if (event.seq == null) return false;
   const events = state.events;
@@ -74,6 +81,7 @@ function updateResentEvent(event) {
   return false;
 }
 
+/** @type {(event: DashboardEvent) => void} */
 function takeEvent(event) {
   if (updateResentEvent(event)) return;
   const atEnd = insertEvent(event);
@@ -95,7 +103,7 @@ function connectLiveUpdates() {
   stream.onopen = () => { state.connected = true; scheduleRender('header'); };
   stream.onerror = () => { state.connected = false; scheduleRender('header'); };
   stream.addEventListener('hello', message => {
-    const { version, canPictureWindows, startedAt } = JSON.parse(message.data);
+    const { version, canPictureWindows, startedAt } = /** @type {ServerHello} */ (JSON.parse(message.data));
     if (state.serverStartedAt && startedAt !== state.serverStartedAt) takeServerRestart();
     state.serverStartedAt = startedAt;
     renderVersion(version);
@@ -104,7 +112,7 @@ function connectLiveUpdates() {
     requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   stream.addEventListener('session', message => {
-    const session = JSON.parse(message.data);
+    const session = /** @type {DashboardSession} */ (JSON.parse(message.data));
     const previous = state.sessions.get(session.id)?.observedContext;
     const namedTurns = state.sessions.get(session.id)?.modelSummary?.turns?.length || 0; // features/summaries: the Details panel names its turn
     state.sessions.set(session.id, session);
@@ -119,7 +127,7 @@ function connectLiveUpdates() {
       || namedTurns !== (session.modelSummary?.turns?.length || 0)) scheduleRender('detail');
   });
   stream.addEventListener('event', message => {
-    const event = JSON.parse(message.data);
+    const event = /** @type {DashboardEvent} */ (JSON.parse(message.data));
     state.lastUpdateAt = Date.now();
     if (!state.frozen) noteComparedEvent(event); // Compare loads its sessions' events itself
     if (!isInScope(event)) return;
@@ -131,7 +139,7 @@ function connectLiveUpdates() {
   });
   // one session gone: the other tabs keep their view, unless they were looking at that session
   stream.addEventListener('session-deleted', message => {
-    const { id } = JSON.parse(message.data);
+    const { id } = /** @type {{ id: string }} */ (JSON.parse(message.data));
     state.sessions.delete(id);
     forgetSessionLinks();
     uncompareSession(id);
@@ -146,7 +154,7 @@ function connectLiveUpdates() {
   // older days were loaded: the sessions, and the events of this scope and range, once (a frozen page
   // keeps its events until it resumes)
   stream.addEventListener('history', message => {
-    state.history = JSON.parse(message.data);
+    state.history = /** @type {OlderDays} */ (JSON.parse(message.data));
     loadSessions().then(() => {
       leaveUnavailableView();
       requestUsage();
@@ -154,7 +162,7 @@ function connectLiveUpdates() {
       return loadScope();
     });
   });
-  stream.addEventListener('analyses', message => takeAnalyzeReports(JSON.parse(message.data))); // features/analyze
+  stream.addEventListener('analyses', message => takeAnalyzeReports(/** @type {{ id: string, reports: unknown }} */ (JSON.parse(message.data)))); // features/analyze
   stream.addEventListener('model', message => takeModelState(JSON.parse(message.data))); // features/model
   stream.addEventListener('tags', message => takeTagSettings(JSON.parse(message.data))); // features/tags
   stream.addEventListener('reset', () => resetView());
@@ -196,7 +204,8 @@ function resetView() {
 
 async function loadSessions() {
   try {
-    const [sessions, history, agents] = await Promise.all([fetch('/api/sessions'), fetch('/api/history'), fetch('/api/agents')].map(async request => (await request).json()));
+    const answers = await Promise.all([fetch('/api/sessions'), fetch('/api/history'), fetch('/api/agents')].map(async request => (await request).json()));
+    const [sessions, history, agents] = /** @type {[DashboardSession[], OlderDays, unknown]} */ (answers);
     setAgents(agents);
     renderAgentColors();
     renderAgentFilterOptions();
@@ -215,6 +224,8 @@ function sessionFromAddress() {
 
 // &turn=<n> or &tool=<tool call id> after it (the export's inspect links): what in the session to open in Details.
 // Read it before selectScope, which rewrites the address.
+/** @typedef {{ tool: string, turn?: undefined } | { turn: number, tool?: undefined }} AddressTarget */
+/** @type {() => AddressTarget | null} */
 function targetFromAddress() {
   const params = new URLSearchParams(location.hash.slice(1));
   const turn = params.get('turn'), tool = params.get('tool');
@@ -225,6 +236,7 @@ function targetFromAddress() {
 // The event a target names in the session in scope: a tool call's PreToolUse (or its result, if that is all there
 // is), or a turn's prompt. Turns count prompts as the export does, 0 before the first. When the dashboard holds only
 // a session's newest events, the prompts it lacks are the first ones, so its count starts after them.
+/** @type {(target: AddressTarget) => DashboardEvent | undefined} */
 function targetEvent(target) {
   const events = state.events.filter(event => event.session_id === state.scope);
   if (target.tool) {
@@ -234,11 +246,12 @@ function targetEvent(target) {
   const prompts = events.filter(event => event.event === 'UserPromptSubmit');
   const lacking = Math.max(0, (state.sessions.get(state.scope)?.turns ?? 0) - prompts.length);
   if (target.turn === 0) return lacking ? undefined : events[0];
-  return prompts[target.turn - lacking - 1];
+  return prompts[/** @type {number} */ (target.turn) - lacking - 1];
 }
 
 // opens the target in Details: a turn at its top, a tool call at its row. One the dashboard doesn't hold leaves no turn
 // open, so the turn an earlier link opened doesn't pass for it.
+/** @type {(target: AddressTarget | null) => void} */
 function selectTarget(target) {
   if (!target || state.scope === ALL_SESSIONS) return;
   const event = targetEvent(target);

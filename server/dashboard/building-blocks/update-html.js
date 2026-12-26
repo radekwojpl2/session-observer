@@ -7,17 +7,22 @@
 //   data-live  an element a script fills in (a window's picture): the new HTML never changes it
 
 // the children of `box` become those of `html`
+/** @type {(box: Element, html: string) => void} */
 function updateHtml(box, html) {
   const template = document.createElement('template');
   template.innerHTML = html;
   updateChildren(box, template.content);
 }
 
-const updateKeyOf = node => (node.nodeType === 1 ? node.getAttribute('data-item') : null);
-const isLiveNode = node => node.nodeType === 1 && node.hasAttribute('data-live');
+/** @type {(node: Node) => string | null} */
+const updateKeyOf = node => (node.nodeType === 1 ? /** @type {Element} */ (node).getAttribute('data-item') : null);
+/** @type {(node: Node) => boolean} */
+const isLiveNode = node => node.nodeType === 1 && /** @type {Element} */ (node).hasAttribute('data-live');
 // nodes of one kind: elements with the same tag (both filled in by a script, or neither), or two texts
+/** @type {(a: Node, b: Node) => boolean} */
 const isSameKind = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && isLiveNode(a) === isLiveNode(b);
 
+/** @type {(from: Node, to: Node) => void} */
 function updateChildren(from, to) {
   const nextKeys = new Set([...to.childNodes].map(updateKeyOf));
   const keyed = new Map();
@@ -30,11 +35,12 @@ function updateChildren(from, to) {
   }
   let place = from.firstChild; // where the next child goes: before this one
   // an element with no key is the next one of its kind, up to a keyed one; what stood before it is gone
+  /** @type {(next: Node) => Node | null} */
   const nextUnkeyed = next => {
     let found = place;
     while (found && updateKeyOf(found) === null && !isSameKind(found, next)) found = found.nextSibling;
     if (!found || updateKeyOf(found) !== null) return null;
-    while (place !== found) { const gone = place; place = place.nextSibling; from.removeChild(gone); }
+    while (place !== found) { const gone = /** @type {ChildNode} */ (place); place = gone.nextSibling; from.removeChild(gone); }
     return found;
   };
   for (const next of [...to.childNodes]) {
@@ -43,7 +49,7 @@ function updateChildren(from, to) {
     if (child && !isSameKind(child, next)) child = null;
     if (!child) { from.insertBefore(next, place); continue; }
     keyed.delete(key);
-    if (child === place) place = place.nextSibling;
+    if (child === place) place = child.nextSibling;
     else from.insertBefore(child, place);
     updateNode(child, next);
   }
@@ -54,13 +60,15 @@ function updateChildren(from, to) {
   }
 }
 
+/** @type {(node: Node, next: Node) => void} */
 function updateNode(node, next) {
   if (node.nodeType !== 1) {
     if (node.nodeValue !== next.nodeValue) node.nodeValue = next.nodeValue;
     return;
   }
   if (isLiveNode(next)) return;
-  for (const { name } of [...node.attributes]) if (!next.hasAttribute(name)) node.removeAttribute(name);
-  for (const { name, value } of [...next.attributes]) if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  const element = /** @type {Element} */ (node), nextElement = /** @type {Element} */ (next);
+  for (const { name } of [...element.attributes]) if (!nextElement.hasAttribute(name)) element.removeAttribute(name);
+  for (const { name, value } of [...nextElement.attributes]) if (element.getAttribute(name) !== value) element.setAttribute(name, value);
   updateChildren(node, next);
 }

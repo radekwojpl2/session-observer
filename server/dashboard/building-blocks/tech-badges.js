@@ -3,7 +3,11 @@
 // shell command runs (node, dotnet, docker…), and its badge. Each badge is drawn right here — its usual colour, a
 // shape and a monogram or a small glyph — so there are no image files and nothing is downloaded.
 // mark: a monogram, or a glyph (SVG in the 24×24 box, drawn in the foreground colour)
+/** @typedef {'square' | 'circle' | 'hexagon' | 'shield' | 'diamond'} BadgeShape */
+/** @typedef {{ name: string, shape: BadgeShape, background: string, foreground: string, mark: string }} TechBadge */
+/** @type {(name: string, shape: BadgeShape, background: string, foreground: string, mark: string) => TechBadge} */
 const badge = (name, shape, background, foreground, mark) => ({ name, shape, background, foreground, mark });
+/** @type {Record<string, TechBadge>} */
 const TECH_BADGES = {
   js: badge('JavaScript', 'square', '#f7df1e', '#1b1d22', 'JS'),
   ts: badge('TypeScript', 'square', '#3178c6', '#fff', 'TS'),
@@ -58,6 +62,7 @@ const TECH_BADGES = {
   zig: badge('Zig', 'square', '#f7a41d', '#1b1d22', 'Z'),
   perl: badge('Perl', 'square', '#39457e', '#fff', 'Pl'),
 };
+/** @type {Record<BadgeShape, string>} */
 const BADGE_SHAPES = {
   square: '<rect x="1.5" y="1.5" width="21" height="21" rx="4.5"/>',
   circle: '<circle cx="12" cy="12" r="10.75"/>',
@@ -67,6 +72,7 @@ const BADGE_SHAPES = {
 };
 
 // file extension → badge id
+/** @type {Record<string, string>} */
 const TECH_BY_EXTENSION = {};
 const EXTENSIONS_BY_TECH = {
   js: 'js mjs cjs', ts: 'ts mts cts', react: 'jsx tsx', vue: 'vue', svelte: 'svelte',
@@ -80,8 +86,10 @@ for (const [tech, extensions] of Object.entries(EXTENSIONS_BY_TECH)) {
   for (const extension of extensions.split(' ')) TECH_BY_EXTENSION[extension] = tech;
 }
 // names ripgrep uses for a file type (Grep's `type`) where they differ from the extension
+/** @type {Record<string, string>} */
 const TECH_BY_RIPGREP_TYPE = { rust: 'rs', csharp: 'cs', kotlin: 'kt', ruby: 'rb', markdown: 'md', python: 'py', typescript: 'ts', javascript: 'js', shell: 'sh' };
 // whole file names that say more than their extension does: [pattern, badge id]
+/** @type {[RegExp, string][]} */
 const TECH_BY_FILE_NAME = [
   [/^dockerfile(\..+)?$|^(docker-)?compose.*\.ya?ml$|^\.dockerignore$/, 'docker'],
   [/^package(-lock)?\.json$|^\.npmrc$/, 'npm'], [/^pnpm-(lock|workspace)\.yaml$/, 'pnpm'], [/^yarn\.lock$|^\.yarnrc(\.yml)?$/, 'yarn'],
@@ -93,6 +101,7 @@ const TECH_BY_FILE_NAME = [
 ];
 
 // the language of a file path (also of a glob such as src/**/*.cs or *.{ts,tsx}); null when it is not a known one
+/** @type {(filePath: string | null | undefined) => string | null} */
 function techOfFile(filePath) {
   filePath = String(filePath || '');
   // a brace list keeps its first entry: *.{ts,tsx} → *.ts
@@ -105,6 +114,7 @@ function techOfFile(filePath) {
 }
 
 // program name (without its folder and without .exe / .cmd / .bat) → badge id: [pattern, badge id]
+/** @type {[RegExp, string][]} */
 const TECH_BY_PROGRAM = [
   [/^dotnet(-[\w-]+)?$|^msbuild$|^nuget$|^csc$/, 'dotnet'],
   [/^node(js)?$/, 'node'], [/^np[mx]$/, 'npm'], [/^pnp[mx]$/, 'pnpm'], [/^yarn$/, 'yarn'], [/^bunx?$/, 'bun'], [/^deno$/, 'deno'], [/^tsc$|^tsx$|^ts-node$/, 'ts'],
@@ -118,6 +128,7 @@ const TECH_BY_PROGRAM = [
 ];
 
 // a program name (or a script run directly, such as ./build.ps1) → badge id
+/** @type {(word: string | null | undefined) => string | null} */
 function techOfProgram(word) {
   const program = baseName(String(word || '')).toLowerCase();
   const withoutExtension = program.replace(/\.(exe|cmd|bat)$/, '');
@@ -127,6 +138,7 @@ function techOfProgram(word) {
 
 // The separate commands of a shell line: split at ; | & and line ends, but not inside quotes. Comments and heredoc
 // bodies (a script handed to another program) are left out.
+/** @type {(commandLine: string | null | undefined) => string[]} */
 function splitShellCommands(commandLine) {
   const commands = [];
   let current = '', openQuote = null, heredocEnd = null;
@@ -160,12 +172,16 @@ function splitShellCommands(commandLine) {
 // words that come before the program actually being run
 const WORDS_BEFORE_PROGRAM = new Set(['sudo', 'env', 'time', 'command', 'exec', 'nohup', 'xargs', 'winpty', 'timeout', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '(']);
 
+/** @type {(word: string) => boolean} */
 const isVariableAssignment = word => /^\$?[A-Za-z_][\w:]*=/.test(word);
+/** @type {(word: string) => boolean} */
 const isSkippedWord = word => !word || isVariableAssignment(word) || /^-/.test(word) || /^\d+[smhd]?$/.test(word)
   || /^\$[\w?:{}]*$/.test(word) || WORDS_BEFORE_PROGRAM.has(word.toLowerCase());
+/** @type {(text: string, char: string) => number} */
 const countOfChar = (text, char) => text.split(char).length - 1;
 
 // the program one command runs: its first word after variable assignments, options and words like sudo / time
+/** @type {(command: string | null | undefined) => string} */
 function programOfCommand(command) {
   let subshellDepth = 0; // inside a $( … ) that is part of an assignment: OUT=$(ls -d build) ./run
   for (const rawWord of String(command || '').match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) || []) {
@@ -180,6 +196,7 @@ function programOfCommand(command) {
 
 // font size and squeeze of a monogram, by its length, so it fits the badge
 const MONOGRAM_FONT_SIZES = [15, 15, 12, 9.4, 8];
+/** @type {(text: string, color: string) => string} */
 function monogramSvg(text, color) {
   const length = [...text].length;
   const fontSize = MONOGRAM_FONT_SIZES[length] || 7;
@@ -188,6 +205,7 @@ function monogramSvg(text, color) {
 }
 
 // the monogram or glyph alone, in the 24×24 box (the Route draws it on a stop filled with the badge colour)
+/** @type {(id: string) => string} */
 function techBadgeMark(id) {
   const { foreground, mark } = TECH_BADGES[id];
   const isGlyph = /<\w/.test(mark);
@@ -196,6 +214,7 @@ function techBadgeMark(id) {
 }
 
 // the whole badge as an inline icon; '' for an unknown id, so callers can fall back to the group icon
+/** @type {(id: string, className?: string) => string} */
 function techBadgeIcon(id, className = 'ic') {
   const tech = TECH_BADGES[id];
   if (!tech) return '';
@@ -205,6 +224,7 @@ function techBadgeIcon(id, className = 'ic') {
 }
 
 // several badges in a row (a chained command): the first few, then "+n" for the rest; '' for an empty list
+/** @type {(ids: string[] | null | undefined, max?: number) => string} */
 function techBadgeIcons(ids, max = 3) {
   if (!ids || !ids.length) return '';
   const hidden = ids.slice(max);
@@ -212,4 +232,5 @@ function techBadgeIcons(ids, max = 3) {
   return ids.slice(0, max).map(id => techBadgeIcon(id)).join('') + more;
 }
 
+/** @type {(ids: string[]) => string[]} */
 const techNames = ids => ids.map(id => TECH_BADGES[id].name);

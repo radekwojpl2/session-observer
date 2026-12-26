@@ -20,9 +20,14 @@ const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
 const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare', 'left-behind']);
 const ONE_SESSION_VIEWS = new Set(['changes', 'context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
-const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'left-behind'].map(id => ({ id, label: TEXT.views[id] }));
+/** @typedef {{ id: string, label: string }} View */
+/** @type {View[]} */
+const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'left-behind'].map(id => ({ id, label: /** @type {Record<string, string>} */ (TEXT.views)[id] }));
+/** @type {Record<string, string>} */
 const VIEW_LETTERS = { 'left-behind': 'b' };
+/** @type {(view: View, index: number) => string} */
 const viewKey = (view, index) => VIEW_LETTERS[view.id] || String(index + 1); // index: among the views shown; those with a letter come last
+/** @type {() => Set<string>} */
 function loadHiddenViews() {
 try {
   const parsed = JSON.parse(storage.get(SETTING_KEYS.hiddenViews, '[]'));
@@ -31,7 +36,9 @@ if (Array.isArray(parsed)) return new Set(parsed.filter(id => TOGGLEABLE_VIEWS.h
 return new Set();
 }
 const hiddenViews = loadHiddenViews();
+/** @type {(id: string) => boolean} */
 function isViewShown(id) { return VIEWS.some(view => view.id === id) && !hiddenViews.has(id); }
+/** @type {(key: string) => View | undefined} */
 const viewWithKey = key => visibleViews().find((view, index) => viewKey(view, index) === key);
 function visibleViews() { return VIEWS.filter(view => !hiddenViews.has(view.id)); }
 function firstVisibleSessionView(sessionId = state.scope) {
@@ -42,14 +49,18 @@ const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
+/** @type {string | null} */
 let contextTurnShown = null; // the selected turn the Context view last scrolled to
 // the session view used last: picking a session on the left from a view across sessions opens it
-let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView)) ? storage.get(SETTING_KEYS.sessionView) : DEFAULT_SESSION_VIEW;
+/** @type {string} */
+let lastSessionView = SESSION_VIEWS.includes(storage.get(SETTING_KEYS.sessionView, '')) ? storage.get(SETTING_KEYS.sessionView, '') : DEFAULT_SESSION_VIEW;
 
+/** @type {(id: string) => boolean} */
 const isWorkspaceView = id => WORKSPACE_VIEWS.includes(id);
 // the session the session views show, if one: the selected one, or the only one there is (Changes, Context and Analyze)
 const hasOneSession = () => state.scope !== ALL_SESSIONS || state.sessions.size === 1;
 // a view the header offers now: Changes, Context and Analyze only with one session
+/** @type {(id: string) => boolean} */
 const isViewAvailable = id => !ONE_SESSION_VIEWS.has(id) || hasOneSession();
 
 // what the session views show: the selected session's name, or All activity
@@ -58,6 +69,7 @@ function viewScopeLabel() {
   return session ? sessionName(session) : TEXT.allActivity;
 }
 
+/** @type {(view: View, shownViews: View[]) => string} */
 function viewTabHtml(view, shownViews) {
   const index = shownViews.indexOf(view), current = view.id === state.view, available = isViewAvailable(view.id);
   // each tab's tooltip names its key (features/shortcuts); a tab with nothing to show says why
@@ -66,6 +78,7 @@ function viewTabHtml(view, shownViews) {
 }
 
 // a view across sessions as a place at the top of the sessions list: its icon, name and key
+/** @type {(view: View, shownViews: View[]) => string} */
 function placeHtml(view, shownViews) {
   const index = shownViews.indexOf(view), current = view.id === state.view;
   // Home counts the sessions that wait on you
@@ -82,6 +95,7 @@ function placeHtml(view, shownViews) {
 let lastViewTabsHtml = '', lastPlacesHtml = '';
 function renderViewTabs() {
   const shown = visibleViews();
+  /** @type {(ids: string[]) => string} */
   const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
   const sessionTabs = tabs(SESSION_VIEWS);
@@ -105,10 +119,11 @@ function renderViewTabs() {
 function renderSettingsViews() {
   const box = elementById('settingsViews');
   if (!box) return;
-  const focused = document.activeElement?.dataset?.toggleView;
+  const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset?.toggleView;
   const shown = visibleViews();
+  /** @type {(ids: string[]) => string} */
   const groupHtml = ids => `<div class="hmenu-vgroup">${ids.map(id => {
-    const view = VIEWS.find(v => v.id === id);
+    const view = /** @type {View} */ (VIEWS.find(v => v.id === id));
     const locked = ALWAYS_SHOWN_VIEWS.has(id);
     const checked = !hiddenViews.has(id);
     const keyIndex = shown.indexOf(view);
@@ -121,6 +136,7 @@ function renderSettingsViews() {
   if (focused) box.querySelector?.(`[data-toggle-view="${focused}"]`)?.focus();
 }
 
+/** @type {(id: string, visible: boolean) => void} */
 function setViewVisible(id, visible) {
   if (!TOGGLEABLE_VIEWS.has(id)) return;
   if (visible) hiddenViews.delete(id);
@@ -133,6 +149,7 @@ function setViewVisible(id, visible) {
   if (id === 'analyze' && state.view === 'home') { viewNeedsDrawing = true; if (typeof scheduleRender === 'function') scheduleRender('view'); }
 }
 
+/** @param {string} id */
 function openSessionView(id, sessionId = state.scope) {
   const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
   const canOpen = isViewShown(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession);
@@ -142,6 +159,7 @@ function openSessionView(id, sessionId = state.scope) {
 
 // a session picked on the left (a click or the keys): from a view across sessions, on to the session view used last,
 // or the first visible session view when that one is hidden or has nothing to show for it
+/** @type {(sessionId: string) => void} */
 function openSessionViews(sessionId) {
   if (!isWorkspaceView(state.view)) return;
   const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
@@ -156,6 +174,7 @@ function leaveUnavailableView() {
   if (!isViewAvailable(state.view)) setView(firstVisibleSessionView(state.scope) || 'home', 'replace');
 }
 
+/** @type {(id: string, historyMode?: 'push' | 'replace' | 'none') => void} */
 function setView(id, historyMode = 'push') {
   if (!isViewShown(id)) id = 'home';
   if (historyMode !== 'none') {
@@ -163,13 +182,13 @@ function setView(id, historyMode = 'push') {
     if (address.searchParams.get('layout') !== id) {
       address.searchParams.set('layout', id);
       const relativeAddress = address.pathname + address.search + address.hash;
-      history[historyMode + 'State'](null, '', relativeAddress);
+      history[/** @type {'pushState' | 'replaceState'} */ (historyMode + 'State')](null, '', relativeAddress);
     }
   }
   state.view = id;
   storage.set(SETTING_KEYS.layout, id);
   if (SESSION_VIEWS.includes(id)) storage.set(SETTING_KEYS.sessionView, lastSessionView = id);
-  document.querySelector('.stage').dataset.layout = id;
+  /** @type {HTMLElement} */ (document.querySelector('.stage')).dataset.layout = id;
   elementById('filters').dataset.layout = id;
   elementById('panels').dataset.layout = id;
   elementById('panels').toggleAttribute('data-no-details', VIEWS_WITHOUT_DETAILS.has(id));
@@ -198,12 +217,14 @@ function viewHtml() {
 }
 
 // ---- keeping each view's scroll position across re-renders
+/** @type {(box: HTMLElement) => void} */
 function rememberContextScroll(box) {
   const scroller = box.querySelector('.cxs');
   // newest is on top: hold the view still as items arrive above it
   if (scroller) contextScroll = { sessionId: contextView.sessionId, fromBottom: scroller.scrollHeight - scroller.scrollTop, atTop: scroller.scrollTop < 8 };
 }
 
+/** @type {(box: HTMLElement) => void} */
 function restoreContextScroll(box) {
   const scroller = box.querySelector('.cxs');
   if (!scroller) return;
@@ -214,19 +235,21 @@ function restoreContextScroll(box) {
   const turnKey = state.selectedTurnKey;
   const pickedHere = Date.now() - lastContextClickAt <= 600;
   const header = turnKey && turnKey !== contextTurnShown && !pickedHere && scroller.querySelector(`.cxturn[data-tk="${CSS.escape(turnKey)}"]`);
-  if (header?.classList.contains('shut')) setContextTurnCollapsed(header, false);
+  if (header && header.classList.contains('shut')) setContextTurnCollapsed(header, false);
   if (header) scroller.scrollTop += header.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
   contextTurnShown = turnKey;
 }
 
+/** @type {(scroller: HTMLElement) => boolean} */
 const isScrolledToBottom = scroller => scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
 
 // chat: jump to the selected turn when it changes; otherwise follow the bottom unless scrolled up
+/** @type {(box: HTMLElement) => void} */
 function restoreChatScroll(box) {
   const chat = box.querySelector('.chat');
   if (!chat) return;
   const previous = chatScroll;
-  chatScroll = { turnKey: state.selectedTurnKey };
+  chatScroll = /** @type {typeof chatScroll} */ ({ turnKey: state.selectedTurnKey }); // remember() below fills it in
   const selected = state.selectedTurnKey && chat.querySelector(`.cturn[data-tk="${CSS.escape(state.selectedTurnKey)}"]`);
   if (selected && previous.turnKey !== state.selectedTurnKey) chat.scrollTop = selected.offsetTop - chat.offsetTop - 8;
   else chat.scrollTop = previous.atBottom !== false ? chat.scrollHeight : previous.top;
@@ -237,8 +260,10 @@ function restoreChatScroll(box) {
 
 // home, compare, usage and left behind (a .usage page too): the whole view scrolls, and live updates redraw it often, so keep where you
 // scrolled to
+/** @type {(box: HTMLElement) => number} */
 const rememberHomeScroll = box => box.querySelector('.home, .cmp, .usage')?.scrollTop ?? 0;
 
+/** @type {(box: HTMLElement, top: number) => void} */
 function restoreHomeScroll(box, top) {
   const home = box.querySelector('.home, .cmp, .usage');
   if (home) home.scrollTop = top;
@@ -248,29 +273,34 @@ function restoreHomeScroll(box, top) {
 // a turn picked anywhere else (Prev / Next, keys, Details, Overview, Chat) is brought into view if it is out of sight;
 // otherwise the scroll position stays
 const ROUTE_ANCHOR_MS = 2000; // how long a click inside the route holds its place, for the redraw it causes
+/** @type {{ selector: string, offset: number, at: number } | null} */
 let routeClickAnchor = null;  // { selector, offset, at }: what was clicked, and how far below the top of the box
 
+/** @type {(target: Element) => void} */
 function anchorRouteClick(target) {
   const scroller = viewBox().querySelector('.mscroll');
   const item = scroller?.contains(target) ? target.closest('[data-tog], [data-key], [data-seqs]') : null;
-  if (!item || !scroller.contains(item)) { routeClickAnchor = null; return; }
+  if (!scroller || !item || !scroller.contains(item)) { routeClickAnchor = null; return; }
   const selector = item.dataset.tog ? `[data-tog="${CSS.escape(item.dataset.tog)}"]`
     : item.dataset.key ? `[data-key="${CSS.escape(item.dataset.key)}"]`
-      : `[data-seqs~="${CSS.escape(item.dataset.seqs.trim().split(/\s+/)[0])}"]`;
+      : `[data-seqs~="${CSS.escape(/** @type {string} */ (item.dataset.seqs).trim().split(/\s+/)[0])}"]`;
   routeClickAnchor = { selector, offset: item.getBoundingClientRect().top - scroller.getBoundingClientRect().top, at: Date.now() };
 }
 
+/** @typedef {{ focusedTurn: string | undefined, top: number }} RouteScroll */
+/** @type {(box: HTMLElement) => RouteScroll} */
 function rememberRouteScroll(box) {
   const scroller = box.querySelector('.mscroll');
   return { focusedTurn: scroller?.dataset.focus, top: scroller ? scroller.scrollTop : 0 };
 }
 
+/** @type {(box: HTMLElement, before: RouteScroll) => void} */
 function restoreRouteScroll(box, before) {
   const scroller = box.querySelector('.mscroll');
   if (!scroller) return;
   scroller.scrollTop = before.top;
   const anchor = routeClickAnchor && Date.now() - routeClickAnchor.at <= ROUTE_ANCHOR_MS && scroller.querySelector(routeClickAnchor.selector);
-  if (anchor) {
+  if (anchor && routeClickAnchor) {
     scroller.scrollTop += anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top - routeClickAnchor.offset;
     return;
   }
@@ -283,6 +313,7 @@ function restoreRouteScroll(box, before) {
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
 // the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
 // class and first data-* attribute (a tile of Home's Running section, a Focus button); null when there is none such
+/** @type {(box: HTMLElement) => string | null} */
 function focusedControlSelector(box) {
   const active = document.activeElement;
   if (!active || active === box || !box.contains(active)) return null;
@@ -292,6 +323,7 @@ function focusedControlSelector(box) {
   return `${active.tagName.toLowerCase()}${className}[${data.name}="${CSS.escape(data.value)}"]`;
 }
 
+/** @type {(now: number) => void} */
 function drawView(now) {
   if (!viewNeedsDrawing && now - lastViewDrawAt < VIEW_REDRAW_MS) return;
   if (pointerHeld) return; // a click in progress: drawn once it is released (rendering.js)
@@ -306,13 +338,13 @@ function drawView(now) {
 
   const box = viewBox();
   const routeScroll = rememberRouteScroll(box), homeScroll = rememberHomeScroll(box);
-  const focusedPin = document.activeElement?.dataset.pinSession;
-  const wasInPins = focusedPin && document.activeElement.closest('.hpins');
+  const focusedPin = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.pinSession;
+  const wasInPins = focusedPin && document.activeElement?.closest('.hpins');
   const focusedControl = focusedPin ? null : focusedControlSelector(box);
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box);
   const focusedBefore = document.activeElement;
-  const updatedInPlace = { home: '.home', 'left-behind': '.leftpage' }[state.view];
+  const updatedInPlace = /** @type {Record<string, string | undefined>} */ ({ home: '.home', 'left-behind': '.leftpage' })[state.view];
   if (updatedInPlace && box.querySelector(updatedInPlace)) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
   else {
     box.innerHTML = withAnimationPhase(html, now);

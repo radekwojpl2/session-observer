@@ -1,6 +1,7 @@
 'use strict';
 // Session Observer dashboard — Chinese, Simplified (简体中文). Nouns carry their measure word: "3 个工具", "147 次工具调用".
 TRANSLATIONS.zh = (() => {
+  /** @type {PluralForms} */
   const noun = word => pluralNoun('zh', word);
   return {
     decimalSeparator: '.',
@@ -410,7 +411,7 @@ TRANSLATIONS.zh = (() => {
     compactionSummary: '压缩摘要', thinking: '思考', injected: '注入', attachment: '附件',
     notSentModel: '不发送给模型', pinnedChange: '顶部固定列表的变更', sentAsText: '以由这些数据生成的文本发送',
     sentModel: '发送给模型', notSent: '未发送', result: '结果', toolResult: '工具结果',
-    ownContext: x => `独立的上下文，${x}`, afterCompaction: '压缩之后', beforeFirstPrompt: '第一条提示词之前',
+    ownContext: x => `独立的上下文，${x}`, afterCompaction: '压缩之后',
     showTurnInDetails: '在详情中显示这一轮', inDetails: '已在详情中', detailsGo: '详情 ›',
     instructionKinds: { User: '全局，~/.claude', Project: '项目', Local: '本地，未提交', AutoMem: '自动记忆', Managed: '托管策略' },
     measuredNote: (first, cpt) => `实测：第一次请求为 ${first} 个 token（系统提示词、工具、指令、列表和第一条提示词）。${cpt

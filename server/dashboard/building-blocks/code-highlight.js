@@ -1,5 +1,6 @@
 'use strict';
 // Session Observer dashboard — a small syntax colouring for shell, Python and JavaScript (escaped token by token).
+/** @type {Record<string, Set<string>>} */
 const KEYWORDS = {
   sh: new Set('if then else elif fi for while until do done case esac in function return export local set unset source exit'.split(' ')),
   py: new Set('def class return if elif else for while in not and or is import from as with try except finally raise pass break continue lambda None True False global nonlocal yield async await assert del'.split(' ')),
@@ -19,14 +20,16 @@ const TOKEN_REGEX = Object.fromEntries(Object.entries(TOKEN_PATTERNS).map(([lang
   [language, new RegExp([...patterns, NUMBER_PATTERN, WORD_PATTERN].map(pattern => `(${pattern})`).join('|'), 'g')]));
 const TOKEN_CLASSES = ['c', 's', 'v', 'o', 'f', 'n']; // comment, string, variable, operator, flag, number; a keyword is 'k'
 
+/** @type {(match: RegExpExecArray, language: string) => string | null} */
 function tokenClass(match, language) {
   for (let group = 1; group <= TOKEN_CLASSES.length; group++) if (match[group] !== undefined) return TOKEN_CLASSES[group - 1];
   return KEYWORDS[language].has(match[0]) ? 'k' : null;
 }
 
+/** @type {(source: string | null | undefined, language: string | null) => string} */
 function highlightCode(source, language) {
   source = String(source ?? '');
-  const regex = TOKEN_REGEX[language];
+  const regex = language !== null && TOKEN_REGEX[language];
   if (!regex) return escapeHtml(source);
   let html = '', last = 0;
   for (const match of source.matchAll(regex)) {
@@ -38,8 +41,9 @@ function highlightCode(source, language) {
 }
 
 // the colouring language of a file, by its extension
+/** @type {(filePath: string | null | undefined) => string | null} */
 function codeLanguageOfFile(filePath) {
-  const extension = String(filePath || '').split('.').pop().toLowerCase();
+  const extension = /** @type {string} */ (String(filePath || '').split('.').pop()).toLowerCase();
   if (['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx'].includes(extension)) return 'js';
   if (extension === 'py') return 'py';
   if (['sh', 'bash', 'zsh'].includes(extension)) return 'sh';
@@ -48,6 +52,7 @@ function codeLanguageOfFile(filePath) {
 }
 
 // the language of a script handed to a program on the command line before it
+/** @type {(command: string) => string | null} */
 function scriptLanguageOfCommand(command) {
   if (/\bpython3?\b/.test(command)) return 'py';
   if (/\b(node|deno|bun)\b/.test(command)) return 'js';
@@ -57,6 +62,7 @@ function scriptLanguageOfCommand(command) {
 
 // A long shell line wraps at its top-level && || ; | (not inside quotes, $( ) or ( )), continuation lines indented.
 const SHELL_WRAP_AT = 100;
+/** @type {(line: string) => string} */
 function wrapLongShellLine(line) {
   if (line.length <= SHELL_WRAP_AT) return line;
   let wrapped = '', openQuote = null, depth = 0;
@@ -91,6 +97,7 @@ const INLINE_SCRIPT = /^([\s\S]*?\b(?:node|python3?|deno|bun)\s+(?:-\S+\s+)*?-[e
 const HEREDOC_START = /<<-?\s*(['"]?)(\w+)\1/;
 
 // A shell command: shell coloured; heredoc bodies and inline scripts coloured as their language.
+/** @type {(command: string | null | undefined) => string} */
 function highlightShellCommand(command) {
   command = String(command ?? '');
   const inline = !/<<-?\s*['"]?\w+/.test(command) && command.match(INLINE_SCRIPT);
