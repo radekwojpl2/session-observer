@@ -6,6 +6,9 @@ interface HomeProject {
   sessions: DashboardSession[];
 }
 
+// the states the numbers at the top count
+type HomeState = 'needsYou' | 'working' | 'yourTurn' | 'idle';
+
 interface HomeSectionHead {
   title: string;
   count: number | string;

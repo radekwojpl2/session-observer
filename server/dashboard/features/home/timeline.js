@@ -23,10 +23,11 @@ function setHomeSpan(span) {
 // the spans the switch offers: the whole range, and the hours shorter than it
 const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.rangeMs || Number(span) * HOUR_MS < state.rangeMs);
 // the span shown: the one picked, or else the shortest that holds every session whole
+/** @param {DashboardSession[]} sessions */
 function currentHomeSpan(sessions) {
   if (homeSpans().includes(homeSpan)) return homeSpan;
   const now = Date.now(), earliest = Math.min(now, ...sessions.map(session => sessionSpanMs(session, now).start));
-  return homeSpans().filter(span => span !== 'all').sort((a, b) => a - b).find(span => now - earliest <= Number(span) * HOUR_MS) || 'all';
+  return homeSpans().filter(span => span !== 'all').sort((a, b) => Number(a) - Number(b)).find(span => now - earliest <= Number(span) * HOUR_MS) || 'all';
 }
 
 /** @param {string | null | undefined} iso */
@@ -90,15 +91,20 @@ function cardTime(ms) {
 
 // its subagents on the hover card, which the keyboard opens too: the ones that run first, then the newest
 const CARD_SUBAGENTS_MAX = 6;
+/** @param {DashboardSession} session */
 function cardSubagentsHtml(session) {
   const list = (session.subagentList || []).filter(subagent => subagent.started)
-    .sort((a, b) => !!a.ended - !!b.ended || b.started.localeCompare(a.started));
+    .sort((a, b) => Number(!!a.ended) - Number(!!b.ended) || b.started.localeCompare(a.started));
   if (!list.length) return '';
   const rest = list.length - CARD_SUBAGENTS_MAX;
   return list.slice(0, CARD_SUBAGENTS_MAX).map(subagent => `<span class="htl-card-sub">${escapeHtml(subagentText(subagent, 60))}</span>`).join('')
     + (rest > 0 ? `<span class="htl-card-meta">${escapeHtml(TEXT.home.more(rest))}</span>` : '');
 }
 // a subagent in one line: its type, what it was asked, and how long it took
+/**
+ * @param {DashboardSession['subagentList'][number]} subagent
+ * @param {number} descriptionMax
+ */
 const subagentText = (subagent, descriptionMax) => [subagent.type || TEXT.subagent, shorten(subagent.description || '', descriptionMax),
   subagent.ended ? formatDuration(timeMs(subagent.ended) - timeMs(subagent.started)) : TEXT.sessionState.working].filter(Boolean).join(' · ');
 
@@ -156,11 +162,16 @@ function subagentRowHtml(session, axis, now) {
 
 // the quiet parts of a session's bar, drawn pale over it: between the stretches it was active in, and after the last
 const QUIET_GAP_MS = 15 * 60e3; // as the server parts them (sessions.js)
+/**
+ * @param {DashboardSession} session
+ * @param {{ start: number, end: number }} span
+ * @param {TimelineAxis} axis
+ */
 function quietGapsHtml(session, span, axis) {
   const active = session.activeSpans || [];
-  return active.map(([, end], index) => [end, active[index + 1]?.[0] ?? span.end])
-    .filter(([start, end]) => end - start >= QUIET_GAP_MS && end > axis.from)
-    .map(([start, end]) => `<i class="htl-gap" style="left:${pctText(axisPct(axis, start))};width:${pctText(axisPct(axis, end) - axisPct(axis, start))}" title="${escapeHtml(TEXT.home.quietGap)}"></i>`).join('');
+  return active.map(([, end], index) => ({ start: end, end: active[index + 1]?.[0] ?? span.end }))
+    .filter(({ start, end }) => end - start >= QUIET_GAP_MS && end > axis.from)
+    .map(({ start, end }) => `<i class="htl-gap" style="left:${pctText(axisPct(axis, start))};width:${pctText(axisPct(axis, end) - axisPct(axis, start))}" title="${escapeHtml(TEXT.home.quietGap)}"></i>`).join('');
 }
 
 let timelineCardIds = 0;
@@ -198,6 +209,7 @@ function spanLabel(span) {
 }
 
 // the Sessions section's tools, at the right of its heading: the span switch, then what each colour means
+/** @param {DashboardSession[]} sessions */
 function homeTimelineToolsHtml(sessions) {
   const current = currentHomeSpan(foldEnded(sessions).kept);
   const spans = `<span class="vseg htl-spans" role="group" aria-label="${escapeHtml(TEXT.home.timeline.span)}">${homeSpans().map(span =>

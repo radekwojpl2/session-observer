@@ -87,7 +87,10 @@ function contextBodyHtml(data, searchText, efforts = [], session = null) {
   return `<div class="ctxv"><div class="cxs">${contextHeaderHtml(data, items, session, efforts)}${contextUsageHtml(data, '', efforts)}${contextPreludeTileHtml(data)}${searchNote}${conversation || `<div class="cempty">${escapeHtml(TEXT.nothingYet)}</div>`}</div>${contextOptionsHtml(items, compacted)}</div>`;
 }
 
-/** @param {unknown} text */
+/**
+ * @param {unknown} text
+ * @param {DashboardSession} [session]
+ */
 const contextMessage = (text, session) => viewMessageHtml(text, session && { meta: TEXT.views.context, title: sessionName(session) });
 
 function contextViewHtml() {

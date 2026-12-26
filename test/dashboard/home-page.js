@@ -135,7 +135,7 @@ function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } 
     document, console, URL, URLSearchParams, Intl, devicePixelRatio: 1, navigator: { languages: [language] }, CSS: { escape: text => text },
     localStorage: { getItem: key => store[key] ?? null, setItem: (key, value) => { store[key] = value; } },
     location: { hostname: host, href: `http://${host}/`, hash: '', pathname: '/', search: '' }, history: { replaceState() {}, pushState() {} },
-    fetch: async url => { requests.push(url); return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ ok: false, reason: 'failed' }), text: async () => '' }; },
+    fetch: async url => { requests.push(url); const isFocus = url.endsWith('/focus'); return { ok: isFocus, status: isFocus ? 200 : 404, headers: { get: () => null }, json: async () => ({ ok: false, reason: 'failed' }), text: async () => '' }; },
     addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame() {}, setInterval() {}, setTimeout() {}, clearTimeout() {}, alert() {}, confirm: () => true,
     getComputedStyle: () => ({ getPropertyValue: () => '' }), ResizeObserver: class { observe() {} }, innerWidth: 1600, innerHeight: 900,
   });

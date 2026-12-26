@@ -23,12 +23,15 @@ function shownScreenMode() {
   return screenMode;
 }
 
+/** @type {(a: DashboardSession, b: DashboardSession) => number} */
+const byStartedFirst = (a, b) => (a.started || '').localeCompare(b.started || '');
+
 // the sessions with a tile, what needs you first: in Summary every running one, as a card needs no window. In Cards all
 // but those that wait on you, as they stand above, by project, so none moves when an agent changes its state.
 function missionControlSessions() {
   if (shownScreenMode() === 'cards') {
     const running = homeMatchingSessions().filter(session => isSessionRunning(session) && !waitsOf(session).length && isInHomeState(session));
-    return projectTree(running).flatMap(project => project.sessions.sort((a, b) => (a.started || '').localeCompare(b.started || '')));
+    return projectTree(running).flatMap(project => project.sessions.sort(byStartedFirst));
   }
   const shown = shownScreenMode() === 'summary' ? homeMatchingSessions().filter(isSessionRunning) : picturedSessions();
   return shown.sort(byNeedsYouThenStart);
@@ -137,12 +140,13 @@ function runningProjectHtml(project) {
 
 // Home's Running section (app/views.js puts it in homeViewHtml), by project: none when no agent runs; collapsed, it shows no tiles, so no picture is fetched
 function runningTilesHtml() {
-  const cards = shownScreenMode() === 'cards';
+  const mode = shownScreenMode(), cards = mode === 'cards';
+  const hint = cards ? TEXT.missionControl.introCards : mode === 'summary' ? TEXT.missionControl.introSummary : TEXT.missionControl.intro;
   const shown = missionControlSessions(), running = runningSessions().filter(session => !cards || !waitsOf(session).length).length;
   if (!shown.length && !running) return '';
   // a filter, the search or an agent with no window to show leaves some out: "2 of 3", or all: "0 of 3"
   return homeSectionHtml('running', 'mc-running', {
-    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint: TEXT.missionControl[{ cards: 'introCards', summary: 'introSummary' }[shownScreenMode()] || 'intro'],
+    title: TEXT.missionControl.running, count: shown.length < running ? TEXT.home.partOf(shown.length, running) : shown.length, extra: screenModeSwitchHtml(), tile: false, hint,
     summary: shown.map(homeSessionName).join(' · '),
   }, () => (shown.length && cards ? `<ul class="ac-grid">${shown.map(activityCardHtml).join('')}</ul>` : shown.length ? `<div class="mc-projects"><div class="mc-proj-grid">${projectTree(shown).map(runningProjectHtml).join('')}</div></div>`
     : `<p class="mc-none">${escapeHtml(cards ? TEXT.missionControl.allHidden(running) : TEXT.missionControl.noneShown)}${homeResetHtml()}</p>`));

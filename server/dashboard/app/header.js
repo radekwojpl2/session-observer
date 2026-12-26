@@ -22,9 +22,12 @@ function renderVersion(version) {
 }
 
 // says a new wait to a screen reader; those that waited when the page opened are only noted
+/** @type {Set<string> | null} */
 let saidWaitKeys = null;
+/** @param {DashboardSession[]} waiting */
 function announceWaits(waiting) {
-  const fresh = saidWaitKeys && waiting.filter(session => waitsOf(session).some(wait => !saidWaitKeys.has(alertWaitKey(session, wait))));
+  const said = saidWaitKeys;
+  const fresh = said && waiting.filter(session => waitsOf(session).some(wait => !said.has(alertWaitKey(session, wait))));
   if (fresh?.length) elementById('waitNews').textContent = fresh.map(session => TEXT.alerts.needsYou(sessionName(session))).join('. ');
   if (saidWaitKeys || state.connected) saidWaitKeys = waitKeysOf(waiting);
 }
@@ -32,10 +35,10 @@ function announceWaits(waiting) {
 // says to a screen reader that the connection was lost, and that it is back
 let saidConnectionLost = false;
 function announceConnection() {
-  const lost = !!state.connectionLostAt;
+  const lostAt = state.connectionLostAt, lost = !!lostAt;
   if (lost === saidConnectionLost) return;
   saidConnectionLost = lost;
-  elementById('waitNews').textContent = lost ? TEXT.home.connectionLost(formatTime(state.connectionLostAt)) : TEXT.home.connectionBack;
+  elementById('waitNews').textContent = lostAt ? TEXT.home.connectionLost(formatTime(lostAt)) : TEXT.home.connectionBack;
 }
 
 let lastPauseHtml = '', lastBusyHtml = '';

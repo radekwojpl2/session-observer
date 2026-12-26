@@ -2,7 +2,11 @@
 // Session Observer dashboard — Changes view: what the selected session changed. On the left the files not committed and
 // the session's commits, each opening to its files; on the right the diff of the file shown, and the turn it comes from.
 const SHORT_SHA = 7;
-/** @param {string} text */
+/**
+ * @param {string} text
+ * @param {DashboardSession} [session]
+ * @param {string | null} [place]
+ */
 const changesMessage = (text, session, place) => viewMessageHtml(text, session && { meta: TEXT.views.changes, title: sessionName(session), place });
 /**
  * @param {string} text

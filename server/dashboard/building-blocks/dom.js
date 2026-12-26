@@ -59,6 +59,10 @@ const withAnimationPhase = (html, now) => html.replaceAll(ANIMATION_PHASE, `-${M
 
 // a view with nothing to show yet, or that cannot be read: its usual header, then what is the matter. meta: the grey line
 // over the title; place: the folder or file it is about
+/**
+ * @param {unknown} text
+ * @param {{ meta?: string, title?: string, place?: string | null | undefined }} [about]
+ */
 const viewMessageHtml = (text, { meta = '', title = '', place = '' } = {}) => '<div class="ctxv">'
   + (title ? `<header class="vhead"><div class="vhead-main"><div class="vhead-meta">${escapeHtml(meta)}</div><h2 class="vhead-title">${escapeHtml(title)}</h2></div></header>` : '')
   + `<div class="vempty" role="status"><p>${escapeHtml(text)}</p>${place ? `<code>${escapeHtml(place)}</code>` : ''}</div></div>`;

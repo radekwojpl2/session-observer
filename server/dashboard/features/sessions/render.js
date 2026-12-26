@@ -52,9 +52,13 @@ const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(ba
 // The list's groups: what waits on you, then the other running agents, then the rest by folder. A session changes its
 // place only when it changes its group: the first is the longest waiting first, the second by folder and start.
 const LIST_GROUP = { needsYou: 0, running: 1, folder: 2 };
+/** @param {DashboardSession} session */
 const listGroupOf = session => (waitsOf(session).length ? LIST_GROUP.needsYou : isSessionRunning(session) ? LIST_GROUP.running : LIST_GROUP.folder);
+/** @type {(a: DashboardSession, b: DashboardSession) => number} */
 const byListGroup = (a, b) => listGroupOf(a) - listGroupOf(b);
+/** @param {DashboardSession} session */
 const waitingSince = session => waitsOf(session)[0]?.since || '';
+/** @type {(a: DashboardSession, b: DashboardSession) => number} */
 function byGroupOrder(a, b) {
   const group = listGroupOf(a);
   if (group === LIST_GROUP.needsYou) return waitingSince(a).localeCompare(waitingSince(b)) || byStarted(a, b);
@@ -80,11 +84,15 @@ function visibleSessions() {
 // A folder shows its newest few finished sessions (in the chosen order) with the pins and the open one, and folds the
 // others until you ask for them; with a filter or a search on, all that match show.
 const FOLDER_SESSIONS_SHOWN = 3;
+/** @type {Set<string>} */
 const foldersShownWhole = new Set();
+/** @type {Map<string, string>} */
 const foldedBySession = new Map(); // session id → its folder, for those the list folds
+/** @param {DashboardSession[]} sessions */
 function foldSessions(sessions) {
   foldedBySession.clear();
   if (filtersActive() || tagFilterHtml()) return;
+  /** @type {Map<string, DashboardSession[]>} */
   const byFolderKey = new Map();
   for (const session of sessions) {
     if (listGroupOf(session) !== LIST_GROUP.folder || session.pinned || session.id === state.scope) continue;
@@ -171,6 +179,10 @@ function sessionCompareHtml(session) {
 }
 
 // the second line of a running session: what it asks you, or its state and for how long, then its folder
+/**
+ * @param {DashboardSession} session
+ * @param {string} status
+ */
 function sessionNowHtml(session, status) {
   const wait = waitsOf(session)[0], activity = sessionActivity(session);
   const since = wait ? wait.since : activity === 'working' ? session.promptAt || session.last : session.last;
@@ -219,6 +231,14 @@ function olderSessionsHtml() {
 }
 
 // one group of the list: its heading, its cards and, for a folder that folds some, "+5 more"
+/**
+ * @param {string} className
+ * @param {string} title
+ * @param {string} hint
+ * @param {DashboardSession[]} members
+ * @param {SessionRowParts} show
+ * @param {string | null} [folder]
+ */
 function listGroupHtml(className, title, hint, members, show, folder = null) {
   const cards = members.filter(session => !foldedBySession.has(session.id)), folded = members.length - cards.length;
   const isWhole = folder !== null && foldersShownWhole.has(folder) && members.length > FOLDER_SESSIONS_SHOWN + 1;
@@ -235,6 +255,7 @@ function listGroupHtml(className, title, hint, members, show, folder = null) {
  */
 function sessionListHtml(sessions, show) {
   foldSessions(sessions);
+  /** @param {number} group */
   const inGroup = group => sessions.filter(session => listGroupOf(session) === group);
   const waiting = inGroup(LIST_GROUP.needsYou), running = inGroup(LIST_GROUP.running);
   /** @type {Map<string, DashboardSession[]>} */
@@ -251,12 +272,15 @@ function sessionListHtml(sessions, show) {
 
 // what can hold the keyboard focus in a session's row, so it is found again when the list is drawn anew
 const ROW_CONTROLS = ['a.name', '.all-name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
+/** @param {HTMLElement} panel */
 function focusedRowControl(panel) {
-  const focused = document.activeElement, row = panel.contains(focused) && focused.closest('.card[data-id]');
-  if (panel.contains(focused) && focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
-  if (panel.contains(focused) && focused.matches('[data-list-toggle]')) return '[data-list-toggle]';
-  const control = row && ROW_CONTROLS.find(selector => focused.matches(selector));
-  return control ? `.card[data-id="${CSS.escape(row.dataset.id)}"] ${control}` : null;
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement) || !panel.contains(focused)) return null;
+  if (focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
+  if (focused.matches('[data-list-toggle]')) return '[data-list-toggle]';
+  const row = focused.closest('.card[data-id]');
+  const control = row instanceof HTMLElement && ROW_CONTROLS.find(selector => focused.matches(selector));
+  return control ? `.card[data-id="${CSS.escape(dataOf(row, 'id'))}"] ${control}` : null;
 }
 
 // In a narrow window Home shows the list as one line until you open it (dashboard.css): the timeline has the same sessions.

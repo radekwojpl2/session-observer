@@ -6,6 +6,8 @@ interface PageElements {
   theme: HTMLDivElement;
   settingsViews: HTMLDivElement;
   sessionsWrap: HTMLDivElement;
+  sessionWaits: HTMLDivElement;
+  waitNews: HTMLDivElement;
   sessionsSplit: HTMLDivElement;
   mid: HTMLDivElement;
   alt: HTMLDivElement;
@@ -18,6 +20,7 @@ interface PageElements {
   linkedTxt: HTMLSpanElement;
   verDev: HTMLSpanElement;
   filterCount: HTMLSpanElement;
+  skipToContent: HTMLButtonElement;
   linked: HTMLButtonElement;
   pause: HTMLButtonElement;
   keysHelp: HTMLButtonElement;

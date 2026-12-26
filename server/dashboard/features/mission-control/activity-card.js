@@ -8,6 +8,10 @@ const QUIET_LONG_MS = 10 * 60000; // and in amber from here: it may be stuck
 
 // how long it is in its state: working since your prompt, else since its last event; by the minute, so a card does not
 // change every second
+/**
+ * @param {DashboardSession} session
+ * @param {SessionActivity} activity
+ */
 function cardStateText(session, activity) {
   const since = activity === 'working' ? session.promptAt || session.last : session.last;
   // its turn ended, and only its subagents work on
@@ -19,6 +23,10 @@ function cardStateText(session, activity) {
 
 // how long a working agent gave no sign of life. Not while the page is frozen or has lost its connection: its silence
 // is the page's then.
+/**
+ * @param {DashboardSession} session
+ * @param {SessionActivity} activity
+ */
 function cardQuietHtml(session, activity) {
   if (activity !== 'working' || !session.last || state.frozen || state.connectionLostAt) return '';
   const ms = Date.now() - Date.parse(session.last);
@@ -27,12 +35,14 @@ function cardQuietHtml(session, activity) {
 }
 
 // its newest tool call; none from an earlier turn
+/** @param {DashboardSession} session */
 function cardCallHtml(session) {
   const call = session.lastTool && session.lastTool.ts >= (session.promptAt || '') ? session.lastTool : null;
   return call ? `<p class="ac-call"><b>${escapeHtml(toolDisplayName(call.name))}</b> <span class="mono">${escapeHtml(shorten(call.arg, CARD_CALL_MAX))}</span></p>` : '';
 }
 
 // a click anywhere on the card opens its session; Focus brings its window to the front
+/** @param {DashboardSession} session */
 function activityCardHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   const prompt = stripTags(session.lastPrompt || '').trim(), folder = baseName(session.cwd) || session.cwd || '';

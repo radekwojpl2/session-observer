@@ -30,6 +30,7 @@ function describeRouteActivity(model, now) {
  * @param {boolean} isLive
  * @param {DashboardEvent | null} endEvent
  * @param {DashboardTurn} turn
+ * @param {boolean} isWaiting
  */
 function routeStateHtml(isLive, endEvent, turn, isWaiting) {
   if (isWaiting) return `<span class="dot need"></span>${escapeHtml(TEXT.sessionState.needsYou)}`;

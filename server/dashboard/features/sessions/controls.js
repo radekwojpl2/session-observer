@@ -41,12 +41,18 @@ async function setSessionPin(id, pin, button) {
 // why the last Focus failed, beside its button until the next one or FOCUS_FAILURE_MS: { id, place, text }. place: where
 // the button was ('list', 'pin' or 'view'), as a session can have one in each.
 const FOCUS_FAILURE_MS = 30000;
+/** @type {FocusFailure | null} */
 let focusFailure = null;
+/** @param {FocusFailure | null} failure */
 function showFocusFailure(failure) {
   focusFailure = failure;
   scheduleRender('sessions', 'header');
   if (failure) setTimeout(() => { if (focusFailure === failure) showFocusFailure(null); }, FOCUS_FAILURE_MS);
 }
+/**
+ * @param {DashboardSession} session
+ * @param {FocusPlace} place
+ */
 const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id === session.id && focusFailure.place === place
   ? `<p class="focus-failed" role="alert">${escapeHtml(focusFailure.text)}</p>` : '');
 
@@ -173,13 +179,13 @@ function initSessionsControls() {
     }
     const olderButton = closestOfKind(event, '[data-load-older]', HTMLButtonElement);
     if (olderButton) return loadOlderSessions(olderButton);
-    if (event.target.closest('[data-list-toggle]')) {
+    if (closestTo(event, '[data-list-toggle]')) {
       narrowListOpen = !narrowListOpen;
       return renderSessions();
     }
-    const moreButton = event.target.closest('[data-more-sessions]');
+    const moreButton = closestTo(event, '[data-more-sessions]');
     if (moreButton) {
-      const folder = moreButton.dataset.moreSessions;
+      const folder = dataOf(moreButton, 'moreSessions');
       if (!foldersShownWhole.delete(folder)) foldersShownWhole.add(folder);
       return renderSessions();
     }

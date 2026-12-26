@@ -17,7 +17,9 @@ const homeResetHtml = () => (filtersActive() ? ` <button class="hreset" type="bu
 /** @type {Set<string>} */
 const homeCollapsed = new Set(String(storage.get(SETTING_KEYS.homeCollapsed, '')).split(',').filter(Boolean));
 homeCollapsed.delete('needs'); // a new visit always starts with what needs you open
+/** @type {Set<string>} */
 let waitsWhenCollapsed = new Set(); // what waited when you collapsed Needs you: a new wait opens it again
+/** @param {DashboardSession[]} sessions */
 const waitKeysOf = sessions => new Set(sessions.flatMap(session => waitsOf(session).map(wait => alertWaitKey(session, wait))));
 
 // every Home section opens the same way: a round chevron, its title in bold, how many it holds in grey, then what else
@@ -91,10 +93,14 @@ const waitPlaceHtml = wait => (wait.agentType || wait.agentId != null ? ` · ${e
 
 // The numbers at the top: how many running agents are in each state. A click shows only those, in Running and in the
 // timeline, and a second click, Show all or Esc shows all again; the one for "needs you" goes to what waits. One nobody is in is off.
+/** @type {HomeState[]} */
 const HOME_STATES = ['needsYou', 'working', 'yourTurn', 'idle'];
+/** @type {HomeState | ''} */
 let homeState = '';
+/** @param {SessionActivity} activity */
 const countInState = activity => (activity === 'needsYou' ? [...state.sessions.values()] : homeSessions()).filter(session => sessionActivity(session) === activity).length;
 const shownHomeState = () => (homeState && countInState(homeState) ? homeState : ''); // the last one left it: all show again
+/** @param {DashboardSession} session */
 const isInHomeState = session => !shownHomeState() || sessionActivity(session) === homeState;
 function homeNumbersHtml() {
   return `<div class="hnums">${HOME_STATES.map(activity => {
@@ -105,6 +111,7 @@ function homeNumbersHtml() {
 }
 
 // one wait at the top of Home: what it asks, in which subagent and since when, then its command as code, or its question
+/** @param {SessionWait} wait */
 function bigWaitHtml(wait) {
   const text = wait.text ? escapeHtml(wait.text) + (wait.text.length >= WAIT_TEXT_MAX ? '…' : '') : '';
   return `<span class="hwait hwait-${escapeHtml(wait.kind)}"><span class="hwait-what">${escapeHtml(waitTitle(wait))}${waitPlaceHtml(wait)}${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</span>`
@@ -162,13 +169,15 @@ function needsYouHtml(sessions) {
 }
 
 // the folder of a waiting session, beside its name
+/** @param {DashboardSession} session */
 const waitProjectHtml = session => (session.cwd ? `<span class="hneed-project" title="${escapeHtml(session.cwd)}">${escapeHtml(baseName(session.cwd) || session.cwd)}</span>` : '');
 
 // sessions that asked you something and went quiet, whose agent may or may not be open: one quiet line each
+/** @param {DashboardSession[]} sessions */
 function maybeWaitingHtml(sessions) {
   if (!sessions.length) return '';
   const rows = sessions.sort((a, b) => (b.last || '').localeCompare(a.last || '')).map(session => `<button class="hmaybe" type="button" data-item="${escapeHtml(session.id)}" ${openAttributes(session)}>
-      <span>${escapeHtml(TEXT.home.mayWait(homeSessionName(session)))}</span>${waitProjectHtml(session)}<span class="hmaybe-when">${escapeHtml(formatAgo(session.last))}</span>${HOME_OPEN_SVG}</button>`).join('');
+      <span>${escapeHtml(TEXT.home.mayWait(homeSessionName(session)))}</span>${waitProjectHtml(session)}<span class="hmaybe-when">${escapeHtml(formatAgo(session.last || ''))}</span>${HOME_OPEN_SVG}</button>`).join('');
   return `<section class="hsec hmaybes" data-item="maybe">${rows}</section>`;
 }
 
@@ -224,7 +233,10 @@ function homeReportsHtml() {
 
 // the view's header on the band: "Home", how many agents run and how many sessions the range holds, then the numbers
 // (every loaded session, as the Needs you section counts them; Running says "2 of 3" when it shows fewer)
-/** @param {number} shownCount */
+/**
+ * @param {number} shownCount
+ * @param {number} allCount
+ */
 function homeHeaderHtml(shownCount, allCount) {
   const running = runningSessions().length;
   const rangeKey = HOME_RANGE_TEXT[state.rangeMs];
@@ -243,7 +255,9 @@ function homeViewHtml(running = '') {
     return `<div class="home"><header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.home)}</h2></div></header><div class="home-body">${connectionLostHtml()}<section class="hsec hneeds hneeds-empty" data-item="first"><span>${escapeHtml(TEXT.home.firstRun)}</span></section></div></div>`;
   }
   const matching = homeMatchingSessions();
-  const cutoff = rangeCutoffIso(), isInRange = session => !cutoff || (session.last || '') >= cutoff;
+  const cutoff = rangeCutoffIso();
+  /** @param {DashboardSession} session */
+  const isInRange = session => !cutoff || (session.last || '') >= cutoff;
   const shown = matching.filter(isInRange), inState = shown.filter(isInHomeState);
   const pinned = matching.filter(session => session.pinned).sort(byActivityThenRecent);
   const pins = pinned.length

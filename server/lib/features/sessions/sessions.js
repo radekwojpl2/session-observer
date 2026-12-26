@@ -1,7 +1,7 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
 // ingest() takes each event in and calls the trackers in tracking/, which each keep one part of the session up to date.
 'use strict';
-/** @import { ModelSummary, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
+/** @import { ActiveSpan, ModelSummary, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
 const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
 const { record, str } = require('../../building-blocks/json-guards');
@@ -104,12 +104,15 @@ function insertByTime(events, event) {
 // Adds a moment to the stretches a session was active in. Events can come out of order (a transcript is read later), so
 // one can join two stretches.
 const QUIET_GAP_MS = 15 * 60e3, ACTIVE_SPANS_MAX = 60;
+/** @type {(session: Session, at: number) => void} */
 function noteActive(session, at) {
   if (!Number.isFinite(at)) return;
   const spans = session.activeSpans, last = spans[spans.length - 1];
   if (last && at >= last[0] && at <= last[1] + QUIET_GAP_MS) { last[1] = Math.max(last[1], at); return; }
+  /** @param {ActiveSpan} span */
   const near = span => at >= span[0] - QUIET_GAP_MS && at <= span[1] + QUIET_GAP_MS;
   const joined = spans.filter(near);
+  /** @type {ActiveSpan} */
   const span = [Math.min(at, ...joined.map(each => each[0])), Math.max(at, ...joined.map(each => each[1]))];
   session.activeSpans = [...spans.filter(each => !near(each)), span].sort((a, b) => a[0] - b[0]);
   if (session.activeSpans.length > ACTIVE_SPANS_MAX) { // the two oldest count as one
@@ -144,6 +147,7 @@ function updateSessionFields(session, event, data) {
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
 
 // the first line of a reply with words in it, without its markdown marks; null: none
+/** @type {(text: unknown) => string | null} */
 function firstLine(text) {
   if (typeof text !== 'string') return null;
   const lines = text.split('\n').map(line => line.replace(/^\s*(?:#+|[-*>]|\d+\.)\s+/, '').replace(/\*\*|__|`/g, '').trim());

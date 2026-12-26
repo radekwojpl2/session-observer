@@ -160,7 +160,7 @@ function messageHtml(message, number, isSubagent) {
   const agent = agentOfSession(/** @type {string} */ (contextView.sessionId));
   const assistantName = agent === DEFAULT_AGENT ? TEXT.claude : agentName(agent);
   // what tools gave back goes to the model as a message of yours, but you did not write it
-  const isToolOutput = message.role === 'user' && message.items?.length > 0 && message.items.every(item => item.kind === 'result' || item.kind === 'orphan');
+  const isToolOutput = message.role === 'user' && !!message.items?.length && message.items.every(item => item.kind === 'result' || item.kind === 'orphan');
   const label = message.role === 'assistant' ? `${iconSvg('model')} ${escapeHtml(assistantName)}`
     : isSubagent ? `${iconSvg('model')} ${escapeHtml(TEXT.taskAndResults)}`
     : isToolOutput ? escapeHtml(TEXT.toolResult) : `${iconSvg('you')} ${escapeHtml(TEXT.groups.you)}`;

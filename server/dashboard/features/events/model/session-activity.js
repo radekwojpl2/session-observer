@@ -20,10 +20,12 @@ const isLive = session => Date.now() - Date.parse(/** @type {string} */ (session
 const waitsOf = session => (session.ended || !(isLive(session) || session.agentOpen) ? [] : session.needsYou || []);
 
 // it asked you something and went quiet, and nobody knows whether its agent is still open
+/** @param {DashboardSession} session */
 const isMaybeWaiting = session => !session.ended && !isLive(session) && !session.agentOpen && !session.agentGone
-  && !!session.needsYou?.length && Date.now() - Date.parse(session.last) < MAYBE_WAITING_MS;
+  && !!session.needsYou?.length && Date.now() - Date.parse(session.last || '') < MAYBE_WAITING_MS;
 
 // its subagents that still run, also those in the background after its turn ended
+/** @param {DashboardSession} session */
 const runningSubagentsOf = session => (session.subagentList || []).filter(subagent => subagent.started && !subagent.ended).length;
 
 /** @type {(session: DashboardSession) => SessionActivity} */

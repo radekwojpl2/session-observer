@@ -23,8 +23,10 @@ const statTileHtml = (label, value, note, isBad) =>
 const overviewCardHtml = (title, note, body, isWide) =>
   `<div class="vcard ${isWide ? 'wide' : ''}"><div class="vh">${title}<span>${note || ''}</span></div>${body}</div>`;
 // cards side by side; one that has nothing to show leaves its room to the other
+/** @param {...string} cards */
 const cardPairHtml = (...cards) => (cards.some(Boolean) ? `<div class="vpair">${cards.join('')}</div>` : '');
 // the counts under the numbers, on one line: "3 turns · 41 tool calls (1m 58s in tools) · …"
+/** @param {string[]} facts */
 const headFactsHtml = facts => `<div class="ofacts">${facts.filter(Boolean).map(fact => `<span>${escapeHtml(fact)}</span>`).join('')}</div>`;
 // text for the floating tooltip (overview/controls.js shows it)
 /** @param {string} text */

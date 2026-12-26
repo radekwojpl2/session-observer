@@ -33,6 +33,7 @@ function goToWaits() {
 }
 
 // one of the numbers at the top of Home
+/** @param {HomeState} activity */
 function pickHomeState(activity) {
   if (activity === 'needsYou') return goToWaits();
   homeState = shownHomeState() === activity ? '' : activity;
@@ -63,15 +64,17 @@ function initHomeControls() {
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
     }
-    if (event.target.closest('[data-home-range]')) { // every loaded session, whatever its age
-      elementById('range').value = '0';
-      return elementById('range').onchange({ target: { value: '0' } });
+    if (closestTo(event, '[data-home-range]')) { // every loaded session, whatever its age
+      const range = elementById('range');
+      range.value = '0';
+      return void range.dispatchEvent(new Event('change'));
     }
-    if (event.target.closest('[data-home-reset]')) return elementById('clearFilters').click();
-    const stateButton = event.target.closest('[data-home-state]');
-    if (stateButton) return pickHomeState(stateButton.dataset.homeState);
-    if (event.target.closest('[data-home-state-all]')) return clearHomeState();
-    if (event.target.closest('[data-home-ended]')) {
+    if (closestTo(event, '[data-home-reset]')) return elementById('clearFilters').click();
+    const stateButton = closestTo(event, '[data-home-state]');
+    const picked = stateButton && HOME_STATES.find(activity => activity === stateButton.dataset.homeState);
+    if (picked) return pickHomeState(picked);
+    if (closestTo(event, '[data-home-state-all]')) return clearHomeState();
+    if (closestTo(event, '[data-home-ended]')) {
       homeAllEndedShown = !homeAllEndedShown;
       return markViewDirty();
     }
@@ -94,7 +97,7 @@ function initHomeControls() {
     if (!row) return;
     if (sendLinkedSession(dataOf(row, 'homeSession'))) return; // a linked tab beside this one opens it (features/linked)
     // the view gets a history entry of its own first, so Back returns to Home as it was, without the session
-    openSessionViews(row.dataset.homeSession);
+    openSessionViews(dataOf(row, 'homeSession'));
     void selectScope(dataOf(row, 'homeSession'));
   });
 }

@@ -188,7 +188,7 @@ function takeServerRestart() {
 // sessions only, for what needs you, and its events on Unfreeze.
 function catchUp() {
   void loadSessions().then(() => {
-    if (!state.frozen) return loadScope();
+    if (!state.frozen) return void loadScope();
     state.eventsMissed = true;
     scheduleRender('header');
   });

@@ -8,9 +8,10 @@ function bannerSession() {
   return state.sessions.get(state.scope) || [...state.sessions.values()][0] || null;
 }
 
+/** @param {DashboardSession | null} session */
 function sessionWaitsHtml(session) {
   const waits = session ? waitsOf(session) : [];
-  if (!waits.length) return '';
+  if (!session || !waits.length) return '';
   return `<section class="swaits" aria-label="${escapeHtml(TEXT.home.needsYou)}"><div class="swaits-asks">${waits.map(bigWaitHtml).join('')}</div>`
     + (canFocusHere(session) ? `<button class="hot-btn" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</button>` : '') + focusFailureHtml(session, 'view') + '</section>';
 }
@@ -25,7 +26,7 @@ function renderSessionWaits() {
 
 function initSessionWaitsControls() {
   elementById('sessionWaits').addEventListener('click', event => {
-    const focusButton = event.target.closest('[data-focus-session]');
+    const focusButton = closestTo(event, '[data-focus-session]');
     if (focusButton) void focusSessionWindow(focusButton);
   });
 }

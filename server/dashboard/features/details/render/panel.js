@@ -64,7 +64,10 @@ function turnStateWord(turn) {
 // the turn's state as the colour of the dot before its title
 /** @param {DashboardTurn} turn */
 function turnStateClass(turn) {
-  if (isTurnRunning(turn)) return waitsOf(state.sessions.get(turn.sessionId) || { ended: true }).length ? 'need' : 'run';
+  if (isTurnRunning(turn)) {
+    const session = state.sessions.get(turn.sessionId);
+    return session && waitsOf(session).length ? 'need' : 'run';
+  }
   if (turn.failed || turn.problemCount) return 'fail';
   return turn.done ? 'done' : 'open';
 }
