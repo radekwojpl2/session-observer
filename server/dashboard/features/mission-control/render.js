@@ -28,6 +28,7 @@ function missionControlSessions() {
 }
 
 // a tile's state; an idle agent's with the time since its last event: "idle · 2h"
+/** @param {DashboardSession} session @param {SessionActivity} activity */
 function tileStateText(session, activity) {
   const text = TEXT.sessionState[activity];
   return activity === 'idle' && session.last ? `${text} · ${formatAge(Date.now() - Date.parse(session.last))}` : text;
@@ -36,8 +37,11 @@ function tileStateText(session, activity) {
 // one quiet line of facts under a tile's heading: how full the context is (a badge: green, amber from 50%, red from 80%), the turns, the last event, the failed tool
 // calls. What is not known has no fact; an idle agent's time is in its state. A narrow tile drops the last ones (dashboard.css).
 const CONTEXT_WARN_PCT = 80, CONTEXT_MID_PCT = 50;
+/** @param {number} pct */
 const contextLevel = pct => (pct >= CONTEXT_WARN_PCT ? 'warn' : pct >= CONTEXT_MID_PCT ? 'mid' : 'ok');
+/** @param {DashboardSession} session @param {SessionActivity} activity */
 function tileFactsHtml(session, activity) {
+  /** @type {string[]} */
   const facts = [];
   if (session.context) {
     const pct = Math.round(session.context.pct * 100);
@@ -50,6 +54,7 @@ function tileFactsHtml(session, activity) {
 }
 
 // the agent's window, as its picture or its text: a button that brings it to the front
+/** @param {DashboardSession} session */
 function windowTileHtml(session) {
   const name = homeSessionName(session), id = escapeHtml(session.id);
   return `<button class="mc-shot" type="button" data-focus-session="${id}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.missionControl.focus(name))}">
@@ -58,6 +63,7 @@ function windowTileHtml(session) {
         <span class="mc-focus">${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}</span></button>`;
 }
 
+/** @param {DashboardSession} session */
 function screenTileHtml(session) {
   const activity = sessionActivity(session), name = homeSessionName(session), id = escapeHtml(session.id);
   return `<li class="mc-tile act-${activity}" data-item="${id}">
@@ -73,13 +79,15 @@ function screenModeSwitchHtml() {
   const shown = shownScreenMode(), modes = SCREEN_MODES.filter(mode => mode !== 'summary' || isModelOn() || shown === 'summary');
   return `<span class="grow"></span><span class="mc-mode-label">${escapeHtml(TEXT.missionControl.modeLabel)}</span>`
     + `<span class="vseg mc-mode" role="group" aria-label="${escapeHtml(TEXT.missionControl.modeLabel)}">${modes.map(mode =>
-    `<button type="button" data-screen-mode="${mode}" class="${shown === mode ? 'cur' : ''}" aria-pressed="${shown === mode}">${escapeHtml(mode === 'summary' ? TEXT.summaries.title : TEXT.missionControl.mode[mode])}</button>`).join('')}</span>`;
+    `<button type="button" data-screen-mode="${mode}" class="${shown === mode ? 'cur' : ''}" aria-pressed="${shown === mode}">${escapeHtml(mode === 'summary' ? TEXT.summaries.title : /** @type {Record<string, string>} */ (TEXT.missionControl.mode)[mode])}</button>`).join('')}</span>`;
 }
 
 // the text of a console as HTML: runs of text in the console's 16 colors (t-f<foreground> t-b<background>), and its
 // cursor. screen: { cols, rows, cursor: [character, row] | null, lines: [[[text, colors], …], …] } (GET /api/sessions/<id>/text)
+/** @param {ScreenText} screen */
 function screenTextHtml(screen) {
   const [cursorX, cursorY] = screen.cursor || [-1, -1];
+  /** @param {string} text @param {number} colors */
   const runHtml = (text, colors, extra = '') => {
     const foreground = colors & 15, background = colors >> 4;
     const classes = [foreground !== 7 && `t-f${foreground}`, background !== 0 && `t-b${background}`, extra].filter(Boolean).join(' ');
@@ -99,6 +107,7 @@ function screenTextHtml(screen) {
 
 // a project in Running: its heading over its tiles, what needs you first; collapsed, one line and no tiles, so no
 // picture is fetched. --tiles: how many columns it may take, so small projects share a row (dashboard.css)
+/** @param {HomeProject} project */
 function runningProjectHtml(project) {
   const shut = isProjectShut('running', project);
   const heading = projectHeadingHtml('running', project, 'mc-proj-head', {

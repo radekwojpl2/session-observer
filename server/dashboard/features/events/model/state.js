@@ -3,6 +3,7 @@
 const ALL_SESSIONS = 'all';
 const DEFAULT_RANGE_MS = 24 * 60 * 60 * 1000; // the time range shown until another one is picked
 
+/** @type {PageState} */
 const state = {
   sessions: new Map(),      // session id → summary from the server
   history: { loadedFrom: null, olderDays: 0 }, // the oldest day folder the server has loaded, and how many are older
@@ -31,17 +32,22 @@ const state = {
 };
 
 // every turn of the loaded events (turns.js), and the turn each event belongs to
+/** @type {DashboardTurn[]} */
 let allTurns = [];
+/** @type {Map<number, DashboardTurn>} */
 let turnBySeq = new Map();
 
 const rangeCutoffIso = () => (state.rangeMs ? new Date(Date.now() - state.rangeMs).toISOString() : null);
 const anyFilterActive = () => !!(state.group || state.category || state.onlyProblems || state.searchText);
+/** @param {string} key */
 const findTurn = key => allTurns.find(turn => turn.key === key);
 const selectedTurn = () => (state.selectedTurnKey ? findTurn(state.selectedTurnKey) : null);
 
 // an event's text for the search box, built once
+/** @param {DashboardEvent} event */
 const searchTextOfEvent = event => event._search ?? (event._search = (event.event + ' ' + JSON.stringify(event.data)).toLowerCase());
 
+/** @param {DashboardEvent} event */
 function eventMatchesFilters(event) {
   if (state.group && toolGroupOfEvent(event) !== state.group) return false;
   if (state.category && event.category !== state.category) return false;

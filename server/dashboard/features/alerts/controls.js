@@ -8,15 +8,17 @@ const ALERT_ICON = 'dashboard/icon.png';
 const notificationsSupported = () => typeof Notification === 'function';
 
 // a context alert: "Context past 75% · <session>", and its size and the step's jump
+/** @param {DashboardSession} session @param {ContextCrossing} crossing */
 function contextAlertNotification(session, crossing) {
   const size = TEXT.ofPct(formatCompactNumber(crossing.tokens), formatCompactNumber(crossing.window), Math.round(crossing.pct * 100));
   return {
     title: TEXT.contextAlerts.title(homeSessionName(session), Math.round(crossing.threshold * 100)),
-    body: crossing.change > 0 ? TEXT.contextAlerts.bodyJump(size, signedTokens(crossing.change)) : TEXT.contextAlerts.body(size),
+    body: /** @type {number} */ (crossing.change) > 0 ? TEXT.contextAlerts.bodyJump(size, signedTokens(/** @type {number} */ (crossing.change))) : TEXT.contextAlerts.body(size),
   };
 }
 
 // opens the session, and in it the turn whose model step pushed the context over, at that step
+/** @param {string} sessionId @param {number} seq */
 async function openContextCrossing(sessionId, seq) {
   if (isWorkspaceView(state.view) || state.view === 'overview') openSessionView('route', sessionId);
   if (state.scope !== sessionId) await selectScope(sessionId);
@@ -24,6 +26,7 @@ async function openContextCrossing(sessionId, seq) {
   viewNeedsDrawing = true;
 }
 
+/** @param {DashboardAlert} alert */
 function alertNotification(alert) {
   const name = homeSessionName(alert.session);
   if (alert.kind === 'done') return { title: TEXT.alerts.done(name), body: TEXT.alerts.doneBody };
@@ -32,6 +35,7 @@ function alertNotification(alert) {
   return { title: TEXT.alerts.needsYou(name), body };
 }
 
+/** @param {DashboardAlert} alert */
 function showAlert(alert) {
   const { title, body } = alertNotification(alert);
   try {
@@ -70,7 +74,7 @@ function initAlertControls() {
   if (!notificationsSupported()) return menu.remove();
   renderAlertMenu();
   menu.onchange = async () => {
-    alertMode = menu.value;
+    alertMode = /** @type {AlertMode} */ (menu.value);
     // the browser asks once, on this click; a refusal leaves alerts off
     if (alertMode !== 'off' && Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch { /* ignore */ }

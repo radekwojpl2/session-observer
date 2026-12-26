@@ -5,31 +5,31 @@
 function initTagControls() {
   void loadTagSettings();
   elementById('sessions').addEventListener('click', event => {
-    if (event.target.closest('[data-tag-filter-clear]')) setTagFilter(tagView.filter);
+    if (/** @type {Element} */ (event.target).closest('[data-tag-filter-clear]')) setTagFilter(tagView.filter);
   });
   elementById('mid').addEventListener('click', event => {
-    const remove = event.target.closest('[data-tag-remove]');
+    const remove = /** @type {Element} */ (event.target).closest('[data-tag-remove]');
     if (!remove) return;
-    const sessionId = remove.closest('[data-tag-session]').dataset.tagSession, session = state.sessions.get(sessionId);
+    const sessionId = /** @type {string} */ (/** @type {HTMLElement} */ (remove.closest('[data-tag-session]')).dataset.tagSession), session = state.sessions.get(sessionId);
     if (session) void saveSessionTags(sessionId, sessionTags(session).filter(id => id !== remove.dataset.tagRemove));
   });
   elementById('mid').addEventListener('change', event => {
-    const add = event.target.closest('[data-tag-add]');
+    const add = /** @type {HTMLSelectElement | null} */ (/** @type {Element} */ (event.target).closest('[data-tag-add]'));
     if (!add || !add.value) return;
-    const sessionId = add.closest('[data-tag-session]').dataset.tagSession, session = state.sessions.get(sessionId);
+    const sessionId = /** @type {string} */ (/** @type {HTMLElement} */ (add.closest('[data-tag-session]')).dataset.tagSession), session = state.sessions.get(sessionId);
     if (session) void saveSessionTags(sessionId, [...sessionTags(session), add.value]);
   });
   const dialog = elementById('modelSettings');
   dialog.addEventListener('change', event => {
-    if (event.target.id === 'tagsOn') return void saveTagSettings({ on: event.target.checked });
-    const shown = event.target.closest('[data-tag-shown]');
+    if (/** @type {Element} */ (event.target).id === 'tagsOn') return void saveTagSettings({ on: /** @type {HTMLInputElement} */ (event.target).checked });
+    const shown = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (event.target).closest('[data-tag-shown]'));
     if (!shown) return;
-    const hidden = new Set(tagView.answer.hidden);
-    if (shown.checked) hidden.delete(shown.dataset.tagShown);
-    else hidden.add(shown.dataset.tagShown);
+    const hidden = new Set(/** @type {TagState} */ (tagView.answer).hidden);
+    if (shown.checked) hidden.delete(/** @type {string} */ (shown.dataset.tagShown));
+    else hidden.add(/** @type {string} */ (shown.dataset.tagShown));
     void saveTagSettings({ hidden: [...hidden] });
   });
   dialog.addEventListener('click', event => {
-    if (event.target.closest('[data-tag-again]')) void tagRecentSessionsAgain();
+    if (/** @type {Element} */ (event.target).closest('[data-tag-again]')) void tagRecentSessionsAgain();
   });
 }

@@ -6,11 +6,14 @@ const COMPARE_MAX = 3;
 const COMPARE_LETTERS = ['A', 'B', 'C'];
 const COMPARE_RELOAD_MS = 2000; // a compared session that is working reloads its events at most this often
 
+/** @type {string[]} */
 let compareIds = [];               // the compared session ids, the baseline first
 let compareWide = false;           // Compare takes the whole window: the sessions list and filters are hidden
 const COMPARE_TABS = ['summary', 'answers', 'steps'];
 let compareTab = 'summary';        // what Compare shows under the sessions: the numbers, the answers, or the steps
+/** @type {Map<string, ComparedEntry>} */
 const compareData = new Map();     // session id → { measure, events, loading, stale, timer, loadedAt }
+/** @type {CompareDrill | null} */
 let compareDrill = null;           // the step whose details show under the comparison: { sessionId, seq }
 
 // ---- which sessions are compared: kept in the address (?compare=a,b) and in the browser, so a reload keeps them
@@ -24,22 +27,26 @@ function loadCompareSelection() {
   compareTab = COMPARE_TABS.includes(tab) ? tab : 'summary';
 }
 
+/** @param {string} tab */
 function setCompareTab(tab) {
   if (!COMPARE_TABS.includes(tab)) return;
   compareTab = tab;
   storage.set(SETTING_KEYS.compareTab, tab);
 }
 
+/** @param {boolean} isWide */
 function setCompareWide(isWide) {
   compareWide = isWide;
   storage.set(SETTING_KEYS.compareWide, isWide ? '1' : '');
 }
 
 // the compared sessions that are loaded, in order (a session from an older day stays chosen until it is loaded)
-const comparedSessions = () => compareIds.map(id => state.sessions.get(id)).filter(Boolean);
+const comparedSessions = () => /** @type {DashboardSession[]} */ (compareIds.map(id => state.sessions.get(id)).filter(Boolean));
+/** @param {string} id */
 const compareSlotOf = id => comparedSessions().findIndex(session => session.id === id); // 0 = A, -1 = not compared
 const isCompareFull = () => comparedSessions().length >= COMPARE_MAX;
 
+/** @param {string[]} ids */
 function setCompareIds(ids) {
   compareIds = [...new Set(ids)].slice(0, COMPARE_MAX);
   storage.set(SETTING_KEYS.compare, compareIds.join(','));
@@ -60,38 +67,46 @@ function setCompareIds(ids) {
 }
 
 // in or out of the comparison; a session no longer loaded gives its place up first
+/** @param {string} id */
 function toggleCompared(id) {
   const loaded = compareIds.filter(other => state.sessions.has(other));
   if (loaded.includes(id)) return setCompareIds(loaded.filter(other => other !== id));
   if (loaded.length < COMPARE_MAX) setCompareIds([...loaded, id]);
 }
 
+/** @param {string} id */
 const uncompareSession = id => { if (compareIds.includes(id)) setCompareIds(compareIds.filter(other => other !== id)); };
+/** @param {string} id */
 const makeCompareBaseline = id => setCompareIds([id, ...compareIds.filter(other => other !== id)]);
 // every session out at once, a chosen one not loaded yet too
 const clearCompared = () => setCompareIds([]);
 
 // the add menu's filters: a folder, an agent, a model ('' = any)
+/** @type {Record<string, string>} */
 const comparePickerFilter = { cwd: '', agent: '', model: '' };
+/** @param {DashboardSession[]} sessions */
 const comparePickerCandidates = sessions => sessions.filter(session =>
   (!comparePickerFilter.cwd || session.cwd === comparePickerFilter.cwd)
   && (!comparePickerFilter.agent || (session.agent || DEFAULT_AGENT) === comparePickerFilter.agent)
   && (!comparePickerFilter.model || session.model === comparePickerFilter.model));
 
 // ---- each compared session's events, loaded on their own (the page's events are the scope's)
+/** @param {DashboardEvent} a @param {DashboardEvent} b */
 const byEventOrder = (a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.seq - b.seq);
 
+/** @param {string} id */
 function requestCompareLoad(id) {
   const entry = compareData.get(id) || {};
   compareData.set(id, entry);
   if (entry.loading || entry.timer) return;
   const wait = Math.max(0, (entry.loadedAt || 0) + COMPARE_RELOAD_MS - Date.now());
   entry.timer = setTimeout(() => {
-    entry.timer = null;
+    entry.timer = undefined;
     void loadCompareEvents(id, entry);
   }, wait);
 }
 
+/** @param {string} id @param {ComparedEntry} entry */
 async function loadCompareEvents(id, entry) {
   entry.loading = true;
   entry.stale = false;
@@ -99,7 +114,8 @@ async function loadCompareEvents(id, entry) {
     const response = await fetch(`/api/events?session=${encodeURIComponent(id)}`);
     if (response.ok) {
       // secrets in commands, outputs and prompts are hidden before anything is measured or shown (building-blocks/redact.js)
-      entry.events = redactValue((await response.json()).sort(byEventOrder));
+      const events = /** @type {DashboardEvent[]} */ (await response.json());
+      entry.events = /** @type {DashboardEvent[]} */ (redactValue(events.sort(byEventOrder)));
       entry.measure = measureSessionEvents(entry.events, state.sessions.get(id)?.cwd);
     }
   } catch { /* server down: the last measure stays */ }
@@ -111,6 +127,7 @@ async function loadCompareEvents(id, entry) {
 }
 
 // a live event of a compared session: its measure is out of date (reloaded now when Compare is shown, else when it is)
+/** @param {DashboardEvent} event */
 function noteComparedEvent(event) {
   const entry = compareData.get(event.session_id);
   if (!entry) return;
@@ -119,6 +136,7 @@ function noteComparedEvent(event) {
 }
 
 // the session's measure, or null while it loads; asks for its events when they are missing or out of date
+/** @param {string} id */
 function compareMeasureOf(id) {
   const entry = compareData.get(id);
   if (!entry || entry.stale) requestCompareLoad(id);
@@ -126,6 +144,7 @@ function compareMeasureOf(id) {
 }
 
 // a path inside the folder as a path from it ("src/app.ts"), with / between its parts; any other path as it is
+/** @param {unknown} filePath @param {string | null | undefined} folder */
 function pathInFolder(filePath, folder) {
   const path = String(filePath).replace(/\\/g, '/'), root = String(folder || '').replace(/\\/g, '/').replace(/\/+$/, '');
   return root && path.toLowerCase().startsWith(root.toLowerCase() + '/') ? path.slice(root.length + 1) : path;
@@ -137,10 +156,13 @@ function pathInFolder(filePath, folder) {
 const COMPARE_ARGUMENT_MAX = 400;
 const COMPARE_STEP_TEXT_MAX = 1500;
 const FAILED_CALL_EVENTS = new Set(['PostToolUseFailure', 'PermissionDenied']);
+/** @type {Record<string, string>} */
 const STEP_KINDS = { ModelStep: 'step', ModelText: 'text', PreToolUse: 'tool', SubagentStart: 'subagent', PreCompact: 'compact', PostCompact: 'compact' };
 
+/** @type {(kind: string, event: DashboardEvent, folder: string | null | undefined) => CompareStop} */
 function newStop(kind, event, folder) {
   const data = event.data || {};
+  /** @type {CompareStop} */
   const stop = {
     kind, seq: event.seq, sub: data.agent_id != null && kind !== 'subagent', failed: false, ms: null,
     group: kind === 'tool' ? toolGroupOfEvent(event) || 'other' : kind === 'subagent' ? 'agents' : kind === 'compact' ? 'context' : 'model',
@@ -158,15 +180,16 @@ function newStop(kind, event, folder) {
     stop.text = String(data.text || '').slice(0, COMPARE_STEP_TEXT_MAX);
     stop.thinking = data.kind === 'thinking';
   } else {
-    stop.cost = Number.isFinite(event.cost_usd) ? event.cost_usd : null;
+    stop.cost = Number.isFinite(event.cost_usd) ? /** @type {number} */ (event.cost_usd) : null;
   }
   return stop;
 }
 
 // compacted: compactionsOfSession's result, so a compaction is a stop with its numbers and a call that reads a file again
 // after one is marked
+/** @param {DashboardTurn} turn @param {string | null | undefined} folder @param {Pick<CompactedSession, 'bySeq' | 'againSeqs'>} [compacted] */
 function routeStopsOfTurn(turn, folder, compacted = { bySeq: new Map(), againSeqs: new Set() }) {
-  const stops = [], stopByCall = new Map();
+  const /** @type {CompareStop[]} */ stops = [], /** @type {Map<string, CompareStop>} */ stopByCall = new Map();
   for (const event of turn.events) {
     const data = event.data || {};
     const call = data.tool_use_id && stopByCall.get(data.tool_use_id);
@@ -177,7 +200,7 @@ function routeStopsOfTurn(turn, folder, compacted = { bySeq: new Map(), againSeq
     // a compaction is one stop, at its PreCompact (or its PostCompact, when the agent sends only that)
     if (kind === 'compact' && !compacted.bySeq.has(event.seq)) continue;
     const stop = newStop(kind, event, folder);
-    if (kind === 'compact') stop.compaction = compacted.bySeq.get(event.seq);
+    if (kind === 'compact') stop.compaction = compacted.bySeq.get(event.seq) || null;
     stop.again = compacted.againSeqs.has(event.seq);
     stops.push(stop);
     if (kind === 'tool' && data.tool_use_id) stopByCall.set(data.tool_use_id, stop);
@@ -186,6 +209,7 @@ function routeStopsOfTurn(turn, folder, compacted = { bySeq: new Map(), againSeq
 }
 
 // what the model replied to a turn: its final reply (the Stop event's), else the last text the main agent wrote
+/** @param {DashboardTurn} turn */
 function answerOfTurn(turn) {
   if (turn.answer) return String(turn.answer);
   const said = turn.events.filter(event => event.event === 'ModelText' && event.data?.kind !== 'thinking' && event.data?.agent_id == null && !event.data?.subagent);
@@ -193,8 +217,9 @@ function answerOfTurn(turn) {
 }
 
 // what a turn's model steps cost (each step's cost_usd, set by the server); null when none of them has a price
+/** @param {DashboardTurn} turn */
 function costOfTurn(turn) {
-  const costs = turn.events.filter(event => event.event === 'ModelStep' && Number.isFinite(event.cost_usd)).map(event => event.cost_usd);
+  const costs = turn.events.filter(event => event.event === 'ModelStep' && Number.isFinite(event.cost_usd)).map(event => /** @type {number} */ (event.cost_usd));
   return costs.length ? costs.reduce((total, cost) => total + cost, 0) : null;
 }
 
@@ -203,14 +228,18 @@ function costOfTurn(turn) {
 const READ_PROGRAMS = new Set(['cat', 'head', 'tail', 'less', 'more', 'nl', 'bat', 'sed', 'awk', 'wc', 'type', 'get-content', 'gc']);
 const SCRIPT_FIRST = new Set(['sed', 'awk']); // their first argument is a script, not a file
 const SHELL_WORD = /(?:"[^"]*"|'[^']*'|[^\s"'])+/g;
+/** @param {string} word */
 const looksLikeFile = word => !/^[-<>&|$]|^\d|^\/dev\/|^nul$/i.test(word) && !/[*?{}]|\$\(/.test(word) && (/[\\/]/.test(word) || /\.[A-Za-z0-9]{1,8}$/.test(word));
 
 // a command given as words: a shell running a script (["bash", "-lc", "cat a.txt"]) is that script
 const SHELL_PROGRAMS = /^(?:ba|z|da)?sh$|^pwsh$|^powershell$|^cmd$/i;
+/** @param {unknown} command */
 const commandLineOf = command => (!Array.isArray(command) ? String(command || '')
   : command.length > 2 && SHELL_PROGRAMS.test(baseName(command[0]).replace(/\.exe$/i, '')) ? String(command[command.length - 1]) : command.join(' '));
 
+/** @param {unknown} command */
 function filesReadByCommand(command) {
+  /** @type {string[]} */
   const files = [], commandLine = commandLineOf(command);
   for (const part of splitShellCommands(commandLine)) {
     const program = baseName(programOfCommand(part)).toLowerCase().replace(/\.exe$/, '');
@@ -226,10 +255,13 @@ function filesReadByCommand(command) {
 // ---- how a session's work went, from its events: the time it waited on you and how often it asked (permissions,
 // questions, MCP servers asking), failed calls and retries (a failed call followed by another call to the same tool,
 // from the same agent), the lines its edits added and removed, and each tool's calls and failures. Compactions: compactionsOfSession.
+/** @param {DashboardEvent} event */
 const eventMs = event => Date.parse(event.ts);
+/** @param {DashboardEvent} event */
 const agentOfStep = event => event.data?.agent_id ?? '';
 
 // the lines an edit adds and removes: the lines that differ once the lines both texts start and end with are left out
+/** @param {unknown} before @param {unknown} after */
 function changedLines(before, after) {
   const old = before ? String(before).split('\n') : [], now = after ? String(after).split('\n') : [];
   let start = 0;
@@ -241,10 +273,12 @@ function changedLines(before, after) {
 
 // the lines a hashline patch's ranges replace or cut ("PUT 3.=5:", "CUT 3.=5"); a block op's size isn't in the patch
 const HASHLINE_RANGE = /^(?:PUT|CUT) (\d+)\.=(\d+)/;
-const rangeLines = line => { const range = line.match(HASHLINE_RANGE); return range ? Math.max(0, range[2] - range[1] + 1) : 0; };
+/** @param {string} line */
+const rangeLines = line => { const range = line.match(HASHLINE_RANGE); return range ? Math.max(0, Number(range[2]) - Number(range[1]) + 1) : 0; };
 
 // the lines a file tool's call adds and removes (Write: every line it writes; a patch: its + and − lines, or the lines
 // a hashline patch's ranges replace; text replacements: the lines each changes), or null
+/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
 function linesOfCall(tool, input) {
   if (!input) return null;
   if (isPatchCall(tool, input)) {
@@ -261,13 +295,17 @@ function linesOfCall(tool, input) {
 }
 
 // a time it waited on you, from start to end (ms)
+/** @param {MeasuredWork} work @param {number} start @param {number} end */
 function addWait(work, start, end) {
   if (end > start) work.waitMs += end - start;
 }
 
+/** @param {DashboardEvent[]} events */
 function measureWork(events) {
+  /** @type {MeasuredWork} */
   const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
   const questionsAsked = new Map(), failedToolByAgent = new Map();
+  /** @param {string} name */
   const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
   events.forEach((event, index) => {
     const data = event.data || {}, tool = data.tool_name;
@@ -302,14 +340,17 @@ function measureWork(events) {
 // events are left out). Context before: the agent's own count (tokens_before), else the main agent's last model step
 // before it; after: the main agent's first model step after it. Read again: a file read or edited since the compaction
 // before it and read again after it (until the next one): what the summary did not keep.
+/** @param {string | null | undefined} tool @param {ToolInput | null | undefined} input */
 function filesReadBy(tool, input) {
-  if (COMMAND_TOOLS.has(tool)) return filesReadByCommand(input.command);
+  if (COMMAND_TOOLS.has(tool)) return filesReadByCommand(input?.command);
   return READ_TOOLS.has(tool) ? filesOfToolCall(tool, input) : [];
 }
 
+/** @type {(events: DashboardEvent[], folder: string | null | undefined) => CompactedSession} */
 function compactionsOfSession(events, folder) {
-  const list = [], bySeq = new Map(), againSeqs = new Set(), abandoned = abandonedCompactions(events);
-  let open = null, latest = null, lastContext = null, known = new Set(); // known: the files read or edited since the last compaction
+  const /** @type {MeasuredCompaction[]} */ list = [], bySeq = new Map(), againSeqs = new Set(), abandoned = abandonedCompactions(events);
+  let /** @type {MeasuredCompaction | null} */ open = null, /** @type {MeasuredCompaction | null} */ latest = null;
+  let /** @type {number | null} */ lastContext = null, /** @type {Set<string>} */ known = new Set(); // known: the files read or edited since the last compaction
   for (const event of events) {
     const data = event.data || {};
     if (data.agent_id != null || data.subagent) continue;
@@ -320,7 +361,7 @@ function compactionsOfSession(events, folder) {
       list.push(open);
       bySeq.set(event.seq, open);
     }
-    if (event.event === 'PostCompact') {
+    if (event.event === 'PostCompact' && open) {
       if (open.seq !== event.seq) open.ms = Math.max(0, eventMs(event) - Date.parse(open.ts));
       open.trigger ??= data.trigger || null;
       if (data.tokens_before) open.before = data.tokens_before;
@@ -333,7 +374,7 @@ function compactionsOfSession(events, folder) {
     if (event.event !== 'PreToolUse') continue;
     const tool = data.tool_name, input = data.tool_input || {};
     for (const filePath of filesReadBy(tool, input).map(one => pathInFolder(one, folder))) {
-      if (latest && !open && latest.known.has(filePath)) {
+      if (latest && !open && latest.known?.has(filePath)) {
         latest.readAgain.add(filePath);
         againSeqs.add(event.seq);
       }
@@ -346,23 +387,27 @@ function compactionsOfSession(events, folder) {
 }
 
 // the compactions' totals for the comparison: time spent compacting, context freed, files read again after them
+/** @param {MeasuredCompaction[]} list */
 function compactionTotals(list) {
   const timed = list.filter(compaction => compaction.ms != null);
   const measured = list.filter(compaction => compaction.before != null && compaction.after != null);
   return {
-    compactingMs: timed.length || !list.length ? timed.reduce((total, compaction) => total + compaction.ms, 0) : null,
-    contextFreed: measured.length || !list.length ? measured.reduce((total, compaction) => total + Math.max(0, compaction.before - compaction.after), 0) : null,
+    compactingMs: timed.length || !list.length ? timed.reduce((total, compaction) => total + /** @type {number} */ (compaction.ms), 0) : null,
+    contextFreed: measured.length || !list.length ? measured.reduce((total, compaction) => total + Math.max(0, /** @type {number} */ (compaction.before) - /** @type {number} */ (compaction.after)), 0) : null,
     readAgain: list.reduce((total, compaction) => total + compaction.readAgain.size, 0),
   };
 }
 
 // ---- what is measured from a session's events (the server's summary has the rest); file paths are from its folder
+/** @param {DashboardEvent[]} events @param {string | null | undefined} folder */
 function measureSessionEvents(events, folder) {
   const pageTurnBySeq = turnBySeq; // buildTurns fills the page's turnBySeq: keep the page's own
   const turns = buildTurns(events).filter(turn => turn.prompt !== null);
   turnBySeq = pageTurnBySeq;
   const compacted = compactionsOfSession(events, folder);
-  const edited = new Set(), read = new Set(), groups = {}, instructions = new Set(), permissionModes = [];
+  const /** @type {Set<string>} */ edited = new Set(), /** @type {Set<string>} */ read = new Set(), /** @type {Set<string>} */ instructions = new Set();
+  const /** @type {Record<string, number>} */ groups = {}, /** @type {string[]} */ permissionModes = [];
+  /** @type {Map<string, FileEdit[]>} */
   const editsByFile = new Map(); // a file's path from the folder → the calls that changed it: [{ tool, input, seq, failed }]
   let commands = 0;
   for (const event of events) {
@@ -382,7 +427,7 @@ function measureSessionEvents(events, folder) {
     if (files === edited) {
       for (const filePath of filesOfToolCall(tool, input).map(one => pathInFolder(one, folder))) {
         if (!editsByFile.has(filePath)) editsByFile.set(filePath, []);
-        editsByFile.get(filePath).push({ tool, input, seq: event.seq });
+        editsByFile.get(filePath)?.push({ tool: /** @type {string} */ (tool), input, seq: event.seq });
       }
     }
   }
@@ -401,6 +446,7 @@ function measureSessionEvents(events, folder) {
 }
 
 // a compared session still at work: its numbers will change, so nothing should be read from them yet
+/** @param {DashboardSession} session */
 const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessionActivity(session));
 
 // ---- Setup: what each session started with. A different outcome often comes from a different setup.
@@ -408,8 +454,11 @@ const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessio
 // shows n/a; keep: their order matters (permission modes switched one after another); unknownWhenEmpty: none means it
 // was not recorded (an agent that sends no permission mode), which says nothing about a difference, while no skills is
 // a setup of its own. namesByUse: a session's counts by name ({ name: calls }), most used first.
+/** @param {Record<string, number> | null | undefined} counts */
 const namesByUse = counts => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+/** @param {(string | null)[]} names */
 const sortedKey = names => [...names].sort().join('\n');
+/** @type {CompareSetupRow[]} */
 const COMPARE_SETUP_ROWS = [
   { id: 'prompt', names: (session, measure) => (measure?.firstPrompt ? [stripTags(measure.firstPrompt).replace(/\s+/g, ' ').trim()] : []), keep: true, unknownWhenEmpty: true },
   // (Claude Code names a step it made up itself, such as an error, <synthetic>: not a model)
@@ -425,6 +474,7 @@ const COMPARE_SETUP_ROWS = [
 
 // a row's cells: each session's names, whether its agent can't record them, and whether they differ from the baseline's
 // (keep: the order matters, as in permission modes switched one after another)
+/** @param {CompareSetupRow} row @param {DashboardSession[]} sessions @param {Measures} measures */
 function compareSetupCells(row, sessions, measures) {
   const cells = sessions.map((session, index) => {
     const names = row.names(session, measures[index]);
@@ -437,6 +487,7 @@ function compareSetupCells(row, sessions, measures) {
 // How a session ended: still running, its last turn completed, failed (an error ended it), interrupted (you
 // stopped it), or abandoned (left without a reply: the session closed, or went quiet, mid-turn). null while loading.
 const COMPARE_OUTCOMES = ['running', 'completed', 'failed', 'interrupted', 'abandoned'];
+/** @param {DashboardSession} session @param {SessionMeasure | null} measure */
 function compareOutcome(session, measure) {
   if (isComparedSessionLive(session)) return 'running';
   const last = measure?.turns[measure.turns.length - 1];
@@ -447,13 +498,15 @@ function compareOutcome(session, measure) {
 // ---- the rows of the comparison: a value per session, how it is written, and whether less of it is better.
 // absolute: its change from the baseline is written as an amount (−3m 05s), not a share; needs: the event it is made
 // from, so it is n/a (not 0) for an agent that never sends it; text: a word, not a number (compared, not measured).
+/** @param {SessionUsage | null | undefined} usage */
 const totalInputTokens = usage => (usage?.input || 0) + (usage?.cache_read || 0) + (usage?.cache_write || 0);
+/** @type {CompareMetric[]} */
 const COMPARE_METRICS = [
-  { id: 'outcome', text: true, value: compareOutcome, format: outcome => TEXT.compare.outcomes[outcome] },
+  { id: 'outcome', text: true, value: compareOutcome, format: outcome => /** @type {Record<string, string>} */ (TEXT.compare.outcomes)[outcome] },
   { id: 'activeTime', value: (session, measure) => measure?.activeMs, format: formatDuration, lessIsBetter: true, absolute: true },
   { id: 'waitTime', value: (session, measure) => measure?.waitMs, format: formatDuration, lessIsBetter: false, absolute: true },
   { id: 'cost', value: session => sessionCostOf(session) ?? undefined, format: formatUsd, lessIsBetter: true, partial: isCostPartial },
-  { id: 'span', value: session => Date.parse(session.last) - Date.parse(session.started), format: formatDuration, lessIsBetter: false, absolute: true },
+  { id: 'span', value: session => Date.parse(/** @type {string} */ (session.last)) - Date.parse(/** @type {string} */ (session.started)), format: formatDuration, lessIsBetter: false, absolute: true },
   { id: 'turns', value: session => session.turns || 0, format: String, lessIsBetter: false },
   { id: 'modelSteps', value: session => session.modelSteps || 0, format: String, lessIsBetter: true },
   { id: 'toolCalls', value: session => session.toolCalls || 0, format: String, lessIsBetter: true },
@@ -482,6 +535,7 @@ const COMPARE_METRICS = [
 // One row's cells: each session's value, whether its agent can't have it (na), whether it is the best of them, and how
 // it differs from the baseline's (change: a fraction, Infinity when the baseline had none; diff: the amount;
 // verdict: better, worse, or '' when equal or neither). A text row only says whether it differs from the baseline's.
+/** @type {(metric: CompareMetric, sessions: DashboardSession[], measures: Measures) => CompareCell[]} */
 function compareCells(metric, sessions, measures) {
   const na = sessions.map(session => !!metric.needs && !agentSends(session.agent, metric.needs));
   if (metric.text) {
@@ -490,7 +544,7 @@ function compareCells(metric, sessions, measures) {
   }
   const values = sessions.map((session, index) => {
     const value = na[index] ? null : metric.value(session, measures[index]);
-    return Number.isFinite(value) ? value : null;
+    return Number.isFinite(value) ? /** @type {number} */ (value) : null;
   });
   const known = values.filter(value => value !== null);
   const best = metric.lessIsBetter && new Set(known).size > 1 ? Math.min(...known) : null;
@@ -504,22 +558,27 @@ function compareCells(metric, sessions, measures) {
 }
 
 // a row where every session has the same (or no) value: hidden when only the differences are shown
+/** @param {CompareCell[]} cells */
 const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.value))).size === 1;
 let compareDifferencesOnly = false;
+/** @param {boolean} isOn */
 function setCompareDifferencesOnly(isOn) {
   compareDifferencesOnly = isOn;
   storage.set(SETTING_KEYS.compareDiffOnly, isOn ? '1' : '');
 }
 
 // each tool's calls and failed calls per session, the most used (by all of them) first: [{ tool, by: [{ calls, failed }] }]
+/** @param {Measures} measures */
 function comparedTools(measures) {
   const names = new Set(measures.flatMap(measure => Object.keys(measure?.tools || {})));
+  /** @param {string} name */
   const total = name => measures.reduce((sum, measure) => sum + (measure?.tools[name]?.calls || 0), 0);
   return [...names].sort((a, b) => total(b) - total(a) || a.localeCompare(b))
     .map(tool => ({ tool, by: measures.map(measure => measure?.tools[tool] || { calls: 0, failed: 0 }) }));
 }
 
 // how the sessions relate: one agent run again, or different agents; and whether they started from the same prompt
+/** @param {DashboardSession[]} sessions @param {Measures} measures */
 function compareKind(sessions, measures) {
   const agents = new Set(sessions.map(session => session.agent || DEFAULT_AGENT));
   const prompts = measures.map(measure => measure && String(measure.firstPrompt).replace(/\s+/g, ' ').trim());
@@ -529,18 +588,24 @@ function compareKind(sessions, measures) {
 
 // the files any of them read or edited, and what each did with it: [{ path, by: ['edited' | 'read' | '', …] }].
 // Files someone edited come first, then those more sessions touched.
+/** @param {Measures} measures */
 function comparedFiles(measures) {
   const paths = new Set(measures.flatMap(measure => (measure ? [...measure.edited, ...measure.read] : [])));
+  /** @param {SessionMeasure | null | undefined} measure @param {string} filePath */
   const touch = (measure, filePath) => (measure?.edited.has(filePath) ? 'edited' : measure?.read.has(filePath) ? 'read' : '');
   const rows = [...paths].map(filePath => ({ path: filePath, by: measures.map(measure => touch(measure, filePath)) }));
-  const edits = row => row.by.filter(how => how === 'edited').length, touches = row => row.by.filter(Boolean).length;
+  /** @param {ComparedFile} row */
+  const edits = row => row.by.filter(how => how === 'edited').length, /** @type {(row: ComparedFile) => number} */ touches = row => row.by.filter(Boolean).length;
   return rows.sort((a, b) => edits(b) - edits(a) || touches(b) - touches(a) || a.path.localeCompare(b.path));
 }
 
 // The files split by who touched them: shared by every session, by some of them (with three), or only by one.
 // [{ id: 'every' | 'some' | 'only', only: the session's index for 'only', rows }], the empty groups left out.
+/** @param {ComparedFile[]} rows @param {number} sessionCount */
 function comparedFileGroups(rows, sessionCount) {
+  /** @param {ComparedFile} row */
   const touches = row => row.by.filter(Boolean).length;
+  /** @type {ComparedFileGroup[]} */
   const groups = [{ id: 'every', rows: rows.filter(row => touches(row) === sessionCount) }];
   if (sessionCount > 2) groups.push({ id: 'some', rows: rows.filter(row => touches(row) > 1 && touches(row) < sessionCount) });
   for (let index = 0; index < sessionCount; index++) groups.push({ id: 'only', only: index, rows: rows.filter(row => touches(row) === 1 && row.by[index]) });

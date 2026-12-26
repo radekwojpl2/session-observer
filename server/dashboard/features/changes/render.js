@@ -2,12 +2,16 @@
 // Session Observer dashboard — Changes view: what the selected session changed. On the left the files not committed and
 // the session's commits, each opening to its files; on the right the diff of the file shown, and the turn it comes from.
 const SHORT_SHA = 7;
+/** @param {string} text */
 const changesMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
+/** @param {string} text */
 const changesTag = (text, className = '', title = '') => `<span class="chg-tag ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</span>`;
 
+/** @param {number} others */
 const othersNote = others => TEXT.changes.notFromHere(countOf(others, 'file'));
 
 // why nothing not committed can be read, or that there is none of this session
+/** @param {SessionChanges['notCommitted']} notCommitted */
 function notCommittedNote(notCommitted) {
   const text = TEXT.changes;
   if (notCommitted.state === 'noRepository') return text.noRepository;
@@ -17,28 +21,34 @@ function notCommittedNote(notCommitted) {
 }
 
 // a path with its folder quiet; a long one loses its start (dashboard.css)
+/** @param {string} filePath */
 function changesPathHtml(filePath) {
   const nameAt = filePath.lastIndexOf('/') + 1;
   return `<span class="chg-path">${nameAt ? `<span class="chg-dir"><bdi>${escapeHtml(filePath.slice(0, nameAt))}</bdi></span>` : ''}<b>${escapeHtml(filePath.slice(nameAt))}</b></span>`;
 }
 
 // what is special about a file: new, deleted, renamed, or why its content does not show
+/** @param {ChangesFile} file */
 function changesTagsHtml(file) {
   const text = TEXT.changes;
+  /** @type {Record<string, string>} */
   const status = { added: changesTag(text.added, 'new'), deleted: changesTag(text.deleted, 'gone'), renamed: changesTag(text.renamed, '', `${file.oldPath} → ${file.path}`) };
   return (file.secret ? changesTag(text.secretTag, '', text.secretTitle) : '') + (file.binary ? changesTag(text.binary) : '') + (status[file.status] || '');
 }
 
 // its added and removed lines; none for a file whose lines are not counted
+/** @param {ChangesFile} file */
 const changesCountsHtml = file => (file.secret || file.binary || file.added === null ? '' : `<span class="chg-counts"><span class="ins">+${file.added}</span> <span class="del">−${file.removed}</span></span>`);
 const turnNotKnownHtml = () => changesTag(TEXT.changes.turnNotKnown, 'warn', TEXT.changes.turnNotKnownTitle);
 
+/** @param {ChangesGroup} group @param {ChangesFile} file @param {boolean} isShown */
 function changesFileHtml(group, file, isShown) {
   return `<button type="button" class="chg-file${isShown ? ' cur' : ''}" data-chg-file="${escapeHtml(file.path)}" data-chg-group="${escapeHtml(group.id)}"${isShown ? ' aria-current="true"' : ''} title="${escapeHtml(file.path)}">`
     + `${changesPathHtml(file.path)}${file.turn ? '' : turnNotKnownHtml()}${changesTagsHtml(file)}${changesCountsHtml(file)}</button>`;
 }
 
 // graph: what graph.js draws beside the group → { row, laneCount }
+/** @param {string} sessionId @param {ChangesGroup} group @param {ShownChange | null} shown @param {SessionChanges} data @param {{ row: GraphRow, laneCount: number }} options */
 function changesGroupHtml(sessionId, group, shown, data, { row, laneCount }) {
   const { commit, files, left: leftOut } = group;
   const isOpen = files.length > 0 && isChangesGroupOpen(sessionId, group, shown);
@@ -56,6 +66,7 @@ function changesGroupHtml(sessionId, group, shown, data, { row, laneCount }) {
 // ---- the diff
 
 // a text's lines as coloured HTML; a token over more than one line (a comment) is closed and opened again at each
+/** @param {string[]} lines @param {string | null} language */
 function highlightedLines(lines, language) {
   let open = '';
   return highlightCode(lines.join('\n'), language).split('\n').map(line => {
@@ -69,6 +80,7 @@ const DIFF_MARKS = { added: '+', removed: '−', same: ' ' };
 const DIFF_CLASSES = { added: ' ins', removed: ' del', same: '' };
 
 // each side of a hunk is coloured on its own, as it was one text: the lines before, and the lines after
+/** @param {ChangesHunk} hunk @param {string | null} language */
 function hunkHtml(hunk, language) {
   const before = hunk.lines.filter(line => line.kind !== 'added'), after = hunk.lines.filter(line => line.kind !== 'removed');
   const beforeHtml = highlightedLines(before.map(line => line.text), language), afterHtml = highlightedLines(after.map(line => line.text), language);
@@ -83,17 +95,21 @@ function hunkHtml(hunk, language) {
 
 // ---- a binary file: the image before and after, or only its size
 
+/** @param {string} label @param {ShownSide} side */
 function previewSideHtml(label, side) {
   const text = TEXT.changes;
   const why = side.unreadable ? text.cantReadFile : side.tooLarge ? text.tooLarge : text.noPreview;
   const content = side.image ? `<span class="chg-image"><img src="${escapeHtml(side.image)}" alt="${escapeHtml(label)}"></span>` : `<p class="chg-empty muted">${escapeHtml(why)}</p>`;
-  return `<figure class="chg-side"><figcaption><b>${escapeHtml(label)}</b>${side.unreadable ? '' : ` <span class="muted">${escapeHtml(formatBytes(side.size))}</span>`}</figcaption>${content}</figure>`;
+  return `<figure class="chg-side"><figcaption><b>${escapeHtml(label)}</b>${side.unreadable ? '' : ` <span class="muted">${escapeHtml(formatBytes(/** @type {number} */ (side.size)))}</span>`}</figcaption>${content}</figure>`;
 }
 
+/** @param {Pick<ChangesFileDiff, 'before' | 'after'>} options */
 const binaryHtml = ({ before, after }) => `<div class="chg-preview" tabindex="0">${before ? previewSideHtml(TEXT.changes.before, before) : ''}${after ? previewSideHtml(TEXT.changes.after, after) : ''}</div>`;
 
+/** @param {string} sessionId @param {ShownChange} shown */
 function changesDiffHtml(sessionId, shown) {
   const text = TEXT.changes, { file, group } = shown;
+  /** @param {string} message */
   const note = message => `<p class="chg-empty muted">${escapeHtml(message)}</p>`;
   if (file.secret) return note(text.secretTitle);
   if (changesDiff.file !== changesFileKey(sessionId, group.id, file.path)) return note(text.readingDiff);
@@ -107,14 +123,17 @@ function changesDiffHtml(sessionId, shown) {
 
 // the turn a file comes from, as a link to Route at the call that changed the file; "likely" when the log does not say
 // that the call changed the file
+/** @param {ChangesFile} file */
 function changesTurnHtml(file) {
   const text = TEXT.changes, turn = file.turn && turnOfCall(file.turn.seq);
-  if (!turn) return turnNotKnownHtml();
+  if (!file.turn || !turn) return turnNotKnownHtml();
   return `<span class="chg-turn"><a data-chg-turn="${file.turn.seq}" ${turnLinkAttributes(turn.key, 'route', file.turn.seq)} title="${escapeHtml(text.openTurn)}">${escapeHtml(turn.label)} ↗</a>${file.turn.likely ? ` <span class="muted" title="${escapeHtml(text.likelyTitle)}">${escapeHtml(text.likely)}</span>` : ''}</span>`;
 }
 
 // the panel as it was last drawn with its diff: it stays until the next file's diff is read, so the page does not flicker
+/** @type {{ sessionId: string | null, html: string }} */
 let lastFilePanel = { sessionId: null, html: '' };
+/** @param {string} sessionId @param {ShownChange | null} shown */
 function changesFilePanelHtml(sessionId, shown) {
   if (!shown) return '';
   const { file, group } = shown;
@@ -125,8 +144,10 @@ function changesFilePanelHtml(sessionId, shown) {
   return `<section class="vtile chg-diff">${html}</section>`;
 }
 
+/** @param {string} sessionId @param {ShownChange} shown */
 function changesFileHeadAndDiffHtml(sessionId, shown) {
   const { file, group, index } = shown, text = TEXT.changes;
+  /** @param {number} by @param {string} label @param {string} mark */
   const step = (by, label, mark) => `<button type="button" class="chg-step" data-chg-step="${by}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"${group.files[index + by] ? '' : ' disabled'}>${mark}</button>`;
   return `<div class="chg-fhead">${changesPathHtml(file.path)}${changesTagsHtml(file)}${changesCountsHtml(file)}<span class="grow"></span>`
     + `${changesTurnHtml(file)}<span class="chg-steps">${escapeHtml(text.fileOf(index + 1, group.files.length))} ${step(-1, text.previousFile, '‹')}${step(1, text.nextFile, '›')}</span></div>`
@@ -134,8 +155,10 @@ function changesFileHeadAndDiffHtml(sessionId, shown) {
 }
 
 // the button that collapses the list to the left and expands it again; with no diff beside it there is no reason to
+/** @param {boolean} isOpen */
 const listToggleHtml = isOpen => `<button type="button" class="chg-list-toggle" data-chg-list aria-expanded="${isOpen}"><span class="chg-chev" aria-hidden="true"></span>${escapeHtml(TEXT.changes.graph)}</button>`;
 
+/** @param {string} sessionId @param {SessionChanges} data */
 function changesBodyHtml(sessionId, data) {
   const groups = changesGroups(data), shown = shownChange(sessionId, groups), { notCommitted, commits } = data;
   const { rows, laneCount } = changesGraph(groups), isCollapsed = isChangesListCollapsed && !!shown;
@@ -163,17 +186,20 @@ function changesViewHtml() {
 }
 
 // ---- the view is redrawn as files change: the list keeps its scroll, and so does the diff of the same file
+/** @param {HTMLElement} box */
 function rememberChangesScroll(box) {
   const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code'), page = box.querySelector('.chg');
   return list && { page: page?.scrollTop ?? 0, sessionId: list.dataset.session, list: list.scrollTop, file: shownChangesFile, top: code?.scrollTop ?? 0, left: code?.scrollLeft ?? 0 };
 }
 
+/** @type {string | null} */
 let shownChangesFile = null; // the file the diff on the page is of
+/** @param {HTMLElement} box @param {ReturnType<typeof rememberChangesScroll> | undefined} before */
 function restoreChangesScroll(box, before) {
   const list = box.querySelector('.chg-list'), code = box.querySelector('.chg-code');
   if (!list) return;
   const sessionId = changesView.sessionId;
-  list.dataset.session = sessionId;
+  list.dataset.session = /** @type {string} */ (sessionId);
   shownChangesFile = changesDiff.file;
   if (before?.sessionId !== sessionId) return;
   const page = box.querySelector('.chg'); // scrolls in a narrow window, where the diff is below the list

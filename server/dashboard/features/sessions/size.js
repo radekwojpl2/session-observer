@@ -6,8 +6,9 @@ const SESSIONS_WIDTH_DEFAULT = 290, SESSIONS_WIDTH_MIN = 220, SESSIONS_WIDTH_MAX
 
 // the widest the list can be: the view beside it keeps at least SESSIONS_VIEW_MIN, and so does Details when it is
 // beside the view too
+/** @param {number} width */
 function clampSessionsWidth(width) {
-  const panels = elementById('panels'), gap = parseFloat(getComputedStyle(panels).columnGap || 0);
+  const panels = elementById('panels'), gap = parseFloat(getComputedStyle(panels).columnGap || '0');
   const detail = elementById('detailWrap');
   const detailBeside = detail.offsetWidth && detail.offsetTop === elementById('sessionsWrap').offsetTop ? detail.offsetWidth + gap : 0;
   const max = Math.min(SESSIONS_WIDTH_MAX, panels.clientWidth - SESSIONS_VIEW_MIN - detailBeside - gap);
@@ -16,10 +17,11 @@ function clampSessionsWidth(width) {
 
 const savedSessionsWidth = () => Number(storage.get(SETTING_KEYS.sessionsWidth, SESSIONS_WIDTH_DEFAULT)) || SESSIONS_WIDTH_DEFAULT;
 
+/** @param {number} width */
 function setSessionsWidth(width, remember = true) {
   const clamped = clampSessionsWidth(width);
   document.documentElement.style.setProperty('--sessions-w', clamped + 'px');
-  elementById('sessionsSplit').setAttribute('aria-valuenow', clamped);
+  elementById('sessionsSplit').setAttribute('aria-valuenow', String(clamped));
   if (remember) storage.set(SETTING_KEYS.sessionsWidth, String(clamped));
 }
 
@@ -40,6 +42,7 @@ function applySessionsState() {
 
 const isSessionsOverlay = () => elementById('panels').dataset.sessions === 'overlay';
 
+/** @param {boolean} hidden */
 function setSessionsHidden(hidden) {
   if (isCompactWindow()) elementById('panels').dataset.sessions = hidden ? 'hidden' : 'overlay';
   else {
@@ -65,6 +68,7 @@ function initSessionsSplitter() {
     const startX = event.clientX, startWidth = elementById('sessionsWrap').offsetWidth;
     document.body.classList.add('resizing');
     hoverSession(null);
+    /** @param {PointerEvent} moveEvent */
     const move = moveEvent => setSessionsWidth(startWidth + moveEvent.clientX - startX, false);
     const stop = () => {
       split.removeEventListener('pointermove', move);
@@ -92,12 +96,12 @@ function initSessionsSizeControls() {
   matchMedia(COMPACT_QUERY).addEventListener('change', () => { applySessionsState(); relayoutAfterSessions(); });
   initSessionsSplitter();
   elementById('sessionsWrap').addEventListener('click', event => {
-    if (event.target.closest('#sessionsShow')) setSessionsHidden(false);
-    else if (event.target.closest('#sessionsHide')) setSessionsHidden(true);
+    if (/** @type {Element} */ (event.target).closest('#sessionsShow')) setSessionsHidden(false);
+    else if (/** @type {Element} */ (event.target).closest('#sessionsHide')) setSessionsHidden(true);
   });
   // the list over the view closes on a click outside it, or on Esc
   document.addEventListener('pointerdown', event => {
-    if (isSessionsOverlay() && !elementById('sessionsWrap').contains(event.target)) setSessionsHidden(true);
+    if (isSessionsOverlay() && !elementById('sessionsWrap').contains(/** @type {Element} */ (event.target))) setSessionsHidden(true);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !isSessionsOverlay() || document.querySelector('dialog[open]')) return;

@@ -1,15 +1,17 @@
 'use strict';
 // Session Observer dashboard — Settings → Model, the dialog (the optional model that sums up sessions): the provider, its URL, the model, the key and the context
 // size; a warning when the URL is not on this machine; how the last request went; Save and Test.
+/** @param {ModelState} answer */
 function modelStatusText(answer) {
   const text = TEXT.modelSettings, status = answer.status;
-  const parts = [text.status[status.state] || status.state];
+  const parts = [/** @type {Record<string, string>} */ (text.status)[status.state] || status.state];
   if (status.ms != null && status.state === 'ok') parts.push(formatDuration(status.ms));
   if (status.at) parts.push(formatAgo(status.at));
   if (answer.queued) parts.push(text.queued(answer.queued));
   return parts.join(' · ') + (status.message ? ': ' + status.message : '');
 }
 
+/** @param {string} state */
 const modelStatusClass = state => (state === 'ok' ? 'ok' : state === 'off' || state === 'unknown' ? '' : 'bad');
 
 function renderModelStatus() {
@@ -34,10 +36,11 @@ function modelChoicesHtml() {
   };
 }
 
+/** @param {ModelState} answer @param {ModelDraft} draft */
 function modelFormHtml(answer, draft) {
   const text = TEXT.modelSettings, off = draft.provider === 'off', remote = isRemoteDashboard(), busy = !!modelConnectionView.busy;
-  const providers = Object.keys(answer.providers).map(id => `<option value="${id}"${id === draft.provider ? ' selected' : ''}>${escapeHtml(text.providers[id] || id)}</option>`).join('');
-  const choices = off ? null : modelChoicesHtml();
+  const providers = Object.keys(answer.providers).map(id => `<option value="${id}"${id === draft.provider ? ' selected' : ''}>${escapeHtml(/** @type {Record<string, string>} */ (text.providers)[id] || id)}</option>`).join('');
+  const choices = off ? { pick: '', note: '' } : modelChoicesHtml(); // off: no fields
   const keyNote = answer.hasKey && !draft.removeKey ? `<p class="muted stg-note mdl-wide">${escapeHtml(text.keySaved)} <button type="button" data-model-remove-key>${escapeHtml(text.removeKey)}</button></p>` : '';
   const fields = off ? '' : `
       <label for="modelUrl">${escapeHtml(text.url)}</label><input id="modelUrl" type="url" spellcheck="false" value="${escapeHtml(draft.url)}" ${draft.provider === 'custom' ? '' : 'readonly'}>
@@ -72,6 +75,6 @@ function renderModelDialog() {
     : `<p class="muted">${escapeHtml(view.error ? text.cantLoad(view.error) : text.loading)}</p>`;
   const focused = document.activeElement?.id;
   dialog.innerHTML = `<div class="kbody stg">${head}${body}</div>`;
-  if (focused && dialog.querySelector('#' + CSS.escape(focused))) dialog.querySelector('#' + CSS.escape(focused)).focus();
+  if (focused && dialog.querySelector('#' + CSS.escape(focused))) /** @type {HTMLElement} */ (dialog.querySelector('#' + CSS.escape(focused))).focus();
   renderModelStatus();
 }

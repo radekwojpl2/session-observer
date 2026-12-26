@@ -1,5 +1,6 @@
 'use strict';
 // Session Observer dashboard — one event as a row (the Details list), and the event-type chips under the stage.
+/** @param {DashboardEvent} event @param {boolean} running */
 function eventRowMarker(event, running) {
   if (running) return '<span class="mk run">●</span>';
   if (isProblemEvent(event) || event.event === 'StopFailure') return '<span class="mk fail">✕</span>';
@@ -10,6 +11,7 @@ function eventRowMarker(event, running) {
 
 // options: detail (instead of the event's own), written (what the model wrote, before the detail), ts (the time
 // shown), project (a project name in front), duration (show how long it took)
+/** @param {DashboardEvent} event @param {boolean} running @param {EventRowOptions} [options] */
 function eventRowHtml(event, running, options = {}) {
   const group = toolGroupOfEvent(event) || (event.event === 'Stop' ? 'turn' : 'other');
   const [label, ownDetail] = describeEvent(event);

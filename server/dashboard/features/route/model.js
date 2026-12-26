@@ -8,20 +8,29 @@ const STOP_WIDTH = { step: 24, end: 58, regular: 80 }; // the room a stop takes 
 const MAIN_LANE = 'main';
 
 // spacing between two consecutive stops on one lane
+/** @param {Pick<RouteStop, 'isStep' | 'isEnd'>} stop */
 const routeStopWidth = stop => (stop.isStep ? STOP_WIDTH.step : stop.isEnd ? STOP_WIDTH.end : STOP_WIDTH.regular);
+/** @param {Pick<RouteStop, 'isStep' | 'isEnd'>} a @param {Pick<RouteStop, 'isStep' | 'isEnd'>} b */
 const routeStopGap = (a, b) => (routeStopWidth(a) + routeStopWidth(b)) / 2;
 
 // Every lane keeps its own left→right position (px along the unwrapped route), so a busy subagent never pushes the
 // main line or the other subagents apart.
 function createRouteBuilder() {
+  /** @type {RouteStop[]} */
   const stops = [];
+  /** @type {RouteBranch[]} */
   const branches = [];
+  /** @type {Map<string, RouteBranch>} */
   const latestBranchById = new Map(); // an agent ID can start a new branch after its previous branch closes
+  /** @type {Map<string | RouteBranch, RouteStop>} */
   const lastStepOfLane = new Map();   // MAIN_LANE or branch → its latest model-step stop
+  /** @type {number | undefined} */
   let lastMainStopIndex;
 
   // adds a stop to a lane: the main line (branch null) or a subagent's branch
-  function addStop(stop, branch) {
+  /** @param {NewRouteStop} added @param {RouteBranch | null} branch */
+  function addStop(added, branch) {
+    const stop = /** @type {RouteStop} */ (added);
     stop.index = stops.length;
     stop.onBranch = branch;
     stop.seqs = stop.seq != null ? [stop.seq] : [];
@@ -36,11 +45,13 @@ function createRouteBuilder() {
   }
 
   // the open branch an event belongs to, if any
+  /** @param {DashboardEventData} data */
   function branchOf(data) {
     const branch = data.agent_id != null && latestBranchById.get(String(data.agent_id));
     return branch && !branch.closed ? branch : null;
   }
 
+  /** @param {RouteBranch} branch */
   function addBranch(branch) {
     branches.push(branch);
     latestBranchById.set(branch.id, branch);
@@ -51,11 +62,14 @@ function createRouteBuilder() {
 
 // Lanes: the subagent forked last gets the lane nearest the main line, so parallel forks nest (└┘ inside └──┘) instead
 // of crossing; a lane is reused once its previous subagent has finished.
+/** @param {RouteStop[]} stops @param {RouteBranch[]} branches */
 function assignLanes(stops, branches) {
+  /** @param {RouteBranch} branch */
   const spanOf = branch => [
     stops[branch.firstStopIndex].position - FORK_OFFSET,
     branch.mergeStopIndex != null ? stops[branch.mergeStopIndex].position : stops[branch.lastStopIndex].position + (branch.running ? RUNNING_TAIL : 0),
   ];
+  /** @type {number[][][]} */
   const spansByLane = [];
   let maxLane = 0;
   const latestForkFirst = [...branches].sort((a, b) =>
@@ -72,15 +86,20 @@ function assignLanes(stops, branches) {
   return maxLane;
 }
 
+/** @param {DashboardTurn} turn */
 function buildRouteModel(turn) {
   const route = createRouteBuilder();
   const { stops, branches, lastStepOfLane, addStop, addBranch, branchOf } = route;
+  /** @type {Map<string, RouteStop>} */
   const openToolStops = new Map();  // tool_use_id → its stop, until the result arrives
+  /** @type {RouteStop[]} */
   const agentCallsWaiting = [];     // Agent calls whose subagent hasn't started yet
   let stepCount = 0, toolCount = 0, problemCount = 0, endEvent = null, lastText = null, lastEventTime = 0;
 
+  /** @param {DashboardEvent} event @param {NewRouteStop} fields */
   const stopFor = (event, fields) => ({ seq: event.seq, tooltip: eventTooltip(event), ...fields });
   // a stop on the main line (never on a subagent's branch)
+  /** @param {DashboardEvent} event @param {string} group @param {string} label @param {string | undefined} detail */
   const addMainStop = (event, group, label, detail) => addStop(stopFor(event, { group, label, detail }), null);
 
   for (const event of turn.events) {
@@ -102,7 +121,7 @@ function buildRouteModel(turn) {
         if (step) {
           const prefix = written.kind === 'thinking' ? `(${TEXT.event.thinking}) ` : '';
           step.text = (step.text ? step.text + ' ' : '') + prefix + written.text;
-          step.seqs.push(event.seq);
+          /** @type {number[]} */ (step.seqs).push(event.seq);
         }
         if (branch) branch.lastText = written;
         else lastText = written;
@@ -125,9 +144,9 @@ function buildRouteModel(turn) {
         const stop = openToolStops.get(data.tool_use_id);
         if (!stop) break;
         openToolStops.delete(data.tool_use_id);
-        stop.durationMs = event.duration_ms ?? eventTime(event) - stop.startedAt;
+        stop.durationMs = event.duration_ms ?? eventTime(event) - /** @type {number} */ (stop.startedAt);
         stop.seq = event.seq;
-        stop.seqs.push(event.seq);
+        /** @type {number[]} */ (stop.seqs).push(event.seq);
         stop.tooltip = eventTooltip(event);
         if (event.event === 'PostToolUseFailure') { stop.failed = true; problemCount++; }
         break;
@@ -135,7 +154,8 @@ function buildRouteModel(turn) {
       case 'SubagentStart': {
         if (branch) break; // a repeated start must not replace the open branch or consume the next Agent call
         const agentCall = agentCallsWaiting.shift() ?? route.lastMainStop();
-        const started = { id: String(data.agent_id ?? event.seq), type: data.agent_type || TEXT.subagentLc, startedAt: eventTime(event), lastStopIndex: null };
+        // its stops' indexes come with its first stop, below
+        const started = /** @type {RouteBranch} */ (/** @type {unknown} */ ({ id: String(data.agent_id ?? event.seq), type: data.agent_type || TEXT.subagentLc, startedAt: eventTime(event), lastStopIndex: null }));
         addBranch(started);
         const stop = addStop(stopFor(event, {
           group: 'agents', label: started.type, detail: agentCall?.agentDescription || TEXT.subagentLc,
@@ -176,7 +196,7 @@ function buildRouteModel(turn) {
       case 'PreCompact': case 'InstructionsLoaded': {
         if (turn.abandonedCompactions?.has(event.seq)) break; // a PreCompact no compaction came of
         const [label, detail] = describeEvent(event);
-        addMainStop(event, 'context', label, baseName(detail));
+        addMainStop(event, 'context', label, baseName(/** @type {string} */ (detail)));
         break;
       }
       case 'Stop': case 'StopFailure': case 'SessionEnd': case 'Interrupt': endEvent = endEvent || event; break;
@@ -192,6 +212,7 @@ function buildRouteModel(turn) {
 
 // ---- context at the end of a turn
 // the last main-line model step's context tokens (null if none reported yet)
+/** @param {DashboardTurn} turn */
 function turnEndContextStep(turn) {
   for (let index = turn.events.length - 1; index >= 0; index--) {
     const { event, data } = turn.events[index];
@@ -201,13 +222,14 @@ function turnEndContextStep(turn) {
 }
 
 // context at the end of this turn, its change from the end of the turn before, and how full the window is
+/** @param {DashboardTurn[]} sessionTurns @param {DashboardTurn} turn */
 function turnContextInfo(sessionTurns, turn) {
   const step = turnEndContextStep(turn);
   if (!step) return null;
-  const tokens = step.tokens.context;
+  const tokens = /** @type {number} */ (step.tokens?.context);
   let previous = null;
   for (let index = sessionTurns.indexOf(turn) - 1; index >= 0 && previous == null; index--) {
-    previous = turnEndContextStep(sessionTurns[index])?.tokens.context ?? null;
+    previous = turnEndContextStep(sessionTurns[index])?.tokens?.context ?? null;
   }
   const session = state.sessions.get(turn.sessionId);
   const window = contextWindowFor(session, tokens, step.model);

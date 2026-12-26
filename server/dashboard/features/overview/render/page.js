@@ -2,16 +2,21 @@
 // Session Observer dashboard — Overview: stat tiles, then charts and lists for the session (or all activity), and a
 // session's Git, Processes and Left behind cards.
 // Charts are drawn in px: measured card widths by chart, so the next draw matches its card.
+/** @type {Record<string, number>} */
 let measuredChartWidths = {};
 
+/** @param {string} label @param {string | number} value @param {string | null | undefined} [note] @param {boolean | undefined} [isBad] */
 const statTileHtml = (label, value, note, isBad) =>
   `<div class="tile ${isBad ? 'bad' : ''}"><div class="l">${label}</div><div class="v">${escapeHtml(value)}</div>${note ? `<div class="s">${escapeHtml(note)}</div>` : ''}</div>`;
 // a card of the Overview, a white tile: a title, a note beside it, and its body
+/** @param {string} title @param {string | null | undefined} note @param {string} body @param {boolean | undefined} [isWide] */
 const overviewCardHtml = (title, note, body, isWide) =>
   `<div class="vcard ${isWide ? 'wide' : ''}"><div class="vh">${title}<span>${note || ''}</span></div>${body}</div>`;
 // text for the floating tooltip (overview/controls.js shows it)
+/** @param {string} text */
 const tooltipAttribute = text => `data-tip="${escapeHtml(text)}"`;
 
+/** @param {DashboardSession | null} session @param {string} filterNote */
 function overviewChartsHtml(session, filterNote) {
   const width = measuredChartWidths.turns || Math.max(300, (elementById('mid').clientWidth || 700) - 30);
   const turns = allTurns.filter(turnMatchesFilters), events = state.events.filter(eventMatchesFilters);
@@ -25,15 +30,18 @@ function overviewChartsHtml(session, filterNote) {
     + '</div>';
 }
 
+/** @param {DashboardSession[]} sessions @param {'turns' | 'toolCalls' | 'failures' | 'subagents' | 'modelSteps'} field */
 const sumOf = (sessions, field) => sessions.reduce((total, session) => total + (session[field] || 0), 0);
 
 // the estimated cost at API prices, for one session or several; – when none of their steps has a price
+/** @param {DashboardSession[]} sessions */
 function costTileHtml(sessions) {
   const costs = sessions.map(sessionCostOf).filter(cost => cost !== null);
   const note = sessions.some(isCostPartial) ? TEXT.costPartial : TEXT.costNote;
   return statTileHtml(TEXT.tiles.cost, costs.length ? formatUsd(costs.reduce((total, cost) => total + cost, 0)) : '–', costs.length ? note : '');
 }
 
+/** @param {string} filterNote */
 function allActivityHtml(filterNote) {
   const cutoff = rangeCutoffIso();
   // the sessions in the range that the agent and project filters show, as the events below are
@@ -47,6 +55,7 @@ function allActivityHtml(filterNote) {
 }
 
 // the header's grey line: the agent, the model and its thinking levels, the permission mode, the session's id
+/** @param {DashboardSession} session */
 function sessionMetaHtml(session) {
   const parts = [agentBadgeHtml(session.agent, 'vhead-agent')];
   if (session.model || sessionEfforts(session).length) parts.push(`<span class="effs">${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</span>`);
@@ -56,6 +65,7 @@ function sessionMetaHtml(session) {
 }
 
 // the chips under the title: its state, its folder, and why it ended
+/** @param {DashboardSession} session */
 function sessionChipsRowHtml(session) {
   const [status, dotClass] = sessionStatus(session);
   return `<span class="vchip"><span class="${dotClass}"></span>${status}</span>`
@@ -64,6 +74,7 @@ function sessionChipsRowHtml(session) {
 }
 
 // the agent session that started this one, and the ones it started (links.js), or ''
+/** @param {DashboardSession} session */
 function sessionLinksHtml(session) {
   const parent = parentSessionOf(session), children = childSessionsOf(session);
   const startedBy = parent ? `<div class="slinks"><span class="muted">${escapeHtml(TEXT.startedBy)}</span>${sessionLinkHtml(parent)}</div>` : '';
@@ -71,16 +82,18 @@ function sessionLinksHtml(session) {
   return startedBy + started;
 }
 
+/** @param {DashboardSession} session */
 function sessionTilesHtml(session) {
   const labels = TEXT.tiles, usage = session.usage || {}, context = session.context;
   const totalTokens = (usage.input || 0) + (usage.cache_read || 0) + (usage.cache_write || 0);
   return `${statTileHtml(labels.turns, session.turns || 0)}${statTileHtml(labels.toolCalls, session.toolCalls, TEXT.inTools(formatDuration(session.toolMs)))}${statTileHtml(labels.modelSteps, session.modelSteps || 0)}${statTileHtml(labels.subagents, session.subagents || 0)}${statTileHtml(labels.problems, session.failures, '', session.failures > 0)}
-        ${statTileHtml(labels.duration, formatDuration(Date.parse(session.last) - Date.parse(session.started)))}`
+        ${statTileHtml(labels.duration, formatDuration(Date.parse(/** @type {string} */ (session.last)) - Date.parse(/** @type {string} */ (session.started))))}`
     + statTileHtml(labels.context, context ? Math.round(context.pct * 100) + '%' : '–', context ? `${formatCompactNumber(context.tokens)} / ${formatCompactNumber(context.window)}` : '')
     + statTileHtml(labels.tokens, formatCompactNumber(totalTokens), TEXT.tokSub(formatCompactNumber(usage.output || 0)))
     + costTileHtml([session]);
 }
 
+/** @param {DashboardSession} session @param {string} filterNote */
 function sessionOverviewHtml(session, filterNote) {
   return `<header class="vhead ovhead"><div class="vhead-main"><div class="vhead-meta">${sessionMetaHtml(session)}</div>
       <h2 class="vhead-title">${escapeHtml(shorten(sessionName(session), TITLE_PREVIEW_MAX))}</h2>
@@ -90,18 +103,20 @@ function sessionOverviewHtml(session, filterNote) {
 }
 
 // if a chart's card turned out a different width than estimated, remember the real one; true when any did
+/** @param {HTMLElement} container */
 function measureChartWidths(container) {
   let changed = false;
   for (const chart of container.querySelectorAll('svg.vchart[data-w]')) {
     const width = Math.round(chart.getBoundingClientRect().width);
     if (width && Math.abs(width - Number(chart.dataset.w)) > 4) {
-      measuredChartWidths[chart.dataset.k] = width;
+      measuredChartWidths[/** @type {string} */ (chart.dataset.k)] = width;
       changed = true;
     }
   }
   return changed;
 }
 
+/** @param {boolean} [isSecondPass] */
 function renderOverview(isSecondPass) {
   if (state.view !== 'overview') return;
   const container = elementById('mid'), scrollTop = container.scrollTop;

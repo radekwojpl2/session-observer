@@ -33,5 +33,5 @@ const ICONS = {
 /** @type {(id: string, className?: string) => string} */
 const iconSvg = (id, className = 'ic') => `<svg class="${className}" viewBox="0 0 24 24">${ICONS[id] || ICONS.other}</svg>`;
 // an icon placed inside an SVG drawing
-/** @type {(id: string, x: number, y: number, scale: number) => string} */
+/** @type {(id: string, x: number, y: number, scale: number | string) => string} */
 const svgIconGroup = (id, x, y, scale) => `<g class="ico" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})">${ICONS[id] || ICONS.other}</g>`;

@@ -11,6 +11,7 @@ function openModelDialog() {
 }
 
 // what each field keeps in the draft
+/** @type {Record<string, (draft: ModelDraft, input: HTMLInputElement) => void>} */
 const MODEL_FIELDS = {
   modelUrl: (draft, input) => { draft.url = input.value.trim(); },
   modelId: (draft, input) => { draft.model = input.value.trim(); },
@@ -26,28 +27,31 @@ function initModelControls() {
   };
   const dialog = elementById('modelSettings');
   dialog.addEventListener('click', event => {
-    if (event.target === dialog || event.target.closest('[data-close-model]')) return dialog.close(); // the backdrop or ×
-    if (event.target.closest('[data-model-save]')) return void saveModelConnection();
-    if (event.target.closest('[data-model-test]')) return void testModelConnection();
-    if (event.target.closest('[data-model-reload]')) return void loadProviderModels();
-    if (event.target.closest('[data-model-remove-key]')) {
-      modelConnectionView.draft.removeKey = true;
-      modelConnectionView.draft.key = '';
+    if (event.target === dialog || /** @type {Element} */ (event.target).closest('[data-close-model]')) return dialog.close(); // the backdrop or ×
+    if (/** @type {Element} */ (event.target).closest('[data-model-save]')) return void saveModelConnection();
+    if (/** @type {Element} */ (event.target).closest('[data-model-test]')) return void testModelConnection();
+    if (/** @type {Element} */ (event.target).closest('[data-model-reload]')) return void loadProviderModels();
+    if (/** @type {Element} */ (event.target).closest('[data-model-remove-key]')) {
+      const draft = /** @type {ModelDraft} */ (modelConnectionView.draft);
+      draft.removeKey = true;
+      draft.key = '';
       return renderModelDialog();
     }
   });
   // typing changes the draft only: the dialog is drawn again on Save, Test or a new provider
   dialog.addEventListener('input', event => {
-    const draft = modelConnectionView.draft, keep = MODEL_FIELDS[event.target.id];
+    const input = /** @type {HTMLInputElement} */ (event.target);
+    const draft = modelConnectionView.draft, keep = MODEL_FIELDS[input.id];
     if (!draft || !keep) return;
-    keep(draft, event.target);
+    keep(draft, input);
     modelConnectionView.result = null;
-    if (event.target.id === 'modelUrl') elementById('modelRemote').hidden = !draft.url || isLoopbackModelUrl(draft.url);
+    if (input.id === 'modelUrl') /** @type {HTMLElement} */ (elementById('modelRemote')).hidden = !draft.url || isLoopbackModelUrl(draft.url);
   });
   dialog.addEventListener('change', event => {
-    if (event.target.id === 'modelProvider') return pickModelProvider(event.target.value);
+    const field = /** @type {HTMLInputElement} */ (event.target);
+    if (field.id === 'modelProvider') return pickModelProvider(field.value);
     // a new URL or key: the models it serves
-    const newUrl = event.target.id === 'modelUrl' && modelConnectionView.draft?.url !== modelConnectionView.modelsFor;
-    if (newUrl || event.target.id === 'modelKey') void loadProviderModels();
+    const newUrl = field.id === 'modelUrl' && modelConnectionView.draft?.url !== modelConnectionView.modelsFor;
+    if (newUrl || field.id === 'modelKey') void loadProviderModels();
   });
 }

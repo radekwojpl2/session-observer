@@ -9,18 +9,25 @@ const SESSION_STATUS = {
   inactive: () => [TEXT.sessionState.inactive, 'dot'],
   ended: () => [TEXT.sessionState.ended, 'dot ended'],
 };
+/** @param {DashboardSession} session */
 const sessionStatus = session => SESSION_STATUS[sessionActivity(session)]();
 
+/** @param {DashboardSession} session */
 const sessionTitle = session => stripTags(session.title) || baseName(session.cwd) || session.id.slice(0, 8);
 // a session another one started under a name (an omp subagent: "LineCounter"), by that name first: its prompt is the
 // task's boilerplate
+/** @param {DashboardSession} session */
 const sessionName = session => (session.agentType && session.parent ? `${session.agentType} · ${sessionTitle(session)}` : sessionTitle(session));
 
 // The orders of the sessions inside each folder. Only "activity" moves a session while it works; the others change
 // only when a session starts or is renamed.
+/** @param {DashboardSession} a @param {DashboardSession} b */
 const byStarted = (a, b) => (b.started || b.last || '').localeCompare(a.started || a.last || '');
+/** @param {DashboardSession} a @param {DashboardSession} b */
 const byPinned = (a, b) => Number(!!b.pinned) - Number(!!a.pinned);
+/** @param {Pick<DashboardSession, 'cwd'>} session */
 const projectOf = session => projectKeyOf(session.cwd);
+/** @type {Record<string, (a: DashboardSession, b: DashboardSession) => number>} */
 const SESSION_ORDERS = {
   started: byStarted,
   activity: (a, b) => (b.last || '').localeCompare(a.last || ''),
@@ -29,6 +36,7 @@ const SESSION_ORDERS = {
 
 // the folders A–Z by name (no folder last), then by full path. Not by their sessions: a session that starts, works or
 // goes in one folder never moves another folder's sessions.
+/** @param {Pick<DashboardSession, 'cwd'>} a @param {Pick<DashboardSession, 'cwd'>} b */
 const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(baseName(projectOf(b)) || '\uffff', undefined, { sensitivity: 'base' })
   || projectOf(a).localeCompare(projectOf(b));
 
@@ -36,6 +44,7 @@ const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(ba
 // chosen order. Pins bypass the date range. J / K step through the list in the order it shows.
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
+  /** @param {DashboardSession} session */
   const matchesSearch = session => sessionMatchesSearch(session) || state.scope === session.id; // (the open session stays)
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return [...state.sessions.values()]
@@ -53,9 +62,11 @@ function selectedRangeLabel() {
 }
 
 // a badge colored by agent, so Claude Code and Codex sessions tell apart at a glance
+/** @param {string | null | undefined} agent @param {string} className */
 const agentBadgeHtml = (agent, className) =>
   `<span class="${className} agent-${agentKey(agent)}">${escapeHtml(agentName(agent))}</span>`;
 
+/** @param {DashboardSession} session */
 function sessionChipsHtml(session) {
   return agentBadgeHtml(session.agent, 'chip') + leftRunningBadgeHtml(session)
     + (session.cwd ? `<span class="chip" title="${escapeHtml(session.cwd)}">${iconSvg('files')}${escapeHtml(baseName(session.cwd) || '?')}</span>` : '')
@@ -65,6 +76,7 @@ function sessionChipsHtml(session) {
     + (session.context ? `<span class="chip" title="${escapeHtml(TEXT.ctxWindow)}">${escapeHtml(TEXT.ctxShort)} ${Math.round(session.context.pct * 100)}%</span>` : '');
 }
 
+/** @param {DashboardSession} session @param {string} className */
 function sessionPinHtml(session, className) {
   const pinTitle = session.pinned ? TEXT.home.unpinSession : TEXT.home.pinSession;
   return `<button class="session-pin ${className}" type="button" data-pin-session="${escapeHtml(session.id)}" title="${escapeHtml(pinTitle)}" aria-label="${escapeHtml(TEXT.home.pinSession)}" aria-pressed="${!!session.pinned}">${iconSvg('star')}</button>`;
@@ -72,10 +84,12 @@ function sessionPinHtml(session, className) {
 
 // whether Focus can bring the session's window to the front: the server knows it (`canFocus`), and the dashboard runs
 // on that machine (the server refuses another one)
+/** @param {DashboardSession} session */
 const canFocusHere = session => !!session.canFocus && !isRemoteDashboard();
 
 // brings the window the session's agent runs in to the front (features/sessions/controls.js): only while it can
 // (canFocusHere). `labelled`: the word beside the icon.
+/** @param {DashboardSession} session @param {string} className */
 function sessionFocusHtml(session, className, labelled = false) {
   if (!canFocusHere(session)) return '';
   return `<button class="session-focus ${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}" aria-label="${escapeHtml(TEXT.home.focusTitle)}">`
@@ -83,6 +97,7 @@ function sessionFocusHtml(session, className, labelled = false) {
 }
 
 // in or out of Compare (features/compare): the session's letter there while it is compared
+/** @param {DashboardSession} session */
 function sessionCompareHtml(session) {
   if (!isViewShown('compare')) return '';
   const slot = compareSlotOf(session.id), full = slot < 0 && isCompareFull();
@@ -95,6 +110,7 @@ function sessionCompareHtml(session) {
 // folder is never on the row: the heading over its folder's sessions names it. A pin or a Compare letter sits before the title
 // only while the session has one, and Focus while its agent's window can be brought to the front; the buttons only hover
 // shows (pin, add to Compare, delete) float over the row's end.
+/** @param {DashboardSession} session @param {SessionRowParts} show */
 function sessionCardHtml(session, show) {
   const [status, dotClass] = sessionStatus(session);
   const outputTokens = session.usage ? session.usage.output : 0;
@@ -126,12 +142,14 @@ function olderSessionsHtml() {
 
 // the cards under a heading per folder, also when there is only one: a folder that comes or goes adds or removes its
 // own heading and nothing else (visibleSessions keeps each folder together)
+/** @param {DashboardSession[]} sessions @param {SessionRowParts} show */
 function sessionListHtml(sessions, show) {
+  /** @type {Map<string, DashboardSession[]>} */
   const groups = new Map();
   for (const session of sessions) {
     const key = projectOf(session);
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(session);
+    groups.get(key)?.push(session);
   }
   return [...groups].map(([cwd, members]) => `<div class="sgrp" title="${escapeHtml(cwd)}">${escapeHtml(baseName(cwd) || TEXT.noProject)} <span>${members.length}</span></div>`
     + members.map(session => sessionCardHtml(session, show)).join('')).join('');
@@ -144,7 +162,7 @@ function renderSessions() {
   const sessions = visibleSessions();
   const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;
-  const focusedPin = panel.contains(document.activeElement) && document.activeElement.dataset.pinSession;
+  const focusedPin = panel.contains(document.activeElement) && /** @type {HTMLElement} */ (document.activeElement).dataset.pinSession;
   panel.innerHTML = `
     <div class="card ${state.scope === ALL_SESSIONS ? 'sel' : ''}" data-id="all">
       <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
@@ -158,6 +176,7 @@ function renderSessions() {
 }
 
 // The hover card: one floating box beside the list (a box inside the list would be clipped by its scrolling).
+/** @type {string | null} */
 let hoveredSessionId = null;
 
 function sessionHoverCard() {
@@ -166,9 +185,9 @@ function sessionHoverCard() {
 
 function renderSessionHoverCard() {
   const hoverCard = sessionHoverCard();
-  const card = hoveredSessionId && elementById('sessions').querySelector(`.card[data-id="${CSS.escape(hoveredSessionId)}"]`);
+  const card = hoveredSessionId ? elementById('sessions').querySelector(`.card[data-id="${CSS.escape(hoveredSessionId)}"]`) : null;
   const details = card?.querySelector('template.sdet');
-  if (!details) {
+  if (!card || !details) {
     hoverCard.style.display = 'none';
     return;
   }
@@ -179,6 +198,7 @@ function renderSessionHoverCard() {
   hoverCard.style.top = Math.max(8, Math.min(innerHeight - hoverBox.height - 8, cardBox.top)) + 'px';
 }
 
+/** @param {string | null} sessionId */
 function hoverSession(sessionId) {
   if (sessionId === hoveredSessionId) return;
   hoveredSessionId = sessionId;

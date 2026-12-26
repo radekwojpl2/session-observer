@@ -4,19 +4,24 @@
 // the rows that the Left behind page (page.js) shows too. They only show what is there.
 const LEFT_FILES_SHOWN = 8;
 
+/** @param {number} files @param {boolean | undefined} moreFiles */
 const filesText = (files, moreFiles) => {
   const text = TEXT.count(files.toLocaleString(TIME_LOCALE), TEXT.nouns.file(files));
   return moreFiles ? TEXT.leftBehind.moreThan(text) : text;
 };
+/** @param {number} bytes @param {boolean | undefined} moreFiles */
 const bytesText = (bytes, moreFiles) => (moreFiles ? TEXT.leftBehind.moreThan(formatBytes(bytes)) : formatBytes(bytes));
 
 // "312 files · 8.5 MB · last change 7d ago"; past the most the server counts, "more than 100,000 files · more than …"
+/** @param {MeasuredFolder} options */
 const leftBehindNote = ({ files, moreFiles, bytes, lastChange }) =>
   [filesText(files, moreFiles), bytesText(bytes, moreFiles), TEXT.leftBehind.lastChange(formatAgo(lastChange))].join(' · ');
 
+/** @param {string} label @param {string} html */
 const leftRowHtml = (label, html) => `<div class="left-path"><span class="muted">${escapeHtml(label)}</span> ${html}</div>`;
 
 // "branch fix/x · 3 changed files, 1 commit not pushed": what is in no other place is a warning
+/** @param {LeftWorktree} options */
 function worktreeStateHtml({ branch, head, changed, notPushed, error }) {
   const text = TEXT.leftBehind;
   const at = escapeHtml(branch ? TEXT.changes.branch(branch) : text.detached((head || '').slice(0, 7)));
@@ -25,6 +30,7 @@ function worktreeStateHtml({ branch, head, changed, notPushed, error }) {
   return `${at} · ${unsaved ? `<span class="left-unsaved">${escapeHtml(unsaved)}</span>` : escapeHtml(TEXT.changes.noChanges)}`;
 }
 
+/** @param {UntrackedFiles} options */
 function untrackedFilesHtml({ count, files }) {
   const text = TEXT.leftBehind, shown = files.slice(0, LEFT_FILES_SHOWN);
   const names = shown.map(file => `<span class="mono" ${tooltipAttribute(`${file.folder}\n${file.path}${file.bytes === null ? '' : ` · ${formatBytes(file.bytes)}`}`)}>${escapeHtml(file.path)}</span>`).join(', ');
@@ -32,23 +38,28 @@ function untrackedFilesHtml({ count, files }) {
 }
 
 // ---- global packages
+/** @param {LeftPackage} each */
 const isLeftPackage = each => !each.kept && each.confidence !== 'yours';
 
-const unknownWhy = ({ reason, manager }) => TEXT.leftBehind.unknownWhy[reason](manager);
+/** @param {LeftPackage} options */
+const unknownWhy = ({ reason, manager }) => /** @type {Record<string, (manager: string) => string>} */ (TEXT.leftBehind.unknownWhy)[/** @type {string} */ (reason)](manager);
 
 // "● High", with why in its tooltip
+/** @param {LeftPackage} each */
 function confidenceHtml(each) {
   const text = TEXT.leftBehind, { confidence } = each, why = confidence === 'unknown' ? unknownWhy(each) : text.confidenceWhy[confidence];
   return `<span class="left-sure ${confidence}" title="${escapeHtml(why)}">${escapeHtml(text.confidence[confidence])}</span>`;
 }
 
 // a session of the log by its name, as a button that opens it (controls.js); title: its name when it is not loaded
+/** @param {string} id @param {string | null} [title] */
 function leftSessionLinkHtml(id, title = null) {
   const session = state.sessions.get(id);
   return `<button type="button" class="left-link" data-left-session="${escapeHtml(id)}"${session ? '' : ` title="${escapeHtml(TEXT.loadOlderTitle)}"`}>${escapeHtml(session ? sessionName(session) : title || id)}</button>`;
 }
 
 // withSession: on the page, a row also names the session that ran the command
+/** @param {LeftPackage} each */
 function leftPackageRowHtml(each, withSession = false) {
   const text = TEXT.leftBehind, session = withSession ? leftSessionLinkHtml(each.session, each.title) + ' · ' : '';
   const ranAt = new Date(each.ranAt);
@@ -62,11 +73,13 @@ function leftPackageRowHtml(each, withSession = false) {
 }
 
 // the card, or '' when the session left nothing: an empty scratchpad is nothing
+/** @param {DashboardSession} session */
 function leftBehindCardHtml(session) {
   if (leftBehindView.sessionId !== session.id) return '';
-  const { data, error } = leftBehindView, text = TEXT.leftBehind;
+  const { error } = leftBehindView, text = TEXT.leftBehind;
   if (error) return overviewCardHtml(escapeHtml(text.title), '', noneHtml(text.cantMeasure(error)), true);
   const packages = leftBehindView.packages.filter(isLeftPackage);
+  const data = /** @type {LeftBehind} */ (leftBehindView.data);
   const scratchpad = data.scratchpad?.files ? data.scratchpad : null, { worktrees, untracked } = data;
   if (!scratchpad && !worktrees.length && !untracked.count && !packages.length) return '';
   let note = '', body = '';

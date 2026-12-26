@@ -1,20 +1,25 @@
 'use strict';
 // Session Observer dashboard — Overview charts: turn durations, context window use, and activity by tool group.
 const CHART_TURNS_MAX = 150;
+/** @type {{ points: ContextPoint[], window: number, width: number, height: number } | null} */
 let contextChartGeometry = null; // the context chart's points and scale, for the crosshair (overview/controls.js)
 
+/** @param {string} key @param {number} width @param {number} height @param {string} label @param {string} body */
 const chartSvg = (key, width, height, label, body, extraClass = '') =>
   `<svg class="vchart${extraClass}" data-k="${key}" data-w="${width}" viewBox="0 0 ${width} ${height}" height="${height}" role="img" aria-label="${escapeHtml(label)}">${body}</svg>`;
 
 // ---- turns: one column per turn, height = how long it ran; click opens the turn
+/** @param {DashboardTurn[]} matchingTurns @param {number} width @param {string} filterNote */
 function turnChartHtml(matchingTurns, width, filterNote) {
   const turns = matchingTurns.slice(-CHART_TURNS_MAX), count = turns.length;
   const plotHeight = 120, left = 46, bottom = 18, top = 12;
   if (!count) return overviewCardHtml(TEXT.turns, filterNote, `<div class="none">${escapeHtml(TEXT.noTurnsMatch)}</div>`, true);
   const now = Date.now();
+  /** @param {DashboardTurn} turn */
   const durationOf = turn => (isTurnRunning(turn) ? now : Date.parse(turn.end)) - Date.parse(turn.start);
   const longest = Math.max(1000, ...turns.map(durationOf));
   const columnWidth = (width - left) / count, barWidth = Math.max(1, Math.min(28, columnWidth - 2));
+  /** @param {number} duration */
   const yOf = duration => top + (plotHeight - top) * (1 - duration / longest);
 
   let svg = '';
@@ -39,12 +44,15 @@ function turnChartHtml(matchingTurns, width, filterNote) {
 }
 
 // ---- context window use over the session (the main agent's model steps); compactions show as drops
+// (x and y are where the chart puts them)
+/** @type {(session: DashboardSession) => ContextPoint[]} */
 function contextPoints(session) {
   return state.events
     .filter(event => event.event === 'ModelStep' && event.session_id === session.id && !event.data?.subagent && event.data?.tokens?.context)
-    .map(event => ({ time: eventTime(event), tokens: event.data.tokens.context, seq: event.seq }));
+    .map(event => ({ time: eventTime(event), tokens: /** @type {number} */ (event.data.tokens?.context), seq: event.seq, x: 0, y: 0 }));
 }
 
+/** @param {DashboardSession} session @param {number} width */
 function contextChartHtml(session, width) {
   const points = contextPoints(session);
   if (points.length < 2) {
@@ -55,7 +63,9 @@ function contextChartHtml(session, width) {
   const plotHeight = 120, left = 40, bottom = 18, top = 8;
   const firstTime = points[0].time, lastTime = Math.max(firstTime + 1, points[points.length - 1].time);
   const highest = Math.max(window, ...points.map(point => point.tokens));
+  /** @param {number} time */
   const xOf = time => left + (width - left) * (time - firstTime) / (lastTime - firstTime);
+  /** @param {number} tokens */
   const yOf = tokens => top + (plotHeight - top) * (1 - tokens / highest);
   for (const point of points) { point.x = xOf(point.time); point.y = yOf(point.tokens); }
   contextChartGeometry = { points, window, width, height: plotHeight };
@@ -84,6 +94,7 @@ const COUNTED_IN_SPARKLINE = new Set(['PreToolUse', 'ModelStep', 'UserPromptSubm
 // in viewBox units: one unit per bin with the bar centred in it; a bin with any events is at least minBarHeight high
 const SPARK = { height: 12, barInset: 0.15, barWidth: 0.7, minBarHeight: 1 };
 
+/** @param {number[]} bins @param {number} highest */
 function sparklineSvg(bins, highest) {
   const count = bins.length;
   let bars = '';
@@ -96,8 +107,10 @@ function sparklineSvg(bins, highest) {
 }
 
 // per group: sparkline bins of the last 15 minutes, problem counts and the latest event
+/** @type {(now: number) => GroupStatistics} */
 function groupStatistics(now) {
-  const binsByGroup = {}, problemsByGroup = {}, latestByGroup = {};
+  const /** @type {GroupStatistics['binsByGroup']} */ binsByGroup = {}, /** @type {GroupStatistics['problemsByGroup']} */ problemsByGroup = {};
+  const /** @type {GroupStatistics['latestByGroup']} */ latestByGroup = {};
   const spanStart = now - SPARK_SPAN_MS;
   for (let index = 0; index < state.events.length; index++) {
     const event = state.events[index], group = toolGroupOfEvent(event);
@@ -110,11 +123,12 @@ function groupStatistics(now) {
       (binsByGroup[group] ||= new Array(SPARK_BINS).fill(0))[bin]++;
     }
   }
-  return { binsByGroup, problemsByGroup, latestByGroup };
+  return { binsByGroup, problemsByGroup, latestByGroup, highestBin: Math.max(1, ...Object.values(binsByGroup).flat()) };
 }
 
 // per group: how many tool calls (or subagents) are running, and since when
 function runningByGroup() {
+  /** @type {Record<string, { count: number, start: number }>} */
   const running = {};
   for (const tool of activity.runningTools.values()) {
     const entry = (running[tool.group] ||= { count: 0, start: tool.start });
@@ -126,6 +140,7 @@ function runningByGroup() {
   return running;
 }
 
+/** @param {ToolGroup} group @param {GroupStatistics} statistics @param {{ count: number, start: number } | undefined} running @param {number} now */
 function toolGroupCardHtml(group, statistics, running, now) {
   const count = activity.countsByGroup[group.id] || 0, problems = statistics.problemsByGroup[group.id] || 0, latest = statistics.latestByGroup[group.id];
   const latestText = latest ? escapeHtml(shorten(describeEvent(latest)[1] || describeEvent(latest)[0], 80)) : '';
@@ -144,7 +159,6 @@ function toolGroupCardHtml(group, statistics, running, now) {
 function toolGroupCardsHtml() {
   const now = Date.now();
   const statistics = groupStatistics(now);
-  statistics.highestBin = Math.max(1, ...Object.values(statistics.binsByGroup).flat());
   const running = runningByGroup();
   const usedGroups = TOOL_GROUPS.filter(group => activity.countsByGroup[group.id] || running[group.id])
     .sort((a, b) => (activity.countsByGroup[b.id] || 0) - (activity.countsByGroup[a.id] || 0));

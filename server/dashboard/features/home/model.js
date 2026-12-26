@@ -18,12 +18,15 @@ function homeMatchingSessions() {
 // at the top of their project, and parent id → the started sessions under it, oldest first. A current session never
 // nests under a past one, so it never hides in a closed "+N more"; and none nests more than HOME_LINK_DEPTH_MAX deep or
 // in a loop: those stay at the top, so no shown session is left out.
+/** @param {DashboardSession[]} shown */
 function homeStartedTree(shown) {
   const shownById = new Map(shown.map(session => [session.id, session]));
+  /** @param {DashboardSession} session */
   const parentShown = session => {
     const parent = session.parent && shownById.get(session.parent.id);
     return parent && (isSessionRunning(parent) || !isSessionRunning(session)) ? parent : null;
   };
+  /** @param {DashboardSession} session */
   const nests = session => {
     const seen = new Set([session.id]);
     let depth = 0;
@@ -36,7 +39,7 @@ function homeStartedTree(shown) {
   const top = [], startedUnder = new Map();
   for (const session of [...shown].sort((a, b) => (a.started || '').localeCompare(b.started || ''))) {
     if (!nests(session)) { top.push(session); continue; }
-    const parentId = session.parent.id;
+    const parentId = /** @type {NonNullable<DashboardSession['parent']>} */ (session.parent).id;
     if (!startedUnder.has(parentId)) startedUnder.set(parentId, []);
     startedUnder.get(parentId).push(session);
   }
@@ -44,10 +47,12 @@ function homeStartedTree(shown) {
 }
 
 // "D:\repo\" and "D:\repo" are one folder
+/** @param {string | null | undefined} cwd */
 const projectKey = cwd => String(cwd || '').replace(/[\\/]+$/, '');
 
 // [{ path, name, isTwin, sessions }]: the projects A–Z as the sessions list has them (no folder last), so none moves when
 // an agent changes its state; each one's sessions in the order given. isTwin: another one has the same folder name.
+/** @param {DashboardSession[]} sessions */
 function projectTree(sessions) {
   const byProject = new Map();
   for (const session of sessions) {

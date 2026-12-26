@@ -12,8 +12,9 @@ const AXIS_STEPS = [[1.5 * HOUR_MS, HOUR_MS / 4], [8 * HOUR_MS, HOUR_MS], [36 * 
 
 let homeSpan = HOME_SPANS.includes(storage.get(SETTING_KEYS.homeSpan, 'all')) ? storage.get(SETTING_KEYS.homeSpan, 'all') : 'all';
 
+/** @param {string | null | undefined} span */
 function setHomeSpan(span) {
-  if (!HOME_SPANS.includes(span)) return;
+  if (!span || !HOME_SPANS.includes(span)) return;
   homeSpan = span;
   storage.set(SETTING_KEYS.homeSpan, span);
   markViewDirty();
@@ -23,21 +24,24 @@ function setHomeSpan(span) {
 const homeSpans = () => HOME_SPANS.filter(span => span === 'all' || !state.rangeMs || Number(span) * HOUR_MS < state.rangeMs);
 const currentHomeSpan = () => (homeSpans().includes(homeSpan) ? homeSpan : 'all');
 
+/** @param {string | null | undefined} iso */
 const timeMs = iso => (iso ? Date.parse(iso) : NaN);
 // a session's span: its first event, and its last one, or now while it goes on (an idle agent's ended when it went quiet)
+/** @param {DashboardSession} session @param {number} now */
 function sessionSpanMs(session, now) {
   const start = timeMs(session.started) || timeMs(session.last) || now;
   return { start, end: isQuietSession(session) ? Math.max(start, timeMs(session.last) || start) : now };
 }
 
 // the axis: { from, to, marks: [{ at, label }] }
+/** @param {DashboardSession[]} sessions @param {number} now */
 function homeAxis(sessions, now) {
   const span = currentHomeSpan();
   const earliest = Math.min(now - HOUR_MS, ...sessions.map(session => sessionSpanMs(session, now).start));
   // the whole range: from its start, or a little before the first session when it has none
   const from = span !== 'all' ? now - Number(span) * HOUR_MS
     : state.rangeMs ? now - state.rangeMs : earliest - (now - earliest) * 0.02;
-  const step = AXIS_STEPS.find(([longest]) => now - from <= longest)[1];
+  const step = /** @type {number[]} */ (AXIS_STEPS.find(([longest]) => now - from <= longest))[1];
   // marks on whole steps of local time
   const offset = new Date(from).getTimezoneOffset() * 60e3;
   const marks = [];
@@ -52,17 +56,22 @@ function homeAxis(sessions, now) {
   return { from, to: now, marks: marks.filter(mark => (now - mark.at) / (now - from) > 0.06 && (mark.at - from) / (now - from) > 0.02) };
 }
 
+/** @param {TimelineAxis} axis @param {number} ms */
 const axisPct = (axis, ms) => (Math.min(Math.max(ms, axis.from), axis.to) - axis.from) / (axis.to - axis.from) * 100;
+/** @param {number} value */
 const pctText = value => `${value.toFixed(2)}%`;
+/** @param {TimelineAxis} axis @param {number} start @param {number} end */
 const barStyle = (axis, start, end) => `left:${pctText(axisPct(axis, start))};width:calc(${pctText(axisPct(axis, end) - axisPct(axis, start))} + 2px)`;
 
 // a time on the card: hours and minutes, with the day when it is not today
+/** @param {number} ms */
 function cardTime(ms) {
   const date = new Date(ms), clock = date.toLocaleTimeString(TIME_LOCALE, { hour: '2-digit', minute: '2-digit' });
   return date.toDateString() === new Date().toDateString() ? clock : `${date.toLocaleDateString(TIME_LOCALE, { month: 'short', day: 'numeric' })} ${clock}`;
 }
 
 // the hover card of a session: its name; agent, from → to, how long and its turns; who started it; and what it waits for
+/** @param {DashboardSession} session @param {{ start: number, end: number }} span @param {DashboardSession | null | undefined} parent @param {string} id @param {string} place */
 function timelineCardHtml(session, span, parent, id, place) {
   const until = isQuietSession(session) ? cardTime(span.end) : TEXT.home.timeline.now;
   const facts = [agentShortName(session.agent), `${cardTime(span.start)} → ${until}`, formatDuration(span.end - span.start), countOf(session.turns || 0, 'turn')];
@@ -78,11 +87,13 @@ function timelineCardHtml(session, span, parent, id, place) {
 
 // a session's subagents, on one row under it: each a thin line from its start to its end, in as few lines as they fit
 // without overlapping; the label says how many, and how many run
+/** @param {DashboardSession} session @param {TimelineAxis} axis @param {number} now */
 function subagentRowHtml(session, axis, now) {
   const list = (session.subagentList || []).filter(subagent => subagent.started)
-    .map(subagent => ({ subagent, start: timeMs(subagent.started), end: subagent.ended ? timeMs(subagent.ended) : now }))
+    .map(subagent => ({ subagent, start: timeMs(subagent.started), end: subagent.ended ? timeMs(subagent.ended) : now, lane: 0 }))
     .sort((a, b) => a.start - b.start);
   if (!list.length) return '';
+  /** @type {number[]} */
   const laneEnds = [];
   for (const item of list) {
     let lane = laneEnds.findIndex(end => end <= item.start);
@@ -103,6 +114,7 @@ function subagentRowHtml(session, axis, now) {
 }
 
 let timelineCardIds = 0;
+/** @type {(session: DashboardSession, axis: TimelineAxis, now: number, startedUnder: Map<string, DashboardSession[]>, parent?: DashboardSession | null) => string} */
 function timelineRowHtml(session, axis, now, startedUnder, parent) {
   const activity = sessionActivity(session);
   const span = sessionSpanMs(session, now);
@@ -127,6 +139,7 @@ function timelineRowHtml(session, axis, now, startedUnder, parent) {
 }
 
 // the switch's labels: the whole range as long as it is (24 h, 7 d), or All; then the hours
+/** @param {string} span */
 function spanLabel(span) {
   if (span !== 'all') return `${span} ${TEXT.units.h}`;
   const hours = state.rangeMs / HOUR_MS;
@@ -146,6 +159,7 @@ function homeTimelineToolsHtml() {
 }
 
 // the timeline of the sessions Home shows (homeViewHtml): projects, then their sessions in the order they started
+/** @param {DashboardSession[]} shown */
 function homeTimelineHtml(shown) {
   if (!shown.length) return `<div class="cempty">${escapeHtml(TEXT.home.noSessions)}</div>`;
   const now = Date.now();
@@ -154,8 +168,10 @@ function homeTimelineHtml(shown) {
   const earlier = shown.length - inView.length;
   const { top, startedUnder } = homeStartedTree(inView);
   const projects = projectTree(top);
+  /** @param {DashboardSession} a @param {DashboardSession} b */
   const byStart = (a, b) => sessionSpanMs(a, now).start - sessionSpanMs(b, now).start;
   // a session with those nested under it, at every depth
+  /** @param {DashboardSession} session */
   const withNested = session => [session, ...(startedUnder.get(session.id) || []).flatMap(withNested)];
   timelineCardIds = 0;
   const rows = projects.map(project => {

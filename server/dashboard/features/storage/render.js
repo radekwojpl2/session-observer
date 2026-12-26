@@ -3,26 +3,31 @@
 // by agent and by month, the other files in the data folder, the way to the Left behind page, keeping and deleting old days, and Clear log.
 const STORAGE_MONTHS_SHOWN = 12;
 
+/** @param {string} label @param {number} bytes @param {number} most @param {string | undefined} [note] */
 const storageBarHtml = (label, bytes, most, note) => `<div class="stg-row" title="${escapeHtml(note || '')}">
     <span class="stg-name">${label}</span><span class="stg-bar"><i style="width:${most ? (100 * bytes / most).toFixed(1) : 0}%"></i></span>
     <span class="stg-size">${escapeHtml(formatBytes(bytes))}</span></div>`;
 
+/** @param {string} text */
 const copyButtonHtml = text => `<button type="button" class="stg-copy" data-storage-copy="${escapeHtml(text)}">${escapeHtml(TEXT.storage.copy)}</button>`;
 
+/** @param {string} what @param {string} folder @param {string} note */
 function storageLocationRowHtml(what, folder, note) {
   return `<div class="stg-loc"><span class="stg-what">${what}</span><code class="mono">${escapeHtml(folder)}</code>${copyButtonHtml(folder)}<span class="muted">${escapeHtml(note)}</span></div>`;
 }
 
 // where the logs are: Session Observer's own, and each agent's own sessions as the loaded sessions name them
+/** @param {StorageUse} answer */
 function storageLocationsHtml(answer) {
   const text = TEXT.storage;
-  const agents = answer.locations.map(location => storageLocationRowHtml(agentBadgeHtml(location.agent, 'agent-tag'), location.folder, text.agentSeen(location.sessions))).join('');
+  const agents = answer.locations.map(location => storageLocationRowHtml(agentBadgeHtml(location.agent, 'agent-tag'), /** @type {string} */ (location.folder), text.agentSeen(location.sessions))).join('');
   return `<section><h3>${escapeHtml(text.whereTitle)}</h3>
       ${storageLocationRowHtml(escapeHtml(text.observer), answer.logDir, text.observerNote)}
       ${agents || `<p class="muted">${escapeHtml(text.noAgentFiles)}</p>`}
       <p class="muted stg-note">${escapeHtml(text.agentNote)}</p></section>`;
 }
 
+/** @param {StorageUse} answer */
 function storageLogsHtml(answer) {
   const text = TEXT.storage;
   if (!answer.days.length) return `<section><h3>${escapeHtml(text.logsTitle)}</h3><p class="muted">${escapeHtml(text.noLogs)}</p></section>`;
@@ -39,6 +44,7 @@ function storageLogsHtml(answer) {
       <div class="stg-cols"><div><h4>${escapeHtml(text.byAgent)}</h4>${byAgent}</div><div><h4>${escapeHtml(text.byMonth)}</h4>${byMonth}</div></div></section>`;
 }
 
+/** @param {StorageUse} answer */
 function storageOtherHtml(answer) {
   const text = TEXT.storage;
   const entries = [{ label: escapeHtml(text.reports), bytes: answer.reports.bytes }, ...answer.other.map(entry => ({ label: `<code class="mono">${escapeHtml(entry.name)}</code>`, bytes: entry.bytes }))]
@@ -48,12 +54,14 @@ function storageOtherHtml(answer) {
       <p class="muted stg-note">${escapeHtml(text.otherNote)}</p></section>`;
 }
 
+/** @param {StorageUse | null} answer @param {string | null} day */
 function storagePreviewText(answer, day) {
   const preview = deletePreview(answer, day), text = TEXT.storage;
   if (!preview.sessions) return text.deleteNothing;
   return text.deletePreview(preview.days, preview.sessions, formatBytes(preview.bytes)) + (preview.pinned ? ' ' + text.pinnedKept(preview.pinned) : '');
 }
 
+/** @param {StorageUse} answer */
 function storageDeleteHtml(answer) {
   const text = TEXT.storage, day = storageView.deleteBefore;
   const keep = answer.keepDays ? text.keepDays(answer.keepDays, answer.keptFrom) : text.keepAll;

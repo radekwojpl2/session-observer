@@ -15,9 +15,11 @@ const AFTER_WORK_EVENTS = new Set([...BETWEEN_TURN_EVENTS, 'SessionEnd', 'Notifi
 // nothing after it yet may still be running: it counts.
 const COMPACTION_ABANDONED_BY = new Set(['PreToolUse', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Interrupt', 'SessionEnd', 'PreCompact']);
 
+/** @param {DashboardEvent} event */
 const isMainAgentEvent = event => event.data?.agent_id == null && !event.data?.subagent;
 
 // events → the seqs of the PreCompacts that were no compaction
+/** @param {DashboardEvent[]} events */
 function abandonedCompactions(events) {
   const open = new Map(), abandoned = new Set(); // session id → its PreCompact still waiting for a PostCompact
   for (const event of events) {
@@ -30,6 +32,7 @@ function abandonedCompactions(events) {
   return abandoned;
 }
 
+/** @type {(event: DashboardEvent, prompt: string | null, awaitingPrompt: boolean, abandoned: Set<number>) => DashboardTurn} */
 function newTurn(event, prompt, awaitingPrompt, abandoned) {
   return {
     key: event.session_id + ':' + event.seq,
@@ -48,18 +51,23 @@ function newTurn(event, prompt, awaitingPrompt, abandoned) {
 }
 
 // a prelude with nothing in it yet but between-turn events
+/** @param {DashboardTurn | undefined} turn */
 const isEmptyPrelude = turn => turn && turn.prompt === null && !turn.toolCount && !turn.stepCount;
+/** @param {DashboardTurn | undefined} turn */
 const hasJustStarted = turn => turn && turn.prompt !== null && !turn.toolCount && !turn.stepCount;
 // a prelude kept for its compaction: a /compact after the last turn, until the next prompt takes it over
+/** @param {DashboardTurn} turn */
 const isBetweenTurns = turn => isEmptyPrelude(turn) && turn.compactions > 0;
 // what a turn without a prompt is called
+/** @param {DashboardTurn} turn */
 const preludeTitle = turn => (isBetweenTurns(turn) ? TEXT.betweenTurns : TEXT.sessionStart);
 
+/** @param {DashboardTurn} turn @param {DashboardEvent} event @param {string | null} subagentKey @param {Map<string, DashboardTurn>} turnBySubagent */
 function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
   const group = toolGroupOfEvent(event), data = event.data || {};
   if (event.event === 'PreToolUse') {
     turn.toolCount++;
-    turn.toolGroupCounts[group] = (turn.toolGroupCounts[group] || 0) + 1;
+    turn.toolGroupCounts[/** @type {string} */ (group)] = (turn.toolGroupCounts[/** @type {string} */ (group)] || 0) + 1;
   } else if (event.event === 'ModelStep') {
     turn.stepCount++;
     turn.outputTokens += data.tokens?.output || 0;
@@ -82,6 +90,7 @@ function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
 }
 
 // Splits events into turns, and fills turnBySeq. Returns the turns that have something in them.
+/** @param {DashboardEvent[]} events */
 function buildTurns(events) {
   const currentTurnBySession = new Map(), turns = [], turnBySubagent = new Map(), abandoned = abandonedCompactions(events);
   turnBySeq = new Map();
@@ -128,6 +137,7 @@ function buildTurns(events) {
   return turns.filter(turn => turn.prompt !== null || turn.toolCount || turn.stepCount || turn.compactions);
 }
 
+/** @param {DashboardTurn} turn */
 function turnMatchesFilters(turn) {
   if (!anyFilterActive()) return true;
   const searchOnly = state.searchText && !state.group && !state.category && !state.onlyProblems;
@@ -137,11 +147,13 @@ function turnMatchesFilters(turn) {
 
 // the session's latest turn, while the session is busy with it
 // a compaction with no PostCompact yet is running while its session is live; in a session that went quiet it never ended
+/** @param {DashboardTurn} turn */
 function isCompactionRunning(turn) {
   const session = state.sessions.get(turn.sessionId);
   return turn.compacting && !!session && !isQuietSession(session);
 }
 
+/** @param {DashboardTurn} turn */
 function isTurnRunning(turn) {
   const session = state.sessions.get(turn.sessionId);
   if (turn.done || !session || session.ended || !session.busy) return false;
