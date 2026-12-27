@@ -1243,8 +1243,8 @@ h1.brand .ver { margin-bottom: 2px; }
 h1.brand .shide { margin-left: auto; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--text); }
 h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
-/* the tools: Settings is a gear, ? a round button */
-.tools #settings > summary > span[data-t] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the tools: ? is a round button; Settings is a gear with its name, and only the gear where the header is narrow */
+@media (max-width: 1200px) { .tools #settings > summary > span[data-t] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
 /* search: the / key shows in the field until you type */
 .swrap .filters > .search { position: relative; }
@@ -2186,6 +2186,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .tools { gap: 2px; padding: 4px; }
 .tools > button, .tools > .hbtn, .tools > .hmenu > summary { height: 32px; }
 .tools #keysHelp, .tools > .hbtn, .tools #settings > summary { width: 32px; min-width: 32px; padding: 0; border-radius: 50%; justify-content: center; }
+@media (min-width: 1201px) { .tools #settings > summary { width: auto; padding: 0 12px 0 10px; border-radius: 999px; } }
 .tools #keysHelp { font-weight: 700; }
 .tools .gear, .tools > .hbtn svg { width: 16px; height: 16px; }
 .tools .gear { stroke-width: 1.4; }
@@ -2206,6 +2207,9 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .tools > #settings { position: static; }
 #settings .hmenu-box { right: -1px; top: calc(100% + 6px); width: 320px; min-width: 0; gap: 4px; padding: 14px; border-radius: 26px;
   background: var(--lg-pop); -webkit-backdrop-filter: var(--lg-pop-blur); backdrop-filter: var(--lg-pop-blur); border: 1px solid var(--glass-rim); box-shadow: var(--lg-pop-sh); }
+/* Model and Storage are its last rows: in a short window the menu scrolls, so that they stay in reach */
+#settings .hmenu-box { max-height: calc(100vh - 75px); overflow-y: auto; overscroll-behavior: contain; }
+#settings .hmenu-box > * { flex-shrink: 0; }
 #settings .hmenu-head { padding: 0 4px 6px; font-size: 15px; font-weight: 700; }
 #settings .hmenu-line { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; color: var(--text); cursor: default; }
 #settings .hmenu-line > span:first-child:not(.hsel) { flex: 1; }
