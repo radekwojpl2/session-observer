@@ -22,11 +22,23 @@ function renderVersion(version) {
 }
 
 // says a new wait to a screen reader; those that waited when the page opened are only noted
+/** @type {Set<string> | null} */
 let saidWaitKeys = null;
+/** @param {DashboardSession[]} waiting */
 function announceWaits(waiting) {
-  const fresh = saidWaitKeys && waiting.filter(session => waitsOf(session).some(wait => !saidWaitKeys.has(alertWaitKey(session, wait))));
+  const said = saidWaitKeys;
+  const fresh = said && waiting.filter(session => waitsOf(session).some(wait => !said.has(alertWaitKey(session, wait))));
   if (fresh?.length) elementById('waitNews').textContent = fresh.map(session => TEXT.alerts.needsYou(sessionName(session))).join('. ');
   if (saidWaitKeys || state.connected) saidWaitKeys = waitKeysOf(waiting);
+}
+
+// says to a screen reader that the connection was lost, and that it is back
+let saidConnectionLost = false;
+function announceConnection() {
+  const lostAt = state.connectionLostAt, lost = !!lostAt;
+  if (lost === saidConnectionLost) return;
+  saidConnectionLost = lost;
+  elementById('waitNews').textContent = lostAt ? TEXT.home.connectionLost(formatTime(lostAt)) : TEXT.home.connectionBack;
 }
 
 let lastPauseHtml = '', lastBusyHtml = '';
@@ -39,6 +51,7 @@ function renderHeader() {
   // a session waiting on you is counted there, not as working
   const workingSessions = [...state.sessions.values()].filter(session => sessionActivity(session) === 'working').length;
   const waiting = sessionsNeedingYou([...state.sessions.values()]), waitingOnYou = waiting.length;
+  announceConnection(); // before the waits: a new one matters more
   announceWaits(waiting);
   // the working count is a number beside a dot; its tooltip says it in words
   const busy = elementById('hdrBusy');
@@ -97,8 +110,12 @@ function initLanguageMenu() {
 // Freeze holds the live updates back; again lets them in (the button, or p)
 function toggleFrozen() {
   state.frozen = !state.frozen;
-  if (!state.frozen) {
+  if (state.frozen) holdSessions();
+  else {
+    state.frozenSessions = state.frozenAt = null;
     applyFrozenEvents();
+    if (state.eventsMissed) void loadScope();
+    state.eventsMissed = false;
     if (usageView.stale) requestUsage(); // features/usage: held back while frozen
     scheduleRender('sessions', 'mid');
   }
@@ -137,6 +154,9 @@ function initHeaderButtons() {
     storage.set(SETTING_KEYS.glass, glass.checked ? 'on' : 'off');
     applyGlass();
   };
+  // past the header and the sessions, to the view (a link would change the address, which holds the session)
+  elementById('skipToContent').onclick = () => elementById('center').focus();
+  elementById('places').setAttribute('aria-label', TEXT.viewGroups.workspace);
   elementById('pause').onclick = toggleFrozen;
   // the same in Settings, for a compact window (dashboard.html)
   elementById('pauseMenu').onclick = toggleFrozen;

@@ -1,5 +1,6 @@
 'use strict';
 // Session Observer dashboard — Sessions panel, the controls: a click picks the scope, hovering shows the hover card.
+/** @type {Set<string>} */
 const pendingSessionPins = new Set();
 
 // a pin button's click, or * for the selected session (features/shortcuts), which has no button to press
@@ -28,6 +29,8 @@ async function setSessionPin(id, pin, button) {
     }
     if (!state.connected || state.frozen) {
       await loadSessions();
+      const held = state.frozenSessions?.get(id); // a frozen Home shows the pin too
+      if (held) state.frozenSessions?.set(id, { ...held, pinned: pin });
       scheduleRender('sessions', 'mid');
     }
   } catch (error) {
@@ -38,14 +41,46 @@ async function setSessionPin(id, pin, button) {
   }
 }
 
+// why the last Focus failed, beside its button until the next one or FOCUS_FAILURE_MS: { id, place, text }. place: where
+// the button was ('list', 'pin' or 'view'), as a session can have one in each.
+const FOCUS_FAILURE_MS = 30000;
+/** @type {FocusFailure | null} */
+let focusFailure = null;
+/** @param {FocusFailure | null} failure */
+function showFocusFailure(failure) {
+  focusFailure = failure;
+  scheduleRender('sessions', 'header');
+  if (failure) setTimeout(() => { if (focusFailure === failure) showFocusFailure(null); }, FOCUS_FAILURE_MS);
+}
+/**
+ * @param {DashboardSession} session
+ * @param {FocusPlace} place
+ */
+const focusFailureHtml = (session, place) => (focusFailure && focusFailure.id === session.id && focusFailure.place === place
+  ? `<p class="focus-failed" role="alert">${escapeHtml(focusFailure.text)}</p>` : '');
+
+/** @type {Set<string>} */
 const sessionsBeingFocused = new Set();
 // Focus: the server brings the window the session's agent runs in to the front; a refusal says why
 /** @param {HTMLElement} pressed a button, or a whole card of Mission control */
 async function focusSessionWindow(pressed) {
-  const id = dataOf(pressed, 'focusSession'), button = pressed instanceof HTMLButtonElement ? pressed : null;
+  const button = pressed instanceof HTMLButtonElement ? pressed : null;
+  if (button) button.disabled = true;
+  try {
+    await focusWindowOf(dataOf(pressed, 'focusSession'), pressed.closest('#sessions') ? 'list' : pressed.closest('.hpins') ? 'pin' : 'view');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+/**
+ * @param {string} id
+ * @param {FocusPlace} place
+ */
+async function focusWindowOf(id, place) {
   if (sessionsBeingFocused.has(id)) return;
   sessionsBeingFocused.add(id);
-  if (button) button.disabled = true;
+  if (focusFailure) showFocusFailure(null);
   let failure;
   try {
     const { answer, error, status } = await askServer('POST /api/sessions/<id>/focus', { id });
@@ -56,9 +91,8 @@ async function focusSessionWindow(pressed) {
     failure = TEXT.home.focusFailed.other(/** @type {Error} */ (error).message);
   } finally {
     sessionsBeingFocused.delete(id);
-    if (button) button.disabled = false;
   }
-  alert(failure);
+  showFocusFailure({ id, place, text: failure });
 }
 
 /** @param {HTMLButtonElement} button */
@@ -104,8 +138,8 @@ function revealSelectedSession() {
 
 /** @param {string} id */
 function selectSessionFromKeyboard(id) {
-  if (id === state.scope) return;
   openSessionViews(id); // from Home, Usage or Compare, on to the session's views (app/views.js)
+  if (id === state.scope) return;
   void selectScope(id);
   revealSelectedSession();
 }
@@ -126,6 +160,18 @@ function selectNextSessionNeedingYou() {
   selectSessionFromKeyboard(ids[(ids.indexOf(state.scope) + 1) % ids.length]);
 }
 
+// the window that waits on you the longest, of those Focus can bring to the front
+const longestWaitingWindow = () => sessionsNeedingYou([...state.sessions.values()]).find(canFocusHere);
+// a failure shows on its row in the list; on Home, or when that row is not in sight, on its tile on Home
+async function focusLongestWaiting() {
+  const session = longestWaitingWindow();
+  if (!session) return;
+  const row = elementById('sessions').querySelector(`.card[data-id="${CSS.escape(session.id)}"]`);
+  const inList = state.view !== 'home' && !!row?.getClientRects().length; // (none when the list is hidden)
+  await focusWindowOf(session.id, inList ? 'list' : 'view');
+  if (!inList && focusFailure?.id === session.id) goToWaits(session.id);
+}
+
 function initSessionsControls() {
   elementById('sessions').onclick = event => {
     const pinButton = closestOfKind(event, '[data-pin-session]', HTMLButtonElement);
@@ -142,9 +188,13 @@ function initSessionsControls() {
     }
     const olderButton = closestOfKind(event, '[data-load-older]', HTMLButtonElement);
     if (olderButton) return loadOlderSessions(olderButton);
-    const moreButton = event.target.closest('[data-more-sessions]');
+    if (closestTo(event, '[data-list-toggle]')) {
+      narrowListOpen = !narrowListOpen;
+      return renderSessions();
+    }
+    const moreButton = closestTo(event, '[data-more-sessions]');
     if (moreButton) {
-      const folder = moreButton.dataset.moreSessions;
+      const folder = dataOf(moreButton, 'moreSessions');
       if (!foldersShownWhole.delete(folder)) foldersShownWhole.add(folder);
       return renderSessions();
     }

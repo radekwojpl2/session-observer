@@ -52,39 +52,57 @@ const byFolder = (a, b) => (baseName(projectOf(a)) || '\uffff').localeCompare(ba
 // The list's groups: what waits on you, then the other running agents, then the rest by folder. A session changes its
 // place only when it changes its group: the first is the longest waiting first, the second by folder and start.
 const LIST_GROUP = { needsYou: 0, running: 1, folder: 2 };
+/** @param {DashboardSession} session */
 const listGroupOf = session => (waitsOf(session).length ? LIST_GROUP.needsYou : isSessionRunning(session) ? LIST_GROUP.running : LIST_GROUP.folder);
+/** @type {(a: DashboardSession, b: DashboardSession) => number} */
 const byListGroup = (a, b) => listGroupOf(a) - listGroupOf(b);
+/** @param {DashboardSession} session */
 const waitingSince = session => waitsOf(session)[0]?.since || '';
+/** @type {(a: DashboardSession, b: DashboardSession) => number} */
 function byGroupOrder(a, b) {
   const group = listGroupOf(a);
   if (group === LIST_GROUP.needsYou) return waitingSince(a).localeCompare(waitingSince(b)) || byStarted(a, b);
   return group === LIST_GROUP.running ? byFolder(a, b) || byStarted(a, b) : 0;
 }
 
+// whether the filters, the search and the topic clicked in Usage (features/tags) leave a session in the list, whatever
+// its age; the open session stays
+/** @param {DashboardSession} session */
+const isInList = session => state.scope === session.id
+  || (isAgentShown(session.agent || DEFAULT_AGENT) && isProjectShown(session) && sessionMatchesSearch(session) && sessionMatchesTag(session));
+
+// why no session shows: the range when it leaves out some that match (hasEarlier), else the search or the filters; ''
+// when it is none of them
+/** @param {boolean} hasEarlier */
+function whyNoSessions(hasEarlier) {
+  if (hasEarlier) return TEXT.home.noSessions;
+  if (state.searchText) return TEXT.home.noMatchText(state.searchText);
+  return filtersActive() ? TEXT.home.noMatchFilters : '';
+}
+
 // Below the two groups, each folder's sessions together under its heading, the folders A–Z, and in each folder the pins
 // first, then the chosen order. Pins and what waits on you bypass the date range.
 function visibleSessions() {
   const cutoff = rangeCutoffIso();
-  /** @param {DashboardSession} session */
-  const matchesSearch = session => sessionMatchesSearch(session) || state.scope === session.id; // (the open session stays)
   const order = SESSION_ORDERS[state.sessionOrder] || byStarted;
   return [...state.sessions.values()]
     .filter(session => session.pinned || waitsOf(session).length || !cutoff || (session.last || '') >= cutoff)
-    .filter(session => isAgentShown(session.agent || DEFAULT_AGENT) || state.scope === session.id)
-    .filter(session => isProjectShown(session) || state.scope === session.id)
-    .filter(matchesSearch)
-    .filter(session => sessionMatchesTag(session) || state.scope === session.id) // a topic clicked in Usage (features/tags)
+    .filter(isInList)
     .sort((a, b) => byListGroup(a, b) || byGroupOrder(a, b) || byFolder(a, b) || byPinned(a, b) || order(a, b));
 }
 
 // A folder shows its newest few finished sessions (in the chosen order) with the pins and the open one, and folds the
 // others until you ask for them; with a filter or a search on, all that match show.
 const FOLDER_SESSIONS_SHOWN = 3;
+/** @type {Set<string>} */
 const foldersShownWhole = new Set();
+/** @type {Map<string, string>} */
 const foldedBySession = new Map(); // session id → its folder, for those the list folds
+/** @param {DashboardSession[]} sessions */
 function foldSessions(sessions) {
   foldedBySession.clear();
   if (filtersActive() || tagFilterHtml()) return;
+  /** @type {Map<string, DashboardSession[]>} */
   const byFolderKey = new Map();
   for (const session of sessions) {
     if (listGroupOf(session) !== LIST_GROUP.folder || session.pinned || session.id === state.scope) continue;
@@ -171,6 +189,10 @@ function sessionCompareHtml(session) {
 }
 
 // the second line of a running session: what it asks you, or its state and for how long, then its folder
+/**
+ * @param {DashboardSession} session
+ * @param {string} status
+ */
 function sessionNowHtml(session, status) {
   const wait = waitsOf(session)[0], activity = sessionActivity(session);
   const since = wait ? wait.since : activity === 'working' ? session.promptAt || session.last : session.last;
@@ -204,7 +226,7 @@ function sessionCardHtml(session, show) {
   const compared = compareSlotOf(session.id) >= 0, pin = sessionPinHtml(session, 'sidebar-session-pin');
   const deleteButton = `<button class="session-delete" type="button" data-delete-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.deleteSessionTitle)}" aria-label="${escapeHtml(TEXT.deleteSessionTitle)}">${iconSvg('trash')}</button>`;
   return `<div class="card ${session.id === state.scope ? 'sel' : ''}${isNow ? ' now' : ''}" data-id="${escapeHtml(session.id)}">
-        <div class="row1"><span class="${dotClass}" role="img" aria-label="${status}" title="${status}"></span>${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<a class="name" ${sessionLinkAttributes(session.id)}>${name}</a>${leftRunningBadgeHtml(session, true)}${agentTag}<span class="sacts"><span class="sacts-pill">${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>${isNow ? sessionNowHtml(session, status) : ''}
+        <div class="row1"><span class="${dotClass}" role="img" aria-label="${status}" title="${status}"></span>${session.pinned ? pin : ''}${compared ? sessionCompareHtml(session) : ''}<a class="name" ${sessionLinkAttributes(session.id)}>${name}</a>${leftRunningBadgeHtml(session, true)}${agentTag}<span class="sacts"><span class="sacts-pill">${sessionFocusHtml(session, 'sidebar-session-focus')}${session.pinned ? '' : pin}${compared ? '' : sessionCompareHtml(session)}</span>${deleteButton}</span></div>${isNow ? sessionNowHtml(session, status) : ''}${focusFailureHtml(session, 'list')}
         <template class="sdet"><div class="row1"><span class="name">${name}</span><span class="state"><span class="${dotClass}"></span>${status}</span></div>
         ${firstPrompt}<div class="meta">${meta}</div>${lastTool}
         <div class="chips">${sessionChipsHtml(session)}</div></template>
@@ -218,7 +240,25 @@ function olderSessionsHtml() {
   return `<button class="load-older" type="button" data-load-older title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(loadedFrom))}</button>`;
 }
 
+// the Focus button with its name on it, where the session's window can come to the front. attributes: more of them, as
+// HTML; after: what stands after the name
+/**
+ * @param {DashboardSession} session
+ * @param {string} className
+ * @param {{ attributes?: string, after?: string }} [more]
+ */
+const focusButtonHtml = (session, className, { attributes = '', after = '' } = {}) => (canFocusHere(session)
+  ? `<button class="${className}" type="button" data-focus-session="${escapeHtml(session.id)}" title="${escapeHtml(TEXT.home.focusTitle)}"${attributes}>${iconSvg('focus')}${escapeHtml(TEXT.home.focus)}${after}</button>` : '');
+
 // one group of the list: its heading, its cards and, for a folder that folds some, "+5 more"
+/**
+ * @param {string} className
+ * @param {string} title
+ * @param {string} hint
+ * @param {DashboardSession[]} members
+ * @param {SessionRowParts} show
+ * @param {string | null} [folder]
+ */
 function listGroupHtml(className, title, hint, members, show, folder = null) {
   const cards = members.filter(session => !foldedBySession.has(session.id)), folded = members.length - cards.length;
   const isWhole = folder !== null && foldersShownWhole.has(folder) && members.length > FOLDER_SESSIONS_SHOWN + 1;
@@ -235,6 +275,7 @@ function listGroupHtml(className, title, hint, members, show, folder = null) {
  */
 function sessionListHtml(sessions, show) {
   foldSessions(sessions);
+  /** @param {number} group */
   const inGroup = group => sessions.filter(session => listGroupOf(session) === group);
   const waiting = inGroup(LIST_GROUP.needsYou), running = inGroup(LIST_GROUP.running);
   /** @type {Map<string, DashboardSession[]>} */
@@ -250,13 +291,20 @@ function sessionListHtml(sessions, show) {
 }
 
 // what can hold the keyboard focus in a session's row, so it is found again when the list is drawn anew
-const ROW_CONTROLS = ['a.name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
+const ROW_CONTROLS = ['a.name', '.all-name', '[data-focus-session]', '[data-pin-session]', '[data-compare-session]', '[data-delete-session]'];
+/** @param {HTMLElement} panel */
 function focusedRowControl(panel) {
-  const focused = document.activeElement, row = panel.contains(focused) && focused.closest('.card[data-id]');
-  if (panel.contains(focused) && focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
-  const control = row && ROW_CONTROLS.find(selector => focused.matches(selector));
-  return control ? `.card[data-id="${CSS.escape(row.dataset.id)}"] ${control}` : null;
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement) || !panel.contains(focused)) return null;
+  if (focused.dataset.moreSessions != null) return `[data-more-sessions="${CSS.escape(focused.dataset.moreSessions)}"]`;
+  if (focused.matches('[data-list-toggle]')) return '[data-list-toggle]';
+  const row = focused.closest('.card[data-id]');
+  const control = row instanceof HTMLElement && ROW_CONTROLS.find(selector => focused.matches(selector));
+  return control ? `.card[data-id="${CSS.escape(dataOf(row, 'id'))}"] ${control}` : null;
 }
+
+// In a narrow window Home shows the list as one line until you open it (dashboard.css): the timeline has the same sessions.
+let narrowListOpen = false;
 
 function renderSessions() {
   // the agent filter shows once there is more than one agent to choose from (or one is chosen)
@@ -266,13 +314,14 @@ function renderSessions() {
   const show = { agent: new Set(sessions.map(session => session.agent || DEFAULT_AGENT)).size > 1 };
   const panel = elementById('sessions'), scrollTop = panel.scrollTop;
   const focusedControl = focusedRowControl(panel);
+  panel.dataset.list = narrowListOpen ? 'open' : 'shut';
   panel.innerHTML = `
     <div class="card ${state.scope === ALL_SESSIONS ? 'sel' : ''}" data-id="all">
-      <div class="row1"><span class="name">${escapeHtml(TEXT.allActivity)}</span></div>
+      <div class="row1"><button class="name all-name" type="button"${state.scope === ALL_SESSIONS ? ' aria-current="true"' : ''}>${escapeHtml(TEXT.allActivity)}</button></div>
       <div class="meta">${escapeHtml(TEXT.everySession)}</div>
     </div>
-    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
-    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
+    <div class="sect"><span class="sect-name">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</span><button class="sect-toggle" type="button" data-list-toggle aria-expanded="${narrowListOpen}">${escapeHtml(TEXT.sessions)} · ${escapeHtml(selectedRangeLabel())}</button> <span class="sect-end">${tagFilterHtml()}<span>${sessions.length}</span></span></div>
+    <div class="sess-list">${sessionListHtml(sessions, show) || `<div class="empty">${escapeHtml(whyNoSessions([...state.sessions.values()].some(isInList)) || TEXT.noSessions)}</div>`}</div>${olderSessionsHtml()}`;
   panel.scrollTop = scrollTop;
   if (focusedControl) panel.querySelector(focusedControl)?.focus({ preventScroll: true });
   renderSessionHoverCard(); // the list was rebuilt: refresh (or hide) the hover card

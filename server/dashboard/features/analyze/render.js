@@ -3,7 +3,10 @@
 // analyse — the whole session, the turns around a compaction, or one turn — and the reports the agents send back.
 // The page reads as three steps: pick a card, copy its prompt into an agent, and its report opens here. Each card says
 // where its report stands (none yet, on its way, ready); a report opens in place of the prompts.
-/** @param {unknown} text */
+/**
+ * @param {unknown} text
+ * @param {DashboardSession} [session]
+ */
 const analyzeMessage = (text, session) => viewMessageHtml(text, session && { meta: TEXT.views.analyze, title: sessionName(session) });
 /** @param {AnalyzeReport} report */
 const reportTimeHtml = report => `<span class="muted" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span>`;
