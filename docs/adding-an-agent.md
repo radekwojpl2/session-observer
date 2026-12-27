@@ -84,6 +84,7 @@ The files have JSDoc types from `agents/kit/agent-types.d.ts`, and `node scripts
 | `modelStepFrom`, `addStepUsage` | The agent reports its model steps and tokens. |
 | `sessionContext` | Required. Its Context view, or `{ error, transcript }` when there is none. |
 | `ownSessionFile` | Where the agent keeps the session (transcript, database). |
+| `isOwnPrompt` | Tells a prompt that the agent sent itself (a background task's end) from yours, so Home shows yours. |
 | `scratchpadOf` | The agent's own folder for a session's temporary files, from an event's data (the Left behind card). |
 | `sessionFiles`, `readSessionFileRow` | Files the server reads beside the events (a transcript), and what each line adds: model steps, texts, the name the agent gave the session (`setAgentTitle` in `agents/kit/sessions.js`). |
 | `readSessionName` | After each read: the session's name, when the agent keeps it in a file apart from its session files (Codex's session index). |

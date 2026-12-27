@@ -87,14 +87,14 @@ test('a click on a card is Focus; without a window there is no Focus, and the ca
 
 test('the switch: Summary only with a model on; turned off, pictures show again and the choice is kept', () => {
   const page = openCards([homeSession('one')]);
-  assert.deepEqual(modesOf(page.draw()), ['Picture', 'Text', 'Summary*']);
+  assert.deepEqual(modesOf(page.draw()), ['Cards', 'Picture', 'Text', 'Summary*']);
   page.run('modelConnectionView.answer = { on: false }');
   const box = page.draw();
-  assert.deepEqual(modesOf(box), ['Picture*', 'Text']);
+  assert.deepEqual(modesOf(box), ['Cards', 'Picture*', 'Text']);
   assert.ok(box.querySelector('[data-screen-picture="one"]'));
   assert.equal(page.store['so.missionControlMode'], 'summary');
-  assert.deepEqual(modesOf(openCards([homeSession('one')], { store: {} }).draw()), ['Picture*', 'Text', 'Summary']);
-  assert.deepEqual(modesOf(openHome([homeSession('one')]).draw()), ['Picture*', 'Text']);
+  assert.deepEqual(modesOf(openCards([homeSession('one')], { store: {} }).draw()), ['Cards', 'Picture*', 'Text', 'Summary']);
+  assert.deepEqual(modesOf(openHome([homeSession('one')]).draw()), ['Cards', 'Picture*', 'Text']);
 });
 
 test('the choice stands when no agent with a window is left, or a filter hides them; the switch stays', () => {
@@ -102,11 +102,11 @@ test('the choice stands when no agent with a window is left, or a filter hides t
   const box = openCards([noWindow], { store: {} }).draw();
   assert.equal(box.querySelector('.mc-card'), null);
   assert.equal(box.querySelector('.mc-running .hcount').textContent, '0 of 1');
-  assert.deepEqual(modesOf(box), ['Picture*', 'Text', 'Summary']);
+  assert.deepEqual(modesOf(box), ['Cards', 'Picture*', 'Text', 'Summary']);
   const page = openCards([homeSession('one')]);
   page.run("state.agent = 'codex'");
   assert.equal(page.draw().querySelector('.mc-running .hcount').textContent, '0 of 1');
-  assert.deepEqual(modesOf(page.box), ['Picture', 'Text', 'Summary*']);
+  assert.deepEqual(modesOf(page.box), ['Cards', 'Picture', 'Text', 'Summary*']);
 });
 
 test('opening Settings → Model… changes nothing in Running while its answer is on the way', () => {
@@ -114,7 +114,7 @@ test('opening Settings → Model… changes nothing in Running while its answer 
   page.document.getElementById('modelSettings').showModal = () => {};
   page.draw();
   page.run('openModelDialog()');
-  assert.deepEqual(modesOf(page.draw()), ['Picture*', 'Text']);
+  assert.deepEqual(modesOf(page.draw()), ['Cards', 'Picture*', 'Text']);
 });
 
 test('a session another agent started waits for no summary: the model makes none', () => {
@@ -129,7 +129,7 @@ test('a turn that went quiet without an end: no step is under way', () => {
   assert.equal(card.querySelector('.live'), null);
 });
 
-test('where no window can be pictured, a model that is on shows the cards at once; with it off, nothing', () => {
+test('where no window can be pictured, a model that is on shows Summary at once; with it off, Cards', () => {
   const noWindow = homeSession('one', { canFocus: false, canPicture: false, agentOpen: false });
   for (const options of [{ store: {}, windows: false }, { store: {}, host: 'desk.example' }]) {
     const sessions = [options.host ? homeSession('one') : noWindow];
@@ -137,6 +137,6 @@ test('where no window can be pictured, a model that is on shows the cards at onc
     assert.ok(box.querySelector('.mc-card'));
     assert.equal(box.querySelector('.mc-card .mc-focus'), null);
     assert.deepEqual(modesOf(box), []);
-    assert.equal(openCards(sessions, { ...options, on: false }).draw().querySelector('.mc-running'), null);
+    assert.equal(openCards(sessions, { ...options, on: false }).draw().querySelectorAll('.ac').length, 1);
   }
 });

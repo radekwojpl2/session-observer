@@ -3,8 +3,11 @@
 // analyse — the whole session, the turns around a compaction, or one turn — and the reports the agents send back.
 // The page reads as three steps: pick a card, copy its prompt into an agent, and its report opens here. Each card says
 // where its report stands (none yet, on its way, ready); a report opens in place of the prompts.
-/** @param {unknown} text */
-const analyzeMessage = text => `<div class="ctxv"><div class="cempty">${escapeHtml(text)}</div></div>`;
+/**
+ * @param {unknown} text
+ * @param {DashboardSession} [session]
+ */
+const analyzeMessage = (text, session) => viewMessageHtml(text, session && { meta: TEXT.views.analyze, title: sessionName(session) });
 /** @param {AnalyzeReport} report */
 const reportTimeHtml = report => `<span class="muted" title="${escapeHtml(formatTime(report.savedAt))}">${escapeHtml(formatAgo(report.savedAt))}</span>`;
 const newPillHtml = () => `<span class="newpill">${escapeHtml(TEXT.analyze.reportNew)}</span>`;
@@ -40,7 +43,7 @@ function analyzePromptHtml(sessionId, card, { title, about, prompt = null, picke
     ${analyzeStatusHtml(sessionId, /** @type {string} */ (reportKind))}
     <pre class="anpre" data-anpre="${card}" hidden>${escapeHtml(prompt)}</pre>`;
   return `<section class="vtile anc${shown ? ' shown' : ''}${prompt === null ? ' off' : ''}" data-anp="${card}">
-    <h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(about)}</p>${body}</section>`;
+    <div class="anabout"><h3>${escapeHtml(title)}</h3><p class="muted">${escapeHtml(about)}</p></div>${body}</section>`;
 }
 
 /** @param {unknown} tokens */
@@ -239,8 +242,8 @@ function analyzeViewHtml() {
   const report = openReport?.sessionId === sessionId && reportOf(sessionId, openReport.kind);
   if (report) return analyzeReportPageHtml(sessionId, report);
   if (analyzeView.sessionId !== sessionId || isStale) fetchAnalyzeSummary(sessionId, version);
-  if (analyzeView.sessionId !== sessionId) return analyzeMessage(TEXT.analyze.reading);
-  if (!analyzeView.data) return analyzeMessage(TEXT.analyze.cantRead(analyzeView.error));
+  if (analyzeView.sessionId !== sessionId) return analyzeMessage(TEXT.analyze.reading, state.sessions.get(sessionId));
+  if (!analyzeView.data) return analyzeMessage(TEXT.analyze.cantRead(analyzeView.error), state.sessions.get(sessionId));
   const reportsKey = analyzeReports.list.map(listed => listed.kind + '@' + listed.savedAt + (isReportNew(sessionId, listed) ? '*' : '')).join(',');
   const waitingKey = [...analyzeWaiting].map(([key, { at }]) => key + '@' + at + (Date.now() - at < ANALYZE_COPIED_MS ? '!' : '')).join(',');
   const renderKey = [analyzeView.fetchedAt, analyzeChoice.sessionId, analyzeChoice.compaction, analyzeChoice.turn, reportsKey, waitingKey,
