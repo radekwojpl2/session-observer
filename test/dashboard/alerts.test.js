@@ -15,6 +15,7 @@ function loadAlerts(mode) {
   const context = vm.createContext({
     storage: { get: () => mode, set: () => {} },
     SETTING_KEYS: { alerts: 'so.notify' },
+    state: { frozenAt: null, frozenSessions: null },
   });
   for (const file of FILES) vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
   return (sessions, now) => Array.from(vm.runInContext('newAlerts', context)(sessions, now), alert => `${alert.session.id}:${alert.kind}`);

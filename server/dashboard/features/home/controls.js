@@ -1,10 +1,11 @@
 'use strict';
-// Session Observer dashboard — Home, the controls: a session or a wait opens that session on its Route; Focus brings its
+// Session Observer dashboard — Home, the controls: a session or a wait opens that session in the view used last; Focus brings its
 // agent's window to the front; a report opens in the Analyze view; a section's chevron or a
 // project's heading collapses or expands it; the timeline's span switch zooms it (home/timeline.js).
 /** @param {string} section */
 function toggleHomeSection(section) {
   if (!homeCollapsed.delete(section)) homeCollapsed.add(section);
+  if (section === 'needs') waitsWhenCollapsed = waitKeysOf([...state.sessions.values()]);
   storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
   markViewDirty();
 }
@@ -18,6 +19,34 @@ function toggleHomeProject(section, path) {
   if (!homeProjectsCollapsed.delete(key)) homeProjectsCollapsed.add(key);
   storage.set(SETTING_KEYS.homeProjectsCollapsed, JSON.stringify([...homeProjectsCollapsed]));
   markViewDirty();
+}
+
+// Home, at the first session that waits for you (the header's "Needs you"), or at the one given
+/** @param {string} [sessionId] */
+function goToWaits(sessionId) {
+  setView('home');
+  if (homeCollapsed.delete('needs')) storage.set(SETTING_KEYS.homeCollapsed, [...homeCollapsed].join(','));
+  viewNeedsDrawing = true;
+  drawView(Date.now());
+  const first = viewBox().querySelector(sessionId ? `.hneed[data-item="${CSS.escape(sessionId)}"] .hneed-open` : '.hneed-open');
+  first?.focus();
+  first?.scrollIntoView({ block: 'center' });
+}
+
+// one of the numbers at the top of Home
+/** @param {HomeState} activity */
+function pickHomeState(activity) {
+  if (activity === 'needsYou') return goToWaits();
+  homeState = shownHomeState() === activity ? '' : activity;
+  markViewDirty();
+}
+
+// all states again; whether one was picked (Esc, features/shortcuts)
+function clearHomeState() {
+  if (state.view !== 'home' || !shownHomeState()) return false;
+  homeState = '';
+  markViewDirty();
+  return true;
 }
 
 function initHomeControls() {
@@ -35,6 +64,20 @@ function initHomeControls() {
       event.preventDefault();
       event.stopPropagation();
       return deleteSessionFromDashboard(deleteButton);
+    }
+    if (closestTo(event, '[data-home-range]')) { // every loaded session, whatever its age
+      const range = elementById('range');
+      range.value = '0';
+      return void range.dispatchEvent(new Event('change'));
+    }
+    if (closestTo(event, '[data-home-reset]')) return elementById('clearFilters').click();
+    const stateButton = closestTo(event, '[data-home-state]');
+    const picked = stateButton && HOME_STATES.find(activity => activity === stateButton.dataset.homeState);
+    if (picked) return pickHomeState(picked);
+    if (closestTo(event, '[data-home-state-all]')) return clearHomeState();
+    if (closestTo(event, '[data-home-ended]')) {
+      homeAllEndedShown = !homeAllEndedShown;
+      return markViewDirty();
     }
     const spanButton = closestTo(event, '[data-home-span]');
     if (spanButton) return setHomeSpan(spanButton.dataset.homeSpan);
@@ -54,8 +97,8 @@ function initHomeControls() {
     const row = closestTo(event, '[data-home-session]');
     if (!row) return;
     if (sendLinkedSession(dataOf(row, 'homeSession'))) return; // a linked tab beside this one opens it (features/linked)
-    // the Route gets a history entry of its own first, so Back returns to Home as it was, without the session
-    openSessionView('route', row.dataset.homeSession);
+    // the view gets a history entry of its own first, so Back returns to Home as it was, without the session
+    openSessionViews(dataOf(row, 'homeSession'));
     void selectScope(dataOf(row, 'homeSession'));
   });
 }

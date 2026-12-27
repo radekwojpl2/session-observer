@@ -30,8 +30,10 @@ function describeRouteActivity(model, now) {
  * @param {boolean} isLive
  * @param {DashboardEvent | null} endEvent
  * @param {DashboardTurn} turn
+ * @param {boolean} isWaiting
  */
-function routeStateHtml(isLive, endEvent, turn) {
+function routeStateHtml(isLive, endEvent, turn, isWaiting) {
+  if (isWaiting) return `<span class="dot need"></span>${escapeHtml(TEXT.sessionState.needsYou)}`;
   if (!endEvent && isBetweenTurns(turn)) {
     if (!turn.compacting) return `<span style="color:var(--ok)">✓</span> ${escapeHtml(TEXT.event.compacted)}`;
     if (isCompactionRunning(turn)) return `<span class="dot busy"></span>${escapeHtml(TEXT.event.compacting)}`;
@@ -53,7 +55,8 @@ function routeNowHtml(model) {
 }
 
 // The view's header, on the band: a meta line (agent, project, model, thinking level, state), the session's title, and
-// the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now.
+// the focused turn as chips (steps, tools, subagents, context, problems); while the turn runs, what it is doing now
+// (what it asks you is over the view: features/sessions/session-waits.js).
 /**
  * @param {DashboardTurn} turn
  * @param {RouteModel} model
@@ -62,6 +65,7 @@ function routeNowHtml(model) {
  */
 function routeHeaderHtml(turn, model, isLive, sessionTurns) {
   const session = state.sessions.get(turn.sessionId);
+  const waits = isLive && session ? waitsOf(session) : [];
   const modelName = String(turnModel(turn) || session?.model || '').replace(/^claude-/, '');
   const effort = turnEffort(turn);
   const meta = [agentName(agentOfSession(turn.sessionId)), baseName(session?.cwd), modelName, effort ? effortLevelName(effort) : '']
@@ -81,9 +85,9 @@ function routeHeaderHtml(turn, model, isLive, sessionTurns) {
     model.problemCount ? chip(escapeHtml(countOf(model.problemCount, 'problem')), ' err') : '',
   ].join('');
   return `<header class="vhead rhead${isLive ? ' live' : ''}"><div class="vhead-main">`
-    + `<div class="vhead-meta">${meta}${meta ? ' · ' : ''}<span class="state">${routeStateHtml(isLive, model.endEvent, turn)}</span></div>`
+    + `<div class="vhead-meta">${meta}${meta ? ' ·&nbsp;' : ''}<span class="state">${routeStateHtml(isLive, model.endEvent, turn, waits.length > 0)}</span></div>`
     + `<h2 class="vhead-title">${escapeHtml(title || shorten(stripTags(turn.prompt ?? preludeTitle(turn)), 120))}</h2>`
-    + (isLive ? `<div class="vhead-sub">${routeNowHtml(model)}</div>` : '')
+    + (isLive && !waits.length ? `<div class="vhead-sub">${routeNowHtml(model)}</div>` : '')
     + `<div class="vhead-chips">${chips}</div></div></header>`;
 }
 

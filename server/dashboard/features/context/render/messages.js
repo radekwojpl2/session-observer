@@ -77,7 +77,7 @@ function blockHtml(item, id, searchText, hasSteps) {
   if (!matchesSearch(item, searchText)) return '';
   switch (item.kind) {
     case 'user': return `<div class="cxt">${escapeHtml(item.text)}</div>`;
-    case 'text': return `<div class="cxt">${markdownLiteHtml(item.text)}</div>`;
+    case 'text': return `<div class="cxt md">${markdownHtml(item.text)}</div>`;
     case 'summary':
       return contextCardHtml(id, 'sum', `${iconSvg('context')} <b>${escapeHtml(TEXT.compactionSummary)}</b><span class="grow"></span><span class="sz">${approxTokensLabel(textLength(item.text))}</span>`, preText(item.text), true);
     case 'thinking': return contextCardHtml(id, 'think', `<b>${escapeHtml(TEXT.thinking)}</b> <span class="muted">${escapeHtml(shorten(item.text, LONG_CARD_NOTE_MAX))}</span>`, preText(item.text));
@@ -159,8 +159,11 @@ function messageHtml(message, number, isSubagent) {
   // the assistant by name: "Claude", or the product's name for another agent ("Codex")
   const agent = agentOfSession(/** @type {string} */ (contextView.sessionId));
   const assistantName = agent === DEFAULT_AGENT ? TEXT.claude : agentName(agent);
+  // what tools gave back goes to the model as a message of yours, but you did not write it
+  const isToolOutput = message.role === 'user' && !!message.items?.length && message.items.every(item => item.kind === 'result' || item.kind === 'orphan');
   const label = message.role === 'assistant' ? `${iconSvg('model')} ${escapeHtml(assistantName)}`
-    : isSubagent ? `${iconSvg('model')} ${escapeHtml(TEXT.taskAndResults)}` : `${iconSvg('you')} ${escapeHtml(TEXT.groups.you)}`;
+    : isSubagent ? `${iconSvg('model')} ${escapeHtml(TEXT.taskAndResults)}`
+    : isToolOutput ? escapeHtml(TEXT.toolResult) : `${iconSvg('you')} ${escapeHtml(TEXT.groups.you)}`;
   const size = step
     ? `${contextBadgeHtml(contextSizeInfo(step.ctx, message.change))} <span class="sz muted">${escapeHtml(TEXT.outX(formatCompactNumber(step.out)))}</span>`
     : `<span class="sz muted">${approxTokensLabel(message.size)}</span>`;
@@ -168,7 +171,7 @@ function messageHtml(message, number, isSubagent) {
   const seqs = message.seqs = hookSeqsOfMessage(message);
   const link = seqs.length ? ` data-seq="${seqs[0]}" title="${escapeHtml(TEXT.showInDetails)}"` : '';
   const attributes = (ts ? ` data-t="${Date.parse(ts)}"` : '') + (seqs.length ? ` data-seqs="${seqs.join(' ')}"` : '') + (step?.model ? ` title="${escapeHtml(step.model)}"` : '');
-  return `<div class="cxw ${message.role}"${attributes}><div class="cxl${seqs.length ? ' go' : ''}"${link}>${label} <span class="muted">#${number}${ts ? ' · ' + formatTime(ts) : ''}</span><span class="grow"></span>${size}</div>${message.blocks.join('')}</div>`;
+  return `<div class="cxw ${isToolOutput ? 'output' : message.role}"${attributes}><div class="cxl${seqs.length ? ' go' : ''}"${link}>${label} <span class="muted">#${number}${ts ? ' · ' + formatTime(ts) : ''}</span><span class="grow"></span>${size}</div>${message.blocks.join('')}</div>`;
 }
 
 // the conversation of the session (in turns) or of a subagent (a plain list of messages)

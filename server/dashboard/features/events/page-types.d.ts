@@ -159,7 +159,12 @@ interface PageState {
   project: string;
   frozen: boolean;
   frozenEvents: DashboardEvent[];
+  frozenSessions: Map<string, DashboardSession> | null;
+  frozenAt: number | null;
+  eventsMissed: boolean;
+  sessionsLoaded: boolean;
   connected: boolean;
+  connectionLostAt: number | null;
   lastUpdateAt: number | null;
   serverStartedAt: number | null;
   canPictureWindows: boolean | null;

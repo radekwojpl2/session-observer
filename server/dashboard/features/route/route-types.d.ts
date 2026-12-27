@@ -78,7 +78,6 @@ interface RouteDrawing {
   sessionTurns: DashboardTurn[];
   models: Map<string, RouteModel>;
   now: number;
-  usableWidth: number;
   fullWidth: number;
   rightEdge: number;
   lineKeys: (stop: RouteStop) => string;
