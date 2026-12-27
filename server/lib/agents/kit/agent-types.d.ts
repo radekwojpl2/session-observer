@@ -75,6 +75,7 @@ export interface AgentServerHooks {
   sessionContext(session: Session): SessionContext | NoContext;
   ownSessionFile?(session: Session): string | null | undefined;
   scratchpadOf?(data: SessionEventData): unknown;
+  isOwnPrompt?(prompt: string): boolean;
   reset?(): void;
   clearSession?(sessionId: string): void;
 }

@@ -119,6 +119,9 @@ export interface LeftRunning {
   started: number | null;
 }
 
+// a stretch a session was active in, in ms
+export type ActiveSpan = [start: number, end: number];
+
 type Counts = Record<string, number>;
 
 // what each field holds: newSession() in sessions.js
@@ -144,6 +147,8 @@ export interface Session {
   effort: string | null;
   efforts: (string | null)[];
   lastPrompt: string | null;
+  activeSpans: ActiveSpan[];
+  lastReply: string | null;
   firstPrompt: string | null;
   agentTitle: string | null;
   turns: number;
@@ -213,6 +218,7 @@ export interface SessionSummary extends Omit<Session, ServerOnly>, TagFields {
   modelSummary: ModelSummary | null;
   leftRunning: number;
   agentOpen: boolean;
+  agentGone: boolean;
   canFocus: boolean;
   canPicture: boolean;
 }

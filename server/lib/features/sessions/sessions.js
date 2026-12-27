@@ -1,7 +1,7 @@
 // The sessions held in memory: each one's events and running totals, updated as events arrive.
 // ingest() takes each event in and calls the trackers in tracking/, which each keep one part of the session up to date.
 'use strict';
-/** @import { ModelSummary, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
+/** @import { ActiveSpan, ModelSummary, Session, Sessions, SessionEvent, SessionEventData, SessionSummary, TagFields } from './session-types' */
 const { MAX_EVENTS_PER_SESSION } = require('../../building-blocks/config');
 const { effortLevel } = require('../../building-blocks/event-contract');
 const { record, str } = require('../../building-blocks/json-guards');
@@ -21,6 +21,7 @@ const { trackGitWork } = require('../git/git-calls');
 const { canFocusWindows, canPictureWindows } = require('../../building-blocks/agent-window');
 
 const TITLE_MAX = 140; // characters kept of the session's names: the first prompt's start, and the agent's name
+const REPLY_MAX = 240; // characters kept of its last reply's first line
 /** @type {Sessions} */
 const sessions = new Map(); // session id → session
 let lastSeq = 0;
@@ -39,7 +40,9 @@ function newSession(id) {
     pid: null, pidStarted: null, pidAt: null, processGone: false, processTakenOver: false, endedAt: null,
     // the thinking level now, and each one it ran at, in order (one entry per change; null: back to the model's default)
     effort: null, efforts: [],
-    lastPrompt: null, // the start of its newest prompt, the one sent at promptAt
+    lastPrompt: null, // the start of the newest prompt you sent (its agent can start a turn itself: promptAt is that one's too)
+    activeSpans: [], // when it was active: [start, end] in ms, apart where nothing happened for QUIET_GAP_MS
+    lastReply: null, // the first line of the reply its last turn ended with; none while a turn runs
     // its names: the start of its first prompt, and the name its agent gave it (setAgentTitle). The API's `title` is
     // the agent's name, or else the first prompt (sessionSummary).
     firstPrompt: null, agentTitle: null, turns: 0, busy: false, subagents: 0, lastTool: null, promptAt: null,
@@ -98,8 +101,29 @@ function insertByTime(events, event) {
   events.splice(index, 0, event);
 }
 
+// Adds a moment to the stretches a session was active in. Events can come out of order (a transcript is read later), so
+// one can join two stretches.
+const QUIET_GAP_MS = 15 * 60e3, ACTIVE_SPANS_MAX = 60;
+/** @type {(session: Session, at: number) => void} */
+function noteActive(session, at) {
+  if (!Number.isFinite(at)) return;
+  const spans = session.activeSpans, last = spans[spans.length - 1];
+  if (last && at >= last[0] && at <= last[1] + QUIET_GAP_MS) { last[1] = Math.max(last[1], at); return; }
+  /** @param {ActiveSpan} span */
+  const near = span => at >= span[0] - QUIET_GAP_MS && at <= span[1] + QUIET_GAP_MS;
+  const joined = spans.filter(near);
+  /** @type {ActiveSpan} */
+  const span = [Math.min(at, ...joined.map(each => each[0])), Math.max(at, ...joined.map(each => each[1]))];
+  session.activeSpans = [...spans.filter(each => !near(each)), span].sort((a, b) => a[0] - b[0]);
+  if (session.activeSpans.length > ACTIVE_SPANS_MAX) { // the two oldest count as one
+    const [first, second, ...rest] = session.activeSpans;
+    session.activeSpans = [[first[0], second[1]], ...rest];
+  }
+}
+
 /** @type {(session: Session, event: SessionEvent, data: SessionEventData) => void} */
 function updateSessionFields(session, event, data) {
+  noteActive(session, Date.parse(event.ts));
   if (!session.started || event.ts < session.started) session.started = event.ts;
   if (!session.last || event.ts > session.last) session.last = event.ts;
   if (data.cwd) session.cwd = data.cwd;
@@ -121,6 +145,14 @@ function updateSessionFields(session, event, data) {
 
 /** @type {(text: unknown) => string} */
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
+
+// the first line of a reply with words in it, without its markdown marks; null: none
+/** @type {(text: unknown) => string | null} */
+function firstLine(text) {
+  if (typeof text !== 'string') return null;
+  const lines = text.split('\n').map(line => line.replace(/^\s*(?:#+|[-*>]|\d+\.)\s+/, '').replace(/\*\*|__|`/g, '').trim());
+  return lines.find(line => /[\p{L}\p{N}]/u.test(line))?.slice(0, REPLY_MAX) || null;
+}
 
 // the name the agent gave the session (a SessionTitle event, or the agent's own file: agents/kit/sessions.js). The
 // newest one counts; an empty one changes nothing. Returns whether the name changed.
@@ -149,18 +181,22 @@ function updateLifecycle(session, event, data) {
       session.endReason = data.reason || null;
       session.pendingToolStarts.clear();
       break;
-    case 'UserPromptSubmit':
+    case 'UserPromptSubmit': {
+      const isYours = !data.prompt || !agentServer(session.agent)?.isOwnPrompt?.(String(data.prompt));
       session.turns++;
       session.busy = true;
       if (!session.promptAt || event.ts > session.promptAt) {
         session.promptAt = event.ts;
-        session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
+        session.lastReply = null;
+        if (isYours) session.lastPrompt = data.prompt ? oneLine(data.prompt) : null;
       }
-      if (!session.firstPrompt && data.prompt) session.firstPrompt = oneLine(data.prompt);
+      if (!session.firstPrompt && data.prompt && isYours) session.firstPrompt = oneLine(data.prompt);
       break;
+    }
     case 'SessionTitle': setAgentTitle(session, data.title); break;
     case 'Stop':
     case 'StopFailure':
+      if (!session.promptAt || event.ts >= session.promptAt) session.lastReply = firstLine(data.last_assistant_message);
       session.busy = false;
       session.pendingToolStarts.clear();
       break;
@@ -284,9 +320,10 @@ function sessionSummary(session) {
     ...tagFieldsOf(session.id), // what kind of work it is (features/tags)
     leftRunning: leftRunning.length, // how many programs it left running
     agentOpen, // false: closed, or not known (no process on Linux)
+    agentGone: !!session.processGone || !!session.processTakenOver, // known to be closed
     canFocus: canFocusWindows && agentOpen, // the dashboard's Focus button (features/sessions/sessions-service.js)
     canPicture: canPictureWindows && agentOpen, // its window on Home (the same)
   };
 }
 
-module.exports = { sessions, ingest, isAgentOpen, sessionSummary, setAgentTitle };
+module.exports = { QUIET_GAP_MS, sessions, ingest, isAgentOpen, sessionSummary, setAgentTitle };

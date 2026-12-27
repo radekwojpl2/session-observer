@@ -13,9 +13,10 @@ const FILTERS_MODEL_JS = path.join(__dirname, '../../server/dashboard/features/f
 
 function listSandbox(sessions, sessionOrder = 'started', { project = '', scope = '__all__' } = {}) {
   const context = vm.createContext({
-    TEXT: { noProject: '(no folder)' },
+    TEXT: { noProject: '(no folder)', collapse: 'Collapse', home: { needsYou: 'Needs you', more: n => `+${n} more` }, missionControl: { running: 'Running' } },
     state: { sessions: new Map(sessions.map(session => [session.id, session])), sessionOrder, scope, project },
-    DEFAULT_AGENT: 'claude', ALL_SESSIONS: '__all__',
+    DEFAULT_AGENT: 'claude', ALL_SESSIONS: '__all__', filtersActive: () => !!project, tagFilterHtml: () => '',
+    waitsOf: each => each.waits || [], isSessionRunning: each => !!each.running,
     rangeCutoffIso: () => null, isAgentShown: () => true, sessionMatchesTag: () => true,
     escapeHtml: text => String(text), stripTags: text => String(text ?? ''), baseName: folder => (folder ? folder.split(/[\\/]/).pop() : ''),
   });
@@ -29,7 +30,7 @@ function listSandbox(sessions, sessionOrder = 'started', { project = '', scope =
 let clock = Date.parse('2026-12-15T10:00:00Z');
 const session = (id, cwd, extra = {}) => ({ id, cwd, title: id, started: new Date((clock += 60000)).toISOString(), last: new Date(clock).toISOString(), ...extra });
 const order = context => Array.from(context.visibleSessions(), each => each.id); // (an array of this realm, not the sandbox's)
-const listOf = context => context.sessionListHtml(context.visibleSessions(), {}).replace(/<div class="sgrp"[^>]*>([^<]*) <span>\d+<\/span><\/div>/g, '#$1 ');
+const listOf = context => context.sessionListHtml(context.visibleSessions(), {}).replace(/<div class="sgrp[^>]*>([^<]*) <span>\d+<\/span><\/div>/g, '#$1 ');
 
 const older = [session('a1', 'D:\\git\\app'), session('o1', 'D:\\git\\observer'), session('a2', 'D:\\git\\app'), session('o2', 'D:\\git\\observer')];
 
@@ -65,6 +66,35 @@ test('"last activity" orders the sessions inside each folder only', () => {
 
 test('a saved order that no longer exists ("project") lists as "newest started"', () => {
   assert.deepEqual(order(listSandbox(older, 'project')), order(listSandbox(older, 'started')));
+});
+
+// ---- what needs you, what runs, then the folders
+
+test('what needs you comes first, the longest waiting at the top, then what runs; the rest stays in its folder', () => {
+  const sessions = [...older, session('r2', 'D:\\git\\observer', { running: true }), session('r1', 'D:\\git\\app', { running: true }),
+    session('w1', 'D:\\git\\app', { running: true, waits: [{ since: '2026-12-15T12:05:00Z' }] }), session('w2', 'D:\\git\\observer', { running: true, waits: [{ since: '2026-12-15T12:00:00Z' }] })];
+  assert.equal(listOf(listSandbox(sessions)), '#Needs you [w2][w1]#Running [r1][r2]#app [a2][a1]#observer [o2][o1]');
+  sessions.find(each => each.id === 'r2').last = '2026-12-15T23:00:00Z';
+  assert.deepEqual(order(listSandbox(sessions, 'activity')).slice(0, 4), ['w2', 'w1', 'r1', 'r2'], 'work moves none of them');
+});
+
+const many = [1, 2, 3, 4, 5, 6].map(n => session('m' + n, 'D:\\git\\app'));
+const listed = context => Array.from(context.listedSessions(), each => each.id);
+
+test('a folder folds its older sessions, and J / K skip them; the pins and the open one stay', () => {
+  const context = listSandbox(many);
+  assert.deepEqual(listed(context), ['m6', 'm5', 'm4']);
+  assert.match(listOf(context), /\+3 more/);
+  assert.deepEqual(listed(listSandbox(many, 'started', { scope: 'm1' })), ['m6', 'm5', 'm4', 'm1']);
+  assert.deepEqual(listed(listSandbox(many.map(each => ({ ...each, pinned: each.id === 'm1' })))), ['m1', 'm6', 'm5', 'm4']);
+  vm.runInContext("foldersShownWhole.add('D:\\\\git\\\\app')", context);
+  assert.equal(listed(context).length, 6);
+  assert.match(listOf(context), /Collapse/);
+});
+
+test('nothing is folded for a single session, or with a filter on', () => {
+  assert.equal(listed(listSandbox(many.slice(0, 4))).length, 4);
+  assert.equal(listed(listSandbox(many, 'started', { project: 'D:\\git\\app' })).length, 6);
 });
 
 // ---- the project filter

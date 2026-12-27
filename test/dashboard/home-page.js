@@ -68,6 +68,7 @@ class Element extends Node {
   matches(selector) { return selector.split(',').some(one => matchesChain(this, one.trim().split(/\s+(?![^[]*])/))); }
   closest(selector) { for (let at = this; at && at.nodeType === 1; at = at.parentNode) if (at.matches(selector)) return at; return null; }
   focus() { Element.focused = this; }
+  scrollIntoView() {}
   addEventListener(type, listener) { (this.listeners ||= []).push({ type, listener }); }
   getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
 }
@@ -90,6 +91,8 @@ function matchesChain(element, parts) {
 function matchesOne(element, part) {
   const tag = part.match(/^[a-z][\w-]*/i);
   if (tag && element.nodeName !== tag[0].toUpperCase()) return false;
+  const id = part.replace(/\[[^\]]*\]/g, '').match(/#([\w-]+)/);
+  if (id && element.id !== id[1]) return false;
   if ([...part.replace(/\[[^\]]*\]/g, '').matchAll(/\.([\w-]+)/g)].some(([, name]) => !element.classList.contains(name))) return false;
   return [...part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, name, value]) => element.hasAttribute(name) && (value === undefined || element.getAttribute(name) === value));
 }
@@ -116,6 +119,8 @@ function parse(html, root) {
 // Home over these sessions (as /api/sessions sends them). store: the browser's settings; host: the page's address.
 // run(code) evaluates in the page; draw() draws the view and returns its box; requests lists the URLs asked for.
 function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } = {}) {
+  // Running shows windows unless the test asks for its first choice, Cards (store: { 'so.missionControlMode': 'cards' })
+  store['so.missionControlMode'] ??= 'picture';
   const byId = new Map(), requests = [];
   const elementOf = id => { if (!byId.has(id)) { byId.set(id, new Element('div')); byId.get(id).id = id; } return byId.get(id); };
   const root = new Element('html'), body = root.insertBefore(new Element('body'), null);
@@ -131,7 +136,7 @@ function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } 
     document, console, URL, URLSearchParams, Intl, devicePixelRatio: 1, navigator: { languages: [language] }, CSS: { escape: text => text },
     localStorage: { getItem: key => store[key] ?? null, setItem: (key, value) => { store[key] = value; } },
     location: { hostname: host, href: `http://${host}/`, hash: '', pathname: '/', search: '' }, history: { replaceState() {}, pushState() {} },
-    fetch: async url => { requests.push(url); return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ ok: false, reason: 'failed' }), text: async () => '' }; },
+    fetch: async url => { requests.push(url); const isFocus = url.endsWith('/focus'); return { ok: isFocus, status: isFocus ? 200 : 404, headers: { get: () => null }, json: async () => ({ ok: false, reason: 'failed' }), text: async () => '' }; },
     addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame() {}, setInterval() {}, setTimeout() {}, clearTimeout() {}, alert() {}, confirm: () => true,
     getComputedStyle: () => ({ getPropertyValue: () => '' }), ResizeObserver: class { observe() {} }, innerWidth: 1600, innerHeight: 900,
   });
@@ -144,7 +149,7 @@ function openHome(sessions, { store = {}, host = '127.0.0.1', language = 'en' } 
   run('setAgents')(agents);
   const setSessions = list => { page.testSessions = new Map(list.map(session => [session.id, session])); run('state.sessions = testSessions; forgetSessionLinks();'); };
   setSessions(sessions);
-  run("state.view = 'home'; allReports.list = [];");
+  run("state.view = 'home'; allReports.list = []; state.connected = true; state.sessionsLoaded = true;");
   return { run, requests, setSessions, store, document, box: elementOf('alt'), draw() { run('viewNeedsDrawing = true; drawView(Date.now());'); return elementOf('alt'); } };
 }
 
