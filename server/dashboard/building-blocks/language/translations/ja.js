@@ -193,7 +193,7 @@ TRANSLATIONS.ja = (() => {
     },
     themes: { auto: '自動', dark: 'ダーク', light: 'ライト' },
 
-    language: '言語', settings: '設定', settingsViews: 'ビュー', langAuto: '自動',
+    language: '言語', settings: '設定', settingsViews: 'ビュー', viewsOpen: 'ビュー…', langAuto: '自動',
     githubTitle: 'GitHub の Session Observer', reportIssue: '問題を報告', releaseNotes: 'クリックすると、このバージョンの変更点を表示します。',
     devTitle: '開発ビルドです: main と「dev」ラベルの付いたプルリクエストを、リリース前に含みます。リリース版に戻すには次を実行します: npx session-observer@latest install --stable',
     devUpdateShort: '更新', devUpdate: v => `${v} を利用できます`, devUpdateTitle: command => `新しい開発ビルドを利用できます。更新するには次を実行します: ${command}。クリックすると変更点を表示します。`,
@@ -207,7 +207,7 @@ TRANSLATIONS.ja = (() => {
     freeze: '固定', unfreeze: n => `再開${n ? `（新着 ${n}）` : ''}`,
     linked: '連動', linkedTabs: n => `連動 · ${n} タブ`, linkedTitle: 'ブラウザの分割ビューで隣にあるタブとこのタブを連動させます。一方で選んだセッションやターンはもう一方でも開きます',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'テーマ', glassLabel: 'ガラス', settingsViewsSub: 'サイドバーとツールバー · キー', alwaysShown: '常に表示', storageSub: 'ディスク上のデータ、古い日、ログを消去',
+    themeLabel: 'テーマ', glassLabel: 'ガラス', settingsViewsSub: 'サイドバーとツールバー · キー', alwaysShown: '常に表示', shortcutsOpen: 'キーボードショートカット…', shortcutsSub: 'ダッシュボードとエージェントのキー', storageSub: 'ディスク上のデータ、古い日、ログを消去',
     needYouCount: n => `対応待ち ${n}`,
     glassTitle: 'ヘッダーのツール、メニュー、ダイアログを半透明にします。オフでは不透明です。システムが透明度を下げるよう求めると自動でオフになります。',
     clearLog: 'ログを消去', clearLogTitle: 'ローカルのイベントログを削除', clearConfirm: '記録されたイベントをすべて削除しますか？',

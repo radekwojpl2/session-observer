@@ -195,7 +195,7 @@ TRANSLATIONS.pt = (() => {
     },
     themes: { auto: 'auto', dark: 'escuro', light: 'claro' },
 
-    language: 'Idioma', settings: 'Configurações', settingsViews: 'Visualizações', langAuto: 'Auto',
+    language: 'Idioma', settings: 'Configurações', settingsViews: 'Visualizações', viewsOpen: 'Visualizações…', langAuto: 'Auto',
     githubTitle: 'Session Observer no GitHub', reportIssue: 'Relatar um problema', releaseNotes: 'Clique para ver o que mudou nesta versão.',
     devTitle: 'Uma versão de desenvolvimento: main e os pull requests com o rótulo "dev", antes do lançamento. Para voltar às versões lançadas, execute: npx session-observer@latest install --stable',
     devUpdateShort: 'Atualizar', devUpdate: v => `${v} disponível`, devUpdateTitle: command => `Há uma versão de desenvolvimento mais recente. Para atualizar, execute: ${command}. Clique para ver o que mudou.`,
@@ -209,7 +209,7 @@ TRANSLATIONS.pt = (() => {
     freeze: 'Congelar', unfreeze: n => `Retomar${n ? ` (${n} novos)` : ''}`,
     linked: 'Vinculado', linkedTabs: n => `Vinculado · ${n} abas`, linkedTitle: 'Vincular esta aba com a aba ao lado na visualização dividida do navegador: uma sessão ou um turno escolhido em uma abre também na outra',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Tema', glassLabel: 'Vidro', settingsViewsSub: 'na barra lateral e na de ferramentas · suas teclas', alwaysShown: 'sempre visível', storageSub: 'o que está no disco, dias antigos, Limpar log',
+    themeLabel: 'Tema', glassLabel: 'Vidro', settingsViewsSub: 'na barra lateral e na de ferramentas · suas teclas', alwaysShown: 'sempre visível', shortcutsOpen: 'Atalhos de teclado…', shortcutsSub: 'as teclas do painel e dos agentes', storageSub: 'o que está no disco, dias antigos, Limpar log',
     needYouCount: n => `${n} espera${n === 1 ? '' : 'm'} por você`,
     glassTitle: 'Ferramentas do cabeçalho, menus e diálogos translúcidos. Desligado: ficam opacos. Desliga-se sozinho quando o sistema pede menos transparência.',
     clearLog: 'Limpar log', clearLogTitle: 'Apagar o log local de eventos', clearConfirm: 'Apagar todos os eventos registrados?',

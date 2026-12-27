@@ -193,7 +193,7 @@ TRANSLATIONS.ko = (() => {
     },
     themes: { auto: '자동', dark: '다크', light: '라이트' },
 
-    language: '언어', settings: '설정', settingsViews: '보기', langAuto: '자동',
+    language: '언어', settings: '설정', settingsViews: '보기', viewsOpen: '보기…', langAuto: '자동',
     githubTitle: 'GitHub의 Session Observer', reportIssue: '문제 신고', releaseNotes: '클릭하면 이 버전의 변경 사항을 볼 수 있습니다.',
     devTitle: '개발 빌드입니다: main과 "dev" 레이블이 붙은 풀 리퀘스트를 릴리스 전에 포함합니다. 릴리스 버전으로 돌아가려면 실행하세요: npx session-observer@latest install --stable',
     devUpdateShort: '업데이트', devUpdate: v => `${v} 사용 가능`, devUpdateTitle: command => `더 새로운 개발 빌드를 사용할 수 있습니다. 업데이트하려면 실행하세요: ${command}. 클릭하면 변경 사항을 볼 수 있습니다.`,
@@ -207,7 +207,7 @@ TRANSLATIONS.ko = (() => {
     freeze: '고정', unfreeze: n => `재개${n ? ` (새 이벤트 ${n})` : ''}`,
     linked: '연동', linkedTabs: n => `연동 · 탭 ${n}개`, linkedTitle: '브라우저 분할 보기에서 옆에 있는 탭과 이 탭을 연동합니다. 한쪽에서 고른 세션이나 턴은 다른 쪽에서도 열립니다',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: '테마', glassLabel: '유리', settingsViewsSub: '사이드바와 도구 막대 · 단축키', alwaysShown: '항상 표시', storageSub: '디스크에 있는 것, 지난 날짜, 로그 지우기',
+    themeLabel: '테마', glassLabel: '유리', settingsViewsSub: '사이드바와 도구 막대 · 단축키', alwaysShown: '항상 표시', shortcutsOpen: '키보드 단축키…', shortcutsSub: '대시보드와 에이전트의 단축키', storageSub: '디스크에 있는 것, 지난 날짜, 로그 지우기',
     needYouCount: n => `응답 필요 ${n}`,
     glassTitle: '헤더 도구, 메뉴, 대화 상자를 반투명하게 표시합니다. 끄면 불투명합니다. 시스템이 투명도 줄이기를 요청하면 자동으로 꺼집니다.',
     clearLog: '로그 지우기', clearLogTitle: '로컬 이벤트 로그 삭제', clearConfirm: '기록된 이벤트를 모두 삭제할까요?',

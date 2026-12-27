@@ -199,7 +199,7 @@ const ENGLISH_TEXT = (() => {
     themes: { auto: 'auto', dark: 'dark', light: 'light' },
 
     // header and filters (the page's own text)
-    language: 'Language', settings: 'Settings', settingsViews: 'Views', langAuto: 'Auto',
+    language: 'Language', settings: 'Settings', settingsViews: 'Views', viewsOpen: 'Views…', langAuto: 'Auto',
     githubTitle: 'Session Observer on GitHub', reportIssue: 'Report an issue', releaseNotes: 'Click to see what changed in this version.',
     devTitle: 'A dev build: main and the pull requests with the label "dev", before their release. To go back to the releases, run: npx session-observer@latest install --stable',
     devUpdateShort: 'Update', devUpdate: v => `${v} available`, devUpdateTitle: command => `A newer dev build is available. To update, run: ${command}. Click to see what changed.`,
@@ -213,7 +213,7 @@ const ENGLISH_TEXT = (() => {
     freeze: 'Freeze', unfreeze: n => `Unfreeze${n ? ` (${n} new)` : ''}`,
     linked: 'Linked', linkedTabs: n => `Linked · ${n} tabs`, linkedTitle: 'Link this tab with the tab beside it in the browser\'s split view: a session or a turn picked in one opens in the other',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Theme', glassLabel: 'Glass', settingsViewsSub: 'in the sidebar and toolbar · their keys', alwaysShown: 'always shown', storageSub: 'what is on disk, old days, Clear log',
+    themeLabel: 'Theme', glassLabel: 'Glass', settingsViewsSub: 'in the sidebar and toolbar · their keys', alwaysShown: 'always shown', shortcutsOpen: 'Keyboard shortcuts…', shortcutsSub: 'the keys of the dashboard and of the agents', storageSub: 'what is on disk, old days, Clear log',
     needYouCount: n => `${n} need${n === 1 ? 's' : ''} you`,
     glassTitle: 'See-through header tools, menus and dialogs. Off: they are solid. It turns off by itself when the system asks for less transparency.',
     clearLog: 'Clear log', clearLogTitle: 'Delete the local event log', clearConfirm: 'Delete all recorded events?',

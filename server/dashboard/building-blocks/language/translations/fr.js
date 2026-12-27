@@ -195,7 +195,7 @@ TRANSLATIONS.fr = (() => {
     },
     themes: { auto: 'auto', dark: 'sombre', light: 'clair' },
 
-    language: 'Langue', settings: 'Réglages', settingsViews: 'Vues', langAuto: 'Auto',
+    language: 'Langue', settings: 'Réglages', settingsViews: 'Vues', viewsOpen: 'Vues…', langAuto: 'Auto',
     githubTitle: 'Session Observer sur GitHub', reportIssue: 'Signaler un problème', releaseNotes: 'Cliquez pour voir ce qui a changé dans cette version.',
     devTitle: 'Une version de développement : main et les pull requests avec le label « dev », avant leur publication. Pour revenir aux versions publiées, exécutez : npx session-observer@latest install --stable',
     devUpdateShort: 'Mettre à jour', devUpdate: v => `${v} disponible`, devUpdateTitle: command => `Une version de développement plus récente est disponible. Pour mettre à jour, exécutez : ${command}. Cliquez pour voir ce qui a changé.`,
@@ -209,7 +209,7 @@ TRANSLATIONS.fr = (() => {
     freeze: 'Figer', unfreeze: n => `Reprendre${n ? ` (${n} nouveaux)` : ''}`,
     linked: 'Lié', linkedTabs: n => `Lié · ${n} onglets`, linkedTitle: 'Lier cet onglet à l’onglet voisin dans la vue partagée du navigateur : une session ou un tour choisi dans l’un s’ouvre aussi dans l’autre',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Thème', glassLabel: 'Verre', settingsViewsSub: 'dans la barre latérale et la barre d’outils · leurs touches', alwaysShown: 'toujours visible', storageSub: 'ce qui est sur le disque, anciens jours, Vider le journal',
+    themeLabel: 'Thème', glassLabel: 'Verre', settingsViewsSub: 'dans la barre latérale et la barre d’outils · leurs touches', alwaysShown: 'toujours visible', shortcutsOpen: 'Raccourcis clavier…', shortcutsSub: 'les touches du tableau de bord et des agents', storageSub: 'ce qui est sur le disque, anciens jours, Vider le journal',
     needYouCount: n => `${n} vous attend${n === 1 ? '' : 'ent'}`,
     glassTitle: 'Outils de l’en-tête, menus et dialogues translucides. Désactivé : ils sont opaques. Se désactive tout seul quand le système demande moins de transparence.',
     clearLog: 'Vider le journal', clearLogTitle: 'Supprimer le journal d’événements local', clearConfirm: 'Supprimer tous les événements enregistrés ?',

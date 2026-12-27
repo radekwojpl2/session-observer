@@ -197,7 +197,7 @@ TRANSLATIONS.pl = (() => {
     },
     themes: { auto: 'auto', dark: 'ciemny', light: 'jasny' },
 
-    language: 'Język', settings: 'Ustawienia', settingsViews: 'Widoki', langAuto: 'Auto',
+    language: 'Język', settings: 'Ustawienia', settingsViews: 'Widoki', viewsOpen: 'Widoki…', langAuto: 'Auto',
     githubTitle: 'Session Observer na GitHubie', reportIssue: 'Zgłoś problem', releaseNotes: 'Kliknij, aby zobaczyć, co zmieniło się w tej wersji.',
     devTitle: 'Wersja deweloperska: main i pull requesty z etykietą „dev”, przed ich wydaniem. Aby wrócić do wydań, uruchom: npx session-observer@latest install --stable',
     devUpdateShort: 'Aktualizacja', devUpdate: v => `dostępna ${v}`, devUpdateTitle: command => `Jest nowsza wersja deweloperska. Aby zaktualizować, uruchom: ${command}. Kliknij, aby zobaczyć, co się zmieniło.`,
@@ -211,7 +211,7 @@ TRANSLATIONS.pl = (() => {
     freeze: 'Zatrzymaj', unfreeze: n => `Wznów${n ? ` (nowe: ${n})` : ''}`,
     linked: 'Połączone', linkedTabs: n => `Połączone · ${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'karty' : 'kart'}`, linkedTitle: 'Połącz tę kartę z kartą obok w podzielonym widoku przeglądarki: sesja lub tura wybrana w jednej otwiera się też w drugiej',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Motyw', glassLabel: 'Szkło', settingsViewsSub: 'na pasku bocznym i pasku narzędzi · ich klawisze', alwaysShown: 'zawsze widoczny', storageSub: 'co jest na dysku, stare dni, Wyczyść log',
+    themeLabel: 'Motyw', glassLabel: 'Szkło', settingsViewsSub: 'na pasku bocznym i pasku narzędzi · ich klawisze', alwaysShown: 'zawsze widoczny', shortcutsOpen: 'Skróty klawiszowe…', shortcutsSub: 'klawisze panelu i agentów', storageSub: 'co jest na dysku, stare dni, Wyczyść log',
     needYouCount: n => `Czeka na Ciebie: ${n}`,
     glassTitle: 'Półprzezroczyste narzędzia w nagłówku, menu i okna. Wyłączone: są pełne. Wyłącza się samo, gdy system prosi o mniej przezroczystości.',
     clearLog: 'Wyczyść log', clearLogTitle: 'Usuń lokalny log zdarzeń', clearConfirm: 'Usunąć wszystkie zapisane zdarzenia?',

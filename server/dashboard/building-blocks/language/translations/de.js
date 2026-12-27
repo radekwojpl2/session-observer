@@ -195,7 +195,7 @@ TRANSLATIONS.de = (() => {
     },
     themes: { auto: 'auto', dark: 'dunkel', light: 'hell' },
 
-    language: 'Sprache', settings: 'Einstellungen', settingsViews: 'Ansichten', langAuto: 'Auto',
+    language: 'Sprache', settings: 'Einstellungen', settingsViews: 'Ansichten', viewsOpen: 'Ansichten…', langAuto: 'Auto',
     githubTitle: 'Session Observer auf GitHub', reportIssue: 'Problem melden', releaseNotes: 'Klicken, um zu sehen, was sich in dieser Version geändert hat.',
     devTitle: 'Ein Dev-Build: main und die Pull-Requests mit dem Label „dev“, vor ihrem Release. Zurück zu den Releases mit: npx session-observer@latest install --stable',
     devUpdateShort: 'Update', devUpdate: v => `${v} verfügbar`, devUpdateTitle: command => `Ein neuerer Dev-Build ist verfügbar. Zum Aktualisieren ausführen: ${command}. Klicken, um zu sehen, was sich geändert hat.`,
@@ -209,7 +209,7 @@ TRANSLATIONS.de = (() => {
     freeze: 'Einfrieren', unfreeze: n => `Fortsetzen${n ? ` (${n} neu)` : ''}`,
     linked: 'Verknüpft', linkedTabs: n => `Verknüpft · ${n} Tabs`, linkedTitle: 'Diesen Tab mit dem Tab daneben in der geteilten Ansicht des Browsers verknüpfen: Eine in einem Tab gewählte Sitzung oder Runde öffnet sich auch im anderen',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Design', glassLabel: 'Glas', settingsViewsSub: 'in Seitenleiste und Werkzeugleiste · ihre Tasten', alwaysShown: 'immer sichtbar', storageSub: 'was auf der Platte liegt, alte Tage, Log leeren',
+    themeLabel: 'Design', glassLabel: 'Glas', settingsViewsSub: 'in Seitenleiste und Werkzeugleiste · ihre Tasten', alwaysShown: 'immer sichtbar', shortcutsOpen: 'Tastenkürzel…', shortcutsSub: 'die Tasten des Dashboards und der Agenten', storageSub: 'was auf der Platte liegt, alte Tage, Log leeren',
     needYouCount: n => `${n} wart${n === 1 ? 'et' : 'en'} auf dich`,
     glassTitle: 'Durchscheinende Werkzeuge in der Kopfzeile, Menüs und Dialoge. Aus: sie sind deckend. Schaltet sich von selbst ab, wenn das System weniger Transparenz verlangt.',
     clearLog: 'Log leeren', clearLogTitle: 'Das lokale Ereignislog löschen', clearConfirm: 'Alle aufgezeichneten Ereignisse löschen?',

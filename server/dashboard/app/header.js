@@ -63,14 +63,13 @@ function renderHeader() {
   // the browser tab says so too, so a wait shows from another tab
   document.title = (waitingOnYou ? `(${waitingOnYou}) ` : '') + PAGE_TITLE;
   pill.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
-  // Freeze with a pause mark; frozen, the button fills and says how many events wait
+  // Freeze is a pause mark (its name is there for screen readers); frozen, the button fills and says how many events wait
   const pause = elementById('pause');
-  const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze);
+  const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + `<span>${escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze)}</span>`;
   if (pauseHtml !== lastPauseHtml) pause.innerHTML = lastPauseHtml = pauseHtml;
   pause.classList.toggle('on', state.frozen);
   pause.setAttribute('aria-pressed', String(state.frozen));
   elementById('pauseMenu').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
-  elementById('keysHelpMenu').textContent = TEXT.shortcuts.buttonTitle;
   renderLinkedButton(); // its label, in the language picked (features/linked)
   announceLinkedPlace(); // the session changed: the linked tabs learn it
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
@@ -160,7 +159,10 @@ function initHeaderButtons() {
   elementById('pause').onclick = toggleFrozen;
   // the same in Settings, for a compact window (dashboard.html)
   elementById('pauseMenu').onclick = toggleFrozen;
-  elementById('keysHelpMenu').onclick = () => elementById('keysHelp').click();
+  elementById('keysHelpMenu').onclick = () => {
+    elementById('settings').open = false;
+    elementById('keysHelp').click();
+  };
   elementById('repoLinkMenu').href = REPO_URL;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)

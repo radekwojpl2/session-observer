@@ -5,6 +5,9 @@ interface PageElements {
   tools: HTMLDivElement;
   theme: HTMLDivElement;
   settingsViews: HTMLDivElement;
+  viewsOpen: HTMLButtonElement;
+  viewsClose: HTMLButtonElement;
+  viewsDialog: HTMLDialogElement;
   sessionsWrap: HTMLDivElement;
   sessionWaits: HTMLDivElement;
   waitNews: HTMLDivElement;

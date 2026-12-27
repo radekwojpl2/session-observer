@@ -195,7 +195,7 @@ TRANSLATIONS.it = (() => {
     },
     themes: { auto: 'auto', dark: 'scuro', light: 'chiaro' },
 
-    language: 'Lingua', settings: 'Impostazioni', settingsViews: 'Viste', langAuto: 'Auto',
+    language: 'Lingua', settings: 'Impostazioni', settingsViews: 'Viste', viewsOpen: 'Viste…', langAuto: 'Auto',
     githubTitle: 'Session Observer su GitHub', reportIssue: 'Segnala un problema', releaseNotes: 'Clicca per vedere cosa è cambiato in questa versione.',
     devTitle: 'Una build di sviluppo: main e le pull request con l’etichetta "dev", prima del rilascio. Per tornare alle release, esegui: npx session-observer@latest install --stable',
     devUpdateShort: 'Aggiorna', devUpdate: v => `${v} disponibile`, devUpdateTitle: command => `È disponibile una build di sviluppo più recente. Per aggiornare, esegui: ${command}. Clicca per vedere cosa è cambiato.`,
@@ -209,7 +209,7 @@ TRANSLATIONS.it = (() => {
     freeze: 'Blocca', unfreeze: n => `Riprendi${n ? ` (${n} nuovi)` : ''}`,
     linked: 'Collegato', linkedTabs: n => `Collegato · ${n} schede`, linkedTitle: 'Collega questa scheda con quella accanto nella vista divisa del browser: una sessione o un turno scelto in una si apre anche nell’altra',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: 'Tema', glassLabel: 'Vetro', settingsViewsSub: 'nella barra laterale e degli strumenti · i loro tasti', alwaysShown: 'sempre visibile', storageSub: 'cosa c’è sul disco, giorni vecchi, Svuota log',
+    themeLabel: 'Tema', glassLabel: 'Vetro', settingsViewsSub: 'nella barra laterale e degli strumenti · i loro tasti', alwaysShown: 'sempre visibile', shortcutsOpen: 'Scorciatoie da tastiera…', shortcutsSub: 'i tasti della dashboard e degli agenti', storageSub: 'cosa c’è sul disco, giorni vecchi, Svuota log',
     needYouCount: n => `${n} ti aspett${n === 1 ? 'a' : 'ano'}`,
     glassTitle: 'Strumenti dell’intestazione, menu e finestre traslucidi. Spento: sono opachi. Si spegne da solo quando il sistema chiede meno trasparenza.',
     clearLog: 'Svuota log', clearLogTitle: 'Elimina il log locale degli eventi', clearConfirm: 'Eliminare tutti gli eventi registrati?',

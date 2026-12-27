@@ -193,7 +193,7 @@ TRANSLATIONS.zh = (() => {
     },
     themes: { auto: '自动', dark: '深色', light: '浅色' },
 
-    language: '语言', settings: '设置', settingsViews: '视图', langAuto: '自动',
+    language: '语言', settings: '设置', settingsViews: '视图', viewsOpen: '视图…', langAuto: '自动',
     githubTitle: 'GitHub 上的 Session Observer', reportIssue: '报告问题', releaseNotes: '点击查看此版本的更改。',
     devTitle: '开发版本：包含 main 和带有 “dev” 标签的拉取请求，在发布之前。要回到正式版本，请运行：npx session-observer@latest install --stable',
     devUpdateShort: '更新', devUpdate: v => `${v} 可用`, devUpdateTitle: command => `有更新的开发版本可用。要更新，请运行：${command}。点击查看更改。`,
@@ -207,7 +207,7 @@ TRANSLATIONS.zh = (() => {
     freeze: '冻结', unfreeze: n => `恢复${n ? `（${n} 条新事件）` : ''}`,
     linked: '联动', linkedTabs: n => `联动 · ${n} 个标签页`, linkedTitle: '将此标签页与浏览器分屏视图中旁边的标签页联动：在一个中选中的会话或轮次也会在另一个中打开',
     // the Settings menu's rows, and the sessions list (the liquid-glass look)
-    themeLabel: '主题', glassLabel: '玻璃', settingsViewsSub: '侧边栏和工具栏 · 快捷键', alwaysShown: '始终显示', storageSub: '磁盘上的内容、旧的日期、清空日志',
+    themeLabel: '主题', glassLabel: '玻璃', settingsViewsSub: '侧边栏和工具栏 · 快捷键', alwaysShown: '始终显示', shortcutsOpen: '键盘快捷键…', shortcutsSub: '仪表板和代理的按键', storageSub: '磁盘上的内容、旧的日期、清空日志',
     needYouCount: n => `${n} 个等你处理`,
     glassTitle: '页眉工具、菜单和对话框半透明显示。关闭后为不透明。系统要求降低透明度时会自动关闭。',
     clearLog: '清空日志', clearLogTitle: '删除本地事件日志', clearConfirm: '删除所有已记录的事件？',
