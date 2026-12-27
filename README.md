@@ -150,6 +150,7 @@ Press **?** for the full list.
 | **j** / **k** | Next / previous turn |
 | **Shift+J** / **Shift+K** | Next / previous session |
 | **u** | Next session that needs you |
+| **Shift+U** | Bring the longest-waiting window to the front |
 | **1**–**9** | Home, Usage, Compare, Overview, Route, Chat, Changes, Context, Analyze |
 | **\*** | Pin or unpin the session |
 | **c** | Add the session to Compare, or take it out |
