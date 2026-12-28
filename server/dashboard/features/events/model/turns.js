@@ -86,7 +86,7 @@ function countEventInTurn(turn, event, subagentKey, turnBySubagent) {
     if (!turn.compacting) turn.compactions++;
     turn.compacting = false;
   }
-  if (event.duration_ms) turn.toolMs += event.duration_ms;
+  if (event.duration_ms && !QUESTION_TOOLS.has(data.tool_name)) turn.toolMs += event.duration_ms; // a question's time is yours
   if (isProblemEvent(event)) turn.problemCount++;
   if (event.event === 'Stop') { turn.done = true; turn.answer = data.last_assistant_message || turn.answer; }
   if (event.event === 'StopFailure') { turn.done = true; turn.failed = true; }

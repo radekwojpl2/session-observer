@@ -10,7 +10,7 @@ const { newSessionCost, addStepCost } = require('../cost/step-cost');
 const { isPinned } = require('./pins-repository');
 const { summaryOf } = require('../summaries/summaries-repository');
 const { tagsOf } = require('../tags/tags-repository');
-const { categoryOf, SUBAGENT_TOOLS } = require('./tracking/event-categories');
+const { categoryOf, QUESTION_TOOLS, SUBAGENT_TOOLS } = require('./tracking/event-categories');
 const { trackNeedsYou } = require('./tracking/needs-you');
 const { trackSubagents } = require('./tracking/subagent-list');
 const { trackParents, parentOf } = require('./tracking/session-links');
@@ -226,13 +226,14 @@ function countToolCall(session, event, data, tool) {
   if (data.tool_use_id && SUBAGENT_CALL_TOOLS.has(tool)) session.subagentCalls.add(data.tool_use_id);
 }
 
-// a tool result: how long the call took, from its PreToolUse
-/** @type {(session: Session, event: SessionEvent, toolUseId: string) => void} */
-function timeToolResult(session, event, toolUseId) {
+// a tool result: how long the call took, from its PreToolUse. A question's time is the time it waited on you: not
+// time in tools
+/** @type {(session: Session, event: SessionEvent, data: SessionEventData, toolUseId: string) => void} */
+function timeToolResult(session, event, data, toolUseId) {
   const startedAt = session.pendingToolStarts.get(toolUseId);
   if (!startedAt) return;
   event.duration_ms = Date.parse(event.ts) - startedAt;
-  session.toolMs += event.duration_ms;
+  if (!QUESTION_TOOLS.has(data.tool_name)) session.toolMs += event.duration_ms;
   session.pendingToolStarts.delete(toolUseId);
 }
 
@@ -260,7 +261,7 @@ function ingest(event) {
   }
   if (event.event === 'UserPromptSubmit') addPromptToSlot(session, event);
   if (event.event === 'PreToolUse' && data.tool_name) countToolCall(session, event, data, data.tool_name);
-  if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data.tool_use_id);
+  if ((event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') && data.tool_use_id) timeToolResult(session, event, data, data.tool_use_id);
   if (event.category === 'error') session.failures++; // a failed call, or a turn that ended with an error
   if (event.event === 'PostToolUseFailure') session.failedCalls++;
   trackNeedsYou(session, event, data);

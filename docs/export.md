@@ -294,7 +294,7 @@ what the agent sent, as it sent it. A field that is unknown is left out. Times a
 | <a id="modelSteps"></a>`modelSteps` | Model responses. |
 | <a id="toolCalls"></a>`toolCalls` | Tool calls made. |
 | <a id="failures"></a>`failures` | Events that report an error. |
-| <a id="toolTimeMs"></a>`toolTimeMs` | Time spent in tool calls, in milliseconds. |
+| <a id="toolTimeMs"></a>`toolTimeMs` | Time spent in tool calls, in milliseconds. A question the agent asked you is not counted. |
 | <a id="tokens"></a>`tokens` | Its [TokenUsage](#TokenUsage), all steps together. |
 | <a id="costUsd"></a>`costUsd` | What it cost at API prices, in USD (an estimate unless the agent reported it). |
 | <a id="costComplete"></a>`costComplete` | `false` when some steps' model has no known price, so `costUsd` leaves them out. |
