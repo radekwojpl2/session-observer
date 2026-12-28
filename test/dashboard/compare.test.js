@@ -110,6 +110,10 @@ test("a command's line starts with what it does: its description, or the command
   assert.equal(labelOf({ command: 'cd /d/app; npm test', description: 'Run the tests' }), 'Run the tests');
   assert.equal(labelOf({ command: 'cd "/d/my app" && npm test', description: '  ' }), 'npm test');
   assert.equal(labelOf({ command: `cd /d/app; S='C:/Users/me/tmp'; T="x y"\nnode run.js` }), 'node run.js');
+  for (const lead of ['A=1 B=2;', 'export CI=1 &&', 'S="$TEMP/x y";', "$env:CI = '1';", '$out="$env:TEMP";', 'Set-Location D:\\app;', "Set-Location -LiteralPath 'D:\\my app';", 'cd /d D:\\app &&']) {
+    assert.equal(labelOf({ command: lead + ' npm test' }), 'npm test', lead);
+  }
+  for (const command of ['OUT="$(npm test)"; echo 1', '$out = (npm test); echo 1', 'export PATH']) assert.equal(labelOf({ command }), command);
   assert.equal(labelOf({ command: 'cd /d/app' }), 'cd /d/app', 'nothing after it: the whole command');
   assert.equal(labelOf({ command: 'N=1 npm test' }), 'N=1 npm test', 'a variable of the command itself stays');
   assert.equal(labelOf({ command: 'OUT=$(npm test); echo $OUT' }), 'OUT=$(npm test); echo $OUT', 'a variable that runs a command stays');

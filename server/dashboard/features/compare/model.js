@@ -200,8 +200,11 @@ const FAILED_CALL_EVENTS = new Set(['PostToolUseFailure', 'PermissionDenied']);
 const STEP_KINDS = { ModelStep: 'step', ModelText: 'text', PreToolUse: 'tool', SubagentStart: 'subagent', PreCompact: 'compact', PostCompact: 'compact' };
 
 // what a command does, without the folder change and the variables before it: commands of one session often start with
-// the same ones, and a line shows only its start
-const LEADS_UP = /^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s"';&|]+)|[A-Za-z_]\w*=(?:"[^"`$]*"|'[^']*'|[^\s"'`;&|$()]*))\s*(?:&&|;|\n)\s*/;
+// the same ones, and a line shows only its start. In Bash, cmd and PowerShell; a variable whose value runs a command stays
+const FOLDER_CHANGE = /(?:cd(?:\s+\/d)?|Set-Location(?:\s+-(?:Literal)?Path)?)\s+(?:"[^"]*"|'[^']*'|[^\s"';&|]+)/;
+const VARIABLE_VALUE = /(?:"(?:[^"`$]|\$(?!\())*"|'[^']*'|(?:[^\s"'`;&|$()]|\$(?!\())*)/;
+const VARIABLES = new RegExp(`(?:export\\s+)?[a-z_]\\w*=${VARIABLE_VALUE.source}(?:[ \\t]+[a-z_]\\w*=${VARIABLE_VALUE.source})*|\\$(?:env:)?\\w+\\s*=\\s*${VARIABLE_VALUE.source}`);
+const LEADS_UP = new RegExp(`^\\s*(?:${FOLDER_CHANGE.source}|${VARIABLES.source})\\s*(?:&&|;|\\n)\\s*`, 'i');
 /** @param {string} command */
 function commandWithoutLead(command) {
   let rest = command;
