@@ -3,14 +3,14 @@
 // the model response that made the call with its tokens and cost. It stays at the bottom of Compare until closed.
 // Its events are the compared session's, with secrets already hidden (compare/model.js).
 
-// the call's result, and the model response that made the call
+// the call's result (a denied call has only its denial), and the model response that made the call
 /**
  * @param {DashboardEvent[]} events
  * @param {DashboardEvent} event
  */
 function drillEventsOf(events, event) {
   const callId = event.data?.tool_use_id;
-  const result = callId ? events.find(other => (other.event === 'PostToolUse' || other.event === 'PostToolUseFailure') && other.data?.tool_use_id === callId) : null;
+  const result = callId ? events.find(other => (other.event === 'PostToolUse' || FAILED_CALL_EVENTS.has(other.event)) && other.data?.tool_use_id === callId) : null;
   const step = callId ? events.find(other => other.event === 'ModelStep' && Array.isArray(other.data?.tool_ids) && other.data.tool_ids.includes(callId)) : null;
   return { result, step };
 }
@@ -40,7 +40,7 @@ function compareDrillHtml(sessions, measures) {
   if (!events || !event) return '';
   const words = TEXT.compare, data = event.data || {};
   const { result, step } = drillEventsOf(events, event);
-  const failed = result?.event === 'PostToolUseFailure';
+  const failed = !!result && FAILED_CALL_EVENTS.has(result.event), isDenied = result?.event === 'PermissionDenied';
   const isSubagent = event.event === 'SubagentStart';
   const what = isSubagent ? TEXT.groups.agents + (data.agent_type ? ': ' + data.agent_type : '') : toolDisplayName(data.tool_name);
   const took = result?.duration_ms != null ? formatDuration(result.duration_ms) : '';
@@ -48,10 +48,10 @@ function compareDrillHtml(sessions, measures) {
   const route = turn ? `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(compareDrill.sessionId)}" data-focus-key="route-details">${escapeHtml(words.openOnRoute)}</button>` : '';
   const head = `<div class="cmp-drill-head">${compareLetterHtml(index)}<b>${escapeHtml(what)}</b>`
     + `${data.agent_id != null && !isSubagent ? `<span class="muted">${escapeHtml(words.inSubagent)}</span>` : ''}`
-    + `${failed ? `<span class="err">✕ ${escapeHtml(words.failedStep)}</span>` : ''}<span class="muted">${escapeHtml([took, formatTime(event.ts)].filter(Boolean).join(' · '))}</span>`
+    + `${failed ? `<span class="err">✕ ${escapeHtml(isDenied ? TEXT.permissionDenied : words.failedStep)}</span>` : ''}<span class="muted">${escapeHtml([took, formatTime(event.ts)].filter(Boolean).join(' · '))}</span>`
     + `<span class="grow"></span>${compareTab === 'steps' ? compareNextFailureHtml(sessions, measures, 'details') : ''}${route}<button type="button" class="cmp-x" data-compare-drill-close title="${escapeHtml(words.closeStep)}" aria-label="${escapeHtml(words.closeStep)}">×</button></div>`;
   const input = isSubagent ? fieldTableHtml(data, new Set(['agent_transcript_path'])) : toolInputHtml(data.tool_name, data.tool_input);
-  const output = isSubagent ? '' : result ? toolOutputHtml(data.tool_name, result) : `<div class="muted">${escapeHtml(words.noResultYet)}</div>`;
+  const output = isSubagent ? '' : isDenied ? outputBlockHtml(result?.data?.reason || TEXT.permissionDenied, 'err') : result ? toolOutputHtml(data.tool_name, result) : `<div class="muted">${escapeHtml(words.noResultYet)}</div>`;
   const inputSection = cardSectionHtml(escapeHtml(words.stepInput), input), outputSection = cardSectionHtml(escapeHtml(failed ? words.stepError : words.stepOutput), output);
   const body = failed ? outputSection + inputSection : inputSection + outputSection; // the error first: a long input would push it out of sight
   return `<div class="cmp-drill cmp-${index}" role="region" aria-label="${escapeHtml(what)}">${head}${drillTokensHtml(step)}<div class="cmp-drill-body">${body}</div></div>`;

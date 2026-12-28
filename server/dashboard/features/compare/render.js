@@ -515,10 +515,12 @@ function compareTurnNumbersHtml(turn, isLongest, isCostliest) {
   const words = TEXT.compare;
   /** @type {(word: string, title: string) => string} */
   const markHtml = (word, title) => ` <span class="cmp-mark" title="${escapeHtml(title)}">${escapeHtml(word)}</span>`;
-  if (!turn.stops.length && !turn.tools) return `<span class="muted">${escapeHtml(words.noWork)}</span>`;
   const cost = turn.cost === null ? '' : (turn.costPartial ? '≥ ' : '') + escapeHtml(formatUsd(turn.cost)) + (turn.costPartial ? comparePartialHtml() : '') + (isCostliest ? markHtml(words.costliestTurn, words.costliestTurnTitle) : '');
+  const worked = escapeHtml(formatDuration(workedMsOf(turn))) + (isLongest ? markHtml(words.longestTurn, words.longestTurnTitle) : '');
+  // nothing ran, but it can have taken long: a model that did not answer
+  if (!turn.stops.length && !turn.tools) return `<span class="muted">${escapeHtml(words.noWork)}</span>${workedMsOf(turn) >= 1000 ? ' · ' + worked : ''}`;
   return [
-    escapeHtml(formatDuration(workedMsOf(turn))) + (isLongest ? markHtml(words.longestTurn, words.longestTurnTitle) : ''),
+    worked,
     turn.waitMs >= 1000 ? escapeHtml(`${words.metrics.waitTime}: ${formatDuration(turn.waitMs)}`) : '',
     escapeHtml(countOf(turn.tools, 'tool')), turn.compactions ? escapeHtml(countOf(turn.compactions, 'compaction')) : '', cost,
   ].filter(Boolean).join(' · ') + (turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '');

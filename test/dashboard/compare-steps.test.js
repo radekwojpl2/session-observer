@@ -66,6 +66,26 @@ test('Next failure goes through the failed steps of every session, turn by turn,
   assert.match(next(), /no two-a/);
 });
 
+test('a denied call is a failed step: its details say why it was denied, before the input', () => {
+  const denied = [['PreToolUse', { tool_name: 'Bash', tool_use_id: 'd', tool_input: { command: 'rm all' } }], ['PermissionDenied', { tool_name: 'Bash', tool_use_id: 'd', reason: 'not <allowed> here' }]];
+  const { page, box } = openSteps([prompt('a'), ...denied, ['Stop']], [prompt('a'), call, ['Stop']]);
+  page.run('openNextFailure()');
+  page.draw();
+  const details = box.querySelector('.cmp-drill').textContent;
+  assert.match(details, /not (<|&lt;)allowed(>|&gt;) here[^]*rm all/);
+  assert.ok(details.includes(page.run('TEXT.permissionDenied')));
+  assert.ok(!details.includes(page.run('TEXT.compare.noResultYet')));
+});
+
+test('the longest turn is marked also when nothing ran in it', () => {
+  const { page } = openSteps([prompt('a'), call, ['Stop']], [prompt('a'), call, ['Stop']]);
+  const { noWork, longestTurn } = page.run('TEXT.compare');
+  const numbers = (ms, isLongest) => page.run(`compareTurnNumbersHtml({ ms: ${ms}, waitMs: 0, stops: [], tools: 0, cost: null, problems: 1 }, ${isLongest}, false)`);
+  assert.ok(numbers(600000, true).includes(noWork));
+  assert.ok(numbers(600000, true).includes('>' + longestTurn + '<'));
+  assert.ok(!numbers(0, false).includes('·'), 'no time to tell');
+});
+
 test('a failure after the turns shown first brings them all, and without a failure there is no button', () => {
   const quiet = Array.from({ length: 20 }, () => [prompt('go'), call, ['Stop']]).flat();
   const { page, box } = openSteps([...quiet, prompt('last'), ...failedCall('late'), ['Stop']], [prompt('a'), call, ['Stop']]);
