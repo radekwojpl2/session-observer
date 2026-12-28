@@ -5,7 +5,12 @@ interface PageElements {
   tools: HTMLDivElement;
   theme: HTMLDivElement;
   settingsViews: HTMLDivElement;
+  viewsOpen: HTMLButtonElement;
+  viewsClose: HTMLButtonElement;
+  viewsDialog: HTMLDialogElement;
   sessionsWrap: HTMLDivElement;
+  sessionWaits: HTMLDivElement;
+  waitNews: HTMLDivElement;
   sessionsSplit: HTMLDivElement;
   mid: HTMLDivElement;
   alt: HTMLDivElement;
@@ -18,6 +23,7 @@ interface PageElements {
   linkedTxt: HTMLSpanElement;
   verDev: HTMLSpanElement;
   filterCount: HTMLSpanElement;
+  skipToContent: HTMLButtonElement;
   linked: HTMLButtonElement;
   pause: HTMLButtonElement;
   keysHelp: HTMLButtonElement;

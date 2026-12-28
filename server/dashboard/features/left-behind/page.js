@@ -21,6 +21,7 @@ function firstRowsHtml(name, rows) {
 
 /** @param {string} text */
 const leftNoteHtml = text => `<p class="muted stg-note">${escapeHtml(text)}</p>`;
+// a section that only says there is nothing is one line
 /**
  * @param {string} name
  * @param {string} title
@@ -28,7 +29,7 @@ const leftNoteHtml = text => `<p class="muted stg-note">${escapeHtml(text)}</p>`
  * @param {string} body
  */
 const leftSectionHtml = (name, title, total, body) =>
-  `<section class="ucard vtile left-section" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
+  `<section class="ucard vtile left-section${/^<div class="none">[^<]*<\/div>$/.test(body) ? ' quiet' : ''}" data-left-section="${name}"><div class="uh"><h3 class="ut">${escapeHtml(title)}</h3> <span class="un">${escapeHtml(total)}</span></div>${body}</section>`;
 // what a section says until it was read, or when it could not be
 /**
  * @param {string | null} error

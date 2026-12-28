@@ -23,7 +23,24 @@ function initViewHover() {
   });
 }
 
+// Views… in the Settings menu opens the dialog with a switch for each view
+function initViewsDialog() {
+  const dialog = elementById('viewsDialog'), close = elementById('viewsClose');
+  close.innerHTML = iconSvg('close');
+  close.title = `${TEXT.storage.close} (Esc)`;
+  close.setAttribute('aria-label', TEXT.storage.close);
+  elementById('viewsOpen').onclick = () => {
+    elementById('settings').open = false;
+    renderSettingsViews();
+    dialog.showModal();
+  };
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || closestTo(event, '#viewsClose')) dialog.close(); // the backdrop or ×
+  });
+}
+
 function initViewClicks() {
+  initViewsDialog();
   renderSettingsViews();
   const settingsViews = elementById('settingsViews');
   if (settingsViews) {

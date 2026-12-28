@@ -4,7 +4,8 @@
 // (subagent_type), or else the oldest call that names no type. A call that started no subagent leaves the queue: one
 // refused at its prompt (PermissionDenied, or its error result read from the transcript), or one that failed.
 // A turn that stops ends its subagents, except background agents: they go on after the turn, until their own
-// SubagentStop, an interrupt or the session's end. A subagent runs in the background when its call asked for it
+// SubagentStop, an interrupt or the session's end. A StopFailure that names a subagent is that subagent's own end: its
+// turn failed, and the others and the main agent go on. A subagent runs in the background when its call asked for it
 // (run_in_background), or when its call returned while it still runs (Claude Code can start an agent in the
 // background without that flag; a foreground agent's call returns only after its SubagentStop).
 'use strict';
@@ -69,14 +70,14 @@ function trackSubagents(session, event, data) {
       description: call.description, background: call.background, started: event.ts, ended: null,
     });
     if (session.subagentList.length > SUBAGENTS_KEPT_MAX) session.subagentList.splice(0, session.subagentList.length - SUBAGENTS_KEPT_MAX);
-  } else if (event.event === 'SubagentStop' && data.agent_id != null) {
+  } else if ((event.event === 'SubagentStop' || event.event === 'StopFailure') && data.agent_id != null) {
     const subagent = session.subagentList.find(candidate => candidate.id === data.agent_id && !candidate.ended);
     if (subagent) subagent.ended = event.ts;
-  } else if (event.event === 'Stop' || event.event === 'SessionEnd' || event.event === 'Interrupt') {
-    // a turn that ends ends its subagents too, whether or not each one said so; a Stop leaves background agents
+  } else if (event.event === 'Stop' || event.event === 'StopFailure' || event.event === 'SessionEnd' || event.event === 'Interrupt') {
+    // a turn that ends ends its subagents too, whether or not each one said so; a Stop or a failure leaves background agents
     // (an interrupt is read from the transcript, late: a subagent started after it goes on)
     /** @type {(subagent: Subagent) => boolean} */
-    const ends = subagent => !subagent.ended && subagent.started <= event.ts && !(event.event === 'Stop' && subagent.background);
+    const ends = subagent => !subagent.ended && subagent.started <= event.ts && !((event.event === 'Stop' || event.event === 'StopFailure') && subagent.background);
     for (const subagent of session.subagentList) if (ends(subagent)) subagent.ended = event.ts;
     session.subagentDescriptionsWaiting = [];
   }

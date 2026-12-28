@@ -21,7 +21,27 @@ function renderVersion(version) {
   else label.removeAttribute('aria-label');
 }
 
-let lastPauseHtml = '';
+// says a new wait to a screen reader; those that waited when the page opened are only noted
+/** @type {Set<string> | null} */
+let saidWaitKeys = null;
+/** @param {DashboardSession[]} waiting */
+function announceWaits(waiting) {
+  const said = saidWaitKeys;
+  const fresh = said && waiting.filter(session => waitsOf(session).some(wait => !said.has(alertWaitKey(session, wait))));
+  if (fresh?.length) elementById('waitNews').textContent = fresh.map(session => TEXT.alerts.needsYou(sessionName(session))).join('. ');
+  if (saidWaitKeys || state.connected) saidWaitKeys = waitKeysOf(waiting);
+}
+
+// says to a screen reader that the connection was lost, and that it is back
+let saidConnectionLost = false;
+function announceConnection() {
+  const lostAt = state.connectionLostAt, lost = !!lostAt;
+  if (lost === saidConnectionLost) return;
+  saidConnectionLost = lost;
+  elementById('waitNews').textContent = lostAt ? TEXT.home.connectionLost(formatTime(lostAt)) : TEXT.home.connectionBack;
+}
+
+let lastPauseHtml = '', lastBusyHtml = '';
 function renderHeader() {
   const connection = elementById('conn'), pill = /** @type {HTMLElement} */ (connection.parentElement);
   connection.className = 'dot ' + (state.connected ? 'on' : 'bad');
@@ -30,24 +50,26 @@ function renderHeader() {
   pill.hidden = state.connected;
   // a session waiting on you is counted there, not as working
   const workingSessions = [...state.sessions.values()].filter(session => sessionActivity(session) === 'working').length;
-  const waitingOnYou = sessionsNeedingYou([...state.sessions.values()]).length;
+  const waiting = sessionsNeedingYou([...state.sessions.values()]), waitingOnYou = waiting.length;
+  announceConnection(); // before the waits: a new one matters more
+  announceWaits(waiting);
   // the working count is a number beside a dot; its tooltip says it in words
   const busy = elementById('hdrBusy');
   busy.title = TEXT.working(workingSessions);
   busy.setAttribute('aria-label', TEXT.working(workingSessions));
-  busy.innerHTML = `<span class="dot on${workingSessions ? ' busy' : ''}"></span><span class="busy-n">${workingSessions}</span>`
+  const busyHtml = `<span class="dot on${workingSessions ? ' busy' : ''}"></span><span class="busy-n">${workingSessions}</span>`
     + (waitingOnYou ? `<button class="hdr-need" data-go-home><span class="dot need"></span>${escapeHtml(TEXT.needYouN(waitingOnYou))}</button>` : '');
+  if (busyHtml !== lastBusyHtml) busy.innerHTML = lastBusyHtml = busyHtml; // (else it keeps its keyboard focus)
   // the browser tab says so too, so a wait shows from another tab
   document.title = (waitingOnYou ? `(${waitingOnYou}) ` : '') + PAGE_TITLE;
   pill.title = TEXT.connTitle + (state.lastUpdateAt ? TEXT.lastUpdate(formatTime(state.lastUpdateAt)) : '');
-  // Freeze with a pause mark; frozen, the button fills and says how many events wait
+  // Freeze is a pause mark (its name is there for screen readers); frozen, the button fills and says how many events wait
   const pause = elementById('pause');
-  const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze);
+  const pauseHtml = iconSvg(state.frozen ? 'play' : 'pause', 'ic solid') + `<span>${escapeHtml(state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze)}</span>`;
   if (pauseHtml !== lastPauseHtml) pause.innerHTML = lastPauseHtml = pauseHtml;
   pause.classList.toggle('on', state.frozen);
   pause.setAttribute('aria-pressed', String(state.frozen));
   elementById('pauseMenu').textContent = state.frozen ? TEXT.unfreeze(state.frozenEvents.length) : TEXT.freeze;
-  elementById('keysHelpMenu').textContent = TEXT.shortcuts.buttonTitle;
   renderLinkedButton(); // its label, in the language picked (features/linked)
   announceLinkedPlace(); // the session changed: the linked tabs learn it
   renderViewTabs(); // the session's views follow the selection and its name (views.js)
@@ -87,8 +109,12 @@ function initLanguageMenu() {
 // Freeze holds the live updates back; again lets them in (the button, or p)
 function toggleFrozen() {
   state.frozen = !state.frozen;
-  if (!state.frozen) {
+  if (state.frozen) holdSessions();
+  else {
+    state.frozenSessions = state.frozenAt = null;
     applyFrozenEvents();
+    if (state.eventsMissed) void loadScope();
+    state.eventsMissed = false;
     if (usageView.stale) requestUsage(); // features/usage: held back while frozen
     scheduleRender('sessions', 'mid');
   }
@@ -127,10 +153,16 @@ function initHeaderButtons() {
     storage.set(SETTING_KEYS.glass, glass.checked ? 'on' : 'off');
     applyGlass();
   };
+  // past the header and the sessions, to the view (a link would change the address, which holds the session)
+  elementById('skipToContent').onclick = () => elementById('center').focus();
+  elementById('places').setAttribute('aria-label', TEXT.viewGroups.workspace);
   elementById('pause').onclick = toggleFrozen;
   // the same in Settings, for a compact window (dashboard.html)
   elementById('pauseMenu').onclick = toggleFrozen;
-  elementById('keysHelpMenu').onclick = () => elementById('keysHelp').click();
+  elementById('keysHelpMenu').onclick = () => {
+    elementById('settings').open = false;
+    elementById('keysHelp').click();
+  };
   elementById('repoLinkMenu').href = REPO_URL;
   // the dropdown menus (Settings here, Filters in the filter bar) close on a click outside them, or on Esc, which then
   // goes no further (it does not also close the turn)
@@ -148,5 +180,5 @@ function initHeaderButtons() {
       /** @type {HTMLElement} */ (menu.querySelector('summary')).focus();
     });
   }
-  elementById('hdrBusy').onclick = event => { if (closestTo(event, '[data-go-home]')) setView('home'); };
+  elementById('hdrBusy').onclick = event => { if (closestTo(event, '[data-go-home]')) goToWaits(); };
 }

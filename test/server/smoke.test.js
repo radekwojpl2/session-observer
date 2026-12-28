@@ -640,6 +640,26 @@ test('a background subagent goes on after its turn stops, until its own Subagent
   await waitFor(async () => (await subagentsOf()).find(subagent => subagent.id === 'sub-bg').ended);
 });
 
+test("a failed subagent ends alone, and the main turn's failure ends the others except background ones", async () => {
+  const id = 'sess-failure';
+  const hook = (eventName, fields) => runHook(eventName, { hook_event_name: eventName, session_id: id, cwd: '/tmp/failure', ...fields });
+  const session = async () => (await getJson('/api/sessions')).find(s => s.id === id);
+  const stillRun = found => found.subagentList.filter(subagent => !subagent.ended).map(subagent => subagent.id);
+  hook('UserPromptSubmit', { prompt: 'review it' });
+  for (const [agentId, background] of [['fail-1', false], ['fail-2', false], ['fail-bg', true]]) {
+    hook('PreToolUse', { tool_name: 'Agent', tool_use_id: agentId + '-call', tool_input: { description: agentId, subagent_type: 'Explore', run_in_background: background } });
+    hook('SubagentStart', { agent_id: agentId, agent_type: 'Explore' });
+  }
+  // as a real session logged it: a subagent that reaches the rate limit sends a StopFailure with its own id
+  hook('StopFailure', { agent_id: 'fail-1', agent_type: 'Explore', error: 'rate_limit' });
+  const afterOne = await waitFor(async () => { const found = await session(); return found?.subagentList.find(subagent => subagent.id === 'fail-1')?.ended && found; });
+  assert.deepEqual([stillRun(afterOne), afterOne.busy], [['fail-2', 'fail-bg'], true], 'the main turn goes on');
+  hook('StopFailure', { error: 'rate_limit' });
+  const afterMain = await waitFor(async () => { const found = await session(); return found?.busy === false && found; });
+  assert.deepEqual(stillRun(afterMain), ['fail-bg']);
+  hook('SessionEnd', { reason: 'other' });
+});
+
 test('a subagent whose call returns while it runs is a background one, without run_in_background', async () => {
   const id = 'sess-async';
   const hook = (eventName, fields) => runHook(eventName, { hook_event_name: eventName, session_id: id, cwd: '/tmp/waits', ...fields });
