@@ -27,6 +27,16 @@ test('a quiet open agent whose turn runs is still working, not idle; with no ope
   assert.equal(page.run("sessionActivity(state.sessions.get('two'))"), 'inactive');
 });
 
+test('an agent known to be closed is inactive at once, though its last event is recent and its turn or a wait never ended', () => {
+  const wait = { key: 'k1', kind: 'permission', tool: 'Bash', text: 'npm test', since: ago(5000) };
+  const page = openHome([working('one'), working('two', { agentOpen: false, agentGone: true }), working('three', { agentOpen: false, agentGone: true, needsYou: [wait] })]);
+  const box = page.draw();
+  assert.match(header(box), /^1 agent running · /);
+  assert.deepEqual([number(box, 'needsYou'), number(box, 'working')], ['0', '1']);
+  assert.equal(page.run("sessionActivity(state.sessions.get('two'))"), 'inactive');
+  assert.equal(page.run("sessionActivity(state.sessions.get('three'))"), 'inactive');
+});
+
 test('a quiet open agent that asks nothing is idle, for as long as it is quiet', () => {
   const page = openHome([idle('two')]);
   const box = page.draw();

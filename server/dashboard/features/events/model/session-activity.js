@@ -7,7 +7,7 @@
 //              agent is known to be open: Home says for how long nothing happened (mission-control/activity-card.js)
 //   yourTurn — the turn is done and the session is still open: it waits for your next prompt
 //   idle     — nothing happened for LIVE_SESSION_MS, no turn or subagent runs, and its agent is open (the server knows its process: agentOpen)
-//   inactive — nothing happened for LIVE_SESSION_MS, and no open agent is known
+//   inactive — its agent is known to be closed (agentGone), or nothing happened for LIVE_SESSION_MS and no open agent is known
 //   ended    — the session ended
 // A session in any of the first four is running.
 const LIVE_SESSION_MS = 30 * 60000; // a session with an event this recent counts as live
@@ -21,7 +21,7 @@ const activityClock = session => (state.frozenAt && !session.needsYou?.length &&
 /** @param {DashboardSession} session */
 const isLive = session => activityClock(session) - Date.parse(/** @type {string} */ (session.last)) < LIVE_SESSION_MS;
 /** @param {DashboardSession} session */
-const waitsOf = session => (session.ended || !(isLive(session) || session.agentOpen) ? [] : session.needsYou || []);
+const waitsOf = session => (session.ended || session.agentGone || !(isLive(session) || session.agentOpen) ? [] : session.needsYou || []);
 
 // it asked you something and went quiet, and nobody knows whether its agent is still open
 /** @param {DashboardSession} session */
@@ -37,6 +37,7 @@ function sessionActivity(session) {
   if (session.ended) return 'ended';
   if (waitsOf(session).length) return 'needsYou';
   // A closed CLI can miss its Stop/answer hook, leaving busy or needsYou set in the log.
+  if (session.agentGone) return 'inactive';
   // Only recent activity, or an open agent, should keep a session in the live sections of Home.
   if (!isLive(session) && !session.agentOpen) return 'inactive';
   if (session.busy || runningSubagentsOf(session)) return 'working';
