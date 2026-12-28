@@ -75,6 +75,8 @@ test('a denied call is a failed step: its details say why it was denied, before 
   assert.match(details, /not (<|&lt;)allowed(>|&gt;) here[^]*rm all/);
   assert.ok(details.includes(page.run('TEXT.permissionDenied')));
   assert.ok(!details.includes(page.run('TEXT.compare.noResultYet')));
+  const { failedCalls, tools } = page.run("compareMeasureOf('one')");
+  assert.deepEqual([failedCalls, tools.Bash.failed, page.run('comparedFailures(comparedSessions(), comparedSessions().map(session => compareMeasureOf(session.id))).count')], [1, 1, 1], 'Summary and Steps count the same');
 });
 
 test('the longest turn is marked also when nothing ran in it', () => {

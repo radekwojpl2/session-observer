@@ -417,7 +417,11 @@ function measureWork(events) {
     if (TURN_END_EVENTS.has(event.event)) {
       for (const [callId, question] of questionsAsked) if (agentOfStep(question) === agentOfStep(event)) endQuestion(callId, event);
     }
-    if (event.event === 'PermissionDenied') endQuestion(data.tool_use_id, event);
+    if (event.event === 'PermissionDenied') {
+      endQuestion(data.tool_use_id, event);
+      work.failedCalls++; // as in Steps, where a denied call is a failed step
+      if (tool) toolStats(toolDisplayName(tool)).failed++;
+    }
     if (event.event === 'PermissionRequest' && QUESTION_TOOLS.has(tool)) return; // a question asks once: its call counts
     if (event.event === 'PermissionRequest' || event.event === 'Elicitation') {
       work.interventions++;
