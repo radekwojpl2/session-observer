@@ -284,7 +284,7 @@ function compareAnswerHtml(turn, session) {
   const asked = `<div class="cmp-asked" title="${escapeHtml(stripTags(turn.prompt))}">${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}</div>`;
   if (!turn.answer.trim()) return compareValueHtml(asked + `<div class="muted">${escapeHtml(turn.done ? words.noReply : words.stillWorking)}</div>`, 'cmp-answer');
   const isCut = CUT_REPLY.test(turn.answer);
-  const cut = isCut ? `<div class="cmp-cut">${escapeHtml(words.cutShort)} <button type="button" class="cmp-mini" data-compare-context="${escapeHtml(session.id)}">${escapeHtml(words.readFull)}</button></div>` : '';
+  const cut = isCut ? `<div class="cmp-cut">${escapeHtml(words.cutShort)} <button type="button" class="cmp-mini" data-compare-context="${escapeHtml(session.id)}" data-focus-key="read-full:${escapeHtml(session.id)}:${escapeHtml(turn.key)}">${escapeHtml(words.readFull)}</button></div>` : '';
   return compareValueHtml(`${asked}<div class="md cmp-md">${markdownHtml(turn.answer.replace(CUT_REPLY, ''))}</div>${cut}`, 'cmp-answer');
 }
 
@@ -477,7 +477,7 @@ function compareOpenTurnHtml(turnIndex, sessions, measures) {
   const column = (measure, index) => {
     const turn = measure?.turns[turnIndex];
     if (!turn) return compareValueHtml(compareMissingHtml(), 'cmp-steps');
-    const open = `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(sessions[index].id)}">${escapeHtml(TEXT.compare.openOnRoute)}</button>`;
+    const open = `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(sessions[index].id)}" data-focus-key="route:${escapeHtml(sessions[index].id)}:${escapeHtml(turn.key)}">${escapeHtml(TEXT.compare.openOnRoute)}</button>`;
     return compareValueHtml(`<div class="cmp-prompt">${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}</div>${turn.stops.map(stop => compareStepHtml(stop, sessions[index].id)).join('')}${open}`, 'cmp-steps');
   };
   return '<div class="cmp-l"></div>' + measures.map(column).join('');

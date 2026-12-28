@@ -56,13 +56,15 @@ function openCompareDrill(sessionId, seq) {
   if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
 }
 
-// closed, the focus goes back to the step it was opened from. From the keyboard the step comes into view too; a click
+// closed, the focus goes back to the step it was opened from, or to the open tab when that step is not drawn (another
+// tab, or its turn is closed). From the keyboard the step comes into view too; a click
 // with the mouse leaves the page where it is
 /** @param {boolean} isKeyboard */
 function closeCompareDrill(isKeyboard) {
   if (!compareDrill) return;
   const key = CSS.escape(compareStepKey(compareDrill.sessionId, compareDrill.seq));
-  viewBox().querySelector(`[data-focus-key="${key}"]`)?.focus({ preventScroll: !isKeyboard });
+  const back = viewBox().querySelector(`[data-focus-key="${key}"]`) || viewBox().querySelector('[data-compare-tab][aria-selected="true"]');
+  back?.focus({ preventScroll: !isKeyboard });
   compareDrill = null;
   markViewDirty();
 }

@@ -118,3 +118,33 @@ test('a button that goes away once used leaves the focus on a control beside it'
   click();
   assert.equal(focused(), 'open:one');
 });
+
+test("a step's details closed where the step is not drawn give the focus to the open tab", () => {
+  const { page, box, press, click, focus } = openCompare();
+  focus('turn:0:1');
+  press(' ');
+  focus('step:two:3');
+  press(' ');
+  box.querySelector('[data-compare-tab="steps"]').focus();
+  press('ArrowLeft');
+  box.querySelector('[data-compare-drill-close]').focus();
+  click(0);
+  assert.equal(page.run('compareDrill'), null);
+  assert.equal(page.document.activeElement.getAttribute('data-compare-tab'), 'answers');
+});
+
+test('every button of a turn has a key of its own, so a redraw gives the focus back to the same one', () => {
+  const { page, box, press, focus, focused } = openCompare();
+  focus('turn:0:1');
+  press(' ');
+  focus('step:two:3');
+  press(' ');
+  const keys = () => box.querySelectorAll('[data-focus-key]').map(one => one.getAttribute('data-focus-key'));
+  assert.equal(new Set(keys()).size, keys().length);
+  focus('route-details');
+  page.run('lastViewHtml = null; markViewDirty();');
+  page.draw();
+  assert.equal(focused(), 'route-details');
+  const readFull = page.run(`['x', 'y'].map(key => compareAnswerHtml({ key, prompt: 'go', done: true, answer: 'long… [+120 chars]' }, { id: 'one' }))`);
+  for (const [index, key] of ['x', 'y'].entries()) assert.match(readFull[index], new RegExp('data-focus-key="read-full:one:' + key + '"'));
+});
