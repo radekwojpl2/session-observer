@@ -158,6 +158,8 @@ How it works, with diagrams: [changes.md](changes.md).
 | 5 | Change from A | Green is better. Red is worse. When the first prompts differ, the changes are grey and no value is "best". |
 | 6 | Numbers | The outcome, the working time, the cost and the times it needed you come first. The other rows are in groups: time, work, problems, context, tokens, files. |
 
+In **Steps**, each row is a turn: its prompt, its numbers, its route, and a word when it failed, was interrupted or did not finish. "≥ … *" is a cost that leaves out steps without a price. Click a turn to see its steps. A command shows its description. Without one, it shows the command after `cd …` and the variables. When you scroll, each session's card is one line.
+
 ## Usage
 
 ![Usage](usage.jpg)

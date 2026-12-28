@@ -104,12 +104,45 @@ function handleCompareKey(event) {
 
 // The header stays at the top as Compare scrolls, showing only the sessions' cards: its top sits that far above the
 // view's top (the cards' place in it, which changes with the window's width). A control that gets the focus stops below
-// the cards, not behind them: that takes their height
+// the cards, not behind them: that takes their height.
+// Once the page has scrolled past them the cards are one line each. The header keeps its place in the page (a margin
+// makes up for the lines gone), so nothing below it jumps
 function keepCompareCardsPinned() {
-  const pinned = viewBox().querySelector('.cmp-head .cmp-pinned');
-  if (!pinned) return;
-  viewBox().style.setProperty('--cmp-stick', Math.max(0, pinned.offsetTop - 12) + 'px');
-  viewBox().style.setProperty('--cmp-cards', pinned.offsetHeight + 'px');
+  const head = viewBox().querySelector('.cmp-head'), pinned = head?.querySelector('.cmp-pinned'), scroller = head?.closest('.cmp');
+  if (!head || !pinned || !scroller) return;
+  const stick = Math.max(0, pinned.offsetTop - 12);
+  if (measuredCards.head !== head || measuredCards.width !== head.clientWidth) measureCompareCards(head, pinned);
+  viewBox().style.setProperty('--cmp-stick', stick + 'px');
+  viewBox().style.setProperty('--cmp-cards', measuredCards.height + 'px');
+  // a button that a one-line card leaves out keeps the cards whole while it has the focus
+  const isInUse = !!document.activeElement?.closest('.cmp-pinned .cmp-mini');
+  setCompactCards(head, !isInUse && measuredCards.saved > 0 && scroller.scrollTop >= stick + measuredCards.saved);
+}
+
+/** @type {{ head: HTMLElement | null, width: number, height: number, saved: number }} */
+let measuredCards = { head: null, width: 0, height: 0, saved: 0 }; // the cards' height, and how much less the header takes with one line each
+
+/**
+ * @param {HTMLElement} head
+ * @param {HTMLElement} pinned
+ */
+function measureCompareCards(head, pinned) {
+  head.style.marginBottom = '100vh'; // the page gets no shorter while it is measured, which would move its scroll
+  head.classList.remove('compact');
+  const height = pinned.offsetHeight, headHeight = head.offsetHeight;
+  head.classList.add('compact');
+  const saved = Math.max(0, headHeight - head.offsetHeight);
+  measuredCards = { head, width: head.clientWidth, height, saved };
+  setCompactCards(head, false);
+}
+
+/**
+ * @param {HTMLElement} head
+ * @param {boolean} isCompact
+ */
+function setCompactCards(head, isCompact) {
+  head.classList.toggle('compact', isCompact);
+  head.style.marginBottom = isCompact ? measuredCards.saved + 'px' : '';
 }
 
 function initCompareControls() {

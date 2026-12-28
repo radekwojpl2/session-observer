@@ -101,6 +101,31 @@ test('each turn keeps its route in short: steps, tool calls and subagents in ord
   assert.ok(turn.stops[1].thinking);
 });
 
+test("a command's line starts with what it does: its description, or the command after cd and the variables", () => {
+  const sandbox = compareSandbox();
+  const labelOf = input => {
+    sandbox.events = eventsOf('s1', [['UserPromptSubmit', { prompt: 'go' }], ['PreToolUse', { tool_name: 'Bash', tool_use_id: 'c', tool_input: input }], ['Stop', {}]]);
+    return vm.runInContext('measureSessionEvents(events, "").turns[0].stops[0].label', sandbox);
+  };
+  assert.equal(labelOf({ command: 'cd /d/app; npm test', description: 'Run the tests' }), 'Run the tests');
+  assert.equal(labelOf({ command: 'cd "/d/my app" && npm test', description: '  ' }), 'npm test');
+  assert.equal(labelOf({ command: `cd /d/app; S='C:/Users/me/tmp'; T="x y"\nnode run.js` }), 'node run.js');
+  assert.equal(labelOf({ command: 'cd /d/app' }), 'cd /d/app', 'nothing after it: the whole command');
+  assert.equal(labelOf({ command: 'N=1 npm test' }), 'N=1 npm test', 'a variable of the command itself stays');
+  assert.equal(labelOf({ command: 'OUT=$(npm test); echo $OUT' }), 'OUT=$(npm test); echo $OUT', 'a variable that runs a command stays');
+});
+
+test('a turn whose model steps are only partly priced costs at least that much', () => {
+  const sandbox = compareSandbox();
+  sandbox.events = eventsOf('s1', [
+    ['UserPromptSubmit', { prompt: 'one' }], ['ModelStep', {}, 0.5], ['ModelStep', {}], ['Stop', {}],
+    ['UserPromptSubmit', { prompt: 'two' }], ['ModelStep', {}, 0.5], ['Stop', {}],
+    ['UserPromptSubmit', { prompt: 'three' }], ['ModelStep', {}], ['Stop', {}],
+  ]);
+  const turns = vm.runInContext('measureSessionEvents(events, "").turns', sandbox);
+  assert.deepEqual(Array.from(turns, turn => [turn.cost, turn.costPartial]), [[0.5, true], [0.5, false], [null, false]]);
+});
+
 test('each value is compared with the baseline, and the best is marked where less is better', () => {
   const sandbox = compareSandbox();
   const cells = vm.runInContext(`

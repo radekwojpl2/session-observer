@@ -172,6 +172,7 @@ TRANSLATIONS.ja = (() => {
       full: 'すでに 3 つのセッションを比較中です。先に 1 つ外してください', baseline: '基準', makeBaseline: '基準にする',
       makeBaselineTitle: 'ほかのセッションをこのセッションと比べる', sameAgent: a => `${a} の再実行`, startedByOther: (p, c) => `セッション${p}がセッション${c}を起動`, differentAgents: '別々のエージェント',
       differentTasks: '同じエージェント、別のタスク', notScored: 'A との差 · タスクが異なるため、良い・悪いは示しません',
+      noWork: 'このターンでは作業なし',
       loadFailed: 'イベントを読み込めませんでした。', retry: '再試行', noTurns: 'まだターンがありません。', notLoaded: id => `セッション ${id} は読み込まれていません。`, notInLog: id => `セッション ${id} はログにありません。`,
       baselineMissing: '選んだ基準のセッションが読み込まれていないため、今は別のセッションが A です。',
       samePrompt: '最初のプロンプトが同じ', differentPrompts: '最初のプロンプトが異なる', numbers: '数値',

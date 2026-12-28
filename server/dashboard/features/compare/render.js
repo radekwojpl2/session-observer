@@ -26,6 +26,7 @@ const compareValueHtml = (html, className = '') => `<div class="cmp-v ${classNam
 /** @param {number} index */
 const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}"><span class="cap">${COMPARE_LETTERS[index]}</span></span>`;
 const compareMissingHtml = () => '<span class="muted">–</span>';
+const comparePartialHtml = () => `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>`;
 // what a tile says when it has nothing to show: its events are loading, could not be loaded, or hold none of it
 /**
  * @param {DashboardSession[]} sessions
@@ -102,6 +103,16 @@ function compareMissingSessionsHtml() {
   return `<div class="cmp-missing">${rows}${moved}${load}</div>`;
 }
 
+// a session's events could not be loaded: says so, with a button to try again
+/**
+ * @param {string} sessionId
+ * @param {'card' | 'steps'} place
+ */
+function compareLoadFailedHtml(sessionId, place) {
+  const words = TEXT.compare, id = escapeHtml(sessionId);
+  return `<div class="cmp-failed">${escapeHtml(words.loadFailed)} <button type="button" class="cmp-mini" data-compare-retry="${id}" data-focus-key="retry-${place}:${id}" data-focus-next="open:${id}">${escapeHtml(words.retry)}</button></div>`;
+}
+
 // a session's column head: its letter, baseline or the button that makes it one, what it is, and ×
 /**
  * @param {DashboardSession} session
@@ -121,7 +132,7 @@ function compareColumnHtml(session, index, sessions) {
       <div class="cmp-meta cmp-pills">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
       ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
-      ${hasCompareLoadFailed(session.id) ? `<div class="cmp-failed">${escapeHtml(words.loadFailed)} <button type="button" class="cmp-mini" data-compare-retry="${id}" data-focus-key="retry:${id}" data-focus-next="open:${id}">${escapeHtml(words.retry)}</button></div>` : ''}
+      ${hasCompareLoadFailed(session.id) ? compareLoadFailedHtml(session.id, 'card') : ''}
     </div>`;
 }
 
@@ -211,7 +222,7 @@ function compareMetricValueHtml(metric, cell, session) {
   if (metric.text) return `<b class="cmp-outcome o-${escapeHtml(cell.value)}">${escapeHtml(metric.format(/** @type {string} */ (cell.value)))}</b>`;
   // a value that leaves something out (a cost with unpriced steps) is at least that much, and marked *
   const isPartial = !!metric.partial?.(session);
-  const partial = isPartial ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '';
+  const partial = isPartial ? comparePartialHtml() : '';
   const best = cell.best ? `<span class="cmp-best">${escapeHtml(TEXT.compare.best)}</span>` : '';
   return `<b>${isPartial ? '≥ ' : ''}${escapeHtml(metric.format(/** @type {number} */ (cell.value)))}</b>${partial}${compareChangeHtml(cell, metric)}${best}`;
 }
@@ -461,7 +472,7 @@ function compareStepHtml(stop, sessionId) {
   const time = stop.failed ? '<span class="err">✕</span>' + (stop.ms != null ? ' ' + escapeHtml(formatDuration(stop.ms)) : '') : stop.ms != null ? escapeHtml(formatDuration(stop.ms)) : '';
   // a click shows the step's details (step-details/render.js)
   return `<div class="${classes} cmp-drillable" role="button" tabindex="0" aria-expanded="${compareDrill?.sessionId === sessionId && compareDrill.seq === stop.seq}" data-focus-key="${escapeHtml(compareStepKey(sessionId, stop.seq))}" data-drill="${escapeHtml(sessionId)}" data-seq="${stop.seq}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
-    + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="mono cmp-arg">${stop.again ? `<span class="cmp-again" title="${escapeHtml(TEXT.compare.readAgainTitle)}">${escapeHtml(TEXT.compare.readAgain)}</span> ` : ''}${escapeHtml(stop.argument)}</span><span class="cmp-time">${time}</span></div>`;
+    + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="${stop.label === stop.argument ? 'mono ' : ''}cmp-arg">${stop.again ? `<span class="cmp-again" title="${escapeHtml(TEXT.compare.readAgainTitle)}">${escapeHtml(TEXT.compare.readAgain)}</span> ` : ''}${stop.isPath ? comparePathHtml(stop.label) : escapeHtml(stop.label)}</span><span class="cmp-time">${time}</span></div>`;
 }
 
 /**
@@ -476,14 +487,38 @@ function compareOpenTurnHtml(turnIndex, sessions, measures) {
    */
   const column = (measure, index) => {
     const turn = measure?.turns[turnIndex];
-    if (!turn) return compareValueHtml(compareMissingHtml(), 'cmp-steps');
+    if (!turn) return compareValueHtml(measure ? compareMissingHtml() : '', 'cmp-steps');
     const open = `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(sessions[index].id)}" data-focus-key="route:${escapeHtml(sessions[index].id)}:${escapeHtml(turn.key)}">${escapeHtml(TEXT.compare.openOnRoute)}</button>`;
     return compareValueHtml(`<div class="cmp-prompt">${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}</div>${turn.stops.map(stop => compareStepHtml(stop, sessions[index].id)).join('')}${open}`, 'cmp-steps');
   };
   return '<div class="cmp-l"></div>' + measures.map(column).join('');
 }
 
-// the nth turn of each side by side: how long it worked (the bar, against the longest) and waited on you, its tool
+// how a turn ended, when that is not simply "done"
+/**
+ * @param {ComparedTurn} turn
+ * @param {boolean} isRunning
+ */
+function compareTurnStateHtml(turn, isRunning) {
+  if (turn.failed) return `<span class="err">${escapeHtml(TEXT.failedLc)}</span>`;
+  const state = turn.interrupted ? TEXT.interrupted : turn.done ? '' : isRunning ? TEXT.running : TEXT.unfinished;
+  return state && `<span class="cmp-turn-state">${escapeHtml(state)}</span>`;
+}
+
+// a turn in numbers: working time, the wait for you, tool calls, compactions, cost and problems
+/** @param {ComparedTurn} turn */
+function compareTurnNumbersHtml(turn) {
+  const words = TEXT.compare;
+  if (!turn.stops.length && !turn.tools) return `<span class="muted">${escapeHtml(words.noWork)}</span>`;
+  const cost = turn.cost === null ? '' : (turn.costPartial ? '≥ ' : '') + escapeHtml(formatUsd(turn.cost)) + (turn.costPartial ? comparePartialHtml() : '');
+  return [
+    escapeHtml(formatDuration(Math.max(0, turn.ms - turn.waitMs))),
+    turn.waitMs >= 1000 ? escapeHtml(`${words.metrics.waitTime}: ${formatDuration(turn.waitMs)}`) : '',
+    escapeHtml(countOf(turn.tools, 'tool')), turn.compactions ? escapeHtml(countOf(turn.compactions, 'compaction')) : '', cost,
+  ].filter(Boolean).join(' · ') + (turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '');
+}
+
+// the nth turn of each side by side: its prompt, how long it worked (the bar, against the longest) and waited on you, its tool
 // calls, cost and problems, and its route in short; a click opens the turn to every step of it
 /**
  * @param {DashboardSession[]} sessions
@@ -502,11 +537,15 @@ function compareTurnsHtml(sessions, measures) {
    * @param {number} index
    */
   const cellHtml = (turn, turnIndex, index) => {
+    // no events: not a session without this turn. The first row says it, with a way to load them
+    if (!measures[index]) return compareValueHtml(turnIndex ? '' : compareLoadFailedHtml(sessions[index].id, 'steps'));
     if (!turn) return compareValueHtml(compareMissingHtml());
-    const problems = turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '';
+    const isLast = turnIndex === (measures[index]?.turns.length ?? 0) - 1;
+    const state = compareTurnStateHtml(turn, isLast && isComparedSessionLive(sessions[index])), prompt = stripTags(turn.prompt).trim();
     return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-focus-key="turn:${turnIndex}:${index}" data-compare-toggle-turn="${turnIndex}"`
       + ` title="${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}">`
-      + `<span>${escapeHtml(formatDuration(workedMs(turn)))}${turn.waitMs >= 1000 ? ` · ${escapeHtml(words.metrics.waitTime)}: ${escapeHtml(formatDuration(turn.waitMs))}` : ''} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.compactions ? ' · ' + escapeHtml(countOf(turn.compactions, 'compaction')) : ''}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
+      + (prompt && !compareOpenTurns.has(turnIndex) ? `<span class="cmp-turn-prompt">${escapeHtml(shorten(prompt, TOOLTIP_PREVIEW_MAX))}</span>` : '') // (open: in full, below)
+      + `<span>${compareTurnNumbersHtml(turn)}${state ? ' · ' + state : ''}</span>`
       + compareStripHtml(turn)
       + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * workedMs(turn) / longest).toFixed(1)}%"></span></div>`;
   };

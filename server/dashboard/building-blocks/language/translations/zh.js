@@ -172,6 +172,7 @@ TRANSLATIONS.zh = (() => {
       full: '已在对比 3 个会话：请先移除一个', baseline: '基准', makeBaseline: '设为基准',
       makeBaselineTitle: '以此会话为基准衡量其他会话', sameAgent: a => `${a}，再次运行`, startedByOther: (p, c) => `会话 ${p} 启动了会话 ${c}`, differentAgents: '不同代理',
       differentTasks: '同一代理，不同任务', notScored: '相对 A 的变化 · 任务不同，因此不标记更好或更差',
+      noWork: '此轮次没有工作',
       loadFailed: '无法加载事件。', retry: '重试', noTurns: '还没有轮次。', notLoaded: id => `会话 ${id} 未加载。`, notInLog: id => `会话 ${id} 不在日志中。`,
       baselineMissing: '所选的基准会话未加载，因此暂时由另一个会话作为 A。',
       samePrompt: '第一条提示相同', differentPrompts: '第一条提示不同', numbers: '数据',
