@@ -118,15 +118,6 @@ function bigWaitHtml(wait) {
     + `${text ? `<span class="hwait-text${wait.kind === 'permission' ? ' mono' : ''}">${text}</span>` : ''}</span>`;
 }
 
-// one wait, under the session's name: what it asks, its command or question, in which subagent, since when. The text is
-// all there, over as many lines as it needs, as you decide on it; "…" when the server cut it.
-/** @param {SessionWait} wait */
-function waitHtml(wait) {
-  const text = wait.text ? `: <span class="mono">${escapeHtml(wait.text)}${wait.text.length >= WAIT_TEXT_MAX ? '…' : ''}</span>` : '';
-  return `<div class="hwait hwait-${escapeHtml(wait.kind)}">${escapeHtml(waitTitle(wait))}${text}${waitPlaceHtml(wait)}`
-    + `${wait.since ? ` · ${escapeHtml(formatAgo(wait.since))}` : ''}</div>`;
-}
-
 // the connection was lost: since when, and what to do. It stands over what waits, which may be answered by now.
 function connectionLostHtml() {
   if (!state.connectionLostAt) return '';

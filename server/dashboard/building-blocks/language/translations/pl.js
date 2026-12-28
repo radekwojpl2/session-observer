@@ -303,7 +303,7 @@ TRANSLATIONS.pl = (() => {
       firstRun: 'Nie ma jeszcze sesji. Uruchom agenta w terminalu: jego sesja pojawi się tutaj.', noWindow: 'Nie da się stąd znaleźć jego okna.',
       connectionLost: t => `Utracono połączenie z serwerem o ${t}. To, co widzisz, może być nieaktualne.`, connectionHelp: 'Trwa ponowne łączenie. Jeśli to nie pomoże, uruchom nową sesję agenta: to uruchamia serwer.', connectionBack: 'Ponownie połączono z serwerem.',
       loading: 'Wczytywanie sesji…', frozenNote: 'Zatrzymano: na żywo jest tylko to, co na Ciebie czeka',
-      running: n => `${n} ${noun('agent działa', 'agenty działają', 'agentów działa')(n)}`, noneRunning: 'Żaden agent nie działa', working: n => `${n} ${noun('pracuje', 'pracują', 'pracuje')(n)}`, partOf: (n, all) => `${n} z ${all}`, waiting: n => `${n} ${noun('czeka', 'czekają', 'czeka')(n)} na Ciebie`,
+      running: n => `${n} ${noun('agent działa', 'agenty działają', 'agentów działa')(n)}`, noneRunning: 'Żaden agent nie działa', partOf: (n, all) => `${n} z ${all}`,
       sessionsIn: (n, range) => `${n} ${noun('sesja', 'sesje', 'sesji')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sesja', 'sesje', 'sesji')(n)}`,
       waitingIn: (agent, name) => `${agent} czeka na Ciebie w „${name}”`, newest: (name, ago) => `najnowszy: ${name} · ${ago}`,
       permission: t => (t ? `Zgoda na użycie ${t}` : 'Potrzebna zgoda'), question: 'Pytanie do Ciebie', mcp: s => `${s || 'Serwer MCP'} prosi o dane`,
@@ -314,8 +314,8 @@ TRANSLATIONS.pl = (() => {
     ctxWindow: 'okno kontekstu', ctxShort: 'kont.', noSessions: 'Brak sesji w tym zakresie.',
 
     tiles: {
-      sessions: 'Sesje', turns: 'Tury', toolCalls: 'Wywołania narzędzi', modelSteps: 'Kroki modelu', problems: 'Problemy',
-      failedOrDenied: 'nieudane lub odrzucone', outputTokens: 'Tokeny wyjściowe', subagents: 'Subagenci', duration: 'Czas trwania',
+      sessions: 'Sesje', problems: 'Problemy',
+      failedOrDenied: 'nieudane lub odrzucone', outputTokens: 'Tokeny wyjściowe', duration: 'Czas trwania',
       context: 'Kontekst', tokens: 'Tokeny', cost: 'Koszt (szac.)',
     },
     costNote: 'według cen API', costPartial: 'część kroków modelu nie ma ceny, więc ich nie wliczono',

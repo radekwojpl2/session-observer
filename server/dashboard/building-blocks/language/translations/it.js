@@ -301,7 +301,7 @@ TRANSLATIONS.it = (() => {
       firstRun: 'Ancora nessuna sessione. Avvia un agente in un terminale: la sua sessione apparirà qui.', noWindow: 'Da qui non si riesce a trovare la sua finestra.',
       connectionLost: t => `Connessione al server persa alle ${t}. Quello che vedi potrebbe non essere aggiornato.`, connectionHelp: 'Nuovo tentativo in corso. Se non torna, avvia una nuova sessione di un agente: questo avvia il server.', connectionBack: 'Di nuovo connesso al server.',
       loading: 'Caricamento delle sessioni…', frozenNote: 'Bloccato: solo ciò che ti aspetta è in diretta',
-      running: n => `${n} ${noun('agente in esecuzione', 'agenti in esecuzione')(n)}`, noneRunning: 'Nessun agente in esecuzione', working: n => `${n} al lavoro`, partOf: (n, all) => `${n} di ${all}`, waiting: n => `${n} ${noun('ti aspetta', 'ti aspettano')(n)}`,
+      running: n => `${n} ${noun('agente in esecuzione', 'agenti in esecuzione')(n)}`, noneRunning: 'Nessun agente in esecuzione', partOf: (n, all) => `${n} di ${all}`,
       sessionsIn: (n, range) => `${n} ${noun('sessione', 'sessioni')(n)} · ${range}`, sessionsAll: n => `${n} ${noun('sessione', 'sessioni')(n)}`,
       waitingIn: (agent, name) => `${agent} ti aspetta in «${name}»`, newest: (name, ago) => `il più recente: ${name} · ${ago}`,
       permission: t => (t ? `Permesso di usare ${t}` : 'Serve un permesso'), question: 'Domanda per te', mcp: s => `${s || 'Un server MCP'} chiede un input`,
@@ -312,8 +312,8 @@ TRANSLATIONS.it = (() => {
     ctxWindow: 'finestra di contesto', ctxShort: 'ctx', noSessions: 'Nessuna sessione in questo periodo.',
 
     tiles: {
-      sessions: 'Sessioni', turns: 'Turni', toolCalls: 'Chiamate a strumenti', modelSteps: 'Passi del modello', problems: 'Problemi',
-      failedOrDenied: 'falliti o negati', outputTokens: 'Token in uscita', subagents: 'Subagenti', duration: 'Durata',
+      sessions: 'Sessioni', problems: 'Problemi',
+      failedOrDenied: 'falliti o negati', outputTokens: 'Token in uscita', duration: 'Durata',
       context: 'Contesto', tokens: 'Token', cost: 'Costo (stima)',
     },
     costNote: 'ai prezzi dell’API', costPartial: 'alcuni passi del modello non hanno un prezzo e sono esclusi',

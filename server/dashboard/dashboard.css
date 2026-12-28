@@ -1043,6 +1043,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .md p, .md ul, .md ol, .md pre, .md table, .md blockquote { margin: 0 0 10px; }
 .md ul, .md ol { padding-left: 1.4em; }
 .md li + li { margin-top: 3px; }
+.md li > :is(ul, ol) { margin: 3px 0 0; }
 .md .md-h { margin: 14px 0 6px; font-weight: 700; }
 .md .md-h1 { font-size: 18px; } .md .md-h2 { font-size: 16.5px; } .md .md-h3 { font-size: 15px; }
 .md code { padding: 1px 5px; border-radius: 4px; background: var(--panel-2); font: 13.5px var(--mono); }
@@ -1255,7 +1256,6 @@ h1.brand .shide svg, .dsize svg, .tools .gear { width: 16px; height: 16px; fill:
 .sect .sect-name { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
 .sess-list .card { margin-bottom: 1px; }
 .sess-list .card .name { -webkit-line-clamp: 1; }
-.sess-list .card .row1 > .agent-tag { align-self: center; }
 .place-need { min-width: 16px; padding: 0 5px; border-radius: 999px; background: var(--warn); color: var(--panel); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; }
 
 /* Details: icon buttons in its header */
@@ -1746,7 +1746,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .home {
   --h-green: #1f9d55; --h-green-ink: #14713c; --h-red-ink: #b02020; --h-amber: #a35a00; --h-amber-fill: #e8a317; --h-amber-bg: #fff1dc; --h-ended: #8b97b2; --h-sub: #8b7cf6; --h-red: #cc2f2f;
   --h-grid: rgba(20, 30, 60, .09); --h-hover: rgba(20, 30, 60, .035); --h-proj: #f4f6fa; --h-link: rgba(20, 30, 60, .3);
-  --h-live: rgba(31, 157, 85, .22); --h-ring-live: rgba(31, 157, 85, .18); --h-ring-need: rgba(232, 163, 23, .28);
+  --h-live: rgba(31, 157, 85, .22); --h-ring-need: rgba(232, 163, 23, .28);
   --h-card: rgba(255, 255, 255, .62); --h-card-rim: rgba(255, 255, 255, .8); --h-card-sh: inset 0 1px 0 #ffffff, 0 12px 32px rgba(20, 30, 60, .18);
   --h-seg-sh: 0 1px 3px rgba(20, 30, 60, .16);
 }
@@ -1790,7 +1790,7 @@ button.usess { border-top: 0; border-radius: 10px; padding: 4px 6px; margin: 0 -
 .hneeds-list { display: flex; flex-direction: column; gap: 10px; }
 .home .hneed { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0; padding: 14px 16px; border: 0; border-radius: var(--r-tile); background: var(--panel); }
 .home .hneed:hover { border: 0; background: color-mix(in srgb, var(--h-amber-fill) 7%, var(--panel)); }
-.home .hneed:hover .hopen, .hmaybe:hover .hopen { stroke: var(--text); }
+.hmaybe:hover .hopen { stroke: var(--text); }
 .hneed-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--h-amber-bg); }
 .hneed-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--h-amber); stroke-width: 1.8; stroke-linecap: round; }
 .home .hneed-open { flex: 1; min-width: min(240px, 100%); white-space: normal; overflow-wrap: anywhere; }
@@ -2094,13 +2094,10 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .swrap .filters > label.search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; outline: none; font-size: 13px; }
 .swrap .filters > label.search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .swrap .filters > label.search > .khint { position: static; transform: none; font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 6px; color: var(--muted); background: var(--key); }
-/* Range and Order: a round well with a chevron; the select itself carries the text */
-.swrap .filters > label:not(.search) { position: relative; }
-.swrap .filters > label:not(.search)::after, .hsel::after, .filters .hmenu-box label:has(select)::after {
+/* a select in the filters: a round well with a chevron; the select itself carries the text */
+.hsel::after, .filters .hmenu-box label:has(select)::after {
   content: ''; position: absolute; right: 9px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; pointer-events: none;
   background: var(--muted); -webkit-mask: var(--lg-chev) center / contain no-repeat; mask: var(--lg-chev) center / contain no-repeat; }
-.swrap .filters > label > select { -webkit-appearance: none; appearance: none; height: 28px; padding: 0 22px 0 10px; border: 0; border-radius: 999px;
-  background: var(--well); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; }
 .swrap .filters .hmenu > summary { width: 100%; height: 28px; gap: 5px; justify-content: center; padding: 0 8px; border: 0; border-radius: 999px; background: var(--well); font-size: 12px; }
 .swrap .filters .hmenu > summary .ic { width: 12px; height: 12px; stroke-width: 2.4; }
 .swrap .filters .hmenu[open] > summary { background: var(--lg-sel); }
@@ -2142,7 +2139,6 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 .sess-list .card .row1 { flex: 1; min-width: 0; align-items: center; gap: 7px; line-height: 18px; }
 .sess-list .card .name { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 .sess-list .card.sel .name { font-weight: 600; }
-.sess-list .card .row1 > .agent-tag { flex: none; padding: 0; border: 0; background: none; font-size: 11px; font-weight: 600; line-height: 1; }
 /* the state dot: needs you (amber, ringed, blinking), working (green), your turn (a green ring), inactive
    (grey), ended (a hollow ring) */
 .sess-list .card .row1 > .dot { width: 7px; height: 7px; margin: 0; background: var(--muted); box-shadow: none; }
@@ -2500,8 +2496,6 @@ a.vchip:hover { text-decoration: underline; }
 .swrap .filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .swrap .filters > .search { order: 1; flex: 1 1 55%; min-width: 0; }
 .swrap .filters > #filterMenu { order: 2; flex: none; align-self: center; }
-.swrap .filters > label:has(#range) { order: 3; flex: 1 1 40%; min-width: 0; }
-.swrap .filters > label:has(#sessionOrder) { order: 4; flex: 1 1 40%; min-width: 0; }
 .swrap .filters #q { text-overflow: ellipsis; }
 .swrap .filters #q::placeholder { color: var(--muted); opacity: 1; }
 
@@ -2594,7 +2588,6 @@ a.vrow { color: inherit; }
   .topbar .views { min-width: 0; max-width: 100%; margin-left: 0; }
   .topbar .tools { flex-wrap: wrap; max-width: 100%; }
   .home .home-heading { flex-wrap: wrap; }
-  .home .hneed > .hopen { display: none; }
 }
 /* the first Tab stop: past the header and the sessions, seen only while it has the focus */
 .skip { position: fixed; top: 10px; left: 50%; z-index: 100; padding: 10px 18px; border: 0; border-radius: 999px; background: #2f62f0; color: #ffffff; font: inherit; font-weight: 600; transform: translate(-50%, -80px); }

@@ -299,7 +299,7 @@ TRANSLATIONS.ja = (() => {
       firstRun: 'セッションはまだありません。ターミナルでエージェントを起動すると、そのセッションがここに表示されます。', noWindow: 'ここからはウィンドウを見つけられません。',
       connectionLost: t => `${t} にサーバーとの接続が切れました。表示が古い可能性があります。`, connectionHelp: '再接続しています。戻らない場合は、新しいエージェントのセッションを開始するとサーバーが起動します。', connectionBack: 'サーバーに再接続しました。',
       loading: 'セッションを読み込み中…', frozenNote: '一時停止中: 対応待ちだけがライブです',
-      running: n => `実行中のエージェント ${n} 件`, noneRunning: '実行中のエージェントはありません', working: n => `作業中 ${n} 件`, partOf: (n, all) => `${all} 件中 ${n} 件`, waiting: n => `対応待ち ${n} 件`,
+      running: n => `実行中のエージェント ${n} 件`, noneRunning: '実行中のエージェントはありません', partOf: (n, all) => `${all} 件中 ${n} 件`,
       sessionsIn: (n, range) => `${range}のセッション ${n} 件`, sessionsAll: n => `セッション ${n} 件`,
       waitingIn: (agent, name) => `${agent} が「${name}」で対応を待っています`, newest: (name, ago) => `最新: ${name} · ${ago}`,
       permission: t => (t ? `${t} の使用許可` : '許可が必要'), question: 'あなたへの質問', mcp: s => `${s || 'MCP サーバー'} が入力を求めています`,
@@ -310,8 +310,8 @@ TRANSLATIONS.ja = (() => {
     ctxWindow: 'コンテキストウィンドウ', ctxShort: 'ctx', noSessions: 'この期間のセッションはありません。',
 
     tiles: {
-      sessions: 'セッション', turns: 'ターン', toolCalls: 'ツール呼び出し', modelSteps: 'モデルステップ', problems: '問題',
-      failedOrDenied: '失敗または拒否', outputTokens: '出力トークン', subagents: 'サブエージェント', duration: '所要時間',
+      sessions: 'セッション', problems: '問題',
+      failedOrDenied: '失敗または拒否', outputTokens: '出力トークン', duration: '所要時間',
       context: 'コンテキスト', tokens: 'トークン', cost: 'コスト (推定)',
     },
     costNote: 'API 料金で計算', costPartial: '価格が不明なモデルステップは含まれていません',

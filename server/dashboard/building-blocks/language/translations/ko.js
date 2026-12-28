@@ -299,7 +299,7 @@ TRANSLATIONS.ko = (() => {
       firstRun: '아직 세션이 없습니다. 터미널에서 에이전트를 시작하면 세션이 여기에 표시됩니다.', noWindow: '여기서는 창을 찾을 수 없습니다.',
       connectionLost: t => `${t}에 서버 연결이 끊겼습니다. 표시된 내용이 최신이 아닐 수 있습니다.`, connectionHelp: '다시 연결하는 중입니다. 계속 끊겨 있으면 새 에이전트 세션을 시작하세요. 그러면 서버가 시작됩니다.', connectionBack: '서버에 다시 연결되었습니다.',
       loading: '세션을 불러오는 중…', frozenNote: '멈춤: 내 응답이 필요한 항목만 실시간입니다',
-      running: n => `실행 중인 에이전트 ${n}개`, noneRunning: '실행 중인 에이전트 없음', working: n => `작업 중 ${n}개`, partOf: (n, all) => `${all}개 중 ${n}개`, waiting: n => `내 응답 필요 ${n}개`,
+      running: n => `실행 중인 에이전트 ${n}개`, noneRunning: '실행 중인 에이전트 없음', partOf: (n, all) => `${all}개 중 ${n}개`,
       sessionsIn: (n, range) => `${range} 세션 ${n}개`, sessionsAll: n => `세션 ${n}개`,
       waitingIn: (agent, name) => `${agent}이(가) “${name}”에서 내 응답을 기다립니다`, newest: (name, ago) => `최신: ${name} · ${ago}`,
       permission: t => (t ? `${t} 사용 권한` : '권한 필요'), question: '나에게 온 질문', mcp: s => `${s || 'MCP 서버'}가 입력을 요청함`,
@@ -310,8 +310,8 @@ TRANSLATIONS.ko = (() => {
     ctxWindow: '컨텍스트 창', ctxShort: 'ctx', noSessions: '이 기간에는 세션이 없습니다.',
 
     tiles: {
-      sessions: '세션', turns: '턴', toolCalls: '도구 호출', modelSteps: '모델 단계', problems: '문제',
-      failedOrDenied: '실패 또는 거부', outputTokens: '출력 토큰', subagents: '서브에이전트', duration: '소요 시간',
+      sessions: '세션', problems: '문제',
+      failedOrDenied: '실패 또는 거부', outputTokens: '출력 토큰', duration: '소요 시간',
       context: '컨텍스트', tokens: '토큰', cost: '비용 (추정)',
     },
     costNote: 'API 가격 기준', costPartial: '가격이 없는 모델 단계는 빠져 있습니다',

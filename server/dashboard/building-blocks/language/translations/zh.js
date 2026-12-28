@@ -299,7 +299,7 @@ TRANSLATIONS.zh = (() => {
       firstRun: '还没有会话。在终端中启动一个代理，它的会话就会显示在这里。', noWindow: '从这里找不到它的窗口。',
       connectionLost: t => `${t} 与服务器的连接已断开。显示的内容可能不是最新的。`, connectionHelp: '正在重试。如果一直断开，请启动一个新的代理会话：这会启动服务器。', connectionBack: '已重新连接到服务器。',
       loading: '正在加载会话…', frozenNote: '已冻结：只有等你处理的内容是实时的',
-      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', working: n => `${n} 个工作中`, partOf: (n, all) => `${n}/${all}`, waiting: n => `${n} 个等你处理`,
+      running: n => `${n} 个代理运行中`, noneRunning: '没有正在运行的代理', partOf: (n, all) => `${n}/${all}`,
       sessionsIn: (n, range) => `${range}共 ${n} 个会话`, sessionsAll: n => `${n} 个会话`,
       waitingIn: (agent, name) => `${agent} 在“${name}”中等你处理`, newest: (name, ago) => `最新：${name} · ${ago}`,
       permission: t => (t ? `请求使用 ${t} 的权限` : '需要权限'), question: '给你的问题', mcp: s => `${s || 'MCP 服务器'} 请求输入`,
@@ -310,8 +310,8 @@ TRANSLATIONS.zh = (() => {
     ctxWindow: '上下文窗口', ctxShort: '上下文', noSessions: '此时间范围内没有会话。',
 
     tiles: {
-      sessions: '会话', turns: '轮次', toolCalls: '工具调用', modelSteps: '模型步骤', problems: '问题',
-      failedOrDenied: '失败或被拒绝', outputTokens: '输出 token', subagents: '子代理', duration: '时长',
+      sessions: '会话', problems: '问题',
+      failedOrDenied: '失败或被拒绝', outputTokens: '输出 token', duration: '时长',
       context: '上下文', tokens: 'Token', cost: '成本（估算）',
     },
     costNote: '按 API 价格计算', costPartial: '部分模型步骤没有价格，未计入',

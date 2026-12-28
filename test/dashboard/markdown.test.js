@@ -22,7 +22,27 @@ test('paragraphs, headings, and inline code, bold, italic and links', () => {
 
 test('bullet and numbered lists, with nested and wrapped items', () => {
   assert.equal(markdown('- one\n  - nested\n- two\n  carried on\n\n1. first\n2. second'),
-    '<ul><li>one</li><li style="margin-left:1.2em">nested</li><li>two carried on</li></ul><ol><li>first</li><li>second</li></ol>');
+    '<ul><li>one<ul><li>nested</li></ul></li><li>two carried on</li></ul><ol><li>first</li><li>second</li></ol>');
+});
+
+test('a numbered list keeps the numbers the agent wrote', () => {
+  assert.equal(markdown('1. a\n\n2. b\n\n3. c'), '<ol><li>a</li><li>b</li><li>c</li></ol>', 'empty lines between the items');
+  assert.equal(markdown('1. a\n   - x\n   - y\n2. b'), '<ol><li>a<ul><li>x</li><li>y</li></ul></li><li>b</li></ol>', 'bullets inside do not count');
+  assert.equal(markdown('1. a\n\n```\nx\n```\n\n2. b'), '<ol><li>a</li></ol><pre>x</pre><ol start="2"><li>b</li></ol>', 'code between the items');
+  assert.equal(markdown('1. a\n3. c'), '<ol><li>a</li><li value="3">c</li></ol>', 'a number left out');
+  assert.equal(markdown('1. a\n1. b'), '<ol><li>a</li><li>b</li></ol>', 'the same number again counts on');
+  assert.equal(markdown('- a\n    1. x\n  - y\n- b'), '<ul><li>a<ol><li>x</li></ol><ul><li>y</li></ul></li><li>b</li></ul>', 'back to a depth between two');
+  assert.equal(markdown('1. a\n\ntext'), '<ol><li>a</li></ol><p>text</p>');
+});
+
+test('very deep quotes and lists do not end the page', () => {
+  const quote = markdown('>'.repeat(50000) + ' deep');
+  assert.equal(quote.match(/<blockquote>/g).length, 8);
+  assert.ok(quote.includes('<p>deep</p>'));
+  const list = markdown(Array.from({ length: 3000 }, (_, depth) => ' '.repeat(depth * 2) + '- x').join('\n'));
+  assert.equal(list.match(/<ul>/g).length, 8);
+  assert.equal(list.match(/<li>/g).length, 3000);
+  assert.equal(list.match(/<\/li>/g).length, 3000);
 });
 
 test('fenced code is kept as it is, and escaped', () => {

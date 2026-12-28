@@ -2,8 +2,7 @@
 // Session Observer dashboard — Markdown as the agents write it, made readable: headings, bullet and numbered lists,
 // fenced code, tables, quotes, `code`, **bold**, *italic*, and [links](…) shown as their text (the page opens
 // nothing). Everything is escaped first; only these tags are added. Its names start with markdown or MD_: every dashboard
-// script shares one global scope. Its names start with markdown / MD_: every
-// dashboard script shares one global scope.
+// script shares one global scope.
 
 /** @type {(text: string) => string} */
 function inlineMarkdownHtml(text) {
@@ -14,6 +13,7 @@ function inlineMarkdownHtml(text) {
     .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, '<u title="$2">$1</u>');
 }
 
+const MD_DEPTH_MAX = 8; // lists in lists, and quotes in quotes
 const MD_FENCE = /^\s*(```|~~~)/;
 const MD_HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const MD_LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
@@ -35,29 +35,59 @@ function markdownTableHtml(rows) {
   return `<table><thead>${row(head, 'th')}</thead><tbody>${body.map(cells => row(cells, 'td')).join('')}</tbody></table>`;
 }
 
-// a list's items, each with how deep it is (2 spaces a level), and the lines that carry it on
+// a list: its items, also after an empty line, and the lines that carry an item on. An item 2 spaces or more deeper
+// starts a list inside the item above it. Numbers show as the agent wrote them, as a reply can point at one ("option 2");
+// a number that does not go up (1. 1. 1.) counts on from the one before.
 /** @type {(lines: string[], start: number) => { html: string, next: number }} */
 function markdownListHtml(lines, start) {
-  const ordered = /\d/.test(/** @type {RegExpMatchArray} */ (lines[start].match(MD_LIST_ITEM))[2]);
+  /** @type {{ indent: number, number: number | null, text: string }[]} */
   const items = [];
   let index = start;
   while (index < lines.length) {
     const item = lines[index].match(MD_LIST_ITEM);
     if (item) {
-      items.push({ depth: Math.floor(item[1].replace(/\t/g, '  ').length / 2), text: item[3] });
-    } else if (/^\s{2,}\S/.test(lines[index]) && items.length) {
+      items.push({ indent: item[1].replace(/\t/g, '  ').length, number: /\d/.test(item[2]) ? parseInt(item[2], 10) : null, text: item[3] });
+    } else if (!lines[index].trim()) {
+      let after = index;
+      while (after < lines.length && !lines[after].trim()) after++;
+      if (after === lines.length || !MD_LIST_ITEM.test(lines[after])) break;
+      index = after;
+      continue;
+    } else if (/^\s{2,}\S/.test(lines[index]) && lines[index - 1].trim()) {
       items[items.length - 1].text += ' ' + lines[index].trim(); // a wrapped item
     } else break;
     index++;
   }
-  const tag = ordered ? 'ol' : 'ul';
-  const html = `<${tag}>${items.map(item => `<li${item.depth ? ` style="margin-left:${item.depth * 1.2}em"` : ''}>${inlineMarkdownHtml(item.text)}</li>`).join('')}</${tag}>`;
+  /** @type {{ indent: number, tag: string, last: number }[]} */
+  const open = []; // the lists open now, the innermost last
+  let html = '';
+  const closeList = () => { html += `</li></${open.pop()?.tag}>`; };
+  for (const { indent, number, text } of items) {
+    const tag = number === null ? 'ul' : 'ol';
+    while (open.length > 1 && indent < open[open.length - 1].indent) closeList();
+    let list = open[open.length - 1];
+    const starts = !list || (indent >= list.indent + 2 && open.length < MD_DEPTH_MAX);
+    if (!starts && list.tag !== tag) closeList();
+    else if (!starts) html += '</li>';
+    if (starts || list.tag !== tag) {
+      list = { indent, tag, last: number === null ? 0 : number - 1 };
+      open.push(list);
+      html += number === null || number === 1 ? `<${tag}>` : `<ol start="${number}">`;
+    }
+    const shown = number !== null && number > list.last ? number : list.last + 1;
+    html += (number === null || shown === list.last + 1 ? '<li>' : `<li value="${shown}">`) + inlineMarkdownHtml(text);
+    list.last = shown;
+  }
+  while (open.length) closeList();
   return { html, next: index };
 }
 
 /** @type {(source: unknown) => string} */
-function markdownHtml(source) {
-  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
+const markdownHtml = source => markdownBlocksHtml(String(source ?? '').replace(/\r\n?/g, '\n').split('\n'), 0);
+
+// the blocks of a text, or of a quote in it. Quotes nest to MD_DEPTH_MAX: a line of thousands of > must not end the page
+/** @type {(lines: string[], depth: number) => string} */
+function markdownBlocksHtml(lines, depth) {
   const html = [];
   let index = 0;
   while (index < lines.length) {
@@ -83,7 +113,8 @@ function markdownHtml(source) {
     } else if (MD_QUOTE.test(line)) {
       const quoted = [];
       for (; index < lines.length && MD_QUOTE.test(lines[index]); index++) quoted.push(/** @type {RegExpMatchArray} */ (lines[index].match(MD_QUOTE))[1]);
-      html.push(`<blockquote>${markdownHtml(quoted.join('\n'))}</blockquote>`);
+      const inner = depth + 1 < MD_DEPTH_MAX ? quoted : quoted.map(text => text.replace(/^[\s>]+/, ''));
+      html.push(`<blockquote>${markdownBlocksHtml(inner, depth + 1)}</blockquote>`);
     } else if (MD_RULE.test(line)) {
       html.push('<hr>');
       index++;

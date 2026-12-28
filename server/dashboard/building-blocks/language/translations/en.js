@@ -308,7 +308,7 @@ const ENGLISH_TEXT = (() => {
       firstRun: 'No sessions yet. Start an agent in a terminal: its session shows up here.', noWindow: 'Its window cannot be found from here.',
       connectionLost: t => `Connection to the server lost at ${t}. What you see may be out of date.`, connectionHelp: 'Trying again. If it stays lost, start a new agent session: that starts the server.', connectionBack: 'Connected to the server again.',
       loading: 'Loading the sessions…', frozenNote: 'Frozen: only what needs you is live',
-      running: n => `${n} ${noun('agent', 'agents')(n)} running`, noneRunning: 'No agent running', working: n => `${n} working`, partOf: (n, all) => `${n} of ${all}`, waiting: n => `${n} waiting for you`,
+      running: n => `${n} ${noun('agent', 'agents')(n)} running`, noneRunning: 'No agent running', partOf: (n, all) => `${n} of ${all}`,
       sessionsIn: (n, range) => `${n} ${noun('session', 'sessions')(n)} in the ${range}`, sessionsAll: n => `${n} ${noun('session', 'sessions')(n)}`,
       waitingIn: (agent, name) => `${agent} is waiting for you in “${name}”`, newest: (name, ago) => `newest: ${name} · ${ago}`,
       permission: t => (t ? `Permission to use ${t}` : 'Permission needed'), question: 'Question for you', mcp: s => `${s || 'An MCP server'} asks for input`,
@@ -320,8 +320,8 @@ const ENGLISH_TEXT = (() => {
 
     // overview
     tiles: {
-      sessions: 'Sessions', turns: 'Turns', toolCalls: 'Tool calls', modelSteps: 'Model steps', problems: 'Problems',
-      failedOrDenied: 'failed or denied', outputTokens: 'Output tokens', subagents: 'Subagents', duration: 'Duration',
+      sessions: 'Sessions', problems: 'Problems',
+      failedOrDenied: 'failed or denied', outputTokens: 'Output tokens', duration: 'Duration',
       context: 'Context', tokens: 'Tokens', cost: 'Cost (est.)',
     },
     costNote: 'at API prices', costPartial: 'some model steps have no price, so they are left out',
