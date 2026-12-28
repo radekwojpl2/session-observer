@@ -135,12 +135,10 @@ function selectedRangeLabel() {
 const agentBadgeHtml = (agent, className) =>
   `<span class="${className} agent-${agentKey(agent)}">${escapeHtml(agentName(agent))}</span>`;
 
-// the same in little room: the first two letters of its name, in its colour
+// the same in little room: the agent's short name ("Claude"), in its colour; the full name on hover
 /** @param {string | undefined} agent */
-function agentMarkHtml(agent) {
-  const name = agentShortName(agent), mark = name.slice(0, 1).toUpperCase() + name.slice(1, 2);
-  return `<span class="agent-mark agent-${agentKey(agent)}" role="img" aria-label="${escapeHtml(agentName(agent))}" title="${escapeHtml(agentName(agent))}">${escapeHtml(mark)}</span>`;
-}
+const agentMarkHtml = agent =>
+  `<span class="agent-mark agent-${agentKey(agent)}" role="img" aria-label="${escapeHtml(agentName(agent))}" title="${escapeHtml(agentName(agent))}">${escapeHtml(agentShortName(agent))}</span>`;
 
 /** @param {DashboardSession} session */
 function sessionChipsHtml(session) {
