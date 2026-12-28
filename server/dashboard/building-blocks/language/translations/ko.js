@@ -180,6 +180,7 @@ TRANSLATIONS.ko = (() => {
       files: '파일', noFiles: '읽거나 편집한 파일이 없습니다.', filesHint: (edited, read, all) => `편집 ${edited}개 · 읽기만 ${read}개 · 모든 세션에서 ${all}개`,
       fileEdited: '편집', fileRead: '읽기', showAllFiles: n => `파일 ${n}개 모두 보기`,
       turnsTitle: '턴별 비교', turnsHint: '점 = 턴의 경로: ● 도구 호출, ◇ 모델 단계, ■ 하위 에이전트 · 턴을 클릭하면 모든 단계를 볼 수 있습니다', openOnRoute: '경로에서 열기', readAgain: '다시 읽음', readAgainTitle: '압축 전에 읽은 파일을 압축 후 다시 읽었습니다', readAgainAfter: n => `압축 후 다시 읽은 파일: ${n}`, expandAll: '모두 열기', collapseAll: '모두 닫기', showAllTurns: n => `${n}개 턴 모두 보기`, inSubagent: '하위 에이전트 안', turnN: n => `${n}번째 턴`,
+      numberGroups: { time: '시간', work: '작업', problems: '문제', context: '컨텍스트', tokens: '토큰', files: '파일' },
       metrics: { activeTime: '작업 시간', cost: '비용 (추정)', span: '첫 이벤트부터 마지막 이벤트까지', turns: '턴', modelSteps: '모델 단계', toolCalls: '도구 호출', toolTime: '도구 사용 시간', problems: '문제', subagents: '하위 에이전트', inputTokens: '입력 토큰', outputTokens: '출력 토큰', context: '사용한 컨텍스트', filesEdited: '편집한 파일', filesRead: '읽은 파일', commands: '셸 명령', outcome: '결과', waitTime: '응답 대기', failedCalls: '실패한 도구 호출', retries: '재시도', interventions: '사용자가 필요했던 횟수', compactions: '컨텍스트 압축', compactingTime: '압축에 걸린 시간', contextFreed: '확보한 컨텍스트', readAgain: '다시 읽은 파일', cacheRead: '캐시 읽기 (토큰)', cacheWrite: '캐시 쓰기 (토큰)', linesAdded: '추가한 줄', linesRemoved: '삭제한 줄' },
       setup: '설정', setupHint: '각 세션이 시작할 때의 설정 · 호박색 = A와 다름',
       setupRows: { prompt: '첫 프롬프트', model: '모델', effort: '추론 강도', permission: '권한 모드', instructions: '지침 파일', skills: '사용한 스킬', mcp: '사용한 MCP 서버' },

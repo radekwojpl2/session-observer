@@ -156,6 +156,7 @@ How it works, with diagrams: [changes.md](changes.md).
 | 3 | Tabs | Summary, answers and steps. |
 | 4 | Amber edge | A setting that is not the same as in A. |
 | 5 | Change from A | Green is better. Red is worse. When the first prompts differ, the changes are grey and no value is "best". |
+| 6 | Numbers | The outcome, the working time, the cost and the times it needed you come first. The other rows are in groups: time, work, problems, context, tokens, files. |
 
 ## Usage
 
