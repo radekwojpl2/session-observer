@@ -172,6 +172,8 @@ TRANSLATIONS.ja = (() => {
       full: 'すでに 3 つのセッションを比較中です。先に 1 つ外してください', baseline: '基準', makeBaseline: '基準にする',
       makeBaselineTitle: 'ほかのセッションをこのセッションと比べる', sameAgent: a => `${a} の再実行`, startedByOther: (p, c) => `セッション${p}がセッション${c}を起動`, differentAgents: '別々のエージェント',
       differentTasks: '同じエージェント、別のタスク', notScored: 'A との差 · タスクが異なるため、良い・悪いは示しません',
+      longestTurn: '最長', longestTurnTitle: 'このセッションで最も長いターン（あなたを待った時間を除く）', costliestTurn: '最高額', costliestTurnTitle: 'このセッションで最も費用がかかったターン',
+      nextFailure: '次の失敗', nextFailureTitle: '次に失敗したステップを開く（全セッションが対象）', failureOf: (n, all) => `失敗 ${n} / ${all}`,
       noWork: 'このターンでは作業なし',
       loadFailed: 'イベントを読み込めませんでした。', retry: '再試行', noTurns: 'まだターンがありません。', notLoaded: id => `セッション ${id} は読み込まれていません。`, notInLog: id => `セッション ${id} はログにありません。`,
       baselineMissing: '選んだ基準のセッションが読み込まれていないため、今は別のセッションが A です。',

@@ -174,6 +174,8 @@ TRANSLATIONS.it = (() => {
       full: 'Si stanno già confrontando 3 sessioni: togline prima una', baseline: 'riferimento', makeBaseline: 'usa come riferimento',
       makeBaselineTitle: 'Misura le altre sessioni rispetto a questa', sameAgent: a => `${a}, eseguito di nuovo`, startedByOther: (p, c) => `La sessione ${p} ha avviato la sessione ${c}`, differentAgents: 'Agenti diversi',
       differentTasks: 'Stesso agente, attività diverse', notScored: 'variazione rispetto ad A · attività diverse: niente è segnato come migliore o peggiore',
+      longestTurn: 'il più lungo', longestTurnTitle: 'Il turno più lungo di questa sessione, senza il tempo in attesa della tua risposta', costliestTurn: 'il più costoso', costliestTurnTitle: 'Il turno più costoso di questa sessione',
+      nextFailure: 'Errore successivo', nextFailureTitle: 'Apri il prossimo passo non riuscito, di qualsiasi sessione', failureOf: (n, all) => `errore ${n} di ${all}`,
       noWork: 'nessun lavoro in questo turno',
       loadFailed: 'Impossibile caricare gli eventi.', retry: 'Riprova', noTurns: 'Ancora nessun turno.', notLoaded: id => `La sessione ${id} non è caricata.`, notInLog: id => `La sessione ${id} non è nel registro.`,
       baselineMissing: 'La sessione di riferimento scelta non è caricata, quindi per ora A è un’altra sessione.',

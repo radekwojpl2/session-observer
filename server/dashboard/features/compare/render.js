@@ -506,16 +506,40 @@ function compareTurnStateHtml(turn, isRunning) {
 }
 
 // a turn in numbers: working time, the wait for you, tool calls, compactions, cost and problems
-/** @param {ComparedTurn} turn */
-function compareTurnNumbersHtml(turn) {
+/**
+ * @param {ComparedTurn} turn
+ * @param {boolean} isLongest
+ * @param {boolean} isCostliest
+ */
+function compareTurnNumbersHtml(turn, isLongest, isCostliest) {
   const words = TEXT.compare;
-  if (!turn.stops.length && !turn.tools) return `<span class="muted">${escapeHtml(words.noWork)}</span>`;
-  const cost = turn.cost === null ? '' : (turn.costPartial ? '≥ ' : '') + escapeHtml(formatUsd(turn.cost)) + (turn.costPartial ? comparePartialHtml() : '');
+  /** @type {(word: string, title: string) => string} */
+  const markHtml = (word, title) => ` <span class="cmp-mark" title="${escapeHtml(title)}">${escapeHtml(word)}</span>`;
+  const cost = turn.cost === null ? '' : (turn.costPartial ? '≥ ' : '') + escapeHtml(formatUsd(turn.cost)) + (turn.costPartial ? comparePartialHtml() : '') + (isCostliest ? markHtml(words.costliestTurn, words.costliestTurnTitle) : '');
+  const worked = escapeHtml(formatDuration(workedMsOf(turn))) + (isLongest ? markHtml(words.longestTurn, words.longestTurnTitle) : '');
+  // nothing ran, but it can have taken long: a model that did not answer
+  if (!turn.stops.length && !turn.tools) return `<span class="muted">${escapeHtml(words.noWork)}</span>${workedMsOf(turn) >= 1000 ? ' · ' + worked : ''}`;
   return [
-    escapeHtml(formatDuration(Math.max(0, turn.ms - turn.waitMs))),
+    worked,
     turn.waitMs >= 1000 ? escapeHtml(`${words.metrics.waitTime}: ${formatDuration(turn.waitMs)}`) : '',
     escapeHtml(countOf(turn.tools, 'tool')), turn.compactions ? escapeHtml(countOf(turn.compactions, 'compaction')) : '', cost,
   ].filter(Boolean).join(' · ') + (turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '');
+}
+
+// opens the next failed step of any session; none when no step failed. In a step's details it says which failure is
+// open, and goes away when there is no other
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ * @param {'turns' | 'details'} place
+ */
+function compareNextFailureHtml(sessions, measures, place) {
+  const words = TEXT.compare, failures = comparedFailures(sessions, measures);
+  if (!failures.count) return '';
+  const isInDetails = place === 'details';
+  const position = isInDetails && failures.place ? `<span class="muted">${escapeHtml(words.failureOf(failures.place, failures.count))}</span>` : '';
+  if (isInDetails && failures.place && failures.count === 1) return position;
+  return `${position}<button type="button" class="cmp-mini" data-compare-next-failure data-focus-key="next-failure-${place}" title="${escapeHtml(words.nextFailureTitle)}">${escapeHtml(words.nextFailure)}${isInDetails ? '' : ` (${failures.count})`}</button>`;
 }
 
 // the nth turn of each side by side: its prompt, how long it worked (the bar, against the longest) and waited on you, its tool
@@ -528,9 +552,8 @@ function compareTurnsHtml(sessions, measures) {
   const words = TEXT.compare;
   const count = Math.max(0, ...measures.map(measure => measure?.turns.length || 0));
   if (!count || isCompareLoading(sessions, measures)) return compareCardHtml(escapeHtml(words.turnsTitle), '', compareNothingHtml(sessions, measures, words.noTurns));
-  /** @param {ComparedTurn} turn */
-  const workedMs = turn => Math.max(0, turn.ms - turn.waitMs);
-  const longest = Math.max(1, ...measures.flatMap(measure => (measure ? measure.turns.map(workedMs) : [])));
+  const longest = Math.max(1, ...measures.flatMap(measure => (measure ? measure.turns.map(workedMsOf) : [])));
+  const standouts = measures.map(measure => standoutTurns(measure?.turns || []));
   /**
    * @param {ComparedTurn | undefined} turn
    * @param {number} turnIndex
@@ -545,16 +568,16 @@ function compareTurnsHtml(sessions, measures) {
     return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-focus-key="turn:${turnIndex}:${index}" data-compare-toggle-turn="${turnIndex}"`
       + ` title="${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}">`
       + (prompt && !compareOpenTurns.has(turnIndex) ? `<span class="cmp-turn-prompt">${escapeHtml(shorten(prompt, TOOLTIP_PREVIEW_MAX))}</span>` : '') // (open: in full, below)
-      + `<span>${compareTurnNumbersHtml(turn)}${state ? ' · ' + state : ''}</span>`
+      + `<span>${compareTurnNumbersHtml(turn, standouts[index].longest === turnIndex, standouts[index].costliest === turnIndex)}${state ? ' · ' + state : ''}</span>`
       + compareStripHtml(turn)
-      + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * workedMs(turn) / longest).toFixed(1)}%"></span></div>`;
+      + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * workedMsOf(turn) / longest).toFixed(1)}%"></span></div>`;
   };
   const shown = compareAllTurnsShown ? count : Math.min(count, COMPARE_TURNS_MAX);
   const rows = Array.from({ length: shown }, (unused, turnIndex) =>
     compareLabelHtml(words.turnN(turnIndex + 1)) + measures.map((measure, index) => cellHtml(measure?.turns[turnIndex], turnIndex, index)).join('')
     + (compareOpenTurns.has(turnIndex) ? compareOpenTurnHtml(turnIndex, sessions, measures) : '')).join('');
   const allOpen = shown > 0 && Array.from({ length: shown }, (unused, turnIndex) => turnIndex).every(turnIndex => compareOpenTurns.has(turnIndex));
-  const buttons = `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-open-all="${allOpen ? 0 : shown}" data-focus-key="open-all">${escapeHtml(allOpen ? words.collapseAll : words.expandAll)}</button>`
+  const buttons = `<span class="grow"></span>${compareNextFailureHtml(sessions, measures, 'turns')}<button type="button" class="cmp-mini" data-compare-open-all="${allOpen ? 0 : shown}" data-focus-key="open-all">${escapeHtml(allOpen ? words.collapseAll : words.expandAll)}</button>`
     + (count > COMPARE_TURNS_MAX && !compareAllTurnsShown ? `<button type="button" class="cmp-mini" data-compare-all-turns data-focus-key="all-turns" data-focus-next="turns">${escapeHtml(words.showAllTurns(count))}</button>` : '');
   return compareCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows), 'turns');
 }
@@ -609,5 +632,5 @@ function compareViewHtml() {
   // the sessions' cards sit at the foot of the header, and stay at the top while the rest scrolls under them, so every
   // value can be told whose it is (compare/controls.js keeps the header's top above them)
   const heading = compareHeadingHtml(sessions, measures, `${picker}<div class="cmp-pinned">${columns}${addAnother}</div>`);
-  return `<div class="cmp">${heading}<div class="cmp-cards" id="compare-panel" role="tabpanel" aria-labelledby="compare-tab-${compareTab}">${shown}</div>${compareDrillHtml(sessions)}</div>`;
+  return `<div class="cmp">${heading}<div class="cmp-cards" id="compare-panel" role="tabpanel" aria-labelledby="compare-tab-${compareTab}">${shown}</div>${compareDrillHtml(sessions, measures)}</div>`;
 }

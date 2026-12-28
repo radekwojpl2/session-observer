@@ -174,6 +174,8 @@ TRANSLATIONS.de = (() => {
       full: 'Es werden bereits 3 Sitzungen verglichen: entferne zuerst eine', baseline: 'Basis', makeBaseline: 'als Basis',
       makeBaselineTitle: 'Die anderen Sitzungen an dieser messen', sameAgent: a => `${a}, erneut ausgeführt`, startedByOther: (p, c) => `Sitzung ${p} hat Sitzung ${c} gestartet`, differentAgents: 'Verschiedene Agenten',
       differentTasks: 'Gleicher Agent, verschiedene Aufgaben', notScored: 'Änderung gegenüber A · verschiedene Aufgaben, daher wird nichts als besser oder schlechter markiert',
+      longestTurn: 'am längsten', longestTurnTitle: 'Die längste Runde dieser Sitzung, ohne die Wartezeit auf dich', costliestTurn: 'am teuersten', costliestTurnTitle: 'Die teuerste Runde dieser Sitzung',
+      nextFailure: 'Nächster Fehler', nextFailureTitle: 'Den nächsten fehlgeschlagenen Schritt öffnen, aus jeder Sitzung', failureOf: (n, all) => `Fehler ${n} von ${all}`,
       noWork: 'keine Arbeit in dieser Runde',
       loadFailed: 'Die Ereignisse konnten nicht geladen werden.', retry: 'Erneut versuchen', noTurns: 'Noch keine Runden.', notLoaded: id => `Sitzung ${id} ist nicht geladen.`, notInLog: id => `Sitzung ${id} ist nicht im Protokoll.`,
       baselineMissing: 'Die gewählte Basis ist nicht geladen, daher ist vorerst eine andere Sitzung A.',

@@ -176,6 +176,8 @@ TRANSLATIONS.pl = (() => {
       full: 'Porównywane są już 3 sesje: najpierw usuń jedną', baseline: 'punkt odniesienia', makeBaseline: 'ustaw jako odniesienie',
       makeBaselineTitle: 'Mierz pozostałe sesje względem tej', sameAgent: a => `${a}, ponowne uruchomienie`, startedByOther: (p, c) => `Sesja ${p} uruchomiła sesję ${c}`, differentAgents: 'Różni agenci',
       differentTasks: 'Ten sam agent, różne zadania', notScored: 'zmiana względem A · różne zadania, więc nic nie jest oznaczone jako lepsze lub gorsze',
+      longestTurn: 'najdłuższa', longestTurnTitle: 'Najdłuższa tura tej sesji, bez czasu oczekiwania na Ciebie', costliestTurn: 'najdroższa', costliestTurnTitle: 'Najdroższa tura tej sesji',
+      nextFailure: 'Następny błąd', nextFailureTitle: 'Otwórz następny nieudany krok, z dowolnej sesji', failureOf: (n, all) => `błąd ${n} z ${all}`,
       noWork: 'brak pracy w tej turze',
       loadFailed: 'Nie udało się wczytać zdarzeń.', retry: 'Spróbuj ponownie', noTurns: 'Nie ma jeszcze tur.', notLoaded: id => `Sesja ${id} nie jest wczytana.`, notInLog: id => `Sesji ${id} nie ma w dzienniku.`,
       baselineMissing: 'Sesja wybrana jako punkt odniesienia nie jest wczytana, więc na razie A to inna sesja.',

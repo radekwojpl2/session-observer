@@ -172,6 +172,8 @@ TRANSLATIONS.zh = (() => {
       full: '已在对比 3 个会话：请先移除一个', baseline: '基准', makeBaseline: '设为基准',
       makeBaselineTitle: '以此会话为基准衡量其他会话', sameAgent: a => `${a}，再次运行`, startedByOther: (p, c) => `会话 ${p} 启动了会话 ${c}`, differentAgents: '不同代理',
       differentTasks: '同一代理，不同任务', notScored: '相对 A 的变化 · 任务不同，因此不标记更好或更差',
+      longestTurn: '最长', longestTurnTitle: '此会话中最长的轮次（不含等待你的时间）', costliestTurn: '最贵', costliestTurnTitle: '此会话中费用最高的轮次',
+      nextFailure: '下一个失败', nextFailureTitle: '打开下一个失败的步骤（任意会话）', failureOf: (n, all) => `第 ${n} 个失败，共 ${all} 个`,
       noWork: '此轮次没有工作',
       loadFailed: '无法加载事件。', retry: '重试', noTurns: '还没有轮次。', notLoaded: id => `会话 ${id} 未加载。`, notInLog: id => `会话 ${id} 不在日志中。`,
       baselineMissing: '所选的基准会话未加载，因此暂时由另一个会话作为 A。',

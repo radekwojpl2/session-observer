@@ -52,8 +52,30 @@ function toggleCompareWide() {
 function openCompareDrill(sessionId, seq) {
   compareDrill = compareDrill?.sessionId === sessionId && compareDrill.seq === seq ? null : { sessionId, seq };
   markViewDirty();
-  // once drawn, the step stays in view above the details (its scroll-margin keeps it clear of them)
-  if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
+  if (compareDrill) setTimeout(() => stepOfOpenDrill()?.scrollIntoView({ block: 'nearest' }), 80);
+}
+
+// the row of the step whose details are open. Once drawn it can be scrolled into view: its scroll-margin keeps it above
+// the details and below the cards
+function stepOfOpenDrill() {
+  return compareDrill && viewBox().querySelector(`[data-focus-key="${CSS.escape(compareStepKey(compareDrill.sessionId, compareDrill.seq))}"]`);
+}
+
+// the next failed step of any session: its turn opens, and its details. The focus goes to the details' own button, to
+// go on from there (or to the step, when no other failed)
+function openNextFailure() {
+  const sessions = comparedSessions();
+  const { next } = comparedFailures(sessions, sessions.map(session => compareMeasureOf(session.id)));
+  if (!next) return;
+  if (next.turnIndex >= COMPARE_TURNS_MAX) compareAllTurnsShown = true;
+  compareOpenTurns.add(next.turnIndex);
+  compareDrill = { sessionId: next.sessionId, seq: next.seq };
+  markViewDirty();
+  setTimeout(() => {
+    const step = stepOfOpenDrill();
+    step?.scrollIntoView({ block: 'nearest' });
+    (viewBox().querySelector('[data-focus-key="next-failure-details"]') || step)?.focus({ preventScroll: true });
+  }, 80);
 }
 
 // closed, the focus goes back to the step it was opened from, or to the open tab when that step is not drawn (another
@@ -62,8 +84,7 @@ function openCompareDrill(sessionId, seq) {
 /** @param {boolean} isKeyboard */
 function closeCompareDrill(isKeyboard) {
   if (!compareDrill) return;
-  const key = CSS.escape(compareStepKey(compareDrill.sessionId, compareDrill.seq));
-  const back = viewBox().querySelector(`[data-focus-key="${key}"]`) || viewBox().querySelector('[data-compare-tab][aria-selected="true"]');
+  const back = stepOfOpenDrill() || viewBox().querySelector('[data-compare-tab][aria-selected="true"]');
   back?.focus({ preventScroll: !isKeyboard });
   compareDrill = null;
   markViewDirty();
@@ -156,6 +177,7 @@ function initCompareControls() {
     const drill = closestTo(event, '[data-drill]');
     if (drill) return openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
     if (closestTo(event, '[data-compare-drill-close]')) return closeCompareDrill(event.detail === 0); // (0: pressed with a key)
+    if (closestTo(event, '[data-compare-next-failure]')) return openNextFailure();
     const file = closestTo(event, '[data-compare-file]');
     if (file) {
       if (!compareOpenFiles.delete(dataOf(file, 'compareFile'))) compareOpenFiles.add(dataOf(file, 'compareFile'));
