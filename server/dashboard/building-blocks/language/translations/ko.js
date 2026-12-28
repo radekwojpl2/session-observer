@@ -172,6 +172,7 @@ TRANSLATIONS.ko = (() => {
       full: '이미 3개의 세션을 비교 중입니다. 먼저 하나를 빼세요', baseline: '기준', makeBaseline: '기준으로',
       makeBaselineTitle: '다른 세션을 이 세션과 비교', sameAgent: a => `${a}, 다시 실행`, startedByOther: (p, c) => `세션 ${p}이(가) 세션 ${c}을(를) 시작함`, differentAgents: '서로 다른 에이전트',
       differentTasks: '같은 에이전트, 다른 작업', notScored: 'A 대비 변화 · 작업이 달라 더 좋음이나 더 나쁨을 표시하지 않음',
+      noWork: '이 턴에서는 작업 없음',
       loadFailed: '이벤트를 불러오지 못했습니다.', retry: '다시 시도', noTurns: '아직 턴이 없습니다.', notLoaded: id => `세션 ${id}: 불러오지 않았습니다.`, notInLog: id => `세션 ${id}: 로그에 없습니다.`,
       baselineMissing: '선택한 기준 세션을 불러오지 않아 지금은 다른 세션이 A입니다.',
       samePrompt: '첫 프롬프트가 같음', differentPrompts: '첫 프롬프트가 다름', numbers: '수치',

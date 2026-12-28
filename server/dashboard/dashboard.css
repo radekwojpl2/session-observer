@@ -2932,8 +2932,20 @@ a.vrow { color: inherit; }
 .cmp-add select { -webkit-appearance: none; appearance: none; height: 34px; padding: 0 30px 0 14px; background: var(--panel) var(--chev-grey) right 12px center / 9px no-repeat; }
 
 .session-compare[aria-pressed="true"]:is(.cmp-1, .cmp-2), .cmp-letter:is(.cmp-1, .cmp-2) { color: #ffffff; }
+/* a closed turn: its prompt on one line, and how it ended */
+.cmp-turn-prompt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cmp-turn-state { color: var(--warn); }
+/* scrolled past: each session's card is one line, its letter, name and × */
+.cmp-head.compact { padding-bottom: 10px; }
+.cmp-head.compact .cmp-col { flex-direction: row; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; }
+.cmp-head.compact .cmp-top { display: contents; }
+.cmp-head.compact .cmp-name { flex: 1; min-width: 0; -webkit-line-clamp: 1; overflow-wrap: anywhere; font-size: 14px; }
+.cmp-head.compact .cmp-x { order: 1; }
+.cmp-head.compact :is(.cmp-base, .cmp-mini, .cmp-meta, .cmp-live, .cmp-failed, .cmp-another), .cmp-head.compact .cmp-top > .grow { display: none; }
 /* narrow columns: a step's file or command gets a line of its own */
-@container compare (max-width: 1000px) {
+.cmp-grid > .cmp-steps { container: steps / inline-size; }
+.cmp-arg > .cmp-path { max-width: 100%; }
+@container steps (max-width: 420px) {
   .cmp-row { grid-template-columns: 12px minmax(0, 1fr) auto; }
   .cmp-row > .cmp-arg { grid-column: 2 / -1; grid-row: 2; }
   .cmp-row > .cmp-arg:empty { display: none; }

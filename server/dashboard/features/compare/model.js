@@ -199,6 +199,19 @@ const FAILED_CALL_EVENTS = new Set(['PostToolUseFailure', 'PermissionDenied']);
 /** @type {Record<string, string>} */
 const STEP_KINDS = { ModelStep: 'step', ModelText: 'text', PreToolUse: 'tool', SubagentStart: 'subagent', PreCompact: 'compact', PostCompact: 'compact' };
 
+// what a command does, without the folder change and the variables before it: commands of one session often start with
+// the same ones, and a line shows only its start. In Bash, cmd and PowerShell; a variable whose value runs a command stays
+const FOLDER_CHANGE = /(?:cd(?:\s+\/d)?|Set-Location(?:\s+-(?:Literal)?Path)?)\s+(?:"[^"]*"|'[^']*'|[^\s"';&|]+)/;
+const VARIABLE_VALUE = /(?:"(?:[^"`$]|\$(?!\())*"|'[^']*'|(?:[^\s"'`;&|$()]|\$(?!\())*)/;
+const VARIABLES = new RegExp(`(?:export\\s+)?[a-z_]\\w*=${VARIABLE_VALUE.source}(?:[ \\t]+[a-z_]\\w*=${VARIABLE_VALUE.source})*|\\$(?:env:)?\\w+\\s*=\\s*${VARIABLE_VALUE.source}`);
+const LEADS_UP = new RegExp(`^\\s*(?:${FOLDER_CHANGE.source}|${VARIABLES.source})\\s*(?:&&|;|\\n)\\s*`, 'i');
+/** @param {string} command */
+function commandWithoutLead(command) {
+  let rest = command;
+  while (LEADS_UP.test(rest)) rest = rest.replace(LEADS_UP, '');
+  return rest.trim() || command;
+}
+
 /** @type {(kind: string, event: DashboardEvent, folder: string | null | undefined) => CompareStop} */
 function newStop(kind, event, folder) {
   const data = event.data || {};
@@ -206,14 +219,19 @@ function newStop(kind, event, folder) {
   const stop = {
     kind, seq: event.seq, sub: data.agent_id != null && kind !== 'subagent', failed: false, ms: null,
     group: kind === 'tool' ? toolGroupOfEvent(event) || 'other' : kind === 'subagent' ? 'agents' : kind === 'compact' ? 'context' : 'model',
-    tool: '', argument: '', text: '', thinking: false, cost: null,
+    tool: '', argument: '', label: '', isPath: false, text: '', thinking: false, cost: null,
     compaction: null, again: false, // a compaction's numbers; a call that reads again a file the agent had before one
   };
   if (kind === 'tool') {
     stop.tool = toolDisplayName(data.tool_name);
     const argument = String(toolArgument(data) || '');
     // a file is named from the session's folder, as in the Files card
+    stop.isPath = FILE_TOOLS.has(data.tool_name) && argument !== '' && argument === String(data.tool_input?.file_path ?? data.tool_input?.path ?? '');
     stop.argument = (FILE_TOOLS.has(data.tool_name) ? pathInFolder(argument, folder) : argument).slice(0, COMPARE_ARGUMENT_MAX);
+    const description = data.tool_input?.description;
+    stop.label = !COMMAND_TOOLS.has(data.tool_name) ? stop.argument
+      : typeof description === 'string' && description.trim() ? description.trim().slice(0, COMPARE_ARGUMENT_MAX)
+        : commandWithoutLead(argument).slice(0, COMPARE_ARGUMENT_MAX);
   } else if (kind === 'subagent') {
     stop.tool = data.agent_type || '';
   } else if (kind === 'text') {
@@ -266,6 +284,9 @@ function costOfTurn(turn) {
   const costs = turn.events.filter(event => event.event === 'ModelStep' && Number.isFinite(event.cost_usd)).map(event => /** @type {number} */ (event.cost_usd));
   return costs.length ? costs.reduce((total, cost) => total + cost, 0) : null;
 }
+// some of its model steps have a price and some have none: its cost is at least that much
+/** @param {DashboardTurn} turn */
+const isTurnCostPartial = turn => costOfTurn(turn) !== null && turn.events.some(event => event.event === 'ModelStep' && !Number.isFinite(event.cost_usd));
 
 // The files a shell command reads: the file arguments of cat, head, tail, sed -n, Get-Content and the like (agents
 // such as Codex read only this way). A search (grep, rg) or a command that writes is not a read of a file.
@@ -530,7 +551,7 @@ function measureSessionEvents(events, folder) {
   const turnRows = turns.map(turn => ({
     key: turn.key, prompt: turn.prompt, ms: Math.max(0, Date.parse(turn.end) - Date.parse(turn.start)),
     waitMs: waitedWithin(work.waits, Date.parse(turn.start), Date.parse(turn.end)),
-    tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder, compacted),
+    tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), costPartial: isTurnCostPartial(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder, compacted),
   }));
   // only the waits within the turns, as Steps shows them: the time between two turns is no wait to take off their work
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0), waitMs = turnRows.reduce((total, turn) => total + turn.waitMs, 0);

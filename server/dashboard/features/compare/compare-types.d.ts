@@ -25,6 +25,8 @@ interface CompareStop {
   group: string;
   tool: string;
   argument: string;
+  label: string; // what its line shows: a command's description, or the command without what leads up to it
+  isPath: boolean; // its argument is a file's path
   text: string;
   thinking: boolean;
   cost: number | null;
