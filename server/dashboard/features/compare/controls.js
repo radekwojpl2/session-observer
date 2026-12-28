@@ -56,11 +56,13 @@ function openCompareDrill(sessionId, seq) {
   if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
 }
 
-// closed, the focus goes back to the step it was opened from
-function closeCompareDrill() {
+// closed, the focus goes back to the step it was opened from. From the keyboard the step comes into view too; a click
+// with the mouse leaves the page where it is
+/** @param {boolean} isKeyboard */
+function closeCompareDrill(isKeyboard) {
   if (!compareDrill) return;
   const key = CSS.escape(compareStepKey(compareDrill.sessionId, compareDrill.seq));
-  viewBox().querySelector(`[data-focus-key="${key}"]`)?.focus({ preventScroll: true });
+  viewBox().querySelector(`[data-focus-key="${key}"]`)?.focus({ preventScroll: !isKeyboard });
   compareDrill = null;
   markViewDirty();
 }
@@ -95,7 +97,7 @@ function handleCompareKey(event) {
     if (toggle) toggleComparedTurn(toggle);
     if (drill) openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
   }
-  if (event.key === 'Escape' && closestTo(event, '.cmp')) closeCompareDrill();
+  if (event.key === 'Escape' && closestTo(event, '.cmp')) closeCompareDrill(true);
 }
 
 // The header stays at the top as Compare scrolls, showing only the sessions' cards: its top sits that far above the
@@ -118,7 +120,7 @@ function initCompareControls() {
     }
     const drill = closestTo(event, '[data-drill]');
     if (drill) return openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
-    if (closestTo(event, '[data-compare-drill-close]')) return closeCompareDrill();
+    if (closestTo(event, '[data-compare-drill-close]')) return closeCompareDrill(event.detail === 0); // (0: pressed with a key)
     const file = closestTo(event, '[data-compare-file]');
     if (file) {
       if (!compareOpenFiles.delete(dataOf(file, 'compareFile'))) compareOpenFiles.add(dataOf(file, 'compareFile'));

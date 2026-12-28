@@ -351,6 +351,7 @@ function drawView(now) {
     box.innerHTML = withAnimationPhase(html, now);
     restoreHomeScroll(box, homeScroll);
   }
+  if (state.view === 'compare') keepCompareCardsPinned(); // before the first scroll too: a focused control stops below the cards
   if (state.view === 'home') showScreenPictures(box); // features/mission-control keeps the pictures out of the HTML
   const focusGone = document.activeElement !== focusedBefore; // the control with the focus was drawn again
   if (focusGone && focusedPin && state.view === 'home') {

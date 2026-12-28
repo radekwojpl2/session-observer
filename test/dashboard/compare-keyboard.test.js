@@ -28,8 +28,8 @@ function openCompare(tab = 'steps') {
     page.draw();
     return event.prevented;
   };
-  const click = () => {
-    for (const { type, listener } of box.listeners) if (type === 'click') listener({ target: page.document.activeElement });
+  const click = (detail = 1) => { // detail: 0 when a key pressed the button
+    for (const { type, listener } of box.listeners) if (type === 'click') listener({ target: page.document.activeElement, detail });
     page.draw();
   };
   const focused = () => page.document.activeElement.getAttribute('data-focus-key');
@@ -61,6 +61,33 @@ test('Space opens a step, and Escape closes it with the focus back on the step',
   press('Escape');
   assert.equal(page.run('compareDrill'), null);
   assert.equal(focused(), 'step:two:3');
+});
+
+test('a step closed from the keyboard comes into view; closed with the mouse, the page stays where it is', () => {
+  for (const [name, close, preventScroll] of [
+    ['Escape', ({ press }) => press('Escape'), false], ['Enter on the button', ({ click }) => click(0), false], ['the mouse', ({ click }) => click(1), true],
+  ]) {
+    const page = openCompare();
+    page.focus('turn:0:1');
+    page.press(' ');
+    page.focus('step:two:3');
+    page.press(' ');
+    const step = page.box.querySelector('[data-focus-key="step:two:3"]'), focusStep = step.focus.bind(step);
+    let options;
+    step.focus = given => { options = given; focusStep(); };
+    page.box.querySelector('[data-compare-drill-close]').focus();
+    close(page);
+    assert.equal(options.preventScroll, preventScroll, name);
+  }
+});
+
+test("the height of the sessions' cards is known as soon as Compare is drawn", () => {
+  const { page, box } = openCompare();
+  const set = {};
+  box.style.setProperty = (name, value) => { set[name] = value; };
+  page.run('Object.defineProperty(Element.prototype, "offsetHeight", { configurable: true, get: () => 195 }); lastViewHtml = null;');
+  page.draw();
+  assert.equal(set['--cmp-cards'], '195px');
 });
 
 test('the arrows change the tab, and only the one shown is reached with Tab', () => {
