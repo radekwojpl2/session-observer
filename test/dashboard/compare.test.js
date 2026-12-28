@@ -467,3 +467,61 @@ test('a turn knows how long it waited on you, and waits at the same time count o
   assert.deepEqual(Array.from(turns, turn => [turn.ms, turn.waitMs]), [[3000, 1000], [1000, 0]]);
   assert.equal(vm.runInContext('waitedWithin([{ start: 20, end: 40 }, { start: 0, end: 30 }, { start: 90, end: 200 }], 10, 100)', sandbox), 40);
 });
+
+test('a question that also asks for permission waits once, and one left open takes no time from the turns', () => {
+  const sandbox = compareSandbox(), ask = { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} };
+  const at = (second, event, data = {}) => ({ event, data, seq: second + 1, session_id: 's', ts: new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString() });
+  const measure = events => {
+    sandbox.events = events;
+    const { waitMs, activeMs, interventions, turns } = vm.runInContext("measureSessionEvents(events, '')", sandbox);
+    assert.equal(activeMs, turns.reduce((total, turn) => total + turn.ms - turn.waitMs, 0), 'Summary and Steps say the same');
+    return { waitMs, activeMs, interventions };
+  };
+  assert.deepEqual(measure([at(0, 'UserPromptSubmit', { prompt: 'go' }), at(40, 'PreToolUse', ask), at(40, 'PermissionRequest', ask), at(100, 'PostToolUse', ask), at(200, 'Stop')]),
+    { waitMs: 60000, activeMs: 140000, interventions: 1 });
+  const bash = { tool_name: 'Bash', tool_use_id: 'b', tool_input: { command: 'ls' } };
+  assert.deepEqual(measure([at(0, 'UserPromptSubmit', { prompt: 'go' }), at(100, 'PreToolUse', bash), at(100, 'PermissionRequest', bash), at(4100, 'UserPromptSubmit', { prompt: 'no' }), at(4200, 'Stop')]),
+    { waitMs: 0, activeMs: 200000, interventions: 1 });
+});
+
+test('two different first prompts are different tasks, also beside a session without one', () => {
+  const sandbox = compareSandbox();
+  const samePrompt = (...prompts) => {
+    sandbox.measures = prompts.map(firstPrompt => (firstPrompt === null ? null : { firstPrompt }));
+    return vm.runInContext('compareKind(measures.map(() => ({})), measures).samePrompt', sandbox);
+  };
+  assert.equal(samePrompt('fix', 'write docs', ''), false);
+  assert.equal(samePrompt('fix', 'write docs', null), false, 'nor does one that still loads change that');
+  assert.equal(samePrompt('fix', 'fix', ''), null);
+  assert.equal(samePrompt('fix', 'fix'), true);
+});
+
+test('a cost of at least $2 is not the same as $2, so Only differences keeps the row', () => {
+  const sandbox = compareSandbox();
+  sandbox.isCostPartial = session => session.cost.unpriced > 0;
+  const isSame = (...unpriced) => {
+    sandbox.sessions = unpriced.map(count => ({ cost: { usd: 2, priced: 1, unpriced: count } }));
+    return vm.runInContext("isRowAllSame(compareCells(COMPARE_METRICS.find(one => one.id === 'cost'), sessions, []))", sandbox);
+  };
+  assert.equal(isSame(3, 0), false);
+  assert.equal(isSame(0, 0), true);
+});
+
+// the view's HTML too, with the English texts
+function compareRenderSandbox() {
+  const sandbox = compareSandbox();
+  for (const file of ['building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'features/compare/render.js']) {
+    vm.runInContext(fs.readFileSync(path.join(DASHBOARD, file), 'utf8'), sandbox, { filename: file });
+  }
+  vm.runInContext('Object.assign(TEXT, ENGLISH_TEXT)', sandbox);
+  return sandbox;
+}
+
+test('a chosen session is named when no session at all is loaded, but not before the server gave any', () => {
+  const sandbox = compareRenderSandbox();
+  vm.runInContext("setCompareIds(['old-session']); state.history = { loadedFrom: '2026-01-02', olderDays: 3 };", sandbox);
+  assert.equal(vm.runInContext('compareMissingSessionsHtml()', sandbox), '');
+  const html = vm.runInContext('state.sessionsLoaded = true; compareMissingSessionsHtml()', sandbox);
+  assert.match(html, /old-sess/);
+  assert.match(html, /data-compare-load-older/);
+});

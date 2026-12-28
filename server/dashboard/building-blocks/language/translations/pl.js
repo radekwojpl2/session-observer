@@ -177,7 +177,7 @@ TRANSLATIONS.pl = (() => {
       makeBaselineTitle: 'Mierz pozostałe sesje względem tej', sameAgent: a => `${a}, ponowne uruchomienie`, startedByOther: (p, c) => `Sesja ${p} uruchomiła sesję ${c}`, differentAgents: 'Różni agenci',
       differentTasks: 'Ten sam agent, różne zadania', notScored: 'zmiana względem A · różne zadania, więc nic nie jest oznaczone jako lepsze lub gorsze',
       loadFailed: 'Nie udało się wczytać zdarzeń.', retry: 'Spróbuj ponownie', noTurns: 'Nie ma jeszcze tur.', notLoaded: id => `Sesja ${id} nie jest wczytana.`, notInLog: id => `Sesji ${id} nie ma w dzienniku.`,
-      baselineMissing: 'Wybrana sesja bazowa nie jest wczytana, więc na razie A to inna sesja.',
+      baselineMissing: 'Sesja wybrana jako punkt odniesienia nie jest wczytana, więc na razie A to inna sesja.',
       samePrompt: 'ten sam pierwszy prompt', differentPrompts: 'pierwsze prompty się różnią', numbers: 'Liczby',
       best: 'najlepiej', numbersHint: 'zmiana względem A · zielony = lepiej, czerwony = gorzej', none: 'jeszcze brak', loading: 'wczytywanie…',
       toolMix: 'Wywołania narzędzi według grup', toolMixHint: 'długość paska = liczba wywołań', noTools: 'Brak wywołań narzędzi.',

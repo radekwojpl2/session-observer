@@ -55,7 +55,6 @@ interface ToolStats {
 }
 
 interface MeasuredWork {
-  waitMs: number;
   waits: { start: number; end: number }[];
   interventions: number;
   failedCalls: number;
@@ -106,6 +105,7 @@ interface CompareCell<Value = number | string> {
   change: number | null;
   diff: number | null;
   verdict: string;
+  partial: boolean;
   differs: boolean;
 }
 

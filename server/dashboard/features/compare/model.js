@@ -352,7 +352,6 @@ function linesOfCall(tool, input) {
  */
 function addWait(work, start, end) {
   if (end <= start) return;
-  work.waitMs += end - start;
   work.waits.push({ start, end });
 }
 
@@ -376,12 +375,13 @@ function waitedWithin(waits, start, end) {
 /** @param {DashboardEvent[]} events */
 function measureWork(events) {
   /** @type {MeasuredWork} */
-  const work = { waitMs: 0, waits: [], interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
+  const work = { waits: [], interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
   const questionsAsked = new Map(), failedToolByAgent = new Map();
   /** @param {string} name */
   const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
   events.forEach((event, index) => {
     const data = event.data || {}, tool = data.tool_name;
+    if (event.event === 'PermissionRequest' && QUESTION_TOOLS.has(tool)) return; // a question asks once: its call counts
     if (event.event === 'PermissionRequest' || event.event === 'Elicitation') {
       work.interventions++;
       // it waits until the agent that asked does anything next
@@ -517,9 +517,10 @@ function measureSessionEvents(events, folder) {
     waitMs: waitedWithin(work.waits, Date.parse(turn.start), Date.parse(turn.end)),
     tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder, compacted),
   }));
-  const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
+  // only the waits within the turns, as Steps shows them: the time between two turns is no wait to take off their work
+  const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0), waitMs = turnRows.reduce((total, turn) => total + turn.waitMs, 0);
   return {
-    ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
+    ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, waitMs, activeMs: Math.max(0, turnsMs - waitMs),
     edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
@@ -638,7 +639,7 @@ function compareCells(metric, sessions, measures, isScored = true) {
   const na = sessions.map(session => !!metric.needs && !agentSends(session.agent, metric.needs));
   if (metric.text) {
     const texts = sessions.map((session, index) => metric.value(session, measures[index]) ?? null);
-    return texts.map((value, index) => ({ value, na: false, best: false, change: null, diff: null, verdict: '', differs: index > 0 && value !== null && texts[0] !== null && value !== texts[0] }));
+    return texts.map((value, index) => ({ value, na: false, best: false, change: null, diff: null, verdict: '', partial: false, differs: index > 0 && value !== null && texts[0] !== null && value !== texts[0] }));
   }
   const values = sessions.map((session, index) => {
     const value = na[index] ? null : metric.value(session, measures[index]);
@@ -653,13 +654,14 @@ function compareCells(metric, sessions, measures, isScored = true) {
     const compared = index > 0 && value !== null && baseline !== null && !partial[index] && !partial[0];
     const change = !compared ? null : baseline ? (value - baseline) / baseline : value ? Infinity : 0;
     const verdict = !compared || !isScored || !metric.lessIsBetter || value === baseline ? '' : value < baseline ? 'better' : 'worse';
-    return { value, na: na[index], best: best !== null && value === best, change, diff: compared ? value - baseline : null, verdict, differs: compared && value !== baseline };
+    return { value, na: na[index], best: best !== null && value === best, change, diff: compared ? value - baseline : null, verdict, partial: partial[index], differs: compared && value !== baseline };
   });
 }
 
-// a row where every session has the same (or no) value: hidden when only the differences are shown
+// a row where every session has the same (or no) value: hidden when only the differences are shown. At least $2 is not the
+// same as $2
 /** @param {CompareCell[]} cells */
-const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.value))).size === 1;
+const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.partial ? '≥ ' + cell.value : cell.value))).size === 1;
 let compareDifferencesOnly = false;
 /** @param {boolean} isOn */
 function setCompareDifferencesOnly(isOn) {
@@ -685,7 +687,8 @@ function comparedTools(measures) {
 function compareKind(sessions, measures) {
   const agents = new Set(sessions.map(session => session.agent || DEFAULT_AGENT));
   const prompts = measures.map(measure => measure && String(measure.firstPrompt).replace(/\s+/g, ' ').trim());
-  const samePrompt = prompts.every(Boolean) ? new Set(prompts).size === 1 : null; // null until every one is loaded, or when one has no prompt
+  // two that differ are enough to know; the same only when every one is loaded and has a prompt (null: not known)
+  const known = new Set(prompts.filter(Boolean)), samePrompt = known.size > 1 ? false : prompts.every(Boolean) ? true : null;
   return { sameAgent: agents.size === 1, samePrompt };
 }
 

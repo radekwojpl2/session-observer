@@ -91,8 +91,8 @@ function compareHeadingHtml(sessions, measures, below = '') {
 // the chosen sessions that are not loaded (an old link, an older day): which, and what to do about each
 function compareMissingSessionsHtml() {
   const words = TEXT.compare, missing = missingCompareIds();
-  // no session at all: the server gave none yet, which says nothing about these
-  if (!missing.length || !state.sessions.size) return '';
+  // before the server gives its sessions, a missing one says nothing
+  if (!missing.length || !state.sessionsLoaded) return '';
   const older = state.history?.olderDays ? state.history.loadedFrom : null;
   const rows = missing.map(id => `<div>${escapeHtml((older ? words.notLoaded : words.notInLog)(id.slice(0, 8)))} <button type="button" class="cmp-mini" data-compare-remove="${escapeHtml(id)}">${escapeHtml(words.remove)}</button></div>`).join('');
   const moved = compareIds.length > missing.length && missing.includes(compareIds[0]) ? `<div>${escapeHtml(words.baselineMissing)}</div>` : '';
