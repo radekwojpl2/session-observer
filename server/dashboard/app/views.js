@@ -308,15 +308,19 @@ function restoreRouteScroll(box, before) {
 
 // draws the view in #alt when something changed (at most every VIEW_REDRAW_MS otherwise)
 // the control in the view with the keyboard focus, as a selector a redraw can find it again by: its element, first
-// class and first data-* attribute (a tile of Home's Running section, a Focus button); null when there is none such
-/** @type {(box: HTMLElement) => string | null} */
-function focusedControlSelector(box) {
+// class and first data-* attribute (a tile of Home's Running section, a Focus button). Where that is not one control
+// only, or changes, the control has a data-focus-key; data-focus-next is the key of the one to go to when it is gone.
+// The selectors to try, in order; none when no control of the view has the focus
+/** @type {(box: HTMLElement) => string[]} */
+function focusedControlSelectors(box) {
   const active = document.activeElement;
-  if (!active || active === box || !box.contains(active)) return null;
+  if (!(active instanceof HTMLElement) || active === box || !box.contains(active)) return [];
+  const { focusKey, focusNext } = active.dataset;
+  if (focusKey) return [focusKey, focusNext].flatMap(key => (key ? [`[data-focus-key="${CSS.escape(key)}"]`] : []));
   const data = [...active.attributes].find(attribute => attribute.name.startsWith('data-'));
-  if (!data) return null;
+  if (!data) return [];
   const className = active.classList[0] ? `.${CSS.escape(active.classList[0])}` : '';
-  return `${active.tagName.toLowerCase()}${className}[${data.name}="${CSS.escape(data.value)}"]`;
+  return [`${active.tagName.toLowerCase()}${className}[${data.name}="${CSS.escape(data.value)}"]`];
 }
 
 /** @type {(now: number) => void} */
@@ -337,7 +341,7 @@ function drawView(now) {
   const routeScroll = rememberRouteScroll(box), homeScroll = rememberHomeScroll(box);
   const focusedPin = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.pinSession;
   const wasInPins = focusedPin && document.activeElement?.closest('.hpins');
-  const focusedControl = focusedPin ? null : focusedControlSelector(box);
+  const focusedControl = focusedPin ? [] : focusedControlSelectors(box);
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box);
   const focusedBefore = document.activeElement;
@@ -347,6 +351,7 @@ function drawView(now) {
     box.innerHTML = withAnimationPhase(html, now);
     restoreHomeScroll(box, homeScroll);
   }
+  if (state.view === 'compare') keepCompareCardsPinned(); // before the first scroll too: a focused control stops below the cards
   if (state.view === 'home') showScreenPictures(box); // features/mission-control keeps the pictures out of the HTML
   const focusGone = document.activeElement !== focusedBefore; // the control with the focus was drawn again
   if (focusGone && focusedPin && state.view === 'home') {
@@ -354,7 +359,7 @@ function drawView(now) {
     const pin = box.querySelector(`${wasInPins ? '.hpins' : '.hsessions'} ${selector}`) || box.querySelector(selector);
     pin?.focus({ preventScroll: true });
   }
-  if (focusGone && focusedControl) box.querySelector(focusedControl)?.focus({ preventScroll: true });
+  if (focusGone) focusedControl.map(selector => box.querySelector(selector)).find(Boolean)?.focus({ preventScroll: true });
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   restoreChangesScroll(box, changesScroll);

@@ -42,7 +42,7 @@ function compareDrillHtml(sessions) {
   const what = isSubagent ? TEXT.groups.agents + (data.agent_type ? ': ' + data.agent_type : '') : toolDisplayName(data.tool_name);
   const took = result?.duration_ms != null ? formatDuration(result.duration_ms) : '';
   const turn = compareData.get(compareDrill.sessionId)?.measure?.turns.find(one => one.stops.some(stop => stop.seq === event.seq));
-  const route = turn ? `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(compareDrill.sessionId)}">${escapeHtml(words.openOnRoute)}</button>` : '';
+  const route = turn ? `<button type="button" class="cmp-mini" data-compare-turn="${escapeHtml(turn.key)}" data-compare-turn-session="${escapeHtml(compareDrill.sessionId)}" data-focus-key="route-details">${escapeHtml(words.openOnRoute)}</button>` : '';
   const head = `<div class="cmp-drill-head">${compareLetterHtml(index)}<b>${escapeHtml(what)}</b>`
     + `${data.agent_id != null && !isSubagent ? `<span class="muted">${escapeHtml(words.inSubagent)}</span>` : ''}`
     + `${failed ? `<span class="err">✕ ${escapeHtml(words.failedStep)}</span>` : ''}<span class="muted">${escapeHtml([took, formatTime(event.ts)].filter(Boolean).join(' · '))}</span>`

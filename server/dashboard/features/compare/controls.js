@@ -56,11 +56,60 @@ function openCompareDrill(sessionId, seq) {
   if (compareDrill) setTimeout(() => viewBox().querySelector(`.cmp [data-seq="${seq}"]`)?.scrollIntoView({ block: 'nearest' }), 80);
 }
 
+// closed, the focus goes back to the step it was opened from, or to the open tab when that step is not drawn (another
+// tab, or its turn is closed). From the keyboard the step comes into view too; a click
+// with the mouse leaves the page where it is
+/** @param {boolean} isKeyboard */
+function closeCompareDrill(isKeyboard) {
+  if (!compareDrill) return;
+  const key = CSS.escape(compareStepKey(compareDrill.sessionId, compareDrill.seq));
+  const back = viewBox().querySelector(`[data-focus-key="${key}"]`) || viewBox().querySelector('[data-compare-tab][aria-selected="true"]');
+  back?.focus({ preventScroll: !isKeyboard });
+  compareDrill = null;
+  markViewDirty();
+}
+
+// the arrows, Home and End change the tab from the one with the focus; false for any other key
+/**
+ * @param {HTMLElement} tab
+ * @param {string} key
+ */
+function moveCompareTab(tab, key) {
+  const tabs = [...viewBox().querySelectorAll('[data-compare-tab]')], index = tabs.indexOf(tab);
+  const next = key === 'ArrowRight' ? tabs[(index + 1) % tabs.length] : key === 'ArrowLeft' ? tabs.at(index - 1)
+    : key === 'Home' ? tabs[0] : key === 'End' ? tabs.at(-1) : null;
+  if (!next) return false;
+  next.focus();
+  setCompareTab(dataOf(next, 'compareTab'));
+  markViewDirty();
+  return true;
+}
+
+/** @param {KeyboardEvent} event */
+function handleCompareKey(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const tab = closestTo(event, '[data-compare-tab]');
+  if (tab && moveCompareTab(tab, event.key)) return event.preventDefault();
+  if (event.key === 'Enter' || event.key === ' ') {
+    // a turn and a step are not <button>s (they hold blocks): Enter and Space press them, and Space does not scroll
+    const toggle = closestTo(event, '[data-compare-toggle-turn]'), drill = closestTo(event, '[data-drill]');
+    if (!toggle && !drill) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (toggle) toggleComparedTurn(toggle);
+    if (drill) openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
+  }
+  if (event.key === 'Escape' && closestTo(event, '.cmp')) closeCompareDrill(true);
+}
+
 // The header stays at the top as Compare scrolls, showing only the sessions' cards: its top sits that far above the
-// view's top (the cards' place in it, which changes with the window's width)
+// view's top (the cards' place in it, which changes with the window's width). A control that gets the focus stops below
+// the cards, not behind them: that takes their height
 function keepCompareCardsPinned() {
   const pinned = viewBox().querySelector('.cmp-head .cmp-pinned');
-  if (pinned) viewBox().style.setProperty('--cmp-stick', Math.max(0, pinned.offsetTop - 12) + 'px');
+  if (!pinned) return;
+  viewBox().style.setProperty('--cmp-stick', Math.max(0, pinned.offsetTop - 12) + 'px');
+  viewBox().style.setProperty('--cmp-cards', pinned.offsetHeight + 'px');
 }
 
 function initCompareControls() {
@@ -73,10 +122,7 @@ function initCompareControls() {
     }
     const drill = closestTo(event, '[data-drill]');
     if (drill) return openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
-    if (closestTo(event, '[data-compare-drill-close]')) {
-      compareDrill = null;
-      return markViewDirty();
-    }
+    if (closestTo(event, '[data-compare-drill-close]')) return closeCompareDrill(event.detail === 0); // (0: pressed with a key)
     const file = closestTo(event, '[data-compare-file]');
     if (file) {
       if (!compareOpenFiles.delete(dataOf(file, 'compareFile'))) compareOpenFiles.add(dataOf(file, 'compareFile'));
@@ -125,16 +171,7 @@ function initCompareControls() {
     openSessionView('overview', open.dataset.compareOpen);
     void selectScope(dataOf(open, 'compareOpen'));
   });
-  viewBox().addEventListener('keydown', event => {
-    const toggle = event.key === 'Enter' && closestTo(event, '[data-compare-toggle-turn]');
-    if (toggle) toggleComparedTurn(toggle);
-    const drill = event.key === 'Enter' && closestTo(event, '[data-drill]');
-    if (drill) openCompareDrill(dataOf(drill, 'drill'), Number(drill.dataset.seq));
-    if (event.key === 'Escape' && compareDrill && closestTo(event, '.cmp')) {
-      compareDrill = null;
-      markViewDirty();
-    }
-  });
+  viewBox().addEventListener('keydown', handleCompareKey);
   viewBox().addEventListener('change', event => {
     const filter = closestOfKind(event, '[data-compare-filter]', HTMLSelectElement);
     if (filter) {

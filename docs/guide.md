@@ -285,7 +285,7 @@ How all of this is found, with diagrams: [changes.md](changes.md).
 
 ### Compare sessions
 
-Put up to three sessions side by side: the same task run again, or done by another agent. The first one, **A**, is the baseline; every other number shows its change from A. When the first prompts differ, the sessions did different tasks, so no number is marked better, worse or best; a cost that leaves out steps without a price (**≥**, **\***) never is. Click the compare button beside a session (on hover), or open **Compare** and add sessions from its menu. Compare shows each session's setup, numbers (outcome, working time, cost and the times it needed you first, then the rest in groups), tools, files, answers and every step, and hides secrets as •••.
+Put up to three sessions side by side: the same task run again, or done by another agent. The first one, **A**, is the baseline; every other number shows its change from A. When the first prompts differ, the sessions did different tasks, so no number is marked better, worse or best; a cost that leaves out steps without a price (**≥**, **\***) never is. Click the compare button beside a session (on hover), or open **Compare** and add sessions from its menu. Compare shows each session's setup, numbers (outcome, working time, cost and the times it needed you first, then the rest in groups), tools, files, answers and every step, and hides secrets as •••. It works from the keyboard too: **←** and **→** change the tab, **Space** or **Enter** opens a turn or a step, **Esc** closes the step.
 
 ### Usage over time
 
