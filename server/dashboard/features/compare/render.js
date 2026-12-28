@@ -39,8 +39,9 @@ const compareNothingHtml = (sessions, measures, nothing) => noneHtml(isCompareLo
  * @param {string} title
  * @param {string | null | undefined} note
  * @param {string} body
+ * @param {string} [focusKey] the title can take the focus, from a button of the tile that goes away once used
  */
-const compareCardHtml = (title, note, body) => `<section class="vtile cmp-tile"><div class="vh"><b class="vt">${title}</b><span>${note || ''}</span></div>${body}</section>`;
+const compareCardHtml = (title, note, body, focusKey) => `<section class="vtile cmp-tile"><div class="vh"><b class="vt"${focusKey ? ` tabindex="-1" data-focus-key="${focusKey}"` : ''}>${title}</b><span>${note || ''}</span></div>${body}</section>`;
 const FULL_WIDTH_ICON = '<svg class="cmp-wide-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
 const EXIT_FULL_WIDTH_ICON = '<svg class="cmp-wide-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
 
@@ -75,11 +76,11 @@ function compareHeadingHtml(sessions, measures, below = '') {
     kind = `<div class="cmp-kind"><b>${escapeHtml(label)}</b>${prompts}</div>`;
   }
   if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
-  const wide = `<button type="button" class="cmp-wide vglass" data-compare-wide aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
+  const wide = `<button type="button" class="cmp-wide vglass" data-compare-wide data-focus-key="wide" aria-pressed="${compareWide}" title="${escapeHtml(words.fullWidthTitle)}">`
     + `${compareWide ? EXIT_FULL_WIDTH_ICON : FULL_WIDTH_ICON}${escapeHtml(compareWide ? words.exitFullWidth : words.fullWidth)}</button>`;
   // every chosen session out in one go (one still loading counts too)
   const clear = compareIds.length
-    ? `<button type="button" class="cmp-clear vglass" data-compare-clear title="${escapeHtml(words.clearAllTitle)}">${escapeHtml(words.clearAll)}</button>` : '';
+    ? `<button type="button" class="cmp-clear vglass" data-compare-clear data-focus-key="clear" data-focus-next="wide" title="${escapeHtml(words.clearAllTitle)}">${escapeHtml(words.clearAll)}</button>` : '';
   // only the rows that differ (in Numbers): a switch
   const differencesOnly = sessions.length > 1 && compareTab === 'summary'
     ? `<button type="button" class="cmp-switch vglass" role="switch" data-compare-diff-only aria-checked="${compareDifferencesOnly}"><span class="cmp-switch-track"><i></i></span>${escapeHtml(words.differencesOnly)}</button>` : '';
@@ -95,9 +96,9 @@ function compareMissingSessionsHtml() {
   // before the server gives its sessions, a missing one says nothing
   if (!missing.length || !state.sessionsLoaded) return '';
   const older = state.history?.olderDays ? state.history.loadedFrom : null;
-  const rows = missing.map(id => `<div>${escapeHtml((older ? words.notLoaded : words.notInLog)(id.slice(0, 8)))} <button type="button" class="cmp-mini" data-compare-remove="${escapeHtml(id)}">${escapeHtml(words.remove)}</button></div>`).join('');
+  const rows = missing.map(id => `<div>${escapeHtml((older ? words.notLoaded : words.notInLog)(id.slice(0, 8)))} <button type="button" class="cmp-mini" data-compare-remove="${escapeHtml(id)}" data-focus-key="remove:${escapeHtml(id)}" data-focus-next="wide">${escapeHtml(words.remove)}</button></div>`).join('');
   const moved = compareIds.length > missing.length && missing.includes(compareIds[0]) ? `<div>${escapeHtml(words.baselineMissing)}</div>` : '';
-  const load = older ? `<div><button type="button" class="cmp-mini" data-compare-load-older title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(older))}</button></div>` : '';
+  const load = older ? `<div><button type="button" class="cmp-mini" data-compare-load-older data-focus-key="load-older" data-focus-next="wide" title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(older))}</button></div>` : '';
   return `<div class="cmp-missing">${rows}${moved}${load}</div>`;
 }
 
@@ -105,20 +106,22 @@ function compareMissingSessionsHtml() {
 /**
  * @param {DashboardSession} session
  * @param {number} index
+ * @param {DashboardSession[]} sessions
  */
-function compareColumnHtml(session, index) {
+function compareColumnHtml(session, index, sessions) {
+  const beside = sessions[index + 1] || sessions[index - 1]; // the focus goes there when this one is removed
   const words = TEXT.compare, id = escapeHtml(session.id), [status, dotClass] = sessionStatus(session);
   const role = index === 0 ? `<span class="cmp-base">${escapeHtml(words.baseline)}</span>`
-    : `<button type="button" class="cmp-mini" data-compare-baseline="${id}" title="${escapeHtml(words.makeBaselineTitle)}">${escapeHtml(words.makeBaseline)}</button>`;
+    : `<button type="button" class="cmp-mini" data-compare-baseline="${id}" data-focus-key="baseline:${id}" data-focus-next="open:${id}" title="${escapeHtml(words.makeBaselineTitle)}">${escapeHtml(words.makeBaseline)}</button>`;
   const where = [session.started ? escapeHtml(formatAgo(session.started)) : '',
     session.cwd ? `<span class="mono" title="${escapeHtml(session.cwd)}">${escapeHtml(baseName(session.cwd))}</span>` : ''].filter(Boolean).join(' · ');
   return `<div class="cmp-col cmp-${index}">
-      <div class="cmp-top">${compareLetterHtml(index)}${role}<span class="grow"></span><button type="button" class="cmp-x" data-compare-remove="${id}" title="${escapeHtml(words.remove)}" aria-label="${escapeHtml(words.remove)}">×</button></div>
-      <button type="button" class="cmp-name" data-compare-open="${id}" title="${escapeHtml(TEXT.home.open)}">${escapeHtml(shorten(sessionName(session), COMPARE_NAME_MAX))}</button>
+      <div class="cmp-top">${compareLetterHtml(index)}${role}<span class="grow"></span><button type="button" class="cmp-x" data-compare-remove="${id}" data-focus-key="remove:${id}" data-focus-next="${beside ? 'open:' + escapeHtml(beside.id) : 'wide'}" title="${escapeHtml(words.remove)}" aria-label="${escapeHtml(words.remove)}">×</button></div>
+      <button type="button" class="cmp-name" data-compare-open="${id}" data-focus-key="open:${id}" title="${escapeHtml(TEXT.home.open)}">${escapeHtml(shorten(sessionName(session), COMPARE_NAME_MAX))}</button>
       <div class="cmp-meta cmp-pills">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
       ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
-      ${hasCompareLoadFailed(session.id) ? `<div class="cmp-failed">${escapeHtml(words.loadFailed)} <button type="button" class="cmp-mini" data-compare-retry="${id}">${escapeHtml(words.retry)}</button></div>` : ''}
+      ${hasCompareLoadFailed(session.id) ? `<div class="cmp-failed">${escapeHtml(words.loadFailed)} <button type="button" class="cmp-mini" data-compare-retry="${id}" data-focus-key="retry:${id}" data-focus-next="open:${id}">${escapeHtml(words.retry)}</button></div>` : ''}
     </div>`;
 }
 
@@ -297,13 +300,13 @@ function compareAnswersHtml(sessions, measures) {
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(`${compareLetterHtml(index)} ${agentBadgeHtml(session.agent, 'agent-tag')}`, 'cmp-answer-head')).join('');
   const rows = Array.from({ length: shown }, (unused, turnIndex) => compareLabelHtml(words.turnN(turnIndex + 1))
     + measures.map((measure, index) => compareAnswerHtml(measure?.turns[turnIndex], sessions[index])).join('')).join('');
-  const more = count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-turns>${escapeHtml(words.showAllTurns(count))}</button>` : '';
-  return compareCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows));
+  const more = count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-turns data-focus-key="all-turns" data-focus-next="turns">${escapeHtml(words.showAllTurns(count))}</button>` : '';
+  return compareCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows), 'turns');
 }
 
-// Summary, Answers or Steps: what Compare shows under the sessions
+// Summary, Answers or Steps: what Compare shows under the sessions. Tab goes to the one shown, the arrows change it
 function compareTabsHtml() {
-  return `<div class="vseg cmp-tabs" role="tablist" aria-label="${escapeHtml(TEXT.views.compare)}">${COMPARE_TABS.map(tab => `<button role="tab" aria-selected="${tab === compareTab}" class="${tab === compareTab ? 'cur' : ''}" data-compare-tab="${tab}">${escapeHtml(/** @type {Record<string, string>} */ (TEXT.compare.tabs)[tab])}</button>`).join('')}</div>`;
+  return `<div class="vseg cmp-tabs" role="tablist" aria-label="${escapeHtml(TEXT.views.compare)}">${COMPARE_TABS.map(tab => `<button type="button" role="tab" id="compare-tab-${tab}" aria-controls="compare-panel" tabindex="${tab === compareTab ? 0 : -1}" aria-selected="${tab === compareTab}" class="${tab === compareTab ? 'cur' : ''}" data-compare-tab="${tab}">${escapeHtml(/** @type {Record<string, string>} */ (TEXT.compare.tabs)[tab])}</button>`).join('')}</div>`;
 }
 
 // each session's tool calls as one bar, split by tool group; the bar's length is its number of calls
@@ -389,8 +392,8 @@ function compareFilesHtml(sessions, measures) {
   const groupTitle = group => (group.id === 'every' ? words.filesInEvery : group.id === 'some' ? words.filesInSome : group.id === 'only' ? words.filesOnlyIn(COMPARE_LETTERS[/** @type {number} */ (group.only)]) : '');
   const body = groups.map(group => (groupTitle(group) ? `<div class="cmp-group">${group.id === 'only' ? compareLetterHtml(/** @type {number} */ (group.only)) + ' ' : ''}${escapeHtml(groupTitle(group))} · ${group.rows.length}</div>` : '')
     + group.rows.map(row => compareFileRowHtml(row, measures)).join('')).join('');
-  const more = rows.length > shown.length ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files>${escapeHtml(words.showAllFiles(rows.length))}</button>` : '';
-  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body));
+  const more = rows.length > shown.length ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files data-focus-key="all-files" data-focus-next="files">${escapeHtml(words.showAllFiles(rows.length))}</button>` : '';
+  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body), 'files');
 }
 
 // a turn's route in short: a mark per model step (◇), tool call (●) and subagent start (■) in order, coloured by its
@@ -436,6 +439,9 @@ let compareAllTurnsShown = false;  // past COMPARE_TURNS_MAX turns
 // A step on one line, as a table row: its mark, the tool, its file or command (cut to the line; all of it on hover)
 // and how long it took. A model step is a thin divider between the model's rounds, with what it cost; what the
 // model wrote has an edge in the model's colour, its thinking is quieter.
+/** @type {(sessionId: string, seq: number) => string} */
+const compareStepKey = (sessionId, seq) => `step:${sessionId}:${seq}`;
+
 /**
  * @param {CompareStop} stop
  * @param {string} sessionId
@@ -454,7 +460,7 @@ function compareStepHtml(stop, sessionId) {
   const what = stop.kind === 'subagent' ? TEXT.groups.agents + (stop.tool ? ': ' + stop.tool : '') : stop.tool;
   const time = stop.failed ? '<span class="err">✕</span>' + (stop.ms != null ? ' ' + escapeHtml(formatDuration(stop.ms)) : '') : stop.ms != null ? escapeHtml(formatDuration(stop.ms)) : '';
   // a click shows the step's details (step-details/render.js)
-  return `<div class="${classes} cmp-drillable" role="button" tabindex="0" data-drill="${escapeHtml(sessionId)}" data-seq="${stop.seq}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
+  return `<div class="${classes} cmp-drillable" role="button" tabindex="0" aria-expanded="${compareDrill?.sessionId === sessionId && compareDrill.seq === stop.seq}" data-focus-key="${escapeHtml(compareStepKey(sessionId, stop.seq))}" data-drill="${escapeHtml(sessionId)}" data-seq="${stop.seq}" title="${escapeHtml(compareStopTitle(stop))}"><i class="cmp-stop cmp-${stop.kind}" style="--g:var(--s-${stop.group})"></i>`
     + `<b class="cmp-tool">${escapeHtml(what)}</b><span class="mono cmp-arg">${stop.again ? `<span class="cmp-again" title="${escapeHtml(TEXT.compare.readAgainTitle)}">${escapeHtml(TEXT.compare.readAgain)}</span> ` : ''}${escapeHtml(stop.argument)}</span><span class="cmp-time">${time}</span></div>`;
 }
 
@@ -498,7 +504,7 @@ function compareTurnsHtml(sessions, measures) {
   const cellHtml = (turn, turnIndex, index) => {
     if (!turn) return compareValueHtml(compareMissingHtml());
     const problems = turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '';
-    return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-compare-toggle-turn="${turnIndex}"`
+    return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-focus-key="turn:${turnIndex}:${index}" data-compare-toggle-turn="${turnIndex}"`
       + ` title="${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}">`
       + `<span>${escapeHtml(formatDuration(workedMs(turn)))}${turn.waitMs >= 1000 ? ` · ${escapeHtml(words.metrics.waitTime)}: ${escapeHtml(formatDuration(turn.waitMs))}` : ''} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.compactions ? ' · ' + escapeHtml(countOf(turn.compactions, 'compaction')) : ''}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
       + compareStripHtml(turn)
@@ -509,9 +515,9 @@ function compareTurnsHtml(sessions, measures) {
     compareLabelHtml(words.turnN(turnIndex + 1)) + measures.map((measure, index) => cellHtml(measure?.turns[turnIndex], turnIndex, index)).join('')
     + (compareOpenTurns.has(turnIndex) ? compareOpenTurnHtml(turnIndex, sessions, measures) : '')).join('');
   const allOpen = shown > 0 && Array.from({ length: shown }, (unused, turnIndex) => turnIndex).every(turnIndex => compareOpenTurns.has(turnIndex));
-  const buttons = `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-open-all="${allOpen ? 0 : shown}">${escapeHtml(allOpen ? words.collapseAll : words.expandAll)}</button>`
-    + (count > COMPARE_TURNS_MAX && !compareAllTurnsShown ? `<button type="button" class="cmp-mini" data-compare-all-turns>${escapeHtml(words.showAllTurns(count))}</button>` : '');
-  return compareCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows));
+  const buttons = `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-open-all="${allOpen ? 0 : shown}" data-focus-key="open-all">${escapeHtml(allOpen ? words.collapseAll : words.expandAll)}</button>`
+    + (count > COMPARE_TURNS_MAX && !compareAllTurnsShown ? `<button type="button" class="cmp-mini" data-compare-all-turns data-focus-key="all-turns" data-focus-next="turns">${escapeHtml(words.showAllTurns(count))}</button>` : '');
+  return compareCardHtml(escapeHtml(words.turnsTitle), escapeHtml(words.turnsHint) + buttons, compareGridHtml(sessions.length, rows), 'turns');
 }
 
 // A menu of the sessions in the list that are not compared yet, narrowed by folder, agent and model (the sessions
@@ -564,5 +570,5 @@ function compareViewHtml() {
   // the sessions' cards sit at the foot of the header, and stay at the top while the rest scrolls under them, so every
   // value can be told whose it is (compare/controls.js keeps the header's top above them)
   const heading = compareHeadingHtml(sessions, measures, `${picker}<div class="cmp-pinned">${columns}${addAnother}</div>`);
-  return `<div class="cmp">${heading}<div class="cmp-cards">${shown}</div>${compareDrillHtml(sessions)}</div>`;
+  return `<div class="cmp">${heading}<div class="cmp-cards" id="compare-panel" role="tabpanel" aria-labelledby="compare-tab-${compareTab}">${shown}</div>${compareDrillHtml(sessions)}</div>`;
 }

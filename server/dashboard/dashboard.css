@@ -949,7 +949,9 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-drill-body .k { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .cmp-drill-body pre.code { max-height: 30vh; overflow: auto; }
 .cmp-drillable { cursor: pointer; }
-.cmp-drillable { scroll-margin-bottom: calc(40vh + 24px); }
+/* a control that gets the focus is not behind the sessions' cards, nor behind a step's details */
+.cmp-cards :is(button, [tabindex]) { scroll-margin-top: calc(var(--cmp-cards, 0px) + 40px); }
+.cmp-drillable, .cmp:has(> .cmp-drill) .cmp-cards :is(button, [tabindex]) { scroll-margin-bottom: calc(40vh + 24px); }
 .cmp-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .cmp-grid > .cmp-file { padding: 6px 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .cmp-grid > .cmp-file:hover { color: var(--accent); }
@@ -1015,7 +1017,7 @@ details.cx.grp .chip.err { color: var(--err); border-color: color-mix(in srgb, v
 .cmp-row:hover { background: var(--panel); }
 .cmp-tool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .cmp-arg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
-.cmp-time { justify-self: end; white-space: nowrap; font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.cmp-time { justify-self: end; white-space: nowrap; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cmp-row.sub { margin-left: 18px; }
 .cmp-row.sub .cmp-tool { font-weight: 500; }
 .cmp-row.failed { background: var(--err-bg); }
@@ -2922,6 +2924,7 @@ a.vrow { color: inherit; }
 .cmp-tile .cmp-v b { font-size: 14px; font-weight: 700; }
 .cmp-tile .cmp-grid > .cmp-v.best b { color: var(--cmp-green); }
 .cmp-base { color: color-mix(in srgb, var(--accent) 82%, var(--text)); }
+.cmp-answer-head .agent-tag { color: color-mix(in srgb, var(--agent) 80%, var(--text)); }
 .cmp-d.better { color: color-mix(in srgb, var(--cmp-green) 86%, var(--text)); }
 .cmp-col.cmp-0 .cmp-letter { background: #2f62f0; }
 .cmp-col .cmp-name { min-height: 24px; font-size: 15px; font-weight: 700; }
