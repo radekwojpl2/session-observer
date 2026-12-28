@@ -541,3 +541,37 @@ test('a chosen session is named when no session at all is loaded, but not before
   assert.match(html, /old-sess/);
   assert.match(html, /data-compare-load-older/);
 });
+
+test('the numbers stand in groups: how the run ended and what it took first, each group in one piece, titled in every language', () => {
+  const sandbox = compareSandbox();
+  const rows = JSON.parse(vm.runInContext('JSON.stringify(COMPARE_METRICS.map(metric => [metric.id, metric.group]))', sandbox));
+  assert.deepEqual(rows.slice(0, 4).map(([id]) => id), ['outcome', 'activeTime', 'cost', 'interventions']);
+  const groups = rows.map(([, group]) => group).filter((group, index, all) => group !== all[index - 1]);
+  assert.equal(new Set(groups).size, groups.length, 'no group comes twice');
+  const language = path.join(DASHBOARD, 'building-blocks/language');
+  vm.runInContext(fs.readFileSync(path.join(language, 'i18n.js'), 'utf8'), sandbox, { filename: 'i18n.js' });
+  for (const file of fs.readdirSync(path.join(language, 'translations'))) {
+    vm.runInContext(fs.readFileSync(path.join(language, 'translations', file), 'utf8'), sandbox, { filename: file });
+    const texts = file === 'en.js' ? 'ENGLISH_TEXT' : `TRANSLATIONS['${file.slice(0, -3)}']`;
+    const titles = vm.runInContext(`Object.keys(${texts}.compare.numberGroups)`, sandbox);
+    assert.deepEqual(['main', ...titles], groups, file);
+  }
+});
+
+test('a group whose rows are all hidden has no title', () => {
+  const sandbox = compareRenderSandbox();
+  const titles = JSON.parse(vm.runInContext(`
+    const session = toolCalls => ({ id: 's' + toolCalls, toolCalls, activity: 'ended' });
+    const titlesShown = () => [...compareNumbersHtml([session(1), session(2)], [null, null]).matchAll(/class="cmp-group">([^<]*)</g)].map(match => match[1]);
+    const all = titlesShown();
+    compareDifferencesOnly = true;
+    JSON.stringify({ all, different: titlesShown() })`, sandbox));
+  assert.deepEqual(titles, { all: ['Time', 'Work', 'Problems', 'Context', 'Tokens', 'Files'], different: ['Work'] });
+});
+
+test("a file's row keeps its name apart from its folder, so only the folder is cut", () => {
+  const sandbox = compareRenderSandbox();
+  const html = vm.runInContext("comparePathHtml('server/<b>/size.js') + comparePathHtml('README.md')", sandbox);
+  assert.match(html, /cmp-file-dir">server\/&lt;b&gt;\/<\/span><span class="cmp-file-name">size\.js</);
+  assert.match(html, /<span class="cmp-path"><span class="cmp-file-name">README\.md</);
+});

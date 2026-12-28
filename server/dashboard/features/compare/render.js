@@ -15,8 +15,9 @@ const compareGridHtml = (sessionCount, cells) => `<div class="cmp-grid" style="-
 /**
  * @param {string} text
  * @param {string | undefined} [title]
+ * @param {string} [className]
  */
-const compareLabelHtml = (text, title) => `<div class="cmp-l"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</div>`;
+const compareLabelHtml = (text, title, className = '') => `<div class="cmp-l ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(text)}</div>`;
 /**
  * @param {string} html
  * @param {string} [className]
@@ -222,9 +223,16 @@ function compareNumbersHtml(sessions, measures) {
   const { samePrompt } = compareKind(sessions, measures), isScored = samePrompt !== false && measures.every(Boolean);
   const rows = COMPARE_METRICS.map(metric => ({ metric, cells: compareCells(metric, sessions, measures, isScored) }));
   const shown = compareDifferencesOnly ? rows.filter(row => !isRowAllSame(row.cells)) : rows;
-  const body = shown.map(({ metric, cells }) => compareLabelHtml(/** @type {Record<string, string>} */ (words.metrics)[metric.id])
-    + cells.map((cell, index) => compareValueHtml(compareMetricValueHtml(metric, cell, sessions[index]),
-      cell.best ? 'best' : metric.text && cell.differs ? 'differs' : '')).join('')).join('');
+  const titles = new Map(Object.entries(words.numberGroups));
+  const body = shown.map(({ metric, cells }, rowIndex) => {
+    // a group's title stands over its first row shown (the main rows have none)
+    const title = metric.group === shown[rowIndex - 1]?.metric.group ? undefined : titles.get(metric.group);
+    const main = metric.group === 'main' ? 'main' : '';
+    return (title ? `<div class="cmp-group">${escapeHtml(title)}</div>` : '')
+      + compareLabelHtml(/** @type {Record<string, string>} */ (words.metrics)[metric.id], undefined, main)
+      + cells.map((cell, index) => compareValueHtml(compareMetricValueHtml(metric, cell, sessions[index]),
+        `${main} ${cell.best ? 'best' : metric.text && cell.differs ? 'differs' : ''}`)).join('');
+  }).join('');
   const hidden = rows.length - shown.length;
   const toggle = sessions.length > 1
     ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}`
@@ -341,6 +349,13 @@ function compareFileEditsHtml(measure, filePath) {
   return compareValueHtml(shown + more, 'cmp-edits');
 }
 
+// a file's path in the label column: when there is no room, its folder is cut and its name stays
+/** @param {string} filePath */
+function comparePathHtml(filePath) {
+  const nameAt = filePath.lastIndexOf('/') + 1;
+  return `<span class="cmp-path">${nameAt ? `<span class="cmp-file-dir">${escapeHtml(filePath.slice(0, nameAt))}</span>` : ''}<span class="cmp-file-name">${escapeHtml(filePath.slice(nameAt))}</span></span>`;
+}
+
 /**
  * @param {ComparedFile} row
  * @param {Measures} measures
@@ -352,8 +367,8 @@ function compareFileRowHtml(row, measures) {
     : how === 'read' ? `<span class="cmp-read">${escapeHtml(words.fileRead)}</span>` : compareMissingHtml());
   const canOpen = row.by.includes('edited'), isOpen = canOpen && compareOpenFiles.has(row.path);
   const name = canOpen
-    ? `<button type="button" class="cmp-l mono cmp-file" data-compare-file="${escapeHtml(row.path)}" aria-expanded="${isOpen}" title="${escapeHtml(words.showEdits + ': ' + row.path)}">${isOpen ? '▾' : '▸'} ${escapeHtml(truncateToColumns(row.path, 58))}</button>`
-    : `<div class="cmp-l mono" title="${escapeHtml(row.path)}">${escapeHtml(truncateToColumns(row.path, 60))}</div>`;
+    ? `<button type="button" class="cmp-l mono cmp-file" data-compare-file="${escapeHtml(row.path)}" aria-expanded="${isOpen}" title="${escapeHtml(words.showEdits + ': ' + row.path)}">${isOpen ? '▾' : '▸'} ${comparePathHtml(row.path)}</button>`
+    : `<div class="cmp-l mono" title="${escapeHtml(row.path)}">${comparePathHtml(row.path)}</div>`;
   const edits = isOpen ? '<div class="cmp-l"></div>' + measures.map(measure => compareFileEditsHtml(measure, row.path)).join('') : '';
   return name + row.by.map(how => compareValueHtml(touchHtml(how), 'cmp-c')).join('') + edits;
 }

@@ -82,6 +82,7 @@ type CompareSetupCell = ReturnType<typeof compareSetupCells>[number];
 
 interface CompareNumber {
   id: string;
+  group: string;
   text?: undefined;
   value: (session: DashboardSession, measure: SessionMeasure | null) => number | null | undefined;
   format: (value: number) => string;
