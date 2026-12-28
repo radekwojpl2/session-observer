@@ -155,7 +155,7 @@ How it works, with diagrams: [changes.md](changes.md).
 | 2 | Baseline | Session A. The other sessions are compared with it. |
 | 3 | Tabs | Summary, answers and steps. |
 | 4 | Amber edge | A setting that is not the same as in A. |
-| 5 | Change from A | Green is better. Red is worse. |
+| 5 | Change from A | Green is better. Red is worse. When the first prompts differ, the changes are grey and no value is "best". |
 
 ## Usage
 

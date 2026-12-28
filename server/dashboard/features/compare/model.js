@@ -66,12 +66,15 @@ function setCompareIds(ids) {
   markViewDirty();
 }
 
-// in or out of the comparison; a session no longer loaded gives its place up first
+// the chosen sessions that are not loaded: from an older day, or no longer in the log
+const missingCompareIds = () => compareIds.filter(id => !state.sessions.has(id));
+
+// in or out of the comparison; when there is no room, the sessions that are not loaded give their places up
 /** @param {string} id */
 function toggleCompared(id) {
-  const loaded = compareIds.filter(other => state.sessions.has(other));
-  if (loaded.includes(id)) return setCompareIds(loaded.filter(other => other !== id));
-  if (loaded.length < COMPARE_MAX) setCompareIds([...loaded, id]);
+  if (compareIds.includes(id)) return setCompareIds(compareIds.filter(other => other !== id));
+  const kept = compareIds.length < COMPARE_MAX ? compareIds : compareIds.filter(other => state.sessions.has(other));
+  if (kept.length < COMPARE_MAX) setCompareIds([...kept, id]);
 }
 
 /** @param {string} id */
@@ -124,7 +127,8 @@ async function loadCompareEvents(id, entry) {
       entry.events = /** @type {DashboardEvent[]} */ (redactValue(events.sort(byEventOrder)));
       entry.measure = measureSessionEvents(entry.events, state.sessions.get(id)?.cwd);
     }
-  } catch { /* server down: the last measure stays */ }
+    entry.failed = !answer;
+  } catch { entry.failed = true; /* server down: the last measure stays */ }
   entry.loading = false;
   entry.loadedAt = Date.now();
   if (compareData.get(id) !== entry) return; // taken out of the comparison meanwhile
@@ -140,6 +144,33 @@ function noteComparedEvent(event) {
   entry.stale = true;
   if (state.view === 'compare') requestCompareLoad(event.session_id);
 }
+
+// asks again for the events that could not be loaded: a session's (Retry), or every one's (the server is back)
+/** @param {string} [id] */
+function retryCompareLoads(id) {
+  for (const [key, entry] of compareData) {
+    if (!entry.failed || (id && key !== id)) continue;
+    entry.failed = false;
+    entry.stale = true;
+  }
+  markViewDirty();
+}
+
+// another server process numbers the events anew: all are loaded again, and the open step (kept by its number) closes
+function reloadComparedEvents() {
+  for (const entry of compareData.values()) entry.stale = true;
+  compareDrill = null;
+  markViewDirty();
+}
+
+/** @param {string} id */
+const hasCompareLoadFailed = id => !!compareData.get(id)?.failed;
+// some session's events are still to come (not: they could not be loaded)
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
+const isCompareLoading = (sessions, measures) => sessions.some((session, index) => !measures[index] && !hasCompareLoadFailed(session.id));
 
 // the session's measure, or null while it loads; asks for its events when they are missing or out of date
 /** @param {string} id */
@@ -320,22 +351,57 @@ function linesOfCall(tool, input) {
  * @param {number} end
  */
 function addWait(work, start, end) {
-  if (end > start) work.waitMs += end - start;
+  if (end <= start) return;
+  work.waits.push({ start, end });
 }
+
+// how much of the time from start to end it waited on you (waits at the same time count once)
+/**
+ * @param {MeasuredWork['waits']} waits
+ * @param {number} start
+ * @param {number} end
+ */
+function waitedWithin(waits, start, end) {
+  let total = 0, counted = start;
+  for (const wait of [...waits].sort((a, b) => a.start - b.start)) {
+    const from = Math.max(wait.start, counted), to = Math.min(wait.end, end);
+    if (to <= from) continue;
+    total += to - from;
+    counted = to;
+  }
+  return total;
+}
+
+// these come while a permission still waits for you: they do not end the wait
+const PASSIVE_EVENTS = new Set(['Notification', 'MessageDisplay']);
+// a question you dismiss gets no result: its wait ends with one of these
+const TURN_END_EVENTS = new Set(['Interrupt', 'Stop', 'StopFailure', 'UserPromptSubmit', 'SessionEnd']);
 
 /** @param {DashboardEvent[]} events */
 function measureWork(events) {
   /** @type {MeasuredWork} */
-  const work = { waitMs: 0, interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
-  const questionsAsked = new Map(), failedToolByAgent = new Map();
+  const work = { waits: [], interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
+  const /** @type {Map<string, DashboardEvent>} */ questionsAsked = new Map(), failedToolByAgent = new Map();
   /** @param {string} name */
   const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
+  /** @type {(callId: string | null | undefined, end: DashboardEvent) => void} */
+  const endQuestion = (callId, end) => {
+    const question = callId && questionsAsked.get(callId);
+    if (!question) return;
+    addWait(work, eventMs(question), eventMs(end));
+    questionsAsked.delete(callId);
+  };
   events.forEach((event, index) => {
     const data = event.data || {}, tool = data.tool_name;
+    if (TURN_END_EVENTS.has(event.event)) {
+      for (const [callId, question] of questionsAsked) if (agentOfStep(question) === agentOfStep(event)) endQuestion(callId, event);
+    }
+    if (event.event === 'PermissionDenied') endQuestion(data.tool_use_id, event);
+    if (event.event === 'PermissionRequest' && QUESTION_TOOLS.has(tool)) return; // a question asks once: its call counts
     if (event.event === 'PermissionRequest' || event.event === 'Elicitation') {
       work.interventions++;
       // it waits until the agent that asked does anything next
-      const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event));
+      const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event) && !PASSIVE_EVENTS.has(other.event));
       if (next) addWait(work, eventMs(event), eventMs(next));
     } else if (event.event === 'PreToolUse' && tool) {
       toolStats(toolDisplayName(tool)).calls++;
@@ -343,13 +409,12 @@ function measureWork(events) {
       failedToolByAgent.delete(agentOfStep(event));
       if (QUESTION_TOOLS.has(tool)) {
         work.interventions++;
-        if (data.tool_use_id) questionsAsked.set(data.tool_use_id, eventMs(event));
+        if (data.tool_use_id) questionsAsked.set(data.tool_use_id, event);
       }
       const lines = EDIT_TOOLS.has(tool) || isPatchCall(tool, data.tool_input) ? linesOfCall(tool, data.tool_input) : null;
       if (lines) { work.linesAdded += lines.added; work.linesRemoved += lines.removed; }
     } else if (event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') {
-      if (questionsAsked.has(data.tool_use_id)) addWait(work, questionsAsked.get(data.tool_use_id), eventMs(event));
-      questionsAsked.delete(data.tool_use_id);
+      endQuestion(data.tool_use_id, event);
       if (event.event === 'PostToolUseFailure' && !data.is_interrupt) {
         work.failedCalls++;
         if (tool) { toolStats(toolDisplayName(tool)).failed++; failedToolByAgent.set(agentOfStep(event), tool); }
@@ -461,22 +526,32 @@ function measureSessionEvents(events, folder) {
     }
   }
   for (const filePath of edited) read.delete(filePath); // a file read and edited counts as edited
+  const work = measureWork(events);
   const turnRows = turns.map(turn => ({
     key: turn.key, prompt: turn.prompt, ms: Math.max(0, Date.parse(turn.end) - Date.parse(turn.start)),
+    waitMs: waitedWithin(work.waits, Date.parse(turn.start), Date.parse(turn.end)),
     tools: turn.toolCount, compactions: turn.compactions, problems: turn.problemCount, done: turn.done, failed: turn.failed, interrupted: !!turn.interrupted, cost: costOfTurn(turn), answer: answerOfTurn(turn), ...routeStopsOfTurn(turn, folder, compacted),
   }));
-  const work = measureWork(events);
-  const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0);
+  // only the waits within the turns, as Steps shows them: the time between two turns is no wait to take off their work
+  const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0), waitMs = turnRows.reduce((total, turn) => total + turn.waitMs, 0);
   return {
-    ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, activeMs: Math.max(0, turnsMs - work.waitMs),
+    ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, waitMs, activeMs: Math.max(0, turnsMs - waitMs),
     edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
 }
 
+// subagents go on after the session's own turn: in the background, or in sessions of their own (omp)
+/** @param {DashboardSession} session */
+const hasRunningSubagents = session => (session.subagentList || []).some(subagent => !subagent.ended)
+  || [...state.sessions.values()].some(other => other.parent?.id === session.id && sessionActivity(other) === 'working');
+
 // a compared session still at work: its numbers will change, so nothing should be read from them yet
 /** @param {DashboardSession} session */
-const isComparedSessionLive = session => ['working', 'needsYou'].includes(sessionActivity(session));
+function isComparedSessionLive(session) {
+  const activity = sessionActivity(session);
+  return activity === 'working' || activity === 'needsYou' || (activity === 'yourTurn' && hasRunningSubagents(session));
+}
 
 // ---- Setup: what each session started with. A different outcome often comes from a different setup.
 // Each row gives a session's names (what is shown); needs: the event they come from, so an agent that never sends it
@@ -571,31 +646,37 @@ const COMPARE_METRICS = [
 // One row's cells: each session's value, whether its agent can't have it (na), whether it is the best of them, and how
 // it differs from the baseline's (change: a fraction, Infinity when the baseline had none; diff: the amount;
 // verdict: better, worse, or '' when equal or neither). A text row only says whether it differs from the baseline's.
-/** @type {(metric: CompareMetric, sessions: DashboardSession[], measures: Measures) => CompareCell[]} */
-function compareCells(metric, sessions, measures) {
+// A value that leaves something out (partial: a cost with unpriced steps) is only the least it can be: it has no change
+// and is never the best, and neither is a value above it. isScored: false when the sessions did different tasks, so no
+// value is better, worse or the best.
+/** @type {(metric: CompareMetric, sessions: DashboardSession[], measures: Measures, isScored?: boolean) => CompareCell[]} */
+function compareCells(metric, sessions, measures, isScored = true) {
   const na = sessions.map(session => !!metric.needs && !agentSends(session.agent, metric.needs));
   if (metric.text) {
     const texts = sessions.map((session, index) => metric.value(session, measures[index]) ?? null);
-    return texts.map((value, index) => ({ value, na: false, best: false, change: null, diff: null, verdict: '', differs: index > 0 && value !== null && texts[0] !== null && value !== texts[0] }));
+    return texts.map((value, index) => ({ value, na: false, best: false, change: null, diff: null, verdict: '', partial: false, differs: index > 0 && value !== null && texts[0] !== null && value !== texts[0] }));
   }
   const values = sessions.map((session, index) => {
     const value = na[index] ? null : metric.value(session, measures[index]);
     return Number.isFinite(value) ? /** @type {number} */ (value) : null;
   });
   const known = values.filter(value => value !== null);
-  const best = metric.lessIsBetter && new Set(known).size > 1 ? Math.min(...known) : null;
+  const partial = sessions.map(session => !!metric.partial?.(session));
+  const least = isScored && metric.lessIsBetter && new Set(known).size > 1 ? Math.min(...known) : null;
+  const best = values.some((value, index) => partial[index] && value === least) ? null : least;
   const baseline = values[0];
   return values.map((value, index) => {
-    const compared = index > 0 && value !== null && baseline !== null;
+    const compared = index > 0 && value !== null && baseline !== null && !partial[index] && !partial[0];
     const change = !compared ? null : baseline ? (value - baseline) / baseline : value ? Infinity : 0;
-    const verdict = !compared || !metric.lessIsBetter || value === baseline ? '' : value < baseline ? 'better' : 'worse';
-    return { value, na: na[index], best: best !== null && value === best, change, diff: compared ? value - baseline : null, verdict, differs: compared && value !== baseline };
+    const verdict = !compared || !isScored || !metric.lessIsBetter || value === baseline ? '' : value < baseline ? 'better' : 'worse';
+    return { value, na: na[index], best: best !== null && value === best, change, diff: compared ? value - baseline : null, verdict, partial: partial[index], differs: compared && value !== baseline };
   });
 }
 
-// a row where every session has the same (or no) value: hidden when only the differences are shown
+// a row where every session has the same (or no) value: hidden when only the differences are shown. At least $2 is not the
+// same as $2
 /** @param {CompareCell[]} cells */
-const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.value))).size === 1;
+const isRowAllSame = cells => cells.length > 1 && new Set(cells.map(cell => (cell.na ? 'n/a' : cell.partial ? '≥ ' + cell.value : cell.value))).size === 1;
 let compareDifferencesOnly = false;
 /** @param {boolean} isOn */
 function setCompareDifferencesOnly(isOn) {
@@ -621,7 +702,8 @@ function comparedTools(measures) {
 function compareKind(sessions, measures) {
   const agents = new Set(sessions.map(session => session.agent || DEFAULT_AGENT));
   const prompts = measures.map(measure => measure && String(measure.firstPrompt).replace(/\s+/g, ' ').trim());
-  const samePrompt = prompts.every(Boolean) ? new Set(prompts).size === 1 : null; // null until every one is loaded
+  // two that differ are enough to know; the same only when every one is loaded and has a prompt (null: not known)
+  const known = new Set(prompts.filter(Boolean)), samePrompt = known.size > 1 ? false : prompts.every(Boolean) ? true : null;
   return { sameAgent: agents.size === 1, samePrompt };
 }
 

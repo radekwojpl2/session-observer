@@ -110,6 +110,7 @@ function connectLiveUpdates() {
   onLiveMessage(stream, 'hello', ({ version, canPictureWindows, startedAt }) => {
     if (state.serverStartedAt && startedAt !== state.serverStartedAt) takeServerRestart();
     else if (state.connectionLostAt || !state.sessionsLoaded) catchUp();
+    retryCompareLoads(); // features/compare: what could not be loaded while the server was away
     state.serverStartedAt = startedAt;
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
@@ -179,6 +180,7 @@ function connectLiveUpdates() {
 function takeServerRestart() {
   forgetExplanations();
   forgetChanges();
+  reloadComparedEvents();
   state.openEventSeqs.clear();
   state.selectedTurnKey = null;
   void loadSessions().then(loadScope);

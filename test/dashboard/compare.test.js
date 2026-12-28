@@ -384,3 +384,160 @@ test('a file read before an earlier compaction is not read again after a later o
   const compactions = measure.turns[0].stops.filter(stop => stop.kind === 'compact').map(stop => [...stop.compaction.readAgain]);
   assert.equal(JSON.stringify(compactions), JSON.stringify([['b.js'], ['b.js']]), 'b.js, read after each; a.js not since the first');
 });
+
+test('a cost that leaves out steps without a price is never the best, and nothing above it is', () => {
+  const sandbox = compareSandbox();
+  sandbox.isCostPartial = session => session.cost.unpriced > 0;
+  const cells = JSON.parse(vm.runInContext(`
+    const cost = (usd, unpriced = 0) => ({ cost: { usd, priced: 1, unpriced } });
+    const metric = COMPARE_METRICS.find(one => one.id === 'cost');
+    JSON.stringify({
+      partialLeast: compareCells(metric, [cost(5), cost(3), cost(0, 88)], []),
+      partialMost: compareCells(metric, [cost(5), cost(3), cost(9, 2)], []),
+      partialBaseline: compareCells(metric, [cost(1, 4), cost(3)], []) })`, sandbox));
+  assert.deepEqual(cells.partialLeast.map(cell => [cell.value, cell.best, cell.verdict, cell.change]), [[5, false, '', null], [3, false, 'better', -0.4], [0, false, '', null]]);
+  assert.deepEqual(cells.partialMost.map(cell => cell.best), [false, true, false], 'the partial one costs more already');
+  assert.deepEqual(cells.partialBaseline.map(cell => [cell.best, cell.change]), [[false, null], [false, null]], 'no change from a baseline that is not all there');
+});
+
+test('sessions that did different tasks are not scored: the changes stay, without better, worse or best', () => {
+  const sandbox = compareSandbox();
+  const cells = vm.runInContext("compareCells(COMPARE_METRICS.find(one => one.id === 'toolCalls'), [{ toolCalls: 10 }, { toolCalls: 5 }], [], false)", sandbox);
+  assert.deepEqual(Array.from(cells, cell => [cell.value, cell.best, cell.change, cell.verdict]), [[10, false, null, ''], [5, false, -0.5, '']]);
+});
+
+test('a session whose subagents still run is still running, though its own turn is done', () => {
+  const sandbox = compareSandbox();
+  const result = JSON.parse(vm.runInContext(`
+    const running = { id: 'r', activity: 'yourTurn', subagentList: [{ ended: 'x' }, { ended: null }] };
+    const parent = { id: 'p', activity: 'yourTurn', subagentList: [] }, child = { id: 'c', activity: 'working', parent: { id: 'p' } };
+    for (const session of [running, parent, child]) state.sessions.set(session.id, session);
+    const measure = { turns: [{ done: true }] };
+    JSON.stringify({ running: compareOutcome(running, measure), parent: compareOutcome(parent, measure),
+      done: compareOutcome({ id: 'd', activity: 'yourTurn', subagentList: [{ ended: 'x' }] }, measure),
+      closed: compareOutcome({ ...running, activity: 'ended' }, measure) })`, sandbox));
+  assert.deepEqual(result, { running: 'running', parent: 'running', done: 'completed', closed: 'completed' });
+});
+
+test('a load that fails says so and is asked for again, and the events that come clear it', async () => {
+  const sandbox = compareSandbox();
+  sandbox.redactValue = value => value;
+  sandbox.asDashboardEvents = value => value;
+  sandbox.answers = [() => { throw new Error('server down'); }, () => ({ answer: null, error: 'HTTP 500' }), () => ({ answer: [] })];
+  sandbox.askServer = async () => sandbox.answers.shift()();
+  const run = code => vm.runInContext(code, sandbox);
+  run("const entry = {}; compareData.set('a', entry);");
+  assert.equal(run("isCompareLoading([{ id: 'a' }], [null])"), true);
+  for (const why of ['no answer', 'an error of the server']) {
+    await run("loadCompareEvents('a', entry)");
+    assert.equal(run("hasCompareLoadFailed('a')"), true, why);
+    assert.equal(run("isCompareLoading([{ id: 'a' }], [null])"), false, 'failed is not loading');
+    run("retryCompareLoads('a')");
+    assert.deepEqual({ ...run('({ failed: entry.failed, stale: entry.stale })') }, { failed: false, stale: true }, 'the next draw asks again');
+  }
+  await run("loadCompareEvents('a', entry)");
+  assert.equal(run("hasCompareLoadFailed('a')"), false);
+  assert.ok(run('entry.measure'));
+});
+
+test('a chosen session that is not loaded keeps its place while there is room for another', () => {
+  const sandbox = compareSandbox();
+  const result = JSON.parse(vm.runInContext(`
+    for (const id of ['a', 'b']) state.sessions.set(id, { id });
+    setCompareIds(['old', 'a']);
+    const missing = missingCompareIds();
+    toggleCompared('b');
+    const added = [...compareIds];
+    toggleCompared('a');
+    JSON.stringify({ missing, added, removed: compareIds })`, sandbox));
+  assert.deepEqual(result, { missing: ['old'], added: ['old', 'a', 'b'], removed: ['old', 'b'] });
+});
+
+test('a turn knows how long it waited on you, and waits at the same time count once', () => {
+  const sandbox = compareSandbox();
+  sandbox.events = eventsOf('s', [
+    ['UserPromptSubmit', { prompt: 'go' }],
+    ['PreToolUse', { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} }],
+    ['PostToolUse', { tool_name: 'AskUserQuestion', tool_use_id: 'q' }],
+    ['Stop', {}],
+    ['UserPromptSubmit', { prompt: 'again' }],
+    ['Stop', {}],
+  ]);
+  const turns = vm.runInContext("measureSessionEvents(events, '').turns", sandbox);
+  assert.deepEqual(Array.from(turns, turn => [turn.ms, turn.waitMs]), [[3000, 1000], [1000, 0]]);
+  assert.equal(vm.runInContext('waitedWithin([{ start: 20, end: 40 }, { start: 0, end: 30 }, { start: 90, end: 200 }], 10, 100)', sandbox), 40);
+});
+
+test('a question that also asks for permission waits once, and one left open takes no time from the turns', () => {
+  const sandbox = compareSandbox(), ask = { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} };
+  const at = (second, event, data = {}) => ({ event, data, seq: second + 1, session_id: 's', ts: new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString() });
+  const measure = events => {
+    sandbox.events = events;
+    const { waitMs, activeMs, interventions, turns } = vm.runInContext("measureSessionEvents(events, '')", sandbox);
+    assert.equal(activeMs, turns.reduce((total, turn) => total + turn.ms - turn.waitMs, 0), 'Summary and Steps say the same');
+    return { waitMs, activeMs, interventions };
+  };
+  assert.deepEqual(measure([at(0, 'UserPromptSubmit', { prompt: 'go' }), at(40, 'PreToolUse', ask), at(40, 'PermissionRequest', ask), at(100, 'PostToolUse', ask), at(200, 'Stop')]),
+    { waitMs: 60000, activeMs: 140000, interventions: 1 });
+  const bash = { tool_name: 'Bash', tool_use_id: 'b', tool_input: { command: 'ls' } };
+  assert.deepEqual(measure([at(0, 'UserPromptSubmit', { prompt: 'go' }), at(100, 'PreToolUse', bash), at(100, 'PermissionRequest', bash), at(4100, 'UserPromptSubmit', { prompt: 'no' }), at(4200, 'Stop')]),
+    { waitMs: 0, activeMs: 200000, interventions: 1 });
+});
+
+test('a wait ends when you answer, refuse or dismiss, not when Claude Code only says that it waits', () => {
+  const sandbox = compareSandbox(), ask = { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} }, bash = { tool_name: 'Bash', tool_use_id: 'b', tool_input: { command: 'ls' } };
+  const measure = (...rows) => {
+    sandbox.events = [[0, 'UserPromptSubmit', { prompt: 'go' }], ...rows].map(([second, event, data = {}], index) => ({ event, data, seq: index + 1, session_id: 's', ts: new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString() }));
+    const { waitMs, activeMs, turns } = vm.runInContext("measureSessionEvents(events, '')", sandbox);
+    return { wait: waitMs / 1000, work: activeMs / 1000, firstTurnWait: turns[0].waitMs / 1000 };
+  };
+  const asked = [[10, 'PreToolUse', ask], [10, 'PermissionRequest', ask], [16, 'Notification', { notification_type: 'permission_prompt' }]];
+  for (const [end, data] of [['Interrupt'], ['SessionEnd'], ['PermissionDenied', ask], ['PostToolUseFailure', ask]]) {
+    assert.deepEqual(measure(...asked, [14400, end, data]), { wait: 14390, work: 10, firstTurnWait: 14390 }, end);
+  }
+  assert.deepEqual(measure(...asked, [500, 'UserPromptSubmit', { prompt: 'never mind' }], [530, 'Stop']), { wait: 6, work: 40, firstTurnWait: 6 }, 'the time after the last event of a turn is in no turn');
+  assert.deepEqual(measure([10, 'PreToolUse', bash], [10, 'PermissionRequest', bash], [10, 'MessageDisplay'], [16, 'Notification', { notification_type: 'permission_prompt' }], [610, 'PostToolUse', bash], [620, 'Stop']),
+    { wait: 600, work: 20, firstTurnWait: 600 });
+});
+
+test('two different first prompts are different tasks, also beside a session without one', () => {
+  const sandbox = compareSandbox();
+  const samePrompt = (...prompts) => {
+    sandbox.measures = prompts.map(firstPrompt => (firstPrompt === null ? null : { firstPrompt }));
+    return vm.runInContext('compareKind(measures.map(() => ({})), measures).samePrompt', sandbox);
+  };
+  assert.equal(samePrompt('fix', 'write docs', ''), false);
+  assert.equal(samePrompt('fix', 'write docs', null), false, 'nor does one that still loads change that');
+  assert.equal(samePrompt('fix', 'fix', ''), null);
+  assert.equal(samePrompt('fix', 'fix'), true);
+});
+
+test('a cost of at least $2 is not the same as $2, so Only differences keeps the row', () => {
+  const sandbox = compareSandbox();
+  sandbox.isCostPartial = session => session.cost.unpriced > 0;
+  const isSame = (...unpriced) => {
+    sandbox.sessions = unpriced.map(count => ({ cost: { usd: 2, priced: 1, unpriced: count } }));
+    return vm.runInContext("isRowAllSame(compareCells(COMPARE_METRICS.find(one => one.id === 'cost'), sessions, []))", sandbox);
+  };
+  assert.equal(isSame(3, 0), false);
+  assert.equal(isSame(0, 0), true);
+});
+
+// the view's HTML too, with the English texts
+function compareRenderSandbox() {
+  const sandbox = compareSandbox();
+  for (const file of ['building-blocks/language/i18n.js', 'building-blocks/language/translations/en.js', 'features/compare/render.js']) {
+    vm.runInContext(fs.readFileSync(path.join(DASHBOARD, file), 'utf8'), sandbox, { filename: file });
+  }
+  vm.runInContext('Object.assign(TEXT, ENGLISH_TEXT)', sandbox);
+  return sandbox;
+}
+
+test('a chosen session is named when no session at all is loaded, but not before the server gave any', () => {
+  const sandbox = compareRenderSandbox();
+  vm.runInContext("setCompareIds(['old-session']); state.history = { loadedFrom: '2026-01-02', olderDays: 3 };", sandbox);
+  assert.equal(vm.runInContext('compareMissingSessionsHtml()', sandbox), '');
+  const html = vm.runInContext('state.sessionsLoaded = true; compareMissingSessionsHtml()', sandbox);
+  assert.match(html, /old-sess/);
+  assert.match(html, /data-compare-load-older/);
+});

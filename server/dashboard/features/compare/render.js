@@ -25,6 +25,14 @@ const compareValueHtml = (html, className = '') => `<div class="cmp-v ${classNam
 /** @param {number} index */
 const compareLetterHtml = index => `<span class="cmp-letter cmp-${index}"><span class="cap">${COMPARE_LETTERS[index]}</span></span>`;
 const compareMissingHtml = () => '<span class="muted">–</span>';
+// what a tile says when it has nothing to show: its events are loading, could not be loaded, or hold none of it
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ * @param {string} nothing
+ */
+const compareNothingHtml = (sessions, measures, nothing) => noneHtml(isCompareLoading(sessions, measures) ? TEXT.compare.loading
+  : measures.some(Boolean) ? nothing : TEXT.compare.loadFailed);
 // a white tile: its title, a note beside it (and buttons at its right), and its body
 /**
  * @param {string} title
@@ -57,10 +65,12 @@ function compareHeadingHtml(sessions, measures, below = '') {
     const { sameAgent, samePrompt } = compareKind(sessions, measures);
     const prompts = samePrompt === null ? ''
       : samePrompt ? `<span class="cmp-same">✓ ${escapeHtml(words.samePrompt)}</span>` : `<span class="cmp-differ">≠ ${escapeHtml(words.differentPrompts)}</span>`;
-    // one of them started another (an omp subagent, `claude -p` from Codex): that, not "run again"
+    // one of them started another (an omp subagent, `claude -p` from Codex): that, not "run again". Only the same first
+    // prompt is a task run again
     const startedBy = startedPairOf(sessions);
     const label = startedBy ? words.startedByOther(COMPARE_LETTERS[startedBy.parent], COMPARE_LETTERS[startedBy.child])
-      : sameAgent ? words.sameAgent(agentName(sessions[0].agent)) : words.differentAgents;
+      : !sameAgent ? words.differentAgents
+        : samePrompt ? words.sameAgent(agentName(sessions[0].agent)) : samePrompt === false ? words.differentTasks : agentName(sessions[0].agent);
     kind = `<div class="cmp-kind"><b>${escapeHtml(label)}</b>${prompts}</div>`;
   }
   if (sessions.some(isComparedSessionLive)) kind += `<div class="cmp-live-note">● ${escapeHtml(words.liveNote)}</div>`;
@@ -73,8 +83,21 @@ function compareHeadingHtml(sessions, measures, below = '') {
   const differencesOnly = sessions.length > 1 && compareTab === 'summary'
     ? `<button type="button" class="cmp-switch vglass" role="switch" data-compare-diff-only aria-checked="${compareDifferencesOnly}"><span class="cmp-switch-track"><i></i></span>${escapeHtml(words.differencesOnly)}</button>` : '';
   const tabs = sessions.length ? compareTabsHtml() : '';
+  kind += compareMissingSessionsHtml();
   return `<header class="vhead cmp-head"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.compare)}</h2></div>`
     + `<div class="vhead-tools">${tabs}${differencesOnly}${wide}${clear}</div><div class="vhead-sub">${escapeHtml(words.lead)}</div>${kind}${below}</header>`;
+}
+
+// the chosen sessions that are not loaded (an old link, an older day): which, and what to do about each
+function compareMissingSessionsHtml() {
+  const words = TEXT.compare, missing = missingCompareIds();
+  // before the server gives its sessions, a missing one says nothing
+  if (!missing.length || !state.sessionsLoaded) return '';
+  const older = state.history?.olderDays ? state.history.loadedFrom : null;
+  const rows = missing.map(id => `<div>${escapeHtml((older ? words.notLoaded : words.notInLog)(id.slice(0, 8)))} <button type="button" class="cmp-mini" data-compare-remove="${escapeHtml(id)}">${escapeHtml(words.remove)}</button></div>`).join('');
+  const moved = compareIds.length > missing.length && missing.includes(compareIds[0]) ? `<div>${escapeHtml(words.baselineMissing)}</div>` : '';
+  const load = older ? `<div><button type="button" class="cmp-mini" data-compare-load-older title="${escapeHtml(TEXT.loadOlderTitle)}">${escapeHtml(TEXT.loadOlderSessions(older))}</button></div>` : '';
+  return `<div class="cmp-missing">${rows}${moved}${load}</div>`;
 }
 
 // a session's column head: its letter, baseline or the button that makes it one, what it is, and ×
@@ -94,6 +117,7 @@ function compareColumnHtml(session, index) {
       <div class="cmp-meta cmp-pills">${agentBadgeHtml(session.agent, 'agent-tag')}${modelBadgeHtml(session.model)}${effortBadgesHtml(sessionEfforts(session))}</div>
       <div class="cmp-meta"><span class="${dotClass}"></span>${escapeHtml(status)}${where ? ' · ' + where : ''}</div>
       ${isComparedSessionLive(session) ? `<div class="cmp-live" title="${escapeHtml(words.liveTitle)}">● ${escapeHtml(words.live)}</div>` : ''}
+      ${hasCompareLoadFailed(session.id) ? `<div class="cmp-failed">${escapeHtml(words.loadFailed)} <button type="button" class="cmp-mini" data-compare-retry="${id}">${escapeHtml(words.retry)}</button></div>` : ''}
     </div>`;
 }
 
@@ -181,10 +205,11 @@ function compareMetricValueHtml(metric, cell, session) {
   if (cell.na) return compareNaHtml();
   if (cell.value === null) return compareMissingHtml();
   if (metric.text) return `<b class="cmp-outcome o-${escapeHtml(cell.value)}">${escapeHtml(metric.format(/** @type {string} */ (cell.value)))}</b>`;
-  // a value that leaves something out (a cost with unpriced steps) is marked *
-  const partial = metric.partial?.(session) ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '';
+  // a value that leaves something out (a cost with unpriced steps) is at least that much, and marked *
+  const isPartial = !!metric.partial?.(session);
+  const partial = isPartial ? `<span class="cmp-partial" title="${escapeHtml(TEXT.costPartial)}">*</span>` : '';
   const best = cell.best ? `<span class="cmp-best">${escapeHtml(TEXT.compare.best)}</span>` : '';
-  return `<b>${escapeHtml(metric.format(/** @type {number} */ (cell.value)))}</b>${partial}${compareChangeHtml(cell, metric)}${best}`;
+  return `<b>${isPartial ? '≥ ' : ''}${escapeHtml(metric.format(/** @type {number} */ (cell.value)))}</b>${partial}${compareChangeHtml(cell, metric)}${best}`;
 }
 
 /**
@@ -193,7 +218,9 @@ function compareMetricValueHtml(metric, cell, session) {
  */
 function compareNumbersHtml(sessions, measures) {
   const words = TEXT.compare;
-  const rows = COMPARE_METRICS.map(metric => ({ metric, cells: compareCells(metric, sessions, measures) }));
+  // different tasks: the numbers show how they differ, not which session did better
+  const { samePrompt } = compareKind(sessions, measures), isScored = samePrompt !== false && measures.every(Boolean);
+  const rows = COMPARE_METRICS.map(metric => ({ metric, cells: compareCells(metric, sessions, measures, isScored) }));
   const shown = compareDifferencesOnly ? rows.filter(row => !isRowAllSame(row.cells)) : rows;
   const body = shown.map(({ metric, cells }) => compareLabelHtml(/** @type {Record<string, string>} */ (words.metrics)[metric.id])
     + cells.map((cell, index) => compareValueHtml(compareMetricValueHtml(metric, cell, sessions[index]),
@@ -202,7 +229,7 @@ function compareNumbersHtml(sessions, measures) {
   const toggle = sessions.length > 1
     ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}`
     : '';
-  return compareCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length > 1 ? words.numbersHint : '') + toggle, compareGridHtml(sessions.length, body));
+  return compareCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length < 2 ? '' : samePrompt === false ? words.notScored : words.numbersHint) + toggle, compareGridHtml(sessions.length, body));
 }
 
 // each tool's calls per session, and how many of them failed (n/a for an agent that does not report failed calls)
@@ -213,7 +240,7 @@ const COMPARE_TOOLS_MAX = 12;
  */
 function compareToolsHtml(sessions, measures) {
   const words = TEXT.compare;
-  if (measures.some(measure => !measure)) return '';
+  if (isCompareLoading(sessions, measures)) return '';
   const rows = comparedTools(measures);
   if (!rows.length) return '';
   const reportsFailures = sessions.map(session => agentSends(session.agent, 'PostToolUseFailure'));
@@ -256,13 +283,12 @@ function compareAnswerHtml(turn, session) {
  */
 function compareAnswersHtml(sessions, measures) {
   const words = TEXT.compare;
-  if (measures.some(measure => !measure)) return compareCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.loading));
-  const count = Math.max(0, ...measures.map(measure => /** @type {SessionMeasure} */ (measure).turns.length));
-  if (!count) return compareCardHtml(escapeHtml(words.answersTitle), '', noneHtml(words.noReply));
+  const count = Math.max(0, ...measures.map(measure => measure?.turns.length || 0));
+  if (!count || isCompareLoading(sessions, measures)) return compareCardHtml(escapeHtml(words.answersTitle), '', compareNothingHtml(sessions, measures, words.noTurns));
   const shown = compareAllTurnsShown ? count : Math.min(count, COMPARE_TURNS_MAX);
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(`${compareLetterHtml(index)} ${agentBadgeHtml(session.agent, 'agent-tag')}`, 'cmp-answer-head')).join('');
   const rows = Array.from({ length: shown }, (unused, turnIndex) => compareLabelHtml(words.turnN(turnIndex + 1))
-    + measures.map((measure, index) => compareAnswerHtml(/** @type {SessionMeasure} */ (measure).turns[turnIndex], sessions[index])).join('')).join('');
+    + measures.map((measure, index) => compareAnswerHtml(measure?.turns[turnIndex], sessions[index])).join('')).join('');
   const more = count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-turns>${escapeHtml(words.showAllTurns(count))}</button>` : '';
   return compareCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows));
 }
@@ -281,7 +307,7 @@ function compareToolMixHtml(sessions, measures) {
   const words = TEXT.compare;
   const totals = measures.map(measure => (measure ? Object.values(measure.groups).reduce((total, count) => total + count, 0) : 0));
   const used = TOOL_GROUPS.filter(group => measures.some(measure => measure?.groups[group.id]));
-  if (!used.length) return compareCardHtml(escapeHtml(words.toolMix), '', noneHtml(words.noTools));
+  if (!used.length) return compareCardHtml(escapeHtml(words.toolMix), '', compareNothingHtml(sessions, measures, words.noTools));
   const most = Math.max(1, ...totals);
   const bars = sessions.map((session, index) => {
     const groups = measures[index]?.groups || {};
@@ -338,7 +364,7 @@ function compareFileRowHtml(row, measures) {
  */
 function compareFilesHtml(sessions, measures) {
   const words = TEXT.compare, rows = comparedFiles(measures);
-  if (!rows.length) return compareCardHtml(escapeHtml(words.files), '', noneHtml(words.noFiles));
+  if (!rows.length) return compareCardHtml(escapeHtml(words.files), '', compareNothingHtml(sessions, measures, words.noFiles));
   const edited = rows.filter(row => row.by.includes('edited')).length, inEvery = rows.filter(row => row.by.every(Boolean)).length;
   const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
   const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
@@ -436,8 +462,8 @@ function compareOpenTurnHtml(turnIndex, sessions, measures) {
   return '<div class="cmp-l"></div>' + measures.map(column).join('');
 }
 
-// the nth turn of each side by side: how long it ran (the bar, against the longest), its tool calls, cost and problems,
-// and its route in short; a click opens the turn to every step of it
+// the nth turn of each side by side: how long it worked (the bar, against the longest) and waited on you, its tool
+// calls, cost and problems, and its route in short; a click opens the turn to every step of it
 /**
  * @param {DashboardSession[]} sessions
  * @param {Measures} measures
@@ -445,8 +471,10 @@ function compareOpenTurnHtml(turnIndex, sessions, measures) {
 function compareTurnsHtml(sessions, measures) {
   const words = TEXT.compare;
   const count = Math.max(0, ...measures.map(measure => measure?.turns.length || 0));
-  if (!count) return '';
-  const longest = Math.max(1, ...measures.flatMap(measure => (measure ? measure.turns.map(turn => turn.ms) : [])));
+  if (!count || isCompareLoading(sessions, measures)) return compareCardHtml(escapeHtml(words.turnsTitle), '', compareNothingHtml(sessions, measures, words.noTurns));
+  /** @param {ComparedTurn} turn */
+  const workedMs = turn => Math.max(0, turn.ms - turn.waitMs);
+  const longest = Math.max(1, ...measures.flatMap(measure => (measure ? measure.turns.map(workedMs) : [])));
   /**
    * @param {ComparedTurn | undefined} turn
    * @param {number} turnIndex
@@ -457,9 +485,9 @@ function compareTurnsHtml(sessions, measures) {
     const problems = turn.problems ? ` <span class="err">✕ ${turn.problems}</span>` : '';
     return `<div class="cmp-v cmp-turn${compareOpenTurns.has(turnIndex) ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${compareOpenTurns.has(turnIndex)}" data-compare-toggle-turn="${turnIndex}"`
       + ` title="${escapeHtml(shorten(stripTags(turn.prompt), TOOLTIP_PREVIEW_MAX))}">`
-      + `<span>${escapeHtml(formatDuration(turn.ms))} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.compactions ? ' · ' + escapeHtml(countOf(turn.compactions, 'compaction')) : ''}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
+      + `<span>${escapeHtml(formatDuration(workedMs(turn)))}${turn.waitMs >= 1000 ? ` · ${escapeHtml(words.metrics.waitTime)}: ${escapeHtml(formatDuration(turn.waitMs))}` : ''} · ${escapeHtml(countOf(turn.tools, 'tool'))}${turn.compactions ? ' · ' + escapeHtml(countOf(turn.compactions, 'compaction')) : ''}${turn.cost === null ? '' : ' · ' + escapeHtml(formatUsd(turn.cost))}${problems}</span>`
       + compareStripHtml(turn)
-      + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * turn.ms / longest).toFixed(1)}%"></span></div>`;
+      + `<span class="cmp-tbar cmp-${index}" style="width:${(100 * workedMs(turn) / longest).toFixed(1)}%"></span></div>`;
   };
   const shown = compareAllTurnsShown ? count : Math.min(count, COMPARE_TURNS_MAX);
   const rows = Array.from({ length: shown }, (unused, turnIndex) =>

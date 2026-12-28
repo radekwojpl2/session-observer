@@ -85,6 +85,10 @@ function initCompareControls() {
     if (closestTo(event, '[data-compare-clear]')) return clearComparison();
     const remove = closestTo(event, '[data-compare-remove]');
     if (remove) return uncompareSession(dataOf(remove, 'compareRemove'));
+    const retry = closestTo(event, '[data-compare-retry]');
+    if (retry) return retryCompareLoads(dataOf(retry, 'compareRetry'));
+    const older = closestOfKind(event, '[data-compare-load-older]', HTMLButtonElement);
+    if (older) return void loadOlderSessions(older);
     const baseline = closestTo(event, '[data-compare-baseline]');
     if (baseline) return makeCompareBaseline(dataOf(baseline, 'compareBaseline'));
     const turn = closestTo(event, '[data-compare-turn]');

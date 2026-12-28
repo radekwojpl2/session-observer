@@ -6,6 +6,7 @@ interface ComparedEntry {
   measure?: SessionMeasure;
   loading?: boolean;
   stale?: boolean;
+  failed?: boolean; // the last load brought no events
   timer?: ReturnType<typeof setTimeout> | undefined;
   loadedAt?: number;
 }
@@ -54,7 +55,7 @@ interface ToolStats {
 }
 
 interface MeasuredWork {
-  waitMs: number;
+  waits: { start: number; end: number }[];
   interventions: number;
   failedCalls: number;
   retries: number;
@@ -104,6 +105,7 @@ interface CompareCell<Value = number | string> {
   change: number | null;
   diff: number | null;
   verdict: string;
+  partial: boolean;
   differs: boolean;
 }
 
