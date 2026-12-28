@@ -484,6 +484,22 @@ test('a question that also asks for permission waits once, and one left open tak
     { waitMs: 0, activeMs: 200000, interventions: 1 });
 });
 
+test('a wait ends when you answer, refuse or dismiss, not when Claude Code only says that it waits', () => {
+  const sandbox = compareSandbox(), ask = { tool_name: 'AskUserQuestion', tool_use_id: 'q', tool_input: {} }, bash = { tool_name: 'Bash', tool_use_id: 'b', tool_input: { command: 'ls' } };
+  const measure = (...rows) => {
+    sandbox.events = [[0, 'UserPromptSubmit', { prompt: 'go' }], ...rows].map(([second, event, data = {}], index) => ({ event, data, seq: index + 1, session_id: 's', ts: new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString() }));
+    const { waitMs, activeMs, turns } = vm.runInContext("measureSessionEvents(events, '')", sandbox);
+    return { wait: waitMs / 1000, work: activeMs / 1000, firstTurnWait: turns[0].waitMs / 1000 };
+  };
+  const asked = [[10, 'PreToolUse', ask], [10, 'PermissionRequest', ask], [16, 'Notification', { notification_type: 'permission_prompt' }]];
+  for (const [end, data] of [['Interrupt'], ['SessionEnd'], ['PermissionDenied', ask], ['PostToolUseFailure', ask]]) {
+    assert.deepEqual(measure(...asked, [14400, end, data]), { wait: 14390, work: 10, firstTurnWait: 14390 }, end);
+  }
+  assert.deepEqual(measure(...asked, [500, 'UserPromptSubmit', { prompt: 'never mind' }], [530, 'Stop']), { wait: 6, work: 40, firstTurnWait: 6 }, 'the time after the last event of a turn is in no turn');
+  assert.deepEqual(measure([10, 'PreToolUse', bash], [10, 'PermissionRequest', bash], [10, 'MessageDisplay'], [16, 'Notification', { notification_type: 'permission_prompt' }], [610, 'PostToolUse', bash], [620, 'Stop']),
+    { wait: 600, work: 20, firstTurnWait: 600 });
+});
+
 test('two different first prompts are different tasks, also beside a session without one', () => {
   const sandbox = compareSandbox();
   const samePrompt = (...prompts) => {

@@ -372,20 +372,36 @@ function waitedWithin(waits, start, end) {
   return total;
 }
 
+// these come while a permission still waits for you: they do not end the wait
+const PASSIVE_EVENTS = new Set(['Notification', 'MessageDisplay']);
+// a question you dismiss gets no result: its wait ends with one of these
+const TURN_END_EVENTS = new Set(['Interrupt', 'Stop', 'StopFailure', 'UserPromptSubmit', 'SessionEnd']);
+
 /** @param {DashboardEvent[]} events */
 function measureWork(events) {
   /** @type {MeasuredWork} */
   const work = { waits: [], interventions: 0, failedCalls: 0, retries: 0, linesAdded: 0, linesRemoved: 0, tools: {} };
-  const questionsAsked = new Map(), failedToolByAgent = new Map();
+  const /** @type {Map<string, DashboardEvent>} */ questionsAsked = new Map(), failedToolByAgent = new Map();
   /** @param {string} name */
   const toolStats = name => (work.tools[name] ??= { calls: 0, failed: 0 });
+  /** @type {(callId: string | null | undefined, end: DashboardEvent) => void} */
+  const endQuestion = (callId, end) => {
+    const question = callId && questionsAsked.get(callId);
+    if (!question) return;
+    addWait(work, eventMs(question), eventMs(end));
+    questionsAsked.delete(callId);
+  };
   events.forEach((event, index) => {
     const data = event.data || {}, tool = data.tool_name;
+    if (TURN_END_EVENTS.has(event.event)) {
+      for (const [callId, question] of questionsAsked) if (agentOfStep(question) === agentOfStep(event)) endQuestion(callId, event);
+    }
+    if (event.event === 'PermissionDenied') endQuestion(data.tool_use_id, event);
     if (event.event === 'PermissionRequest' && QUESTION_TOOLS.has(tool)) return; // a question asks once: its call counts
     if (event.event === 'PermissionRequest' || event.event === 'Elicitation') {
       work.interventions++;
       // it waits until the agent that asked does anything next
-      const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event));
+      const next = events.slice(index + 1).find(other => agentOfStep(other) === agentOfStep(event) && !PASSIVE_EVENTS.has(other.event));
       if (next) addWait(work, eventMs(event), eventMs(next));
     } else if (event.event === 'PreToolUse' && tool) {
       toolStats(toolDisplayName(tool)).calls++;
@@ -393,13 +409,12 @@ function measureWork(events) {
       failedToolByAgent.delete(agentOfStep(event));
       if (QUESTION_TOOLS.has(tool)) {
         work.interventions++;
-        if (data.tool_use_id) questionsAsked.set(data.tool_use_id, eventMs(event));
+        if (data.tool_use_id) questionsAsked.set(data.tool_use_id, event);
       }
       const lines = EDIT_TOOLS.has(tool) || isPatchCall(tool, data.tool_input) ? linesOfCall(tool, data.tool_input) : null;
       if (lines) { work.linesAdded += lines.added; work.linesRemoved += lines.removed; }
     } else if (event.event === 'PostToolUse' || event.event === 'PostToolUseFailure') {
-      if (questionsAsked.has(data.tool_use_id)) addWait(work, questionsAsked.get(data.tool_use_id), eventMs(event));
-      questionsAsked.delete(data.tool_use_id);
+      endQuestion(data.tool_use_id, event);
       if (event.event === 'PostToolUseFailure' && !data.is_interrupt) {
         work.failedCalls++;
         if (tool) { toolStats(toolDisplayName(tool)).failed++; failedToolByAgent.set(agentOfStep(event), tool); }
