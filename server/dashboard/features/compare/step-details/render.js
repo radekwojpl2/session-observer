@@ -28,8 +28,11 @@ function drillTokensHtml(step) {
   return `<div class="cmp-drill-meta" title="${escapeHtml(words.madeByTitle)}">${escapeHtml(words.madeBy)} ${escapeHtml(parts.join(' · '))}</div>`;
 }
 
-/** @param {DashboardSession[]} sessions */
-function compareDrillHtml(sessions) {
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
+function compareDrillHtml(sessions, measures) {
   if (!compareDrill) return '';
   const index = sessions.findIndex(session => session.id === compareDrill?.sessionId);
   const events = compareData.get(compareDrill.sessionId)?.events;
@@ -46,9 +49,10 @@ function compareDrillHtml(sessions) {
   const head = `<div class="cmp-drill-head">${compareLetterHtml(index)}<b>${escapeHtml(what)}</b>`
     + `${data.agent_id != null && !isSubagent ? `<span class="muted">${escapeHtml(words.inSubagent)}</span>` : ''}`
     + `${failed ? `<span class="err">✕ ${escapeHtml(words.failedStep)}</span>` : ''}<span class="muted">${escapeHtml([took, formatTime(event.ts)].filter(Boolean).join(' · '))}</span>`
-    + `<span class="grow"></span>${route}<button type="button" class="cmp-x" data-compare-drill-close title="${escapeHtml(words.closeStep)}" aria-label="${escapeHtml(words.closeStep)}">×</button></div>`;
+    + `<span class="grow"></span>${compareTab === 'steps' ? compareNextFailureHtml(sessions, measures, 'details') : ''}${route}<button type="button" class="cmp-x" data-compare-drill-close title="${escapeHtml(words.closeStep)}" aria-label="${escapeHtml(words.closeStep)}">×</button></div>`;
   const input = isSubagent ? fieldTableHtml(data, new Set(['agent_transcript_path'])) : toolInputHtml(data.tool_name, data.tool_input);
   const output = isSubagent ? '' : result ? toolOutputHtml(data.tool_name, result) : `<div class="muted">${escapeHtml(words.noResultYet)}</div>`;
-  const body = cardSectionHtml(escapeHtml(TEXT.compare.stepInput), input) + cardSectionHtml(escapeHtml(failed ? TEXT.compare.stepError : TEXT.compare.stepOutput), output);
+  const inputSection = cardSectionHtml(escapeHtml(words.stepInput), input), outputSection = cardSectionHtml(escapeHtml(failed ? words.stepError : words.stepOutput), output);
+  const body = failed ? outputSection + inputSection : inputSection + outputSection; // the error first: a long input would push it out of sight
   return `<div class="cmp-drill cmp-${index}" role="region" aria-label="${escapeHtml(what)}">${head}${drillTokensHtml(step)}<div class="cmp-drill-body">${body}</div></div>`;
 }

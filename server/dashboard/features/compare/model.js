@@ -562,6 +562,50 @@ function measureSessionEvents(events, folder) {
   };
 }
 
+/** @param {ComparedTurn} turn */
+const workedMsOf = turn => Math.max(0, turn.ms - turn.waitMs);
+
+// the place of the only highest value, or -1: a value that others share says nothing, nor does one with none to beat
+/** @param {number[]} values */
+function placeOfHighest(values) {
+  const highest = Math.max(0, ...values);
+  return highest > 0 && values.filter(value => value > 0).length > 1 && values.indexOf(highest) === values.lastIndexOf(highest) ? values.indexOf(highest) : -1;
+}
+
+// a session's longest and most expensive turn (their places, or -1). When another turn has steps without a price, that
+// one may have cost more, so no turn is the most expensive
+/** @param {ComparedTurn[]} turns */
+function standoutTurns(turns) {
+  const costliest = placeOfHighest(turns.map(turn => turn.cost ?? 0));
+  const isUnsure = turns.some((turn, place) => place !== costliest && (turn.costPartial || (turn.cost === null && turn.stops.some(stop => stop.kind === 'step'))));
+  return { longest: placeOfHighest(turns.map(workedMsOf)), costliest: isUnsure ? -1 : costliest };
+}
+
+// every step that can be opened, in the order Steps shows them: turn by turn, and in a turn session by session
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
+function comparedStepsInOrder(sessions, measures) {
+  const count = Math.max(0, ...measures.map(measure => measure?.turns.length || 0));
+  return Array.from({ length: count }, (unused, turnIndex) => measures.flatMap((measure, index) =>
+    (measure?.turns[turnIndex]?.stops || []).map(stop => ({ sessionId: sessions[index].id, seq: stop.seq, turnIndex, failed: stop.failed })))).flat();
+}
+
+// the failed step after the open one (the first, when none is open), then from the start again; null when none failed.
+// place: which of the failed steps is open, from 1 (0: none of them)
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
+function comparedFailures(sessions, measures) {
+  const steps = comparedStepsInOrder(sessions, measures), failures = steps.filter(step => step.failed);
+  /** @param {{ sessionId: string, seq: number }} step */
+  const isOpen = step => step.sessionId === compareDrill?.sessionId && step.seq === compareDrill.seq;
+  const next = steps.slice(steps.findIndex(isOpen) + 1).find(step => step.failed) || failures[0] || null;
+  return { count: failures.length, place: failures.findIndex(isOpen) + 1, next };
+}
+
 // subagents go on after the session's own turn: in the background, or in sessions of their own (omp)
 /** @param {DashboardSession} session */
 const hasRunningSubagents = session => (session.subagentList || []).some(subagent => !subagent.ended)

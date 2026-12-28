@@ -2935,6 +2935,11 @@ a.vrow { color: inherit; }
 /* a closed turn: its prompt on one line, and how it ended */
 .cmp-turn-prompt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .cmp-turn-state { color: var(--warn); }
+/* a session's longest and most expensive turn */
+.cmp-mark { padding: 1px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--text); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cmp-turn.open .cmp-mark { background: var(--panel); }
+/* the step whose details are open */
+.cmp-row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 /* scrolled past: each session's card is one line, its letter, name and × */
 .cmp-head.compact { padding-bottom: 10px; }
 .cmp-head.compact .cmp-col { flex-direction: row; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; }

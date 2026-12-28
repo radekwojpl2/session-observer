@@ -19,6 +19,8 @@ function openSteps(one, two) {
   const box = page.draw();
   return { page, box, turn: (index, column) => box.querySelector(`[data-focus-key="turn:${index}:${column}"]`) };
 }
+// a call that failed: its start and its failure
+const failedCall = id => [['PreToolUse', { tool_name: 'Bash', tool_use_id: id, tool_input: { command: 'npm ' + id } }], ['PostToolUseFailure', { tool_name: 'Bash', tool_use_id: id, error: 'no ' + id }]];
 const call = ['PreToolUse', { tool_name: 'Bash', tool_use_id: 'a', tool_input: { command: 'ls' } }];
 const prompt = text => ['UserPromptSubmit', { prompt: text }];
 
@@ -32,6 +34,47 @@ test('a closed turn shows its prompt, and how it ended when it did not simply fi
   assert.ok(turn(1, 0).textContent.includes(failedLc));
   assert.ok(turn(2, 0).textContent.includes(unfinished));
   for (const word of [interrupted, failedLc, unfinished]) assert.ok(!turn(0, 1).textContent.includes(word), 'a finished turn says nothing more');
+});
+
+test("each session's longest and most expensive turn are marked, when there is one", () => {
+  const { page } = openSteps([prompt('a'), call, ['Stop']], [prompt('a'), call, ['Stop']]);
+  const turn = (ms, cost, more = {}) => ({ ms, waitMs: 0, cost, costPartial: false, stops: [{ kind: 'step' }], ...more });
+  const standouts = turns => ({ ...page.run(`standoutTurns(${JSON.stringify(turns)})`) });
+  assert.deepEqual(standouts([turn(10, 1), turn(30, 2), turn(20, 5)]), { longest: 1, costliest: 2 });
+  assert.deepEqual(standouts([turn(10, 1), turn(90, 2, { waitMs: 85 })]), { longest: 0, costliest: 1 }, 'the wait for you is not work');
+  assert.deepEqual(standouts([turn(10, 1)]), { longest: -1, costliest: -1 }, 'one turn stands out from nothing');
+  assert.deepEqual(standouts([turn(10, 1), turn(10, 1)]), { longest: -1, costliest: -1 }, 'nor do equal ones');
+  assert.equal(standouts([turn(10, 1), turn(20, 5), turn(5, null)]).costliest, -1, 'a turn without a price may have cost more');
+  assert.equal(standouts([turn(10, 1), turn(20, 5, { costPartial: true })]).costliest, 1, 'at least 5 is more than 1');
+  assert.equal(standouts([turn(10, 1, { costPartial: true }), turn(20, 5)]).costliest, -1);
+});
+
+test('Next failure goes through the failed steps of every session, turn by turn, and starts again after the last', () => {
+  const { page, box } = openSteps(
+    [prompt('a'), call, ['Stop'], prompt('b'), ...failedCall('one-b'), ['Stop']],
+    [prompt('a'), ...failedCall('two-a'), ['Stop'], prompt('b'), ...failedCall('two-b'), ['Stop']]);
+  const next = () => {
+    page.run('openNextFailure()');
+    page.draw();
+    return box.querySelector('.cmp-drill').textContent;
+  };
+  assert.match(next(), /no two-a[^]*npm two-a/, 'the error comes before the input');
+  assert.equal(page.run('compareOpenTurns.has(0)'), true, 'its turn is open');
+  assert.match(next(), /no one-b/);
+  assert.match(next(), /no two-b/);
+  assert.ok(box.querySelector('.cmp-drill').textContent.includes(page.run('TEXT.compare.failureOf(3, 3)')));
+  assert.match(next(), /no two-a/);
+});
+
+test('a failure after the turns shown first brings them all, and without a failure there is no button', () => {
+  const quiet = Array.from({ length: 20 }, () => [prompt('go'), call, ['Stop']]).flat();
+  const { page, box } = openSteps([...quiet, prompt('last'), ...failedCall('late'), ['Stop']], [prompt('a'), call, ['Stop']]);
+  page.run('openNextFailure()');
+  page.draw();
+  assert.match(box.querySelector('.cmp-drill').textContent, /no late/);
+  assert.ok(box.querySelector('[data-focus-key="turn:20:0"]'));
+  const none = openSteps([prompt('a'), call, ['Stop']], [prompt('a'), call, ['Stop']]);
+  assert.equal(none.box.querySelector('[data-compare-next-failure]'), null);
 });
 
 test('a turn in which nothing ran says so', () => {

@@ -174,6 +174,8 @@ TRANSLATIONS.pt = (() => {
       full: 'Já há 3 sessões em comparação: tire uma primeiro', baseline: 'referência', makeBaseline: 'usar como referência',
       makeBaselineTitle: 'Medir as outras sessões em relação a esta', sameAgent: a => `${a}, executado de novo`, startedByOther: (p, c) => `A sessão ${p} iniciou a sessão ${c}`, differentAgents: 'Agentes diferentes',
       differentTasks: 'Mesmo agente, tarefas diferentes', notScored: 'variação em relação a A · tarefas diferentes: nada é marcado como melhor ou pior',
+      longestTurn: 'o mais longo', longestTurnTitle: 'O turno mais longo desta sessão, sem o tempo à espera da sua resposta', costliestTurn: 'o mais caro', costliestTurnTitle: 'O turno mais caro desta sessão',
+      nextFailure: 'Próxima falha', nextFailureTitle: 'Abrir o próximo passo com falha, de qualquer sessão', failureOf: (n, all) => `falha ${n} de ${all}`,
       noWork: 'sem trabalho neste turno',
       loadFailed: 'Não foi possível carregar os eventos.', retry: 'Tentar novamente', noTurns: 'Ainda não há turnos.', notLoaded: id => `A sessão ${id} não está carregada.`, notInLog: id => `A sessão ${id} não está no registro.`,
       baselineMissing: 'A sessão de referência escolhida não está carregada, por isso A é outra sessão por enquanto.',

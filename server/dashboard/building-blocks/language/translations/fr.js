@@ -174,6 +174,8 @@ TRANSLATIONS.fr = (() => {
       full: '3 sessions sont déjà comparées : retirez-en une d’abord', baseline: 'référence', makeBaseline: 'prendre comme référence',
       makeBaselineTitle: 'Mesurer les autres sessions par rapport à celle-ci', sameAgent: a => `${a}, relancé`, startedByOther: (p, c) => `La session ${p} a lancé la session ${c}`, differentAgents: 'Agents différents',
       differentTasks: 'Même agent, tâches différentes', notScored: 'écart par rapport à A · tâches différentes : rien n’est marqué comme mieux ou moins bien',
+      longestTurn: 'le plus long', longestTurnTitle: 'Le tour le plus long de cette session, sans le temps d’attente de votre réponse', costliestTurn: 'le plus cher', costliestTurnTitle: 'Le tour le plus cher de cette session',
+      nextFailure: 'Échec suivant', nextFailureTitle: 'Ouvrir la prochaine étape en échec, de n’importe quelle session', failureOf: (n, all) => `échec ${n} sur ${all}`,
       noWork: 'aucun travail dans ce tour',
       loadFailed: 'Impossible de charger les événements.', retry: 'Réessayer', noTurns: 'Pas encore de tours.', notLoaded: id => `La session ${id} n’est pas chargée.`, notInLog: id => `La session ${id} n’est pas dans le journal.`,
       baselineMissing: 'La session de référence choisie n’est pas chargée : une autre session est A pour l’instant.',

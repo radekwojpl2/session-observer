@@ -177,6 +177,8 @@ const ENGLISH_TEXT = (() => {
       full: 'Already comparing 3 sessions: remove one first', baseline: 'baseline', makeBaseline: 'make baseline',
       makeBaselineTitle: 'Measure the other sessions against this one', sameAgent: a => `${a}, run again`, startedByOther: (p, c) => `Session ${p} started session ${c}`, differentAgents: 'Different agents',
       differentTasks: 'Same agent, different tasks', notScored: 'change from A · different tasks, so nothing is marked better or worse',
+      longestTurn: 'longest', longestTurnTitle: 'The longest turn of this session, without the time it waited for you', costliestTurn: 'most expensive', costliestTurnTitle: 'The turn of this session that cost the most',
+      nextFailure: 'Next failure', nextFailureTitle: 'Open the next failed step, of any session', failureOf: (n, all) => `failure ${n} of ${all}`,
       noWork: 'no work in this turn',
       loadFailed: 'Could not load the events.', retry: 'Retry', noTurns: 'No turns yet.', notLoaded: id => `Session ${id} is not loaded.`, notInLog: id => `Session ${id} is not in the log.`,
       baselineMissing: 'The baseline you chose is not loaded, so another session is A for now.',

@@ -160,6 +160,8 @@ How it works, with diagrams: [changes.md](changes.md).
 
 In **Steps**, each row is a turn: its prompt, its numbers, its route, and a word when it failed, was interrupted or did not finish. "≥ … *" is a cost that leaves out steps without a price. Click a turn to see its steps. A command shows its description. Without one, it shows the command after `cd …` and the variables. When you scroll, each session's card is one line.
 
+A word marks each session's longest turn and its most expensive turn. When a turn has steps without a price, no other turn is marked as the most expensive. **Next failure** opens the next failed step of any session, with its error first.
+
 ## Usage
 
 ![Usage](usage.jpg)
