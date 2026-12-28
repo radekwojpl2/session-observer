@@ -196,6 +196,7 @@ function updateLifecycle(session, event, data) {
     case 'SessionTitle': setAgentTitle(session, data.title); break;
     case 'Stop':
     case 'StopFailure':
+      if (event.event === 'StopFailure' && data.agent_id != null) break; // a subagent's turn failed: the main one goes on
       if (!session.promptAt || event.ts >= session.promptAt) session.lastReply = firstLine(data.last_assistant_message);
       session.busy = false;
       session.pendingToolStarts.clear();
