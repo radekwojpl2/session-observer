@@ -21,22 +21,8 @@ function contextBarHtml(data, most) {
 }
 
 // the session's values open its Context view
-/**
- * @param {CompareNumber} metric
- * @param {DashboardSession[]} sessions
- * @param {(html: string, data: ComparedContext) => string} valueHtml
- */
-function contextRow(metric, sessions, valueHtml) {
-  const cells = compareCells(metric, sessions, sessions.map(() => null), false);
-  const values = cells.map((cell, index) => {
-    const source = compareSourceOf('context', sessions[index]), { data } = source;
-    if (cell.value === null || !data) return compareNoValueHtml(source, noContextWhy(data));
-    const value = `<b>${escapeHtml(metric.format(/** @type {number} */ (cell.value)))}</b>`;
-    return compareLinkHtml('context', sessions[index], `context-${metric.id}`, TEXT.compare.openContext, valueHtml(value, data)) + compareChangeHtml(cell, metric);
-  });
-  const isRead = sessions.every(session => !compareSourceOf('context', session).loading);
-  return { cells, values, isSame: isRead && isRowAllSame(cells) };
-}
+/** @type {(metric: CompareNumber, sessions: DashboardSession[], valueHtml: (html: string, data: ComparedContext) => string) => { values: string[], isSame: boolean }} */
+const contextRow = (metric, sessions, valueHtml) => compareSourceRow('context', metric, sessions, { view: 'context', title: TEXT.compare.openContext, valueHtml, why: noContextWhy });
 
 /**
  * @param {DashboardSession[]} sessions

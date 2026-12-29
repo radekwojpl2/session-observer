@@ -9,11 +9,29 @@
 function compareSourceNoteHtml(name, session) {
   const words = TEXT.compare, source = compareSourceOf(name, session);
   if (source.loading) return `<span class="muted cmp-reading">${escapeHtml(words.loading)}</span>`;
-  const isFailed = source.error !== null;
-  if (!isFailed && !isCompareSourceOld(source, session)) return '';
-  const label = isFailed ? words.retry : words.refresh, id = escapeHtml(session.id);
-  const button = `<button type="button" class="cmp-mini" data-compare-read="${name}" data-compare-read-session="${id}" data-focus-key="read:${name}:${id}" data-focus-next="open:${id}"${isFailed ? '' : ` title="${escapeHtml(words.refreshTitle)}"`}>${escapeHtml(label)}</button>`;
-  return isFailed ? `<span class="cmp-failed">${escapeHtml(words.sourceFailed(source.error))}</span> ${button}` : button;
+  if (source.error !== null) return compareFailureHtml(name, session);
+  return isCompareSourceOld(source, session) ? readAgainHtml(name, session, words.refresh, words.refreshTitle) : '';
+}
+
+// the button reads all that is out of date of the session, whichever tile it is in
+/**
+ * @param {CompareSourceName} name
+ * @param {DashboardSession} session
+ * @param {string} label
+ * @param {string} [title]
+ */
+function readAgainHtml(name, session, label, title = '') {
+  const id = escapeHtml(session.id);
+  return `<button type="button" class="cmp-mini" data-compare-read="${id}" data-focus-key="read:${name}:${id}" data-focus-next="open:${id}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(label)}</button>`;
+}
+
+/**
+ * @param {CompareSourceName} name
+ * @param {DashboardSession} session
+ */
+function compareFailureHtml(name, session) {
+  const { error } = compareSourceOf(name, session);
+  return error === null ? '' : `<span class="cmp-failed">${escapeHtml(TEXT.compare.sourceFailed(error))}</span> ${readAgainHtml(name, session, TEXT.compare.retry)}`;
 }
 
 // the cell of a value that is not there: still being read, or n/a with the reason
@@ -33,3 +51,18 @@ const compareNoValueHtml = (source, why) => (source.loading && source.data === n
  */
 const compareLinkHtml = (view, session, key, title, html) =>
   `<button type="button" class="cmp-link" data-compare-view="${view}" data-compare-view-session="${escapeHtml(session.id)}" data-focus-key="${key}:${escapeHtml(session.id)}" title="${escapeHtml(title)}">${html}</button>`;
+
+// A row of values from a source: each one opens the view that has its details, with its change from A beside it. It is
+// the same for every session only once all of them were read
+/** @type {<Name extends CompareSourceName>(name: Name, metric: CompareNumber, sessions: DashboardSession[], options: CompareSourceRowOptions<CompareSourceData[Name]>) => { values: string[], isSame: boolean }} */
+function compareSourceRow(name, metric, sessions, { view, title, isScored = false, valueHtml = String, emptyHtml = () => null, why }) {
+  const cells = compareCells(metric, sessions, sessions.map(() => null), isScored);
+  const values = cells.map((cell, index) => {
+    const session = sessions[index], source = compareSourceOf(name, session), { data } = source;
+    const html = !data ? null : cell.value === null ? emptyHtml(data) : valueHtml(`<b>${escapeHtml(metric.format(Number(cell.value)))}</b>`, data);
+    if (html === null) return compareNoValueHtml(source, why?.(data));
+    return compareLinkHtml(view, session, `${name}-${metric.id}`, title, html) + (cell.value === null ? '' : compareChangeHtml(cell, metric));
+  });
+  const isRead = sessions.every(session => { const { loading, error } = compareSourceOf(name, session); return !loading && error === null; });
+  return { values, isSame: isRead && isRowAllSame(cells) };
+}

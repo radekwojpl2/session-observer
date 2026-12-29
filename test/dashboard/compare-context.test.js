@@ -4,7 +4,8 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { openHome, homeSession } = require('./home-page.js');
+const { homeSession } = require('./home-page.js');
+const { openCompare } = require('./compare-page.js');
 
 const tool = (name, chars) => ({ name, description: 'x'.repeat(chars - name.length - 2), schema: {} }); // (its schema is 2 more)
 // a transcript as /api/context sends it, with 1 character per token: the sizes are the tokens
@@ -14,40 +15,10 @@ const transcript = (ctx, fields = {}) => ({
 });
 
 // Compare over sessions one, two… : contexts gives each one's answer, or an Error
+const CONTEXT = 'GET /api/context';
 async function openContexts(contexts) {
-  const ids = Object.keys(contexts), page = openHome(ids.map(id => homeSession(id)));
-  const asked = [];
-  Object.assign(page.document, { answers: contexts, asked });
-  page.run(`
-    answerOrThrow = async (route, params) => {
-      if (route !== 'GET /api/context') return new Promise(() => {}); // (read by other parts of Compare)
-      document.asked.push(params.session);
-      const answer = document.answers[params.session];
-      if (answer.message) throw new Error(answer.message);
-      return answer;
-    };
-    requestCompareLoad = () => {};
-    initCompareControls();
-    setCompareIds(${JSON.stringify(ids)});
-    setCompareTab('summary');
-    state.view = 'compare';`);
-  const settle = async () => { for (let turn = 0; turn < 8; turn++) await new Promise(setImmediate); page.draw(); };
-  page.draw();
-  await settle();
-  const click = async (selector) => {
-    const target = page.box.querySelector(selector);
-    target.focus();
-    for (const { type, listener } of page.box.listeners) if (type === 'click') listener({ target, detail: 1 });
-    await settle();
-  };
-  // a row's cells, as text
-  const row = label => {
-    const cells = page.box.querySelectorAll('.cmp-l').find(cell => cell.textContent === label);
-    if (!cells) return null;
-    const all = cells.parentNode.childNodes, at = all.indexOf(cells);
-    return all.slice(at + 1, at + 1 + ids.length).map(cell => cell.textContent.trim());
-  };
-  return { page, asked, settle, click, row };
+  const compare = await openCompare(Object.keys(contexts).map(id => homeSession(id)), { [CONTEXT]: contexts });
+  return { ...compare, contextsAsked: () => compare.asked.filter(each => each.startsWith(CONTEXT)).map(each => each.slice(CONTEXT.length + 1)) };
 }
 
 test('each category has the tokens of each session, and the change from A, not marked better or worse', async () => {
@@ -78,29 +49,29 @@ test('what a transcript does not have is n/a, and Messages says what is in it', 
 });
 
 test('a session whose transcript is not here is n/a; one that could not be read says why, and Retry reads it again', async () => {
-  const contexts = { one: transcript(50000), two: { error: 'gone', missing: true, transcript: null }, three: { message: 'server busy' } };
-  const { page, row, click, asked } = await openContexts(contexts);
+  const contexts = { one: transcript(50000), two: { error: 'gone', missing: true, transcript: null }, three: new Error('server busy') };
+  const { page, row, click, contextsAsked } = await openContexts(contexts);
   assert.deepEqual(row('Tokens in context'), ['50k / 200k', 'n/a', 'n/a']);
   assert.match(row('What fills it (est.)')[2], /server busy/);
   contexts.three = transcript(60000);
-  await click('[data-compare-read-session="three"]');
-  assert.deepEqual(asked, ['one', 'two', 'three', 'three']);
+  await click('[data-compare-read="three"]');
+  assert.deepEqual(contextsAsked(), ['one', 'two', 'three', 'three']);
   assert.deepEqual(row('Tokens in context'), ['50k / 200k', 'n/a', '60k / 200k+10k']);
   assert.equal(page.box.querySelector('[data-compare-read]'), null);
 });
 
 test('it is not read on another tab, nor again when the session goes on: Refresh does that', async () => {
   const contexts = { one: transcript(50000), two: transcript(50000) };
-  const { page, row, click, asked, settle } = await openContexts(contexts);
+  const { page, row, click, contextsAsked, settle } = await openContexts(contexts);
   page.setSessions([homeSession('one'), homeSession('two', { last: new Date(Date.now() + 9000).toISOString() })]);
   await settle();
-  assert.equal(asked.length, 2);
+  assert.equal(contextsAsked().length, 2);
   contexts.two = transcript(80000);
-  await click('[data-compare-read-session="two"]');
+  await click('[data-compare-read="two"]');
   assert.equal(row('Tokens in context')[1], '80k / 200k+30k');
   page.run("forgetCompareSources(); setCompareTab('steps')");
   await settle();
-  assert.equal(asked.length, 3);
+  assert.equal(contextsAsked().length, 3);
 });
 
 test('Only differences hides the parts that are the same, and keeps those still being read', async () => {
@@ -113,7 +84,6 @@ test('Only differences hides the parts that are the same, and keeps those still 
 
 test('a value opens the Context view of its session, and Compare comes back to the same place', async () => {
   const { page, click, settle } = await openContexts({ one: transcript(50000), two: transcript(60000) });
-  page.run('setView = id => { state.view = id; }; selectScope = async id => { state.scope = id; };'); // (they draw the rest of the page)
   page.box.querySelector('.cmp').scrollTop = 700;
   await click('[data-focus-key="context-contextTokens:two"]');
   assert.equal(page.run('state.view'), 'context');

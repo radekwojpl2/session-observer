@@ -74,13 +74,10 @@ function toggleCompareWide() {
 }
 
 // Retry and Refresh of what is read beside the events (compare/sources)
-/**
- * @param {string} name
- * @param {string} sessionId
- */
-function readSourceAgain(name, sessionId) {
+/** @param {string} sessionId */
+function readSourcesAgain(sessionId) {
   const session = state.sessions.get(sessionId);
-  if (session && isCompareSource(name)) readCompareSource(name, session);
+  if (session) readCompareSourcesAgain(session);
   markViewDirty();
 }
 
@@ -229,7 +226,7 @@ function initCompareControls() {
     const retry = closestTo(event, '[data-compare-retry]');
     if (retry) return retryCompareLoads(dataOf(retry, 'compareRetry'));
     const read = closestTo(event, '[data-compare-read]');
-    if (read) return readSourceAgain(dataOf(read, 'compareRead'), dataOf(read, 'compareReadSession'));
+    if (read) return readSourcesAgain(dataOf(read, 'compareRead'));
     const older = closestOfKind(event, '[data-compare-load-older]', HTMLButtonElement);
     if (older) return void loadOlderSessions(older);
     const baseline = closestTo(event, '[data-compare-baseline]');
