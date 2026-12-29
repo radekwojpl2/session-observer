@@ -164,7 +164,7 @@ TRANSLATIONS.it = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Riepilogo', answers: 'Risposte', steps: 'Passi' },
+      tabs: { summary: 'Riepilogo', answers: 'Risposte', steps: 'Passi', changes: 'Modifiche' },
       answersTitle: 'Risposte', answersHint: 'cosa ha risposto il modello a ogni prompt, affiancato', noReply: 'Nessuna risposta in questo turno.',
       stillWorking: 'Ancora al lavoro…', cutShort: 'Il log conserva la risposta solo fino a qui.', readFull: 'Leggila per intero in Contesto',
       clearAll: 'Togli tutte', clearAllTitle: 'Togli tutte le sessioni dal confronto: A, B e C in una volta',
@@ -192,6 +192,7 @@ TRANSLATIONS.it = (() => {
       contextTokens: 'Token nel contesto', contextFill: 'Cosa lo riempie (stima)', contextFillTitle: 'Il totale è misurato all\'ultimo passo del modello. Le parti sono stimate dal loro testo, e Messaggi è il resto.', withPrompt: 'con il prompt di sistema e gli strumenti', noTranscript: 'La trascrizione di questa sessione non è su questo computer', noModelStep: 'Ancora nessun passo del modello', notInTranscript: 'La trascrizione non lo contiene', openContext: 'Apri la vista Contesto di questa sessione', sourceFailed: error => `Impossibile leggerlo: ${error}`, refresh: 'Aggiorna', refreshTitle: 'La sessione è proseguita dopo questa lettura. Leggi di nuovo',
       leftPrograms: 'Programmi ancora attivi', leftUntracked: 'File non tracciati', nothingLeft: 'Non è rimasto nulla.', openOverview: 'Apri la panoramica di questa sessione',
       differences: 'Differenze', differencesHint: 'le variazioni maggiori rispetto ad A · clic per andare alla riga', noDifferences: 'Nessuna grande differenza nei numeri.',
+      gitChanges: 'Modifiche in git', gitChangesHint: 'da git: anche ciò che hanno modificato i comandi shell · di più o di meno non è meglio o peggio', commits: 'Commit', noCommits: 'Nessun commit.', showAllCommits: 'Mostra tutti i commit', filesChanged: 'File modificati', filesChangedHint: 'clic su un file per vedere il suo diff in ogni sessione', diffPair: 'Le due sessioni mostrate', openChanges: 'Apri le modifiche di questa sessione',
       notRecorded: 'n/d', notRecordedTitle: 'Questo agente non lo registra',
       live: 'in corso', liveTitle: 'Ancora in esecuzione: i suoi numeri cambieranno', liveNote: 'Una sessione qui è ancora in esecuzione. I suoi numeri cambieranno: meglio aspettare che finisca prima di trarre conclusioni.',
       anyValue: 'qualsiasi', filterFolder: 'Cartella', filterAgent: 'Agente', filterModel: 'Modello', sameFolder: 'Stessa cartella di A', otherFolders: 'Altre cartelle', noneMatch: 'Nessuna sessione corrisponde a questi filtri.',

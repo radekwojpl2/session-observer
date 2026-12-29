@@ -164,7 +164,7 @@ TRANSLATIONS.pt = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Resumo', answers: 'Respostas', steps: 'Passos' },
+      tabs: { summary: 'Resumo', answers: 'Respostas', steps: 'Passos', changes: 'Mudanças' },
       answersTitle: 'Respostas', answersHint: 'o que o modelo respondeu a cada prompt, lado a lado', noReply: 'Sem resposta neste turno.',
       stillWorking: 'Ainda trabalhando…', cutShort: 'O log guarda a resposta só até aqui.', readFull: 'Ler completa em Contexto',
       clearAll: 'Limpar todas', clearAllTitle: 'Tirar todas as sessões da comparação: A, B e C de uma vez',
@@ -192,6 +192,7 @@ TRANSLATIONS.pt = (() => {
       contextTokens: 'Tokens no contexto', contextFill: 'O que o preenche (est.)', contextFillTitle: 'O total é medido no último passo do modelo. As partes são estimadas a partir do texto delas, e Mensagens é o resto.', withPrompt: 'com o prompt do sistema e as ferramentas', noTranscript: 'A transcrição desta sessão não está nesta máquina', noModelStep: 'Ainda não há passo do modelo', notInTranscript: 'A transcrição não tem isso', openContext: 'Abrir a visualização Contexto desta sessão', sourceFailed: error => `Não foi possível ler: ${error}`, refresh: 'Atualizar', refreshTitle: 'A sessão continuou depois desta leitura. Ler de novo',
       leftPrograms: 'Programas ainda em execução', leftUntracked: 'Arquivos não rastreados', nothingLeft: 'Nada ficou para trás.', openOverview: 'Abrir a visão geral desta sessão',
       differences: 'Diferenças', differencesHint: 'as maiores mudanças em relação a A · clique para ir à linha', noDifferences: 'Nenhuma grande diferença nos números.',
+      gitChanges: 'Mudanças no git', gitChangesHint: 'do git: também o que comandos de shell mudaram · mais ou menos não é melhor nem pior', commits: 'Commits', noCommits: 'Nenhum commit.', showAllCommits: 'Mostrar todos os commits', filesChanged: 'Arquivos alterados', filesChangedHint: 'clique em um arquivo para ver o diff em cada sessão', diffPair: 'As duas sessões mostradas', openChanges: 'Abrir as mudanças desta sessão',
       notRecorded: 'n/d', notRecordedTitle: 'Este agente não o regista',
       live: 'em curso', liveTitle: 'Ainda a correr: os números vão mudar', liveNote: 'Uma sessão aqui ainda está a correr. Os números vão mudar: espere que termine antes de tirar conclusões.',
       anyValue: 'qualquer', filterFolder: 'Pasta', filterAgent: 'Agente', filterModel: 'Modelo', sameFolder: 'Mesma pasta que A', otherFolders: 'Outras pastas', noneMatch: 'Nenhuma sessão corresponde a estes filtros.',

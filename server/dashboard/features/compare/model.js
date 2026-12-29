@@ -9,8 +9,8 @@ const COMPARE_RELOAD_MS = 2000; // a compared session that is working reloads it
 /** @type {string[]} */
 let compareIds = [];               // the compared session ids, the baseline first
 let compareWide = false;           // Compare takes the whole window: the sessions list and filters are hidden
-const COMPARE_TABS = ['summary', 'answers', 'steps'];
-let compareTab = 'summary';        // what Compare shows under the sessions: the numbers, the answers, or the steps
+const COMPARE_TABS = ['summary', 'answers', 'steps', 'changes'];
+let compareTab = 'summary';        // what Compare shows under the sessions: the numbers, the answers, the steps, or what git has
 /** @type {Map<string, ComparedEntry>} */
 const compareData = new Map();     // session id → { measure, events, loading, stale, timer, loadedAt }
 /** @type {CompareDrill | null} */

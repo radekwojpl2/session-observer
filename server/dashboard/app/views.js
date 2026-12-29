@@ -343,7 +343,7 @@ function drawView(now) {
   const wasInPins = focusedPin && document.activeElement?.closest('.hpins');
   const focusedControl = focusedPin ? [] : focusedControlSelectors(box);
   rememberContextScroll(box);
-  const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box);
+  const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box), comparedDiffs = rememberComparedDiffs(box);
   const focusedBefore = document.activeElement;
   const updatedInPlace = /** @type {Record<string, string | undefined>} */ ({ home: '.home', 'left-behind': '.leftpage' })[state.view];
   if (updatedInPlace && box.querySelector(updatedInPlace)) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
@@ -364,6 +364,7 @@ function drawView(now) {
   restoreContextScroll(box);
   restoreAnalyzeScroll(box, analyzeScroll);
   restoreChangesScroll(box, changesScroll);
+  restoreComparedDiffs(box, comparedDiffs);
   applyHoverHighlights();
   restoreChatScroll(box);
   restoreRouteScroll(box, routeScroll);
