@@ -3,10 +3,39 @@
 // the turns (open one to every step, open or close them all, show them all, open one on the Route) and the menu that
 // adds a session. The sessions list's compare buttons are in features/sessions/controls.js.
 
+// ---- Compare is left for a session's own view: where it was, so it comes back to the same place (its tab is kept)
+/** @type {{ top: number, focusKey: string | undefined } | null} */
+let comparePlace = null;
+function rememberComparePlace() {
+  const { activeElement } = document;
+  comparePlace = { top: viewBox().querySelector('.cmp')?.scrollTop ?? 0, focusKey: activeElement instanceof HTMLElement ? activeElement.dataset.focusKey : undefined };
+}
+
+// the first time Compare is drawn again (app/views.js)
+/** @param {HTMLElement} box */
+function returnToComparePlace(box) {
+  const place = comparePlace, view = box.querySelector('.cmp');
+  if (!place || !view) return;
+  comparePlace = null;
+  view.scrollTop = place.top;
+  if (place.focusKey) box.querySelector(`[data-focus-key="${CSS.escape(place.focusKey)}"]`)?.focus({ preventScroll: true });
+}
+
+/**
+ * @param {string} view
+ * @param {string} sessionId
+ */
+function openComparedSession(view, sessionId) {
+  rememberComparePlace();
+  openSessionView(view, sessionId);
+  void selectScope(sessionId);
+}
+
 // a turn opens on the Route, in its session (the turn keys are the same there)
 /** @param {HTMLElement} button */
 async function openComparedTurn(button) {
   const key = dataOf(button, 'compareTurn'), sessionId = dataOf(button, 'compareTurnSession');
+  rememberComparePlace();
   openSessionView('route', sessionId);
   if (state.scope !== sessionId) await selectScope(sessionId);
   if (findTurn(key)) selectTurn(key);
@@ -42,6 +71,17 @@ function clearComparison() {
 function toggleCompareWide() {
   setCompareWide(!compareWide);
   setView('compare', 'none');
+}
+
+// Retry and Refresh of what is read beside the events (compare/sources)
+/**
+ * @param {string} name
+ * @param {string} sessionId
+ */
+function readSourceAgain(name, sessionId) {
+  const session = state.sessions.get(sessionId);
+  if (session && isCompareSource(name)) readCompareSource(name, session);
+  markViewDirty();
 }
 
 // a step's details, under the comparison; the same step again closes them
@@ -188,6 +228,8 @@ function initCompareControls() {
     if (remove) return uncompareSession(dataOf(remove, 'compareRemove'));
     const retry = closestTo(event, '[data-compare-retry]');
     if (retry) return retryCompareLoads(dataOf(retry, 'compareRetry'));
+    const read = closestTo(event, '[data-compare-read]');
+    if (read) return readSourceAgain(dataOf(read, 'compareRead'), dataOf(read, 'compareReadSession'));
     const older = closestOfKind(event, '[data-compare-load-older]', HTMLButtonElement);
     if (older) return void loadOlderSessions(older);
     const baseline = closestTo(event, '[data-compare-baseline]');
@@ -216,15 +258,12 @@ function initCompareControls() {
       return markViewDirty();
     }
     const context = closestTo(event, '[data-compare-context]');
-    if (context) {
-      openSessionView('context', context.dataset.compareContext);
-      return void selectScope(dataOf(context, 'compareContext'));
-    }
+    if (context) return openComparedSession('context', dataOf(context, 'compareContext'));
+    const value = closestTo(event, '[data-compare-view]');
+    if (value) return openComparedSession(dataOf(value, 'compareView'), dataOf(value, 'compareViewSession'));
     if (closestTo(event, '[data-compare-wide]')) return toggleCompareWide();
     const open = closestTo(event, '[data-compare-open]');
-    if (!open) return;
-    openSessionView('overview', open.dataset.compareOpen);
-    void selectScope(dataOf(open, 'compareOpen'));
+    if (open) openComparedSession('overview', dataOf(open, 'compareOpen'));
   });
   viewBox().addEventListener('keydown', handleCompareKey);
   viewBox().addEventListener('change', event => {

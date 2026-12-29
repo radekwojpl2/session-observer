@@ -31,6 +31,7 @@ function compareSandbox() {
     scheduleRender() {}, markViewDirty() {},
     agentSends: (agent, event) => !(agent === 'codex' && ['InstructionsLoaded', 'PostToolUseFailure'].includes(event)),
     sessionActivity: session => session.activity || 'ended',
+    compareContextRows: () => [], // (read from the server: compare-context.test.js)
   });
   const files = ['building-blocks/format.js', 'building-blocks/tech-badges.js', 'building-blocks/patch-files.js', 'features/events/model/tool-groups.js', 'features/events/model/turns.js', 'features/compare/model.js'];
   for (const file of files) {

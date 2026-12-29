@@ -25,17 +25,18 @@ const formatPercentOfWindow = (count, window) => localizeDecimal((count / window
 /**
  * @param {SessionContext} data
  * @param {number} usedTokens
+ * @param {number} [cpt] the session's characters per token: Compare gives each of its sessions' own
  */
-function usageCategories(data, usedTokens) {
+function usageCategories(data, usedTokens, cpt = charsPerToken()) {
   /** @param {number} chars */
-  const tokensOf = chars => Math.round(chars / charsPerToken());
+  const tokensOf = chars => Math.round(chars / cpt);
   /** @param {{ name: string }} tool */
   const isMcpTool = tool => /^mcp__/.test(tool.name);
-  const hasSystemPrompt = data.system != null, labels = TEXT.usageCategories;
+  const hasSystemPrompt = data.system != null, tools = data.tools || [], labels = TEXT.usageCategories;
   const categories = /** @type {UsageCategory[]} */ (/** @type {(UsageCategory | false)[]} */ ([
     hasSystemPrompt && ['sys', labels.sys, tokensOf(/** @type {string} */ (data.system).length)],
-    hasSystemPrompt && ['tools', labels.tools, tokensOf(sumLengths(/** @type {ContextToolDefinition[]} */ (data.tools).filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
-    hasSystemPrompt && ['mcpt', labels.mcpt, tokensOf(sumLengths(/** @type {ContextToolDefinition[]} */ (data.tools).filter(isMcpTool), toolDefinitionLength))],
+    hasSystemPrompt && ['tools', labels.tools, tokensOf(sumLengths(tools.filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
+    hasSystemPrompt && ['mcpt', labels.mcpt, tokensOf(sumLengths(tools.filter(isMcpTool), toolDefinitionLength))],
     ['mcpi', labels.mcpi, tokensOf(sumLengths(data.mcp || [], server => textLength(server.description)))],
     ['mem', labels.mem, tokensOf(sumLengths(data.instructions || [], file => textLength(file.content)))],
     ['skills', labels.skills, tokensOf(listingLength(data.skills))],

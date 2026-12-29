@@ -1,6 +1,7 @@
 // The Context view: a session's conversation as the server reads it from the transcript, and the messages, turns and
 // cards made of it.
 type SessionContext = import('../../../lib/agents/kit/agent-types').SessionContext;
+type NoSessionContext = import('../../../lib/agents/kit/agent-types').NoContext;
 type SubagentContext = import('../../../lib/agents/kit/agent-types').SubagentContext;
 type SentItem = import('../../../lib/agents/kit/agent-types').ContextItem;
 type SentStep = import('../../../lib/agents/kit/agent-types').StepItem;
