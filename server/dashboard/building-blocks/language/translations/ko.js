@@ -191,6 +191,7 @@ TRANSLATIONS.ko = (() => {
       leftPrograms: '남아서 실행 중인 프로그램', leftUntracked: '추적되지 않는 파일', nothingLeft: '남은 것이 없습니다.', openOverview: '이 세션의 개요 열기',
       differences: '차이', differencesHint: 'A와의 가장 큰 변화 · 클릭하면 해당 행으로 이동', noDifferences: '수치에 큰 차이가 없습니다.',
       gitChanges: 'git 변경', gitChangesHint: 'git 기준: 셸 명령이 바꾼 것도 포함 · 많고 적음은 좋고 나쁨이 아닙니다', commits: '커밋', noCommits: '커밋이 없습니다.', showAllCommits: '모든 커밋 보기', filesChanged: '변경된 파일', filesChangedHint: '파일을 클릭하면 세션별 diff를 표시', diffPair: '표시할 두 세션', openChanges: '이 세션의 변경 열기',
+      contextGrowth: '증가 과정', contextGrowthTitle: '메인 에이전트의 각 모델 단계에서 컨텍스트의 토큰 수. 모든 차트의 토큰 눈금은 같습니다. 옅은 선: 턴 시작.', growthAria: (steps, first, last, peak) => `${steps}의 컨텍스트: ${first}에서 ${last} 토큰, 최대 ${peak}`, largestJump: size => `가장 큰 증가 ${size}`, openStep: '이 단계를 단계 탭에서 열기',
       notRecorded: '해당 없음', notRecordedTitle: '이 에이전트는 이것을 기록하지 않습니다',
       live: '진행 중', liveTitle: '아직 실행 중: 숫자가 바뀝니다', liveNote: '아직 실행 중인 세션이 있습니다. 숫자가 바뀌므로 끝난 뒤에 결론을 내리세요.',
       anyValue: '전체', filterFolder: '폴더', filterAgent: '에이전트', filterModel: '모델', sameFolder: 'A와 같은 폴더', otherFolders: '다른 폴더', noneMatch: '이 필터에 맞는 세션이 없습니다.',

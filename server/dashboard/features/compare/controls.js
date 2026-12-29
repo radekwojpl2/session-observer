@@ -112,15 +112,33 @@ function stepOfOpenDrill() {
 function openNextFailure() {
   const sessions = comparedSessions();
   const { next } = comparedFailures(sessions, sessions.map(session => compareMeasureOf(session.id)));
-  if (!next) return;
-  if (next.turnIndex >= COMPARE_TURNS_MAX) compareAllTurnsShown = true;
-  compareOpenTurns.add(next.turnIndex);
-  compareDrill = { sessionId: next.sessionId, seq: next.seq };
+  if (next) showComparedStep(next, '[data-focus-key="next-failure-details"]');
+}
+
+/**
+ * @param {string} sessionId
+ * @param {number} turnIndex
+ */
+function turnOfColumn(sessionId, turnIndex) {
+  const index = comparedSessions().findIndex(session => session.id === sessionId);
+  return viewBox().querySelector(`[data-focus-key="turn:${turnIndex}:${index}"]`);
+}
+
+// a step in sight in Steps: its turn opens, and its details. The focus goes to it, or to the control given. Without a
+// seq it is the turn itself
+/**
+ * @param {{ sessionId: string, seq: number | null, turnIndex: number }} step
+ * @param {string} [focusSelector]
+ */
+function showComparedStep({ sessionId, seq, turnIndex }, focusSelector) {
+  if (turnIndex >= COMPARE_TURNS_MAX) compareAllTurnsShown = true;
+  compareOpenTurns.add(turnIndex);
+  compareDrill = seq === null ? null : { sessionId, seq };
   markViewDirty();
   setTimeout(() => {
-    const step = stepOfOpenDrill();
+    const step = stepOfOpenDrill() || turnOfColumn(sessionId, turnIndex);
     step?.scrollIntoView({ block: 'nearest' });
-    (viewBox().querySelector('[data-focus-key="next-failure-details"]') || step)?.focus({ preventScroll: true });
+    ((focusSelector && viewBox().querySelector(focusSelector)) || step)?.focus({ preventScroll: true });
   }, 80);
 }
 
@@ -253,6 +271,11 @@ function initCompareControls() {
     if (read) return readSourcesAgain(dataOf(read, 'compareRead'));
     const line = closestTo(event, '[data-compare-to-row]');
     if (line) return goToCompareRow(dataOf(line, 'compareToRow'));
+    const step = closestTo(event, '[data-compare-step]');
+    if (step) {
+      setCompareTab('steps');
+      return showComparedStep({ sessionId: dataOf(step, 'compareStepSession'), seq: Number(step.dataset.compareStep) || null, turnIndex: Number(step.dataset.compareStepTurn) });
+    }
     const older = closestOfKind(event, '[data-compare-load-older]', HTMLButtonElement);
     if (older) return void loadOlderSessions(older);
     const baseline = closestTo(event, '[data-compare-baseline]');

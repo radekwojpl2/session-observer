@@ -274,7 +274,7 @@ function compareNumbersHtml(sessions, measures) {
   const words = TEXT.compare, isScored = isCompareScored(sessions, measures);
   const metricRows = COMPARE_METRICS.map(metric => compareMetricRow(metric, sessions, measures, isScored));
   const afterContext = metricRows.findLastIndex(row => row.group === 'context') + 1;
-  const rows = [...metricRows.slice(0, afterContext), ...compareContextRows(sessions), ...metricRows.slice(afterContext)];
+  const rows = [...metricRows.slice(0, afterContext), ...compareContextRows(sessions, measures), ...metricRows.slice(afterContext)];
   const shown = shownCompareRows(rows, sessions);
   const titles = new Map(Object.entries(words.numberGroups));
   const body = shown.map((row, rowIndex) => {

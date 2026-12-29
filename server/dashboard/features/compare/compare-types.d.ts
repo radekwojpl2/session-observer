@@ -45,6 +45,15 @@ interface MeasuredCompaction {
   readAgain: Set<string>;
 }
 
+// the main agent's context at one of its model steps
+interface ContextGrowthPoint {
+  seq: number;
+  tokens: number;
+  turnIndex: number; // -1: before the first prompt
+  compaction: MeasuredCompaction | null; // the one between the step before and this one
+  callSeq: number | null; // the first tool call since the step before: its result is in the context now
+}
+
 interface CompactedSession {
   list: MeasuredCompaction[];
   bySeq: Map<number, MeasuredCompaction>;

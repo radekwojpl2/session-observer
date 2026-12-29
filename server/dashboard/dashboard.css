@@ -2941,6 +2941,16 @@ a.vrow { color: inherit; }
 .cmp-turn.open .cmp-mark { background: var(--panel); }
 /* the step whose details are open */
 .cmp-row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+/* how each session's context grew: the drawing stretches with its column, the marks over it do not */
+.cmp-grow { position: relative; flex: 1 0 100%; height: 56px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.cmp-grow svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cmp-grow :is(path, line) { fill: none; vector-effect: non-scaling-stroke; }
+.cmp-grow .ln { stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.cmp-grow .area { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.cmp-grow .turn { stroke: color-mix(in srgb, var(--text) 16%, transparent); }
+.cmp-grow-mark { position: absolute; top: -10px; color: var(--muted); font-size: 9px; line-height: 10px; transform: translateX(-50%); }
+.cmp-grow-jump { position: absolute; width: 9px; height: 9px; border: 2px solid var(--text); border-radius: 50%; background: var(--panel); transform: translate(-50%, -50%); pointer-events: none; }
+.cmp-grow-notes { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
 /* Changes: a file's diffs take the whole width of the tile; three side by side only when it is wide */
 .cmp-gitdiff { grid-column: 1 / -1; container: gitdiff / inline-size; padding: 4px 0 14px; min-width: 0; }
 .cmp-diffcols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; }
