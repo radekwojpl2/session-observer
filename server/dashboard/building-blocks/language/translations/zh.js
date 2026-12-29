@@ -189,6 +189,7 @@ TRANSLATIONS.zh = (() => {
       setupRows: { prompt: '第一个提示', model: '模型', effort: '推理强度', permission: '权限模式', instructions: '指令文件', skills: '使用的技能', mcp: '使用的 MCP 服务器' },
       contextTokens: '上下文中的 token', contextFill: '占用内容（估算）', contextFillTitle: '总量在最近一个模型步骤实测。各部分根据其文本估算，消息为其余部分。', withPrompt: '含系统提示词和工具', noTranscript: '本机上没有该会话的记录', noModelStep: '尚无模型步骤', notInTranscript: '记录中没有此项', openContext: '打开该会话的上下文视图', sourceFailed: error => `无法读取：${error}`, refresh: '刷新', refreshTitle: '读取之后会话又有进展。重新读取',
       leftPrograms: '仍在运行的程序', leftUntracked: '未跟踪的文件', nothingLeft: '没有遗留任何内容。', openOverview: '打开该会话的概览',
+      differences: '差异', differencesHint: '与 A 相比最大的变化 · 点击可跳到所在行', noDifferences: '数字没有明显差异。',
       notRecorded: '不适用', notRecordedTitle: '此代理不记录这一项',
       live: '进行中', liveTitle: '仍在运行：数字还会变化', liveNote: '这里有会话仍在运行。它的数字还会变化，请等它结束后再下结论。',
       anyValue: '全部', filterFolder: '文件夹', filterAgent: '代理', filterModel: '模型', sameFolder: '与 A 相同的文件夹', otherFolders: '其他文件夹', noneMatch: '没有符合这些筛选条件的会话。',

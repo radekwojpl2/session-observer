@@ -160,6 +160,8 @@ How it works, with diagrams: [changes.md](changes.md).
 
 In **Steps**, each row is a turn: its prompt, its numbers, its route, and a word when it failed, was interrupted or did not finish. "≥ … *" is a cost that leaves out steps without a price. Click a turn to see its steps. A command shows its description. Without one, it shows the command after `cd …` and the variables. When you scroll, each session's card is one line.
 
+**Differences**, at the top of Summary, has at most 5 lines: the largest changes from A, and a run that ended in another way than A. Click a line to go to its row. The page calculates the lines, without a model. It names no winner.
+
 In **Numbers**, the Context group also shows what fills each session's context: the tokens at the last model step, a bar with one scale for all sessions, and a row for each category of the [Context](#context) view. The total is measured and the categories are estimates, so no value is better or worse. **n/a** is a category that the transcript does not have. Click a value to open the Context view of that session; Back returns to the same place. The data is read once. When a session continues, **Refresh** reads it again.
 
 **Left behind** shows what each session left: programs that still run, the scratchpad, worktrees and untracked files. Less is better, but only when the first prompts are the same. While the agent of a session runs, its programs show **agent open**. Click a value to open the Overview of that session, which has the paths and the programs. Compare deletes and stops nothing.

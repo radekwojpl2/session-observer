@@ -189,6 +189,7 @@ TRANSLATIONS.ja = (() => {
       setupRows: { prompt: '最初のプロンプト', model: 'モデル', effort: '思考レベル', permission: '権限モード', instructions: '指示ファイル', skills: '使ったスキル', mcp: '使った MCP サーバー' },
       contextTokens: 'コンテキストのトークン', contextFill: '内訳（推定）', contextFillTitle: '合計は最後のモデルステップで実測した値です。各部分はテキストからの推定で、メッセージは残りです。', withPrompt: 'システムプロンプトとツールを含む', noTranscript: 'このセッションのトランスクリプトはこのマシンにありません', noModelStep: 'モデルステップはまだありません', notInTranscript: 'トランスクリプトに記録されていません', openContext: 'このセッションのコンテキストビューを開く', sourceFailed: error => `読み取れませんでした: ${error}`, refresh: '更新', refreshTitle: '読み取り後にセッションが進みました。もう一度読み取ります',
       leftPrograms: '残って動作中のプログラム', leftUntracked: '未追跡のファイル', nothingLeft: '残されたものはありません。', openOverview: 'このセッションの概要を開く',
+      differences: '違い', differencesHint: 'A からの大きな変化 · クリックでその行へ移動', noDifferences: '数値に大きな違いはありません。',
       notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
       live: '実行中', liveTitle: 'まだ実行中: 数値は変わります', liveNote: 'まだ実行中のセッションがあります。数値は変わるので、結論を出すのは終わってからにしましょう。',
       anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',

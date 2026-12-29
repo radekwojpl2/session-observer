@@ -54,7 +54,7 @@ const compareLinkHtml = (view, session, key, title, html) =>
 
 // A row of values from a source: each one opens the view that has its details, with its change from A beside it. It is
 // the same for every session only once all of them were read
-/** @type {<Name extends CompareSourceName>(name: Name, metric: CompareNumber, sessions: DashboardSession[], options: CompareSourceRowOptions<CompareSourceData[Name]>) => { values: string[], isSame: boolean }} */
+/** @type {<Name extends CompareSourceName>(name: Name, metric: CompareNumber, sessions: DashboardSession[], options: CompareSourceRowOptions<CompareSourceData[Name]>) => { key: string, values: string[], isSame: boolean }} */
 function compareSourceRow(name, metric, sessions, { view, title, isScored = false, valueHtml = String, emptyHtml = () => null, why }) {
   const cells = compareCells(metric, sessions, sessions.map(() => null), isScored);
   const values = cells.map((cell, index) => {
@@ -64,5 +64,5 @@ function compareSourceRow(name, metric, sessions, { view, title, isScored = fals
     return compareLinkHtml(view, session, `${name}-${metric.id}`, title, html) + (cell.value === null ? '' : compareChangeHtml(cell, metric));
   });
   const isRead = sessions.every(session => { const { loading, error } = compareSourceOf(name, session); return !loading && error === null; });
-  return { values, isSame: isRead && isRowAllSame(cells) };
+  return { key: compareRowKey(metric), values, isSame: isRead && isRowAllSame(cells) };
 }

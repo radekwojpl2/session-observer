@@ -73,6 +73,14 @@ function toggleCompareWide() {
   setView('compare', 'none');
 }
 
+// a line of Differences goes to its row, which gets the focus (its scroll-margin keeps it below the cards)
+/** @param {string} key */
+function goToCompareRow(key) {
+  const row = viewBox().querySelector(`[data-focus-key="row:${CSS.escape(key)}"]`);
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: 'center' });
+}
+
 // Retry and Refresh of what is read beside the events (compare/sources)
 /** @param {string} sessionId */
 function readSourcesAgain(sessionId) {
@@ -227,6 +235,8 @@ function initCompareControls() {
     if (retry) return retryCompareLoads(dataOf(retry, 'compareRetry'));
     const read = closestTo(event, '[data-compare-read]');
     if (read) return readSourcesAgain(dataOf(read, 'compareRead'));
+    const line = closestTo(event, '[data-compare-to-row]');
+    if (line) return goToCompareRow(dataOf(line, 'compareToRow'));
     const older = closestOfKind(event, '[data-compare-load-older]', HTMLButtonElement);
     if (older) return void loadOlderSessions(older);
     const baseline = closestTo(event, '[data-compare-baseline]');
