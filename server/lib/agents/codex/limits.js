@@ -9,15 +9,20 @@ const { isoOfSeconds, knownLimits, noteLimit, windowName } = require('../kit/lim
 const MAIN_LIMIT = 'codex';
 /** @type {Map<string, Limit>} */
 const unsaved = new Map(); // limit id → its newest reading in the rows read since the last save
-/** @type {{ readAt: string, isReached: boolean } | null} */
-let lastWithoutWindows = null; // the newest of those rows, when it has no percentages: it still says whether Codex works
+/** @type {Map<string, { readAt: string, isReached: boolean }>} */
+const withoutWindows = new Map(); // name → its newest row, when that has no percentages: it still says whether Codex works
 
-// a limit beside the account's main one has a name ("GPT-5-Codex-Spark") or only an id, which keeps the two apart
-/** @type {(id: string, limits: Fields) => string} */
-function idOf(id, limits) {
-  const limitId = str(limits.limit_id), name = str(limits.limit_name) ?? (limitId === MAIN_LIMIT ? undefined : limitId);
-  return name ? `${id}:${name}` : id;
+// a limit beside the account's main one has a name ("GPT-5-Codex-Spark") or only an id, which keeps the two apart; ''
+// for the main one
+/** @type {(limits: Fields) => string} */
+function nameOf(limits) {
+  const limitId = str(limits.limit_id);
+  return str(limits.limit_name) ?? (limitId === MAIN_LIMIT ? undefined : limitId) ?? '';
 }
+/** @type {(id: string, limits: Fields) => string} */
+const idOf = (id, limits) => [id, nameOf(limits)].filter(Boolean).join(':');
+/** @type {(limit: Limit) => string} */
+const nameInId = ({ id }) => id.split(':').slice(1).join(':');
 
 // the limits of one report (a rollout row's, or app-server's in the same names). Codex says why it stopped, not at
 // which limit: that is the fullest one.
@@ -49,7 +54,8 @@ function readCodexLimits(line) {
   if (row.type !== 'event_msg' || payload.type !== 'token_count' || !readAt) return;
   if (!isRecord(payload.rate_limits)) return;
   const limits = codexLimits(payload.rate_limits, 'rollout', readAt);
-  lastWithoutWindows = limits.length ? null : { readAt, isReached: Boolean(payload.rate_limits.rate_limit_reached_type) };
+  if (limits.length) withoutWindows.delete(nameOf(payload.rate_limits));
+  else withoutWindows.set(nameOf(payload.rate_limits), { readAt, isReached: Boolean(payload.rate_limits.rate_limit_reached_type) });
   for (const limit of limits) {
     // a field that is null here does not remove what the row before knew
     const knownReset = unsaved.get(limit.id)?.resetsAt ?? null;
@@ -57,10 +63,10 @@ function readCodexLimits(line) {
   }
 }
 
-// a row with no percentages: Codex stopped, which is at the fullest limit known, or it works again
-/** @type {(row: { readAt: string, isReached: boolean }) => void} */
-function noteWithoutWindows({ readAt, isReached }) {
-  const current = knownLimits('codex').filter(limit => limit.resetsAt === null || limit.resetsAt > readAt);
+// a row with no percentages: Codex stopped, which is at the fullest limit known of that name, or it works again
+/** @type {(name: string, row: { readAt: string, isReached: boolean }) => void} */
+function noteWithoutWindows(name, { readAt, isReached }) {
+  const current = knownLimits('codex').filter(limit => nameInId(limit) === name).filter(limit => limit.resetsAt === null || limit.resetsAt > readAt);
   const changed = isReached ? current.sort((a, b) => (b.usedPercent ?? 0) - (a.usedPercent ?? 0)).slice(0, 1) : current.filter(limit => limit.reached);
   for (const limit of changed) noteLimit({ ...limit, reached: isReached, source: 'rollout', readAt });
 }
@@ -68,8 +74,8 @@ function noteWithoutWindows({ readAt, isReached }) {
 function saveCodexLimits() {
   for (const limit of unsaved.values()) noteLimit(limit);
   unsaved.clear();
-  if (lastWithoutWindows) noteWithoutWindows(lastWithoutWindows);
-  lastWithoutWindows = null;
+  for (const [name, row] of withoutWindows) noteWithoutWindows(name, row);
+  withoutWindows.clear();
 }
 
 module.exports = { codexLimits, readCodexLimits, saveCodexLimits };

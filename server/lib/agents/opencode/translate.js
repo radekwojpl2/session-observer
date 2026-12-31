@@ -5,7 +5,7 @@
 /** @import { Emit, EmitOptions, Fields, Limit, NativeEvent, ParentSession, ToolDefinition } from '../kit/agent-types' */
 const { list, num, record, str } = require('../../building-blocks/json-guards');
 const { availableSkillsOf } = require('../kit/listing-lines');
-const { reachedLimit, endedLimit } = require('./limits');
+const { reachedLimit, endedLimits } = require('./limits');
 
 const AGENT = 'opencode';
 // bus events that say nothing about a session's work, or repeat what a hook already said
@@ -187,7 +187,7 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit =
     seenParts.add(part.id);
     const provider = providers.get(part.sessionID);
     // (asked each time: another OpenCode, or this one before a restart, can have run into the limit)
-    if (provider && knownLimits().some(limit => limit.provider === provider && limit.reached)) noteLimit(endedLimit(provider));
+    if (provider) endedLimits(knownLimits(), provider).forEach(noteLimit);
     const tokens = record(part.tokens);
     const cache = record(tokens.cache);
     const known = windows.get(part.sessionID);

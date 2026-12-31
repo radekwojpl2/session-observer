@@ -444,7 +444,7 @@ test('the next answer of the provider ends its limit, once; with no limit reache
 });
 
 test('an answer after a restart of OpenCode ends the limit from before it, and not one of another provider', () => {
-  const before = { agent: 'opencode', provider: 'opencode-go', id: 'usage', reached: true };
+  const before = { agent: 'opencode', provider: 'opencode-go', id: 'usage', resetsAt: null, reached: true };
   const answer = { type: 'message.part.updated', properties: { part: { type: 'step-finish', id: 'one', sessionID: 's1', messageID: 'one', tokens: {} } } };
   const restarted = limitsPage([before]);
   restarted.translate.event(answer);
@@ -452,4 +452,12 @@ test('an answer after a restart of OpenCode ends the limit from before it, and n
   const other = limitsPage([{ ...before, provider: 'anthropic' }]);
   other.translate.event(answer);
   assert.deepEqual(other.limits, []);
+});
+
+test('an answer ends a limit that Read now read as reached: it keeps its percentage and age, and no other row appears', () => {
+  const readAt = new Date(Date.now() - 600000).toISOString(), resetsAt = new Date(Date.now() + 3600000).toISOString();
+  const fiveHour = { agent: 'opencode', provider: 'opencode-go', id: '5h', windowMinutes: 300, usedPercent: 100, resetsAt, reached: true, source: 'command', readAt };
+  const { limits, translate } = limitsPage([fiveHour]);
+  for (const id of ['one', 'two']) translate.event({ type: 'message.part.updated', properties: { part: { type: 'step-finish', id, sessionID: 's1', messageID: id, tokens: {} } } });
+  assert.deepEqual(limits, [{ ...fiveHour, reached: false, readAt: new Date(Date.parse(readAt) + 1).toISOString() }]);
 });

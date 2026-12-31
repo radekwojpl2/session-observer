@@ -106,3 +106,15 @@ test('two limits with no name are told apart by their id', async () => {
   await sessionWith({ ...NONE, primary: window(10, 300, inSeconds) }, { ...NONE, limit_id: 'premium', primary: window(80, 300, inSeconds) });
   assert.deepEqual((await limits()).map(limit => [limit.id, limit.usedPercent]), [['5h', 10], ['5h:premium', 80]]);
 });
+
+test('a row with no percentages says something only about the limit it names', async () => {
+  const premium = { ...NONE, limit_id: 'premium' }, stop = { rate_limit_reached_type: 'rate_limit_reached' };
+  const main = used => ({ ...NONE, primary: window(used, 300, inSeconds) });
+  const shown = async () => (await limits()).map(limit => [limit.id, limit.usedPercent, limit.reached]);
+  await sessionWith({ ...main(100), ...stop }, premium);
+  assert.deepEqual(await shown(), [['5h', 100, true]], 'another limit works: the main one is still reached');
+  await sessionWith(main(90), { ...premium, primary: window(95, 300, inSeconds) }, { ...NONE, ...stop });
+  assert.deepEqual(await shown(), [['5h', 90, true], ['5h:premium', 95, false]], 'the main one stopped, not the fullest of all');
+  await sessionWith(main(91), { ...NONE, ...stop }, { ...premium, primary: window(96, 300, inSeconds) });
+  assert.deepEqual(await shown(), [['5h', 91, true], ['5h:premium', 96, false]], 'a later row of another limit does not hide the stop');
+});
