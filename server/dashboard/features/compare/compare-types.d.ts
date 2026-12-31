@@ -114,6 +114,7 @@ interface CompareCell<Value = number | string> {
 
 // a row as it is drawn; isSame: every session has the same, so Only differences hides it
 interface CompareRow {
+  key: string; // compareRowKey: a line of Differences goes to it
   group: string;
   labelHtml: string;
   title?: string;
@@ -121,6 +122,16 @@ interface CompareRow {
   values: string[];
   classNames?: string[];
   isSame: boolean;
+}
+
+// a line of Differences
+interface CompareDifference {
+  index: number; // the session's
+  row: string;
+  label: string;
+  size: number;
+  value: string;
+  changeHtml: string;
 }
 
 interface ComparedFile {

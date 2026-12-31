@@ -21,7 +21,7 @@ function contextBarHtml(data, most) {
 }
 
 // the session's values open its Context view
-/** @type {(metric: CompareNumber, sessions: DashboardSession[], valueHtml: (html: string, data: ComparedContext) => string) => { values: string[], isSame: boolean }} */
+/** @type {(metric: CompareNumber, sessions: DashboardSession[], valueHtml: (html: string, data: ComparedContext) => string) => { key: string, values: string[], isSame: boolean }} */
 const contextRow = (metric, sessions, valueHtml) => compareSourceRow('context', metric, sessions, { view: 'context', title: TEXT.compare.openContext, valueHtml, why: noContextWhy });
 
 /**
@@ -40,12 +40,12 @@ function compareContextRows(sessions) {
     /** @type {Record<string, string>} */
     const labels = TEXT.usageCategories;
     const row = contextRow(contextPartMetric(part), sessions, (value, data) => value + (part === 'msgs' && !data.hasPrompt ? ` <span class="muted">${escapeHtml(words.withPrompt)}</span>` : ''));
-    return { group: 'context', labelHtml: `<i class="cmp-swatch" style="background:var(--cu-${part})"></i>${escapeHtml(labels[part])}`, className: 'cmp-part', values: row.values, isSame: row.isSame };
+    return { key: row.key, group: 'context', labelHtml: `<i class="cmp-swatch" style="background:var(--cu-${part})"></i>${escapeHtml(labels[part])}`, className: 'cmp-part', values: row.values, isSame: row.isSame };
   });
   return [
-    { group: 'context', labelHtml: escapeHtml(words.contextTokens), values: total.values, isSame: total.isSame },
+    { key: total.key, group: 'context', labelHtml: escapeHtml(words.contextTokens), values: total.values, isSame: total.isSame },
     // the bars go when no part differs; how each session's reading stands never does
-    { group: 'context', labelHtml: escapeHtml(words.contextFill), title: words.contextFillTitle, values: bars, isSame: total.isSame && parts.every(part => part.isSame) && sessions.every(session => !compareSourceNoteHtml('context', session)) },
+    { key: 'context-fill', group: 'context', labelHtml: escapeHtml(words.contextFill), title: words.contextFillTitle, values: bars, isSame: total.isSame && parts.every(part => part.isSame) && sessions.every(session => !compareSourceNoteHtml('context', session)) },
     ...parts,
   ];
 }

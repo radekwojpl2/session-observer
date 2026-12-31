@@ -743,6 +743,9 @@ function compareCells(metric, sessions, measures, isScored = true) {
   });
 }
 
+/** @param {Pick<CompareMetric, 'group' | 'id'>} metric */
+const compareRowKey = ({ group, id }) => `${group}-${id}`;
+
 // a row where every session has the same (or no) value: hidden when only the differences are shown. At least $2 is not the
 // same as $2
 /** @param {CompareCell[]} cells */
