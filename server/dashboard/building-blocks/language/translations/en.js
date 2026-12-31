@@ -348,6 +348,8 @@ const ENGLISH_TEXT = (() => {
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     limits: { // features/limits
+      open: 'Open Limits', // Home's line, and the desktop notifications (features/alerts)
+      alerts: { almostOut: (agent, limit) => `${agent}: limit almost used up · ${limit}`, reached: (agent, limit) => `${agent}: limit reached · ${limit}` },
       lead: 'How much of its usage limits each agent used, as the agent last reported it. Two agents can use the same account: do not add their limits.',
       names: { '5h': '5 hours', '7d': 'Week', month: 'Month', spend: 'Spend limit', usage: 'Usage limit' },
       used: p => `${p} used`, reached: 'Reached', resetsIn: x => `resets in ${x}`, wasReset: 'was reset', notCurrent: 'Not current',

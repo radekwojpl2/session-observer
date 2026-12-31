@@ -59,12 +59,34 @@ function showAlert(alert) {
   } catch { /* the browser refused */ }
 }
 
+// a usage limit; a click opens Limits
+/** @param {LimitAlert} alert */
+function showLimitAlert({ limit, kind }) {
+  try {
+    // one notification for each limit: "reached" replaces "almost used up"
+    const notification = new Notification(TEXT.limits.alerts[kind](agentName(limit.agent), limitName(limit.id)),
+      { body: limitStateText(limit), icon: ALERT_ICON, tag: `so-limit-${limit.agent}-${limit.provider}-${limit.id}`, renotify: true });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+      openLimitsView();
+    };
+  } catch { /* the browser refused */ }
+}
+
+// not while the page is in front of you: Home and the header already show it
+const canAlert = () => alertMode !== 'off' && notificationsSupported() && Notification.permission === 'granted' && !document.hasFocus();
+
 // called after the sessions change: alerts for what is new since the last call
 function checkAlerts() {
   const due = newAlerts([...state.sessions.values()]);
-  if (alertMode === 'off' || !due.length || !notificationsSupported() || Notification.permission !== 'granted') return;
-  if (document.hasFocus()) return; // the page is in front of you: Home and the header already show it
-  due.forEach(showAlert);
+  if (due.length && canAlert()) due.forEach(showAlert);
+}
+
+// the same after the usage limits change (features/limits)
+function checkLimitAlerts() {
+  const due = newLimitAlerts(limitsView.limits || []);
+  if (due.length && canAlert()) due.forEach(showLimitAlert);
 }
 
 function renderAlertMenu() {

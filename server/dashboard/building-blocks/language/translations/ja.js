@@ -338,6 +338,8 @@ TRANSLATIONS.ja = (() => {
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     limits: { // features/limits
+      open: '上限を開く', // Home's line, and the desktop notifications (features/alerts)
+      alerts: { almostOut: (agent, limit) => `${agent}: 上限まであとわずか · ${limit}`, reached: (agent, limit) => `${agent}: 上限に到達 · ${limit}` },
       lead: '各エージェントが最後に報告した、使用量上限の使用率です。2 つのエージェントが同じアカウントを使うことがあるため、合計しないでください。',
       names: { '5h': '5 時間', '7d': '週', month: '月', spend: '支出上限', usage: '使用量上限' },
       used: p => `${p} 使用`, reached: '到達', resetsIn: x => `${x}後にリセット`, wasReset: 'リセット済み', notCurrent: '最新ではありません',

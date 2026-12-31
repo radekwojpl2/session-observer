@@ -27,6 +27,22 @@ function limitLevel({ usedPercent, reached }) {
   return (usedPercent ?? 0) >= LIMIT_NEARLY_FULL ? ' near' : '';
 }
 
+// "93% used · resets in 2h 10m", for the line on Home and an alert; "Reached" in place of an unknown percentage
+/** @param {UsageLimit} limit */
+function limitStateText(limit) {
+  const used = limit.usedPercent === null ? '' : TEXT.limits.used(limitPercent(limit.usedPercent));
+  return [limit.reached ? TEXT.limits.reached : '', used, limit.resetsAt ? TEXT.limits.resetsIn(timeUntil(limit.resetsAt)) : ''].filter(Boolean).join(' · ');
+}
+
+// Home's one line: the limit that presses most, and how many more there are. A click opens Limits
+function limitsHomeLineHtml() {
+  const [first, ...rest] = pressingLimits();
+  if (!first) return '';
+  return `<section class="hsec hmaybes" data-item="limits"><button class="hmaybe" type="button" data-home-limits title="${escapeHtml(TEXT.limits.open)}">
+      ${iconSvg('limits')}<span><b>${escapeHtml(agentName(first.agent))}</b> · ${escapeHtml(limitName(first.id))} · ${escapeHtml(limitStateText(first))}</span>
+      <span class="hmaybe-when">${rest.length ? escapeHtml(TEXT.leftBehind.more(rest.length)) : ''}</span>${HOME_OPEN_SVG}</button></section>`;
+}
+
 /** @param {UsageLimit} limit */
 function limitRowHtml(limit) {
   const text = TEXT.limits, reset = isLimitReset(limit), used = reset ? null : limit.usedPercent, reached = limit.reached && !reset;

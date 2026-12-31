@@ -89,6 +89,8 @@ How much of its usage limits each agent used, as the agent last reported it. Ope
 | **Not current** | The window was reset. A new value comes when the agent works again |
 | **n/a** | The value is not known. The card gives the reason |
 
+Home shows a line when a limit is at 75% or more, or reached. With **Notify** on, you get an alert at 90%, and one when a limit is reached: once for each window.
+
 Two agents can use the same account, so do not add their limits. For the percentages of Claude Code, run `npx session-observer@latest statusline` ([guide.md](guide.md#optional-usage-limits-and-the-exact-context-window)).
 
 ## Left behind

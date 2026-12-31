@@ -12,6 +12,7 @@ const limitsView = { limits: null, agents: null, error: null };
 /** @param {{ limits: UsageLimit[] }} message */
 function takeLimits({ limits }) {
   limitsView.limits = limits;
+  checkLimitAlerts(); // features/alerts
   markViewDirty();
 }
 
@@ -30,6 +31,13 @@ async function loadLimits() {
 // next message comes
 /** @param {UsageLimit} limit */
 const isLimitReset = limit => limit.resetsAt !== null && Date.parse(limit.resetsAt) <= Date.now();
+
+// the limits that stop an agent, or soon will: reached first, then the fullest
+/** @returns {UsageLimit[]} */
+function pressingLimits() {
+  const pressing = (limitsView.limits || []).filter(limit => !isLimitReset(limit) && (limit.reached || (limit.usedPercent ?? 0) >= LIMIT_NEARLY_FULL));
+  return pressing.sort((a, b) => Number(b.reached) - Number(a.reached) || (b.usedPercent ?? 0) - (a.usedPercent ?? 0));
+}
 
 // '5h:Spark' → '5 hours · Spark'; an id with no name here is shown as the agent gives it
 /** @param {string} id */

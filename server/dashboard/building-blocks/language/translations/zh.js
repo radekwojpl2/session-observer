@@ -338,6 +338,8 @@ TRANSLATIONS.zh = (() => {
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     limits: { // features/limits
+      open: '打开限额', // Home's line, and the desktop notifications (features/alerts)
+      alerts: { almostOut: (agent, limit) => `${agent}：限额即将用完 · ${limit}`, reached: (agent, limit) => `${agent}：已达限额 · ${limit}` },
       lead: '每个智能体最近一次报告的用量限额使用情况。两个智能体可能使用同一账户：不要把限额相加。',
       names: { '5h': '5 小时', '7d': '每周', month: '每月', spend: '支出限额', usage: '用量限额' },
       used: p => `已用 ${p}`, reached: '已达上限', resetsIn: x => `${x}后重置`, wasReset: '已重置', notCurrent: '不是最新',
