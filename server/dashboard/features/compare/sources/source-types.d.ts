@@ -1,6 +1,8 @@
 // What Compare reads for each session beside its events, by the name of the source.
 interface CompareSourceData {
   context: ComparedContext;
+  left: LeftBehind; // on disk
+  programs: SessionPrograms;
 }
 type CompareSourceName = keyof CompareSourceData;
 
@@ -14,6 +16,16 @@ interface CompareSource<Data> {
 // session id → what is kept of its answer
 type CompareSources = { [Name in CompareSourceName]: Map<string, CompareSource<CompareSourceData[Name]>> };
 type CompareSourceReads = { [Name in CompareSourceName]: (session: DashboardSession) => Promise<CompareSourceData[Name]> };
+
+// how a row of a source is drawn (compareSourceRow)
+interface CompareSourceRowOptions<Data> {
+  view: string; // the view a value opens
+  title: string;
+  isScored?: boolean;
+  valueHtml?: (html: string, data: Data) => string;
+  emptyHtml?: (data: Data) => string | null; // what stands for no number; null: n/a
+  why?: (data: Data | null) => string; // why it is n/a
+}
 
 // what fills a session's context at its last model step: only the numbers of its conversation
 interface ComparedContext {

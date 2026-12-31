@@ -1,10 +1,10 @@
 'use strict';
 // Session Observer dashboard — Compare, what it reads beside the events: a source is one answer of the server for each
-// compared session (what fills its context). It is read when it is first drawn, so only while its tab shows, and not on
+// compared session (what fills its context, what it left behind). It is read when it is first drawn, so only while its tab shows, and not on
 // each event: once the session went on, its values stay and a Refresh button reads them again. One session's failure
 // leaves the others as they are.
 /** @type {CompareSources} */
-const compareSources = { context: new Map() };
+const compareSources = { context: new Map(), left: new Map(), programs: new Map() };
 
 let contextRead = Promise.resolve(); // one context at a time: the server sends the whole conversation
 /** @type {CompareSourceReads} */
@@ -14,6 +14,8 @@ const COMPARE_SOURCE_READS = {
     contextRead = read.then(() => {}, () => {});
     return read;
   },
+  left: session => answerOrThrow('GET /api/sessions/<id>/left-behind', { id: session.id }),
+  programs: session => answerOrThrow('GET /api/sessions/<id>/processes', { id: session.id }),
 };
 
 // reads it, also again (Retry, Refresh): the values it has stay until the new ones come
@@ -46,11 +48,14 @@ function compareSourceOf(name, session) {
  */
 const isCompareSourceOld = (source, session) => !source.loading && source.data !== null && source.last !== session.last;
 
-/**
- * @param {string} name
- * @returns {name is CompareSourceName}
- */
-const isCompareSource = name => Object.hasOwn(compareSources, name);
+// Retry and Refresh: what could not be read of the session, or was read before it went on
+/** @param {DashboardSession} session */
+function readCompareSourcesAgain(session) {
+  for (const name of /** @type {const} */ (['context', 'left', 'programs'])) {
+    const source = compareSources[name].get(session.id);
+    if (source && (source.error !== null || isCompareSourceOld(source, session))) readCompareSource(name, session);
+  }
+}
 
 // the server is back: what could not be read is asked for again when it is drawn
 function retryCompareSources() {

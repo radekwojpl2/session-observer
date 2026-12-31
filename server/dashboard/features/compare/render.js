@@ -233,6 +233,26 @@ function compareMetricValueHtml(metric, cell, session) {
 const compareRowHtml = ({ labelHtml, title, className = '', values, classNames = [] }) =>
   `<div class="cmp-l ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${labelHtml}</div>` + values.map((html, index) => compareValueHtml(html, `${className} ${classNames[index] ?? ''}`)).join('');
 
+// the rows drawn: with Only differences, those that are not the same for every session
+/**
+ * @param {CompareRow[]} rows
+ * @param {DashboardSession[]} sessions
+ */
+const shownCompareRows = (rows, sessions) => (compareDifferencesOnly && sessions.length > 1 ? rows.filter(row => !row.isSame) : rows);
+
+// beside the title of a tile of rows: what the changes say, and how many rows are hidden
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ * @param {number} hidden
+ */
+function compareScoreHintHtml(sessions, measures, hidden) {
+  const words = TEXT.compare;
+  if (sessions.length < 2) return '';
+  return escapeHtml(compareKind(sessions, measures).samePrompt === false ? words.notScored : words.numbersHint)
+    + `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}`;
+}
+
 /** @type {(metric: CompareMetric, sessions: DashboardSession[], measures: Measures, isScored: boolean) => CompareRow} */
 function compareMetricRow(metric, sessions, measures, isScored) {
   const cells = compareCells(metric, sessions, measures, isScored);
@@ -249,24 +269,18 @@ function compareMetricRow(metric, sessions, measures, isScored) {
  * @param {Measures} measures
  */
 function compareNumbersHtml(sessions, measures) {
-  const words = TEXT.compare;
-  // different tasks: the numbers show how they differ, not which session did better
-  const { samePrompt } = compareKind(sessions, measures), isScored = samePrompt !== false && measures.every(Boolean);
+  const words = TEXT.compare, isScored = isCompareScored(sessions, measures);
   const metricRows = COMPARE_METRICS.map(metric => compareMetricRow(metric, sessions, measures, isScored));
   const afterContext = metricRows.findLastIndex(row => row.group === 'context') + 1;
   const rows = [...metricRows.slice(0, afterContext), ...compareContextRows(sessions), ...metricRows.slice(afterContext)];
-  const shown = compareDifferencesOnly && sessions.length > 1 ? rows.filter(row => !row.isSame) : rows;
+  const shown = shownCompareRows(rows, sessions);
   const titles = new Map(Object.entries(words.numberGroups));
   const body = shown.map((row, rowIndex) => {
     // a group's title stands over its first row shown (the main rows have none)
     const title = row.group === shown[rowIndex - 1]?.group ? undefined : titles.get(row.group);
     return (title ? `<div class="cmp-group">${escapeHtml(title)}</div>` : '') + compareRowHtml(row);
   }).join('');
-  const hidden = rows.length - shown.length;
-  const toggle = sessions.length > 1
-    ? `<span class="grow"></span>${hidden ? `<span class="muted">${escapeHtml(words.sameHidden(hidden))}</span>` : ''}`
-    : '';
-  return compareCardHtml(escapeHtml(words.numbers), escapeHtml(sessions.length < 2 ? '' : samePrompt === false ? words.notScored : words.numbersHint) + toggle, compareGridHtml(sessions.length, body));
+  return compareCardHtml(escapeHtml(words.numbers), compareScoreHintHtml(sessions, measures, rows.length - shown.length), compareGridHtml(sessions.length, body));
 }
 
 // each tool's calls per session, and how many of them failed (n/a for an agent that does not report failed calls)
@@ -643,7 +657,7 @@ function compareViewHtml() {
   const addAnother = sessions.length === 1 ? `<p class="muted cmp-another">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
-      : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
+      : compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareLeftHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
   // the sessions' cards sit at the foot of the header, and stay at the top while the rest scrolls under them, so every
   // value can be told whose it is (compare/controls.js keeps the header's top above them)
   const heading = compareHeadingHtml(sessions, measures, `${picker}<div class="cmp-pinned">${columns}${addAnother}</div>`);

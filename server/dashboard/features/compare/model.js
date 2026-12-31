@@ -777,6 +777,13 @@ function compareKind(sessions, measures) {
   return { sameAgent: agents.size === 1, samePrompt };
 }
 
+// different tasks: the numbers show how they differ, not which session did better
+/**
+ * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
+ */
+const isCompareScored = (sessions, measures) => compareKind(sessions, measures).samePrompt !== false && measures.every(Boolean);
+
 // the files any of them read or edited, and what each did with it: [{ path, by: ['edited' | 'read' | '', …] }].
 // Files someone edited come first, then those more sessions touched.
 /** @param {Measures} measures */
