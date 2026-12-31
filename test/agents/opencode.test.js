@@ -399,9 +399,9 @@ test("a subagent's own recorded prompt and tools show under it", NEEDS_SQLITE, (
 // ---- usage limits. The retry and the error are as OpenCode 1.19.6 sent them for a provider that answers 429
 const retry = (message, next = Date.now() + 5000) => ({ type: 'session.status', properties: { sessionID: 's1', status: { type: 'retry', attempt: 1, message, next } } });
 const apiError = (statusCode, responseHeaders = {}) => ({ type: 'session.error', properties: { sessionID: 's1', error: { name: 'APIError', data: { message: 'boom', statusCode, isRetryable: false, responseHeaders } } } });
-function limitsPage() {
+function limitsPage(before = []) {
   const limits = [], events = [];
-  const translate = createOpencodeTranslator({ emit: (event, id, data, options) => events.push({ event, data, ...options }), noteLimit: limit => limits.push(limit) });
+  const translate = createOpencodeTranslator({ emit: (event, id, data, options) => events.push({ event, data, ...options }), noteLimit: limit => limits.push(limit), knownLimits: () => [...before, ...limits].slice(-1) });
   translate.chatParams({ sessionID: 's1', agent: 'build', model: { id: 'glm-5', providerID: 'opencode-go' } }, {});
   return { limits, events, translate };
 }
@@ -441,4 +441,15 @@ test('the next answer of the provider ends its limit, once; with no limit reache
   answer('three');
   assert.equal(limits.length, 2);
   assert.deepEqual([limits[1].reached, limits[1].resetsAt], [false, limits[1].readAt]);
+});
+
+test('an answer after a restart of OpenCode ends the limit from before it, and not one of another provider', () => {
+  const before = { agent: 'opencode', provider: 'opencode-go', id: 'usage', reached: true };
+  const answer = { type: 'message.part.updated', properties: { part: { type: 'step-finish', id: 'one', sessionID: 's1', messageID: 'one', tokens: {} } } };
+  const restarted = limitsPage([before]);
+  restarted.translate.event(answer);
+  assert.deepEqual(restarted.limits.map(limit => [limit.provider, limit.reached]), [['opencode-go', false]]);
+  const other = limitsPage([{ ...before, provider: 'anthropic' }]);
+  other.translate.event(answer);
+  assert.deepEqual(other.limits, []);
 });

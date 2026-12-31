@@ -72,6 +72,7 @@ export interface AgentServerHooks {
   addStepUsage?(session: Session, step: SessionEvent): void;
   sessionFiles?(session: Session): { file: string; isSubagent: boolean }[];
   readSessionFileRow?(session: Session, row: unknown, isSubagentFile: boolean, read: SessionFileReader): void;
+  afterSessionFilesRead?(): void; // to save once what the rows of one read gave
   readSessionName?(session: Session): void;
   readBeforeSubagentStart?: boolean;
   sessionContext(session: Session): SessionContext | NoContext;

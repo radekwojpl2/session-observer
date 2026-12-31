@@ -85,7 +85,7 @@ function readNowButtonHtml({ agent, readNow }) {
 function readNowSettingHtml({ agent, readNow }) {
   if (!readNow) return '';
   const text = TEXT.limits.readNow, id = `readNowKey-${agent}`;
-  const key = readNow.kind === 'address' ? `<label class="lim-key" for="${id}"><span>${escapeHtml(text.keyVariable)}</span><input id="${id}" data-read-now-key="${escapeHtml(agent)}" spellcheck="false" autocomplete="off" placeholder="OPENCODE_API_KEY" value="${escapeHtml(readNow.keyVariable)}"></label>
+  const key = readNow.kind === 'address' ? `<label class="lim-key" for="${id}"><span>${escapeHtml(text.keyVariable)}</span><input id="${id}" data-read-now-key="${escapeHtml(agent)}" spellcheck="false" autocomplete="off" placeholder="${escapeHtml(readNow.keyVariableExample)}" value="${escapeHtml(readNow.keyVariable)}"></label>
       <p class="muted stg-note">${escapeHtml(text.keyNote)}</p>` : '';
   return `<section><label class="lim-switch"><b>${escapeHtml(agentName(agent))}</b><input type="checkbox" class="hswitch-box" id="readNow-${escapeHtml(agent)}" data-read-now="${escapeHtml(agent)}"${readNow.on ? ' checked' : ''}><span class="hswitch" aria-hidden="true"></span></label>
       <p class="muted stg-note">${escapeHtml(text.does[readNow.kind](readNow.target))}</p>${key}</section>`;

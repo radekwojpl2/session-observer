@@ -3,15 +3,21 @@
 // documented: codex-rs/protocol/src/protocol.rs, RateLimitSnapshot.
 'use strict';
 /** @import { Fields, Limit } from '../kit/agent-types' */
-const { num, record, str } = require('../../building-blocks/json-guards');
-const { isoOfSeconds, noteLimit, windowName } = require('../kit/limits');
+const { isRecord, num, record, str } = require('../../building-blocks/json-guards');
+const { isoOfSeconds, knownLimits, noteLimit, windowName } = require('../kit/limits');
 
+const MAIN_LIMIT = 'codex';
 /** @type {Map<string, Limit>} */
 const unsaved = new Map(); // limit id → its newest reading in the rows read since the last save
+/** @type {{ readAt: string, isReached: boolean } | null} */
+let lastWithoutWindows = null; // the newest of those rows, when it has no percentages: it still says whether Codex works
 
-// a limit beside the account's main one has a name ("GPT-5-Codex-Spark"), which keeps the two apart
+// a limit beside the account's main one has a name ("GPT-5-Codex-Spark") or only an id, which keeps the two apart
 /** @type {(id: string, limits: Fields) => string} */
-const idOf = (id, limits) => (str(limits.limit_name) ? `${id}:${str(limits.limit_name)}` : id);
+function idOf(id, limits) {
+  const limitId = str(limits.limit_id), name = str(limits.limit_name) ?? (limitId === MAIN_LIMIT ? undefined : limitId);
+  return name ? `${id}:${name}` : id;
+}
 
 // the limits of one report (a rollout row's, or app-server's in the same names). Codex says why it stopped, not at
 // which limit: that is the fullest one.
@@ -41,12 +47,29 @@ function codexLimits(limits, source, readAt) {
 function readCodexLimits(line) {
   const row = record(line), payload = record(row.payload), readAt = str(row.timestamp);
   if (row.type !== 'event_msg' || payload.type !== 'token_count' || !readAt) return;
-  for (const limit of codexLimits(record(payload.rate_limits), 'rollout', readAt)) unsaved.set(limit.id, limit);
+  if (!isRecord(payload.rate_limits)) return;
+  const limits = codexLimits(payload.rate_limits, 'rollout', readAt);
+  lastWithoutWindows = limits.length ? null : { readAt, isReached: Boolean(payload.rate_limits.rate_limit_reached_type) };
+  for (const limit of limits) {
+    // a field that is null here does not remove what the row before knew
+    const knownReset = unsaved.get(limit.id)?.resetsAt ?? null;
+    unsaved.set(limit.id, { ...limit, resetsAt: limit.resetsAt ?? (knownReset && knownReset > readAt ? knownReset : null) });
+  }
+}
+
+// a row with no percentages: Codex stopped, which is at the fullest limit known, or it works again
+/** @type {(row: { readAt: string, isReached: boolean }) => void} */
+function noteWithoutWindows({ readAt, isReached }) {
+  const current = knownLimits('codex').filter(limit => limit.resetsAt === null || limit.resetsAt > readAt);
+  const changed = isReached ? current.sort((a, b) => (b.usedPercent ?? 0) - (a.usedPercent ?? 0)).slice(0, 1) : current.filter(limit => limit.reached);
+  for (const limit of changed) noteLimit({ ...limit, reached: isReached, source: 'rollout', readAt });
 }
 
 function saveCodexLimits() {
   for (const limit of unsaved.values()) noteLimit(limit);
   unsaved.clear();
+  if (lastWithoutWindows) noteWithoutWindows(lastWithoutWindows);
+  lastWithoutWindows = null;
 }
 
 module.exports = { codexLimits, readCodexLimits, saveCodexLimits };

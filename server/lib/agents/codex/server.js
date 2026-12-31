@@ -41,13 +41,10 @@ module.exports = /** @satisfies {AgentServerHooks} */ ({
     readCodexLimits(row);
     read.ingestAll(codexRolloutTexts(session, row, read.stepOf));
   },
-  // after each read of its session file: the name Codex gave the session, kept in its session index (thread-names.js),
-  // and the limits the read found
-  /** @param {Session} session */
-  readSessionName(session) {
-    saveCodexLimits();
-    readCodexThreadName(session);
-  },
+  // the limits its session file gave in this read
+  afterSessionFilesRead: saveCodexLimits,
+  // the name Codex gave the session, kept in its session index (thread-names.js)
+  readSessionName: readCodexThreadName,
   sessionContext: codexSessionContext,
   limitsReader: codexLimitsReader,
   reset() {

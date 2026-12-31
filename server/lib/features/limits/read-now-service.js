@@ -16,7 +16,7 @@ const readerOf = agent => (AGENT_IDS.includes(agent) ? agentServer(agent)?.limit
 /** @type {(agent: string) => ReadNow | null} */
 function readNowOf(agent) {
   const reader = readerOf(agent);
-  return reader && { ...readNowSetting(agent), kind: reader.kind, target: reader.target };
+  return reader && { ...readNowSetting(agent), kind: reader.kind, target: reader.target, keyVariableExample: reader.keyVariableExample ?? '' };
 }
 
 // → why the setting was not saved, or null

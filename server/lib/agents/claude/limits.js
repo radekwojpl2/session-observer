@@ -1,28 +1,30 @@
 // The usage limits of Claude Code: from the input of its status line, and from the transcript when one is reached.
 'use strict';
 const { num, record, str } = require('../../building-blocks/json-guards');
-const { isoOfSeconds, noteLimit } = require('../kit/limits');
+const { WINDOW_MINUTES, isoOfSeconds, noteLimit } = require('../kit/limits');
 
 // Claude Code's name of a limit → its id and length here
 /** @type {Map<string, { id: string, windowMinutes: number | null }>} */
 const WINDOWS = new Map([
-  ['five_hour', { id: '5h', windowMinutes: 300 }],
-  ['seven_day', { id: '7d', windowMinutes: 10080 }],
+  ['five_hour', { id: '5h', windowMinutes: WINDOW_MINUTES['5h'] }],
+  ['seven_day', { id: '7d', windowMinutes: WINDOW_MINUTES['7d'] }],
   ['spend_limit', { id: 'spend', windowMinutes: null }],
 ]);
 
 // the status line's input: each window can be absent, and all are with an API key, Bedrock or Vertex. It does not say
-// that a limit stopped the agent: all of it used counts as that.
+// that a limit stopped the agent, which can go on past 100% with extra usage: the transcript says that. An idle session
+// gives its old values again, also of a window that is over: those say nothing about now.
 /** @type {(input: unknown) => void} */
 function noteStatusLineLimits(input) {
   const limits = record(record(input).rate_limits), readAt = new Date().toISOString();
   for (const [name, window] of WINDOWS) {
     const { used_percentage: used, resets_at: resetsAt } = record(limits[name]);
     const usedPercent = num(used);
-    if (usedPercent === undefined) continue;
+    const reset = isoOfSeconds(resetsAt);
+    if (usedPercent === undefined || (reset !== null && reset <= readAt)) continue;
     noteLimit({
-      agent: 'claude', provider: 'anthropic', ...window, usedPercent, resetsAt: isoOfSeconds(resetsAt),
-      reached: usedPercent >= 100, source: 'statusLine', readAt,
+      agent: 'claude', provider: 'anthropic', ...window, usedPercent, resetsAt: reset,
+      reached: false, source: 'statusLine', readAt,
     });
   }
 }

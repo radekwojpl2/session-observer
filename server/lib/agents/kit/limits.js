@@ -10,11 +10,13 @@ function isoOfSeconds(seconds) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+// the usual windows: the id of the limit, and its length
+const WINDOW_MINUTES = { '5h': 300, '7d': 10080 };
+
 // the id of a limit whose window is that long, or null when it is none of the usual ones
 /** @type {(minutes: number | null) => string | null} */
 function windowName(minutes) {
-  if (minutes === 300) return '5h';
-  if (minutes === 10080) return '7d';
+  for (const [id, length] of Object.entries(WINDOW_MINUTES)) if (minutes === length) return id;
   return minutes !== null && minutes >= 28 * 1440 && minutes <= 31 * 1440 ? 'month' : null;
 }
 
@@ -24,4 +26,10 @@ function noteLimit(limit) {
   try { require('../../features/limits/limits-repository').recordLimit(limit); } catch { /* the next reading tries again */ }
 }
 
-module.exports = { isoOfSeconds, noteLimit, windowName };
+// the last readings of an agent's limits
+/** @type {(agent: string) => Limit[]} */
+function knownLimits(agent) {
+  try { return require('../../features/limits/limits-repository').readLimits().filter(limit => limit.agent === agent); } catch { return []; }
+}
+
+module.exports = { WINDOW_MINUTES, isoOfSeconds, knownLimits, noteLimit, windowName };

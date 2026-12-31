@@ -24,18 +24,19 @@ function createOpencodePlugin() {
     let hook;
     /** @type {typeof import('../../../building-blocks/agent-window').ownAgentProcess} */
     let ownAgentProcess;
-    /** @type {typeof import('../../kit/limits').noteLimit} */
-    let noteLimit;
+    /** @type {typeof import('../../kit/limits')} */
+    let limits;
     try {
       hook = require(HOOK_SCRIPT);
       ({ ownAgentProcess } = require('../../../building-blocks/agent-window'));
-      ({ noteLimit } = require('../../kit/limits'));
+      limits = require('../../kit/limits');
     } catch { return {}; } // no observer: no hooks, OpenCode runs as usual
     const translator = createOpencodeTranslator({
       emit: (eventName, sessionId, data, { native = null, parents = [], ts = null } = {}) =>
         hook.recordEvent({ ...data, session_id: sessionId, hook_event_name: eventName }, eventName, AGENT, parents, native, ts,
           eventName === 'SessionStart' && !parents.length ? ownAgentProcess() : null),
-      noteLimit,
+      noteLimit: limits.noteLimit,
+      knownLimits: () => limits.knownLimits('opencode'),
       // OpenCode runs on Bun: the dashboard server is started with the node on PATH
       onFirstSession: () => { hook.ensureServer('node').catch(() => {}); },
       // OpenCode's database, by OpenCode's own environment (the server's can differ)

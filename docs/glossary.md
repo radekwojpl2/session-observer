@@ -52,7 +52,7 @@ Terms that the dashboard and these docs use. arc42 section 12.
 
 | Term | Meaning |
 | --- | --- |
-| View | One page of the dashboard: Home, Usage, Compare, Overview, Route, Chat, Changes, Context, Analyze. |
+| View | One page of the dashboard: Home, Usage, Limits, Compare, Left behind, Overview, Route, Chat, Changes, Context, Analyze. |
 | Scope | What the session views show: one session, or **All activity**. |
 | Range | The time span that the session list and views show. |
 | Details panel | The right column. It shows the open turn, step by step. |

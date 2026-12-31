@@ -57,7 +57,7 @@ flowchart LR
 | `/api/sessions/<id>/left-behind`, `/api/storage/left-behind`, each also with `/packages`; `PUT` and `DELETE …/packages/<id>/keep` | `left-behind/` |
 | `/api/sessions/<id>/processes`, `/api/processes/left-running` | `processes/` ([how it works](platforms.md#programs-of-a-session)) |
 | `/api/usage` | `usage/` |
-| `/api/limits`, `/api/limits/agents` | `limits/` |
+| `/api/limits`, `/api/limits/agents`; `PUT` and `POST /api/limits/read-now` | `limits/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |
 

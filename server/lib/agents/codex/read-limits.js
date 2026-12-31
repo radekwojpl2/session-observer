@@ -31,7 +31,7 @@ function asInSessionFile(snapshot) {
   const window = value => (isRecord(value) ? { used_percent: value.usedPercent, window_minutes: value.windowDurationMins, resets_at: value.resetsAt } : null);
   const spend = record(snapshot.individualLimit);
   return {
-    limit_name: snapshot.limitName, primary: window(snapshot.primary), secondary: window(snapshot.secondary),
+    limit_id: snapshot.limitId, limit_name: snapshot.limitName, primary: window(snapshot.primary), secondary: window(snapshot.secondary),
     individual_limit: { remaining_percent: spend.remainingPercent, resets_at: spend.resetsAt }, rate_limit_reached_type: snapshot.rateLimitReachedType,
   };
 }

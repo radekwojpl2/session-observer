@@ -81,3 +81,28 @@ test('a spend limit, and a named limit beside the main one, have ids of their ow
     { ...NONE, limit_id: 'spark', limit_name: 'Spark', primary: window(80, 300, inSeconds) });
   assert.deepEqual((await limits()).map(limit => [limit.id, limit.usedPercent]), [['5h', 10], ['5h:Spark', 80], ['spend', 75]]);
 });
+
+test('when Codex works again, the limit is no longer reached: with percentages in the row, or with none', async () => {
+  const stopped = { ...NONE, primary: window(100, 300, inSeconds), rate_limit_reached_type: 'rate_limit_reached' };
+  for (const next of [{ ...NONE, primary: window(100, 300, inSeconds) }, NONE]) {
+    await sessionWith(stopped);
+    assert.equal((await limits())[0].reached, true);
+    await sessionWith(next);
+    assert.deepEqual((await limits()).map(limit => [limit.id, limit.usedPercent, limit.reached]), [['5h', 100, false]]);
+  }
+});
+
+test('Codex stopped, in a row with no percentages: the fullest limit it gave before shows as reached', async () => {
+  await sessionWith({ ...NONE, primary: window(100, 300, inSeconds), secondary: window(61, 10080, inDays) }, { ...NONE, rate_limit_reached_type: 'rate_limit_reached' });
+  assert.deepEqual((await limits()).map(limit => [limit.id, limit.usedPercent, limit.reached]), [['5h', 100, true], ['7d', 61, false]]);
+});
+
+test('a reset time that is null in a later row stays known', async () => {
+  await sessionWith({ ...NONE, primary: window(10, 300, inSeconds) }, { ...NONE, primary: window(12, 300, null) });
+  assert.deepEqual((await limits()).map(limit => [limit.usedPercent, limit.resetsAt]), [[12, iso(inSeconds)]]);
+});
+
+test('two limits with no name are told apart by their id', async () => {
+  await sessionWith({ ...NONE, primary: window(10, 300, inSeconds) }, { ...NONE, limit_id: 'premium', primary: window(80, 300, inSeconds) });
+  assert.deepEqual((await limits()).map(limit => [limit.id, limit.usedPercent]), [['5h', 10], ['5h:premium', 80]]);
+});
