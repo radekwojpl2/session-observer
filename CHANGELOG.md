@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.36.0](https://github.com/radekwojpl2/session-observer/compare/v0.35.0...v0.36.0) (2026-12-31)
+
+
+### Features
+
+* **compare:** a Changes tab with what git has of each session ([#375](https://github.com/radekwojpl2/session-observer/issues/375)) ([92d3c92](https://github.com/radekwojpl2/session-observer/commit/92d3c929ced1473c457c5ad14f267596da79635e)), refs [#314](https://github.com/radekwojpl2/session-observer/issues/314)
+* **compare:** show how the context of each session grew ([#378](https://github.com/radekwojpl2/session-observer/issues/378)) ([1beb31e](https://github.com/radekwojpl2/session-observer/commit/1beb31e00ec130eb0547105cad79855f35ac1bc8)), refs [#377](https://github.com/radekwojpl2/session-observer/issues/377)
+* **compare:** show the largest differences first ([#374](https://github.com/radekwojpl2/session-observer/issues/374)) ([8835a4a](https://github.com/radekwojpl2/session-observer/commit/8835a4a6d1595b313ec3caec40fc1ba7149f3559)), refs [#371](https://github.com/radekwojpl2/session-observer/issues/371)
+* **compare:** show what each session left behind ([#373](https://github.com/radekwojpl2/session-observer/issues/373)) ([a5199b1](https://github.com/radekwojpl2/session-observer/commit/a5199b17be578ff886d326a78f7bc256db2d2247)), refs [#316](https://github.com/radekwojpl2/session-observer/issues/316)
+* **compare:** show what fills the context of each session ([#372](https://github.com/radekwojpl2/session-observer/issues/372)) ([fb40553](https://github.com/radekwojpl2/session-observer/commit/fb40553a0eb1c4d438965196c55edb71d5b98bdf)), refs [#315](https://github.com/radekwojpl2/session-observer/issues/315)
+* **limits:** a Limits view for all agents ([#394](https://github.com/radekwojpl2/session-observer/issues/394)) ([c8cc298](https://github.com/radekwojpl2/session-observer/commit/c8cc2984299d5ba1618f1a6d341e518851432c9d)), refs [#385](https://github.com/radekwojpl2/session-observer/issues/385)
+* **limits:** keep the latest usage limits of each agent ([#391](https://github.com/radekwojpl2/session-observer/issues/391)) ([bf34a3e](https://github.com/radekwojpl2/session-observer/commit/bf34a3e71417dfa7dc8699a3be24a430d1e4bd21)), refs [#380](https://github.com/radekwojpl2/session-observer/issues/380)
+* **limits:** Read now asks an agent for its limits, off by default ([#398](https://github.com/radekwojpl2/session-observer/issues/398)) ([56cdbcd](https://github.com/radekwojpl2/session-observer/commit/56cdbcd5b6b424d1fb92af7d09c7e5f7f4e7306a))
+* **limits:** read the usage limits of Claude Code ([#392](https://github.com/radekwojpl2/session-observer/issues/392)) ([8cd0e06](https://github.com/radekwojpl2/session-observer/commit/8cd0e06061e728b5dd82128eb4cc65be8b75eed2)), refs [#381](https://github.com/radekwojpl2/session-observer/issues/381)
+* **limits:** read the usage limits of Codex ([#393](https://github.com/radekwojpl2/session-observer/issues/393)) ([792c0dc](https://github.com/radekwojpl2/session-observer/commit/792c0dc9421912090439ce663d32c7687c80fc4c)), refs [#382](https://github.com/radekwojpl2/session-observer/issues/382)
+* **limits:** read the usage limits of pi and omp ([#395](https://github.com/radekwojpl2/session-observer/issues/395)) ([ebc5f2a](https://github.com/radekwojpl2/session-observer/commit/ebc5f2ac9710f32e9f091e9b60acc207701c6809)), refs [#383](https://github.com/radekwojpl2/session-observer/issues/383)
+* **limits:** show when OpenCode reached a usage limit ([#396](https://github.com/radekwojpl2/session-observer/issues/396)) ([746bd20](https://github.com/radekwojpl2/session-observer/commit/746bd20f3844f953642d18ad47d2f2635b546fba)), refs [#384](https://github.com/radekwojpl2/session-observer/issues/384)
+* **limits:** warn on Home and in alerts when a limit is nearly used up ([#397](https://github.com/radekwojpl2/session-observer/issues/397)) ([874c951](https://github.com/radekwojpl2/session-observer/commit/874c95176b76135629e7e6bdb69bdcfe37a6ed3c))
+
+
+### Bug Fixes
+
+* **compare:** show correct numbers in Changes, How it grew, Differences and Left behind ([#389](https://github.com/radekwojpl2/session-observer/issues/389)) ([cbd9505](https://github.com/radekwojpl2/session-observer/commit/cbd9505ca1fe99784a68c273a9060d46fdf52b84)), refs [#388](https://github.com/radekwojpl2/session-observer/issues/388)
+* **limits:** correct wrong or missing values of Claude Code, Codex and OpenCode ([#401](https://github.com/radekwojpl2/session-observer/issues/401)) ([06d9c57](https://github.com/radekwojpl2/session-observer/commit/06d9c57db2700ea0ccd1c789fde669039103ddd4))
+
 ## [0.35.0](https://github.com/radekwojpl2/session-observer/compare/v0.34.0...v0.35.0) (2026-12-28)
 
 
