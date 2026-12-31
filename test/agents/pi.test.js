@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { freePort, waitFor: waitUntil, stopProcess } = require('../helpers');
+const { responseLimits } = require('../../server/lib/agents/pi/limits');
 
 const ROOT = path.join(__dirname, '..', '..');
 const EXTENSION = path.join(ROOT, 'server', 'lib', 'agents', 'pi', 'capture', 'extension.js');
@@ -584,4 +585,44 @@ test('setup-pi.js --data-dir makes the extension log there, unless OBSERVER_DATA
   assert.equal(dataDirAfterLoad({}), logDir);
   assert.equal(dataDirAfterLoad({ OBSERVER_DATA_DIR: '/elsewhere' }), '/elsewhere');
   assert.equal(spawnSync(process.execPath, [SETUP, 'omp', '--data-dir'], { env, encoding: 'utf8', timeout: 10000 }).status, 1);
+});
+
+// ---- usage limits
+
+const inAnHour = Math.floor(Date.now() / 1000) + 3600;
+const claudeHeaders = { 'anthropic-ratelimit-unified-5h-utilization': '0.42', 'anthropic-ratelimit-unified-5h-reset': String(inAnHour) };
+
+test('a provider\'s response headers give the limits of pi and of omp, and no other header is kept', async () => {
+  for (const agent of ['pi', 'omp']) {
+    const { fire } = fakeHarness(agent);
+    const secrets = { 'request-id': 'req-secret-1', 'set-cookie': 'session=secret-2', 'anthropic-organization-id': 'org-secret-3' };
+    fire('after_provider_response', { status: 200, headers: { ...claudeHeaders, ...secrets } }, ctxOf(`${agent}-limits`));
+    const limit = (await getJson('/api/limits')).find(each => each.agent === agent);
+    assert.deepEqual([limit.provider, limit.id, limit.usedPercent, limit.resetsAt, limit.source, limit.reached],
+      ['anthropic', '5h', 42, new Date(inAnHour * 1000).toISOString(), 'headers', false]);
+  }
+  const files = fs.readdirSync(DATA_DIR, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
+  const written = files.map(entry => fs.readFileSync(path.join(entry.parentPath ?? entry.path, entry.name), 'utf8')).join('\n');
+  assert.doesNotMatch(written, /secret-[123]/);
+  assert.doesNotMatch(written, /anthropic-ratelimit|after_provider_response/, 'and the event is not in the log');
+});
+
+test('the headers of a ChatGPT account give its windows by their length', () => {
+  const headers = { 'X-Codex-Primary-Used-Percent': '42', 'x-codex-primary-window-minutes': '300', 'x-codex-primary-reset-at': String(inAnHour),
+    'x-codex-secondary-used-percent': '7', 'x-codex-secondary-window-minutes': '10080' };
+  assert.deepEqual(responseLimits('pi', { status: 200, headers }).map(limit => [limit.provider, limit.id, limit.usedPercent, limit.resetsAt]),
+    [['openai', '5h', 42, new Date(inAnHour * 1000).toISOString()], ['openai', '7d', 7, null]]);
+  assert.deepEqual(responseLimits('pi', { status: 200, headers: { 'x-codex-secondary-used-percent': '0', 'x-codex-secondary-window-minutes': '0' } }), []);
+});
+
+test('a provider with no limit headers gives no limit, and nothing breaks', () => {
+  for (const event of [{ status: 200, headers: { 'content-type': 'text/event-stream' } }, { status: 200, headers: {} }, { status: 200 }, {},
+    { status: 200, headers: { 'anthropic-ratelimit-unified-5h-utilization': 'soon' } }]) assert.deepEqual(responseLimits('pi', event), []);
+});
+
+test('a refused request shows the full limit as reached, and not one with room left', () => {
+  const headers = { ...claudeHeaders, 'anthropic-ratelimit-unified-5h-utilization': '1.02', 'anthropic-ratelimit-unified-7d-utilization': '0.57' };
+  const of = status => responseLimits('omp', { status, headers }).map(limit => [limit.id, limit.usedPercent, limit.reached]);
+  assert.deepEqual(of(429), [['5h', 102, true], ['7d', 57, false]]);
+  assert.deepEqual(of(200), [['5h', 102, false], ['7d', 57, false]]);
 });

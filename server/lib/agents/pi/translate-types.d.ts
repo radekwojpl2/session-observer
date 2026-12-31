@@ -1,11 +1,12 @@
 // What pi's translation (translate.js) works with; omp uses it too.
-import type { Emit } from '../kit/agent-types';
+import type { Emit, Limit } from '../kit/agent-types';
 
 export interface PiTranslatorOptions {
   agent: string;
   emit: Emit;
   api?: unknown;
   onSessionStart?: () => void;
+  noteLimit?: (limit: Limit) => void;
   env?: NodeJS.ProcessEnv;
 }
 

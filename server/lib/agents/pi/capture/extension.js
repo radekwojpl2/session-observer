@@ -43,8 +43,9 @@ function forAgent(agent) {
     /** @type {HookScript} */
     const hook = require(HOOK_SCRIPT);
     const { ownAgentProcess } = require('../../../building-blocks/agent-window');
+    const { noteLimit } = require('../../kit/limits');
     handlers = createPiTranslator({
-      agent,
+      agent, noteLimit,
       emit: (eventName, sessionId, data, { native = null, parents = [] } = {}) =>
         hook.recordEvent({ ...data, session_id: sessionId, hook_event_name: eventName }, eventName, agent, parents, safeNative(native), null,
           eventName === 'SessionStart' && !parents.length ? ownAgentProcess() : null),

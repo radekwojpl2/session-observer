@@ -36,6 +36,19 @@ session's parent.
 | `model_select` | No contract event for a model switch; it carries `to_model`, which the server takes as the session's model |
 | `thinking_level_select` (pi) | No contract event for a thinking level switch; it carries `effort`, which the server takes as the session's |
 
+## Usage limits
+
+`after_provider_response` gives the usage limits (`limits.js`), which go to `limits/` in the data folder and not to the log.
+Only these headers are read; all others are dropped, as they can hold ids and secrets.
+
+| Account | Headers |
+| --- | --- |
+| Claude | `anthropic-ratelimit-unified-5h-utilization`, `-5h-reset`, `-7d-utilization`, `-7d-reset` |
+| ChatGPT | `x-codex-primary-used-percent`, `-window-minutes`, `-reset-at`, and the same for `secondary` |
+
+The names are from omp 19.3.0; the providers do not document them. The event does not come over a WebSocket, which pi can
+use for ChatGPT, and some providers give empty headers: then there are no limits.
+
 ## Dropped, and why
 
 | What | Why |
