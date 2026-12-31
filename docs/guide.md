@@ -295,7 +295,7 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 
 ### Usage limits
 
-**Limits** in the sidebar shows how much of its usage limits each agent used, and when they reset. The values are the last ones that each agent reported, with their age: Claude Code through its status line and its transcript, Codex in its session file. The page sends no request and starts no program. A value that is not known is **n/a**, with the reason. API: `GET /api/limits`, `GET /api/limits/agents`.
+**Limits** in the sidebar shows how much of its usage limits each agent used, and when they reset. The values are the last ones that each agent reported, with their age: Claude Code through its status line and its transcript, Codex in its session file, pi and omp in the response headers of a Claude or ChatGPT account. The page sends no request and starts no program. A value that is not known is **n/a**, with the reason. API: `GET /api/limits`, `GET /api/limits/agents`.
 
 ### What agents left behind
 

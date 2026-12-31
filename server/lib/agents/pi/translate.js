@@ -12,6 +12,7 @@
  */
 const path = require('path');
 const { list, record, str } = require('../../building-blocks/json-guards');
+const { responseLimits } = require('./limits');
 
 const TEXT_MAX = 2000;     // characters kept of one reply or thinking block (as the server keeps from transcripts)
 const SUMMARY_MAX = 4000;  // characters kept of a tool's output or the last reply
@@ -155,9 +156,9 @@ const messageSummary = message => ({
 // `agent`: 'pi' or 'omp'; `api`: the extension API to ask (its tools, thinking level, MCP servers) when an event comes
 // without one. Each handler takes the API of the session it came from as a third argument (omp gives a subagent's
 // session its own), while one translator keeps the state its sessions share (the task call that started a subagent);
-// `env`: where a main session names itself for what it runs (OBSERVER_PARENT_*)
+// `env`: where a main session names itself for what it runs (OBSERVER_PARENT_*); `noteLimit`: keeps a usage limit
 /** @type {(options: PiTranslatorOptions) => PiHandlers} */
-function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}, env = process.env }) {
+function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}, noteLimit = () => {}, env = process.env }) {
   const isOmp = agent === 'omp';
   const inherited = inheritedParentOf(env); // what started this process: each main session's parent
   let rootSession = '';                 // omp: the latest main session in this process, a subagent's fallback parent
@@ -356,6 +357,8 @@ function createPiTranslator({ agent, emit, api = null, onSessionStart = () => {}
     tool_execution_start: toolStart,
     tool_execution_end: toolEnd,
     message_end: messageEnd,
+    // each response of a provider: its usage limits only. No event: its headers never go to the log
+    after_provider_response: event => { for (const limit of responseLimits(agent, event)) noteLimit(limit); },
     // the turn is over: pi's agent_settled (agent_end may still retry or continue); omp's session_stop for the main
     // session, and agent_end without willContinue for a subagent (omp sends it no session_stop)
     agent_settled: (event, ctx) => stop(ctx, { aborted: !!event?.aborted }, { event: 'agent_settled', data: event }),
