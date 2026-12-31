@@ -19,11 +19,13 @@ function readNowSetting(agent) {
 
 /** @type {(agent: string, setting: ReadNowSetting) => void} */
 function saveReadNowSetting(agent, setting) {
-  let saved = {};
-  try { saved = record(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { /* the first one */ }
+  /** @type {Map<string, unknown>} */
+  let settings = new Map();
+  try { settings = new Map(Object.entries(record(JSON.parse(fs.readFileSync(file, 'utf8'))))); } catch { /* the first one */ }
+  settings.set(agent, setting);
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify({ ...saved, [agent]: setting }, null, 2) + '\n', { mode: 0o600 });
+  fs.writeFileSync(temporary, JSON.stringify(Object.fromEntries(settings), null, 2) + '\n', { mode: 0o600 });
   fs.renameSync(temporary, file);
 }
 
