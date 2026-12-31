@@ -25,6 +25,7 @@ export type WorktreeState = { changed: number; notPushed: number } | { error: st
 export type LeftWorktree = AddedWorktree & WorktreeState & { sessions: string[] };
 
 export interface UntrackedFiles {
+  error?: string; // git could not read a repository: there can be more
   count: number;
   files: { folder: string; path: string; bytes: number | null }[];
 }
@@ -118,6 +119,7 @@ export interface KeptPackage extends LeftPackage {
 export interface LeftOfSession {
   scratchpad: MeasuredFolder | null;
   worktrees: LeftWorktree[];
+  worktreesError?: string; // git could not read a repository the session worked in: there can be more
   untracked: UntrackedFiles;
 }
 

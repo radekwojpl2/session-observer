@@ -7,10 +7,18 @@ function compareChangesHtml(sessions) {
   return changesTotalsHtml(sessions) + changedFilesHtml(sessions) + comparedCommitsHtml(sessions);
 }
 
+// why the files of a session are not known, or not all of them
+/** @param {ComparedChanges | null} changes */
+function unreadChangesNote(changes) {
+  if (!changes) return '';
+  if (!changes.areCommitsRead) return TEXT.changes.commitGone;
+  return changes.notCommitted !== null && changes.left ? TEXT.changes.filesLeft(changes.left) : notCommittedNote(changes.answer.notCommitted);
+}
+
 /** @param {DashboardSession[]} sessions */
 function changesTotalsHtml(sessions) {
   const words = TEXT.compare, text = TEXT.changes, { commits, files, added, removed, notCommitted } = COMPARE_CHANGES_METRICS;
-  const options = { view: 'changes', title: words.openChanges, why: /** @param {ComparedChanges | null} data */ data => (data ? notCommittedNote(data.answer.notCommitted) : '') };
+  const options = { view: 'changes', title: words.openChanges, why: unreadChangesNote };
   // why there is nothing is said in the row where it is missing first
   const reasonHtml = /** @param {ComparedChanges} data */ data => escapeHtml(notCommittedNote(data.answer.notCommitted));
   const rows = [
@@ -36,14 +44,9 @@ const noChangesHtml = (sessions, nothing) => noneHtml(sessions.some(session => c
 function changedFilesHtml(sessions) {
   const words = TEXT.compare, title = escapeHtml(words.filesChanged), rows = comparedChangedFiles(sessions);
   if (!rows.length) return compareCardHtml(title, '', noChangesHtml(sessions, TEXT.changes.noChanges));
-  const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
   // "only in A" can be said once every session was read
-  const areAllKnown = sessions.every(session => comparedChanges(session)?.isKnown);
-  /** @type {ComparedFileGroup[]} */
-  const groups = sessions.length > 1 && areAllKnown ? comparedFileGroups(shown, sessions.length) : [{ id: 'all', rows: shown }];
-  const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
-  const body = groups.map(group => compareFileGroupHtml(group) + group.rows.map(row => changedFileRowHtml(row, sessions)).join('')).join('');
-  return compareCardHtml(title, escapeHtml(words.filesChangedHint) + moreFilesHtml(rows.length, shown.length), compareGridHtml(sessions.length, head + body), 'files');
+  const areAllKnown = sessions.every(session => areChangedFilesKnown(comparedChanges(session)));
+  return compareFilesCardHtml({ titleHtml: title, hintHtml: escapeHtml(words.filesChangedHint), rows, sessionCount: sessions.length, isGrouped: areAllKnown, rowHtml: row => changedFileRowHtml(row, sessions) });
 }
 
 /**
@@ -53,9 +56,8 @@ function changedFilesHtml(sessions) {
 function changedFileRowHtml(row, sessions) {
   const isOpen = compareOpenChanges.has(row.path), path = escapeHtml(row.path);
   const cells = sessions.map(session => {
-    const source = compareSourceOf('changes', session), change = source.data?.files.get(row.path);
-    if (change) return compareValueHtml(comparedChangeHtml(change), 'cmp-c');
-    return compareValueHtml(source.data?.isKnown ? compareMissingHtml() : compareNoValueHtml(source, source.data ? notCommittedNote(source.data.answer.notCommitted) : ''), 'cmp-c');
+    const change = comparedChanges(session)?.files.get(row.path);
+    return compareValueHtml(change ? comparedChangeHtml(change) : compareNothingInHtml(session), 'cmp-c');
   });
   return `<button type="button" class="cmp-l mono cmp-file" data-compare-change="${path}" data-focus-key="change:${path}" aria-expanded="${isOpen}" title="${path}">${isOpen ? '▾' : '▸'} ${comparePathHtml(row.path)}</button>`
     + cells.join('') + (isOpen ? changedFileDiffsHtml(row.path, sessions) : '');
@@ -120,9 +122,10 @@ function comparedDiffBodyHtml(session, entry, key) {
   const text = TEXT.changes, answer = comparedChanges(session)?.answer;
   if (entry.file.secret) return diffNoteHtml(text.secretTitle);
   if (!answer) return '';
-  const { data, error, codeHtml } = comparedDiffOf(session, entry, answer);
+  const diff = comparedDiffOf(session, entry, answer), { data, error } = diff;
+  if (data) diff.codeHtml ??= 'hunks' in data ? diffCodeHtml(entry.file.path, data.hunks) : '';
   if (error !== null) return `<p class="chg-note"><span class="cmp-failed">${escapeHtml(text.cantRead(error))}</span> ${readAgainHtml('changes', session, TEXT.compare.retry)}</p>`;
-  return data ? fileDiffHtml(entry.file, data, codeHtml, key) : diffNoteHtml(text.readingDiff);
+  return data ? fileDiffHtml(entry.file, data, diff.codeHtml ?? '', key) : diffNoteHtml(text.readingDiff);
 }
 
 // ---- the commits, each session's in its column; one opens the session's Changes view
@@ -138,10 +141,11 @@ function comparedCommitsHtml(sessions) {
   return compareCardHtml(title, escapeHtml(TEXT.newestFirst) + more, compareGridHtml(sessions.length, '<div class="cmp-l"></div>' + cells), 'commits');
 }
 
+// a session has none of it, or it is not known whether it has
 /** @param {DashboardSession} session */
 function compareNothingInHtml(session) {
   const source = compareSourceOf('changes', session);
-  return source.data?.isKnown ? compareMissingHtml() : compareNoValueHtml(source, source.data ? notCommittedNote(source.data.answer.notCommitted) : '');
+  return areChangedFilesKnown(source.data) ? compareMissingHtml() : compareNoValueHtml(source, unreadChangesNote(source.data));
 }
 
 /**

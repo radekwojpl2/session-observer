@@ -47,6 +47,14 @@ test('small changes make no line, and the tile says that there is no large one',
   assert.match(tile(), /No large difference/);
 });
 
+test('model steps and lines removed make a line too', async () => {
+  const { page, lines, settle } = await openDifferences([{ fields: { modelSteps: 10 } }, { fields: { modelSteps: 900 } }]);
+  assert.deepEqual(lines(), ['B Model steps 900 ×90']);
+  page.run("compareData.get('b').measure.linesRemoved = 5000;");
+  await settle();
+  assert.ok(lines().some(line => line.startsWith('B Lines removed 5000')), lines().join('\n'));
+});
+
 test('green and red only for the same task', async () => {
   const classes = async prompts => (await openDifferences([{}, { programs: 1 }], prompts)).page.box.querySelector('.cmp-diff .cmp-d').getAttribute('class').trim();
   assert.equal(await classes(['same', 'same']), 'cmp-d worse');

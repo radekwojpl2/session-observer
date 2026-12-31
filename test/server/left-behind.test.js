@@ -203,6 +203,22 @@ test('files the session wrote that git does not track; not those it ignores, of 
   assert.deepEqual([left.untracked.count, worktree.changed], [2, 1], 'a file in a worktree counts there');
 });
 
+test('a repository git cannot read: an error, not nothing left, and only for the sessions that worked in it', async () => {
+  const { folder } = newRepository('broken'), other = newSession('B-other', newRepository('not-broken').folder);
+  const session = newSession('B-broken', folder), config = path.join(folder, '.git', 'config'), text = fs.readFileSync(config);
+  session.call('Write', { file_path: path.join(folder, 'new.txt') }, { run: () => fs.writeFileSync(path.join(folder, 'new.txt'), 'x') });
+  fs.writeFileSync(config, '[broken\n');
+  const { worktrees, worktreesError, untracked } = await session.left();
+  assert.deepEqual([worktrees, untracked.count], [[], 0]);
+  assert.match(worktreesError, /config/);
+  assert.match(untracked.error, /config/);
+  const others = await other.left();
+  assert.deepEqual([others.worktreesError, others.untracked.error], [undefined, undefined]);
+  fs.writeFileSync(config, text);
+  const again = await session.left();
+  assert.deepEqual([again.worktreesError, again.untracked.error, again.untracked.count], [undefined, undefined, 1]);
+});
+
 test('a repository that the log names through a link: each worktree once, and its files', async () => {
   const { folder, git } = newRepository('linked-repository');
   const link = path.join(ROOT, 'link-to-repository');

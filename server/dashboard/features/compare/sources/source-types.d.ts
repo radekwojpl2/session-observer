@@ -25,7 +25,7 @@ interface CompareSourceRowOptions<Data> {
   isScored?: boolean;
   valueHtml?: (html: string, data: Data) => string;
   emptyHtml?: (data: Data) => string | null; // what stands for no number; null: n/a
-  why?: (data: Data | null) => string; // why it is n/a
+  why?: (data: Data | null) => string | undefined; // why it is n/a, or only a part; undefined: the agent does not record it
 }
 
 // what fills a session's context at its last model step: only the numbers of its conversation

@@ -52,6 +52,31 @@ test('a compaction is marked, and the step after it is not a jump', async () => 
   assert.deepEqual(page.box.querySelectorAll('.cmp-grow-mark').map(mark => mark.getAttribute('style')), ['left:66.67%'], 'where the context dropped');
 });
 
+test('each compaction has a mark: two between the same steps, and one after the last step', async () => {
+  const { page, points } = await openGrowth({ one: [prompt, step(100000), ...compaction, ...compaction, step(20000), ...compaction], two: [prompt, step(1000), step(2000)] });
+  assert.deepEqual(page.box.querySelectorAll('.cmp-grow-mark').map(mark => mark.getAttribute('style')), ['left:25.00%', 'left:50.00%', 'left:100.00%']);
+  assert.deepEqual(points(0), [[0, 0], [50, 80]], 'the line stops at its last step');
+});
+
+test('a subagent of an older turn does not hide the call before the largest jump', async () => {
+  const { page, click } = await openGrowth({ one: [prompt, step(20000), prompt, step(21000), call, step(64000)], two: [prompt, step(1000), step(2000)] });
+  // buildTurns gives a late event of a subagent to the turn that started it
+  page.run(`{
+    const turns = [{ events: [{ seq: 1 }, { seq: 6 }] }, { events: [{ seq: 3 }, { seq: 5 }, { seq: 7 }] }];
+    const events = [{ seq: 1, event: 'UserPromptSubmit' }, { seq: 3, event: 'UserPromptSubmit' }, { seq: 5, event: 'PreToolUse' }, { seq: 6, event: 'PreToolUse', data: { agent_id: 'x' } }, { seq: 7, event: 'ModelStep', data: { tokens: { context: 9 } } }];
+    document.growth = contextGrowthOf(events, turns, new Map());
+  }`);
+  assert.deepEqual([page.document.growth.points[0].callSeq, page.document.growth.points[0].turnIndex], [5, 1]);
+  await click('[data-compare-step]');
+  assert.equal(page.run('compareDrill.seq'), 5);
+});
+
+test('many turns: every start keeps its mark, only fainter', async () => {
+  const marksOf = async count => (await openGrowth({ one: Array.from({ length: count }, (_, at) => [prompt, step(1000 + at)]).flat(), two: [prompt, step(1000), step(2000)] })).cells('How it grew')[0].querySelectorAll('.turn');
+  assert.equal((await marksOf(41)).filter(mark => !/many/.test(mark.getAttribute('class'))).length, 40);
+  assert.equal((await marksOf(60)).filter(mark => /many/.test(mark.getAttribute('class'))).length, 59);
+});
+
 test('a subagent has a context of its own: its steps do not count', async () => {
   const { points } = await openGrowth({ one: [prompt, step(20000), step(90000, { subagent: { id: 'x' } }), step(40000)], two: [prompt, step(10000), step(20000)] });
   assert.deepEqual(points(0), [[0, 50], [100, 0]]);

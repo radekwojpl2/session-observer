@@ -433,6 +433,17 @@ function compareFileGroupHtml({ id, only = 0, rows }) {
  */
 const moreFilesHtml = (count, shown) => (count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files data-focus-key="all-files" data-focus-next="files">${escapeHtml(TEXT.compare.showAllFiles(count))}</button>` : '');
 
+// a card of files: the first of them, in groups by the sessions that have them. isGrouped: false while that is not known
+/** @param {{ titleHtml: string, hintHtml: string, rows: ComparedFile[], sessionCount: number, isGrouped: boolean, rowHtml: (row: ComparedFile) => string }} card */
+function compareFilesCardHtml({ titleHtml, hintHtml, rows, sessionCount, isGrouped, rowHtml }) {
+  const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
+  /** @type {ComparedFileGroup[]} */
+  const groups = sessionCount > 1 && isGrouped ? comparedFileGroups(shown, sessionCount) : [{ id: 'all', rows: shown }];
+  const head = '<div class="cmp-l"></div>' + Array.from({ length: sessionCount }, (_, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
+  const body = groups.map(group => compareFileGroupHtml(group) + group.rows.map(rowHtml).join('')).join('');
+  return compareCardHtml(titleHtml, hintHtml + moreFilesHtml(rows.length, shown.length), compareGridHtml(sessionCount, head + body), 'files');
+}
+
 /**
  * @param {DashboardSession[]} sessions
  * @param {Measures} measures
@@ -441,13 +452,7 @@ function compareFilesHtml(sessions, measures) {
   const words = TEXT.compare, rows = comparedFiles(measures);
   if (!rows.length) return compareCardHtml(escapeHtml(words.files), '', compareNothingHtml(sessions, measures, words.noFiles));
   const edited = rows.filter(row => row.by.includes('edited')).length, inEvery = rows.filter(row => row.by.every(Boolean)).length;
-  const head = '<div class="cmp-l"></div>' + sessions.map((session, index) => compareValueHtml(compareLetterHtml(index), 'cmp-c')).join('');
-  const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
-  /** @type {ComparedFileGroup[]} */
-  const groups = sessions.length > 1 ? comparedFileGroups(shown, sessions.length) : [{ id: 'all', rows: shown }];
-  const body = groups.map(group => compareFileGroupHtml(group)
-    + group.rows.map(row => compareFileRowHtml(row, measures)).join('')).join('');
-  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + moreFilesHtml(rows.length, shown.length), compareGridHtml(sessions.length, head + body), 'files');
+  return compareFilesCardHtml({ titleHtml: escapeHtml(words.files), hintHtml: escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)), rows, sessionCount: sessions.length, isGrouped: true, rowHtml: row => compareFileRowHtml(row, measures) });
 }
 
 // a turn's route in short: a mark per model step (◇), tool call (●) and subagent start (■) in order, coloured by its

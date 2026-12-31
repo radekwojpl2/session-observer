@@ -195,7 +195,8 @@ export interface ShownChanges extends FolderState {
 }
 
 export interface SessionChanges {
-  commits: { sha: string; parents: string[]; subject: string; branch: string | null; repository: number | null; time: string; seq: number; files: ShownFile[] | null }[];
+  commits: { sha: string; parents: string[]; subject: string; branch: string | null; repository: number | null; time: string; seq: number; files: ShownFile[] | null; isReplaced?: true }[];
+  repositories: string[]; // the name of each, by its number
   notCommitted: ShownChanges;
   worktrees: Omit<ShownChanges, 'state' | 'error'>[];
 }

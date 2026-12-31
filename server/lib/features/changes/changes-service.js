@@ -364,9 +364,23 @@ async function uncommittedIn(session, { repo, calls: callsThere }, { calls, grou
   return { ...found, folder: repo.top, own: shown, others, left: own.length - shown.length };
 }
 
+// The commits of one repository (oldest first) that a later one took the place of: on the same branch, from the same
+// parent. An amend does that, and a reset with a new commit after it.
+/** @type {(entries: ReadCommit[]) => string[]} */
+const replacedOf = entries => entries.filter(({ commit, parent }, at) => commit.branch && entries.slice(at + 1).some(later => later.parent === parent && later.commit.branch === commit.branch)).map(({ commit }) => commit.sha);
+
+// the names of the repositories, from their git folders (…/shop/.git, or …/shop.git): two with one name get a number
+/** @type {(gitDirs: string[]) => string[]} */
+function repositoryNames(gitDirs) {
+  const names = gitDirs.map(gitDir => (path.basename(gitDir) === '.git' ? path.basename(path.dirname(gitDir)) : path.basename(gitDir, '.git')));
+  return names.map((name, index) => (names.indexOf(name) === index ? name : `${name} (${index + 1})`));
+}
+
 // What the session changed:
-//   commits: [{ sha, parents, subject, branch, repository, time, seq, files }], newest first, each before its parents.
-//     parents: those that are commits of the session. files null: no longer in the repository
+//   commits: [{ sha, parents, subject, branch, repository, time, seq, files, isReplaced? }], newest first, each before its
+//     parents. parents: those that are commits of the session. files null: no longer in the repository. isReplaced: a later
+//     commit took its place (replacedOf), so its lines are not to be added to that one's
+//   repositories: their names, by their numbers
 //   notCommitted: { state: 'ok' | 'noRepository' | 'gone' | 'failed', error?, folder?, branch?, head?, repository?,
 //     files?, others?, left? }, in its folder. files: only the session's own; others: how many are not; left: how many of
 //     its own are left out. head: the commit the folder is at
@@ -383,10 +397,10 @@ const stampOf = (head, file) => [head, file.changedAt, file.size].join(' ');
 /** @type {(session: Session) => Promise<SessionChanges>} */
 async function sessionChanges(session) {
   const work = await workOf(session), { calls, commits, worktrees, groups } = work;
-  const gitDirs = [...new Set([...commits, ...worktrees].map(({ repo }) => repo.gitDir).filter(Boolean))];
+  const gitDirs = [...new Set([...commits, ...worktrees].flatMap(({ repo }) => repo.gitDir ?? []))];
   /** @type {(repo: FolderRepository) => number | null} */
   const numberOf = repo => (repo.gitDir ? gitDirs.indexOf(repo.gitDir) : null);
-  const shas = new Set(commits.map(({ commit }) => commit.sha));
+  const shas = new Set(commits.map(({ commit }) => commit.sha)), replaced = new Set([...groups.values()].flatMap(replacedOf));
 
   const filesBySha = new Map();
   for (const entries of groups.values()) for (const [sha, files] of await committedWithTurns(session, calls, entries)) filesBySha.set(sha, files);
@@ -397,7 +411,8 @@ async function sessionChanges(session) {
     return { ...found, repository: numberOf(worktree.repo), files: own.map(({ file, turn }) => ({ ...shownFile(file, turn), ...(file.binary && { stamp: stampOf(found.head, file) }) })) };
   }));
   return {
-    commits: commits.map(({ commit: { sha, subject, branch, time, seq }, repo, parents }) => ({ sha, parents: parents.filter(parent => shas.has(parent)), subject, branch, repository: numberOf(repo), time, seq, files: filesBySha.get(sha) || null })).reverse(),
+    commits: commits.map(({ commit: { sha, subject, branch, time, seq }, repo, parents }) => ({ sha, parents: parents.filter(parent => shas.has(parent)), subject, branch, repository: numberOf(repo), time, seq, files: filesBySha.get(sha) || null, ...(replaced.has(sha) && { isReplaced: /** @type {const} */ (true) }) })).reverse(),
+    repositories: repositoryNames(gitDirs),
     notCommitted,
     worktrees: otherWorktrees.filter(found => found.files?.length).map(({ folder, branch, head, repository: number, files, others, left }) => ({ folder, branch, head, repository: number, files, others, left })),
   };

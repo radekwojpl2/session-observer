@@ -16,18 +16,21 @@ interface ComparedChange {
 }
 
 interface ComparedChanges {
-  answer: SessionChanges;
-  files: Map<string, ComparedChange>; // by its path in the repository
+  answer: SessionChanges; // without the commits that a later one replaced
+  files: Map<string, ComparedChange>; // by its path in the repository; one of another repository has that one's name before it
   isKnown: boolean; // git has something to say: a repository, or a commit
+  areCommitsRead: boolean; // false: git no longer has one of them, so its files are not known
+  left: number; // files not committed that the server left out
   notCommitted: number | null; // null: the folder could not be read
   others: number; // files not committed that are not from this session
   isPartial: boolean; // a part could not be read, or was left out
 }
 
 interface ComparedDiff {
+  sessionId: string;
   data: ChangesFileDiff | null;
   error: string | null;
   loading: boolean;
   of: SessionChanges; // the list it was read for: a file not committed is read again with each new one
-  codeHtml: string; // coloured once
+  codeHtml: string | null; // coloured once, when it is first drawn
 }

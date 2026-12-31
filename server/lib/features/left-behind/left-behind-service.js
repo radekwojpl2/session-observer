@@ -31,11 +31,12 @@ function scratchpadOf(session) {
   return folder && path.isAbsolute(folder) ? shared('folder ' + folder, () => measureFolder(folder)) : Promise.resolve(null);
 }
 
-// { scratchpad: { path, files, bytes, lastChange, largest } or null, worktrees, untracked: { count, files } } (worktrees.js)
+// { scratchpad: { path, files, bytes, lastChange, largest } or null, worktrees, worktreesError?, untracked: { count, files,
+// error? } } (worktrees.js)
 /** @type {(session: Session) => Promise<LeftOfSession>} */
 const sessionLeftBehind = session => shared('session ' + session.id, async () => {
-  const [scratchpad, worktrees] = await Promise.all([scratchpadOf(session), leftWorktrees([session], [...sessions.values()])]);
-  return { scratchpad, worktrees, untracked: await untrackedFilesOf(session, worktrees) };
+  const [scratchpad, { worktrees, error }] = await Promise.all([scratchpadOf(session), leftWorktrees([session], [...sessions.values()])]);
+  return { scratchpad, worktrees, ...(error && { worktreesError: error }), untracked: await untrackedFilesOf(session, worktrees) };
 });
 
 // What all the loaded sessions left: { scratchpads: [{ session, open, last, path, files, moreFiles?, bytes }], worktrees }.
@@ -47,7 +48,7 @@ const allLeftBehind = () => shared('all', async () => {
   /** @type {Map<string, Session>} */
   const byFolder = new Map();
   for (const session of all) if (session.scratchpad && !((byFolder.get(session.scratchpad)?.last ?? '') > (session.last ?? ''))) byFolder.set(session.scratchpad, session);
-  const [measured, worktrees] = await Promise.all([
+  const [measured, { worktrees }] = await Promise.all([
     mapFew([...byFolder.values()], async session => ({ session, folder: await scratchpadOf(session).catch(() => null) })),
     leftWorktrees(all, all),
   ]);

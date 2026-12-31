@@ -47,11 +47,15 @@ interface MeasuredCompaction {
 
 // the main agent's context at one of its model steps
 interface ContextGrowthPoint {
-  seq: number;
   tokens: number;
   turnIndex: number; // -1: before the first prompt
-  compaction: MeasuredCompaction | null; // the one between the step before and this one
+  compactions: MeasuredCompaction[]; // those between the step before and this one
   callSeq: number | null; // the first tool call since the step before: its result is in the context now
+}
+
+interface ContextGrowth {
+  points: ContextGrowthPoint[];
+  compactionsAfter: MeasuredCompaction[]; // those after the last step
 }
 
 interface CompactedSession {
@@ -140,7 +144,7 @@ interface CompareDifference {
   label: string;
   size: number;
   value: string;
-  changeHtml: string;
+  change: { cell: CompareCell; metric: CompareNumber } | { from: string }; // from: how A ended, when it is no number
 }
 
 interface ComparedFile {

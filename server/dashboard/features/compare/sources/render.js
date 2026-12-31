@@ -59,7 +59,9 @@ function compareSourceRow(name, metric, sessions, { view, title, isScored = fals
   const cells = compareCells(metric, sessions, sessions.map(() => null), isScored);
   const values = cells.map((cell, index) => {
     const session = sessions[index], source = compareSourceOf(name, session), { data } = source;
-    const html = !data ? null : cell.value === null ? emptyHtml(data) : valueHtml(`<b>${escapeHtml(metric.format(Number(cell.value)))}</b>`, data);
+    // a value that leaves something out is at least that much, and says why on hover
+    const reason = cell.partial ? why?.(data) : '', least = cell.partial ? '≥ ' : '';
+    const html = !data ? null : cell.value === null ? emptyHtml(data) : valueHtml(`<b${reason ? ` title="${escapeHtml(reason)}"` : ''}>${least}${escapeHtml(metric.format(Number(cell.value)))}</b>`, data);
     if (html === null) return compareNoValueHtml(source, why?.(data));
     return compareLinkHtml(view, session, `${name}-${metric.id}`, title, html) + (cell.value === null ? '' : compareChangeHtml(cell, metric));
   });

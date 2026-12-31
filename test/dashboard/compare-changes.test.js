@@ -9,8 +9,8 @@ const { openCompare } = require('./compare-page.js');
 const CHANGES = 'GET /api/changes', DIFF = 'GET /api/changes/diff';
 const file = (path, added = 1, removed = 0, fields = {}) => ({ path, status: 'modified', added, removed, turn: null, ...fields });
 const commit = (sha, files, fields = {}) => ({ sha, parents: [], subject: 'commit ' + sha, branch: 'main', repository: 0, time: '2026-01-01T00:00:00.000Z', seq: 1, files, ...fields });
-const changes = (commits = [], files = [], fields = {}) => ({ commits, worktrees: [], notCommitted: { state: 'ok', folder: '/w', branch: 'main', repository: 0, files, others: 0, left: 0, ...fields } });
-const noRepository = { commits: [], worktrees: [], notCommitted: { state: 'noRepository' } };
+const changes = (commits = [], files = [], fields = {}) => ({ commits, repositories: ['shop', 'lib'], worktrees: [], notCommitted: { state: 'ok', folder: '/w', branch: 'main', repository: 0, files, others: 0, left: 0, ...fields } });
+const noRepository = { commits: [], repositories: [], worktrees: [], notCommitted: { state: 'noRepository' } };
 // a diff whose one line says where it was asked
 const diff = params => ({ cut: false, hunks: [{ header: '@@ -0,0 +1 @@', lines: [{ kind: 'added', old: null, new: 1, text: `${params.session} ${params.commit ?? 'now'}` }] }] });
 
@@ -72,6 +72,43 @@ test('a session with no repository says so, and the other shows its changes', as
   assert.deepEqual(row('Commits'), ['1', 'this folder is no git repository']);
   assert.deepEqual(row('Files changed'), ['1', 'n/a']);
   assert.deepEqual(fileRow('x.js'), ['+1 −0', 'n/a']);
+});
+
+test('commits git no longer has: n/a when nothing could be read, else at least what was', async () => {
+  const gone = { ...noRepository, commits: [commit('b2', null, { repository: null }), commit('b1', null, { repository: null })], notCommitted: { state: 'gone' } };
+  const { page, row, fileRow, text } = await openChanges({ one: changes([commit('a1', [file('x.js', 5)])]), two: gone, three: changes([commit('c2', null), commit('c1', [file('y.js', 3)])]) });
+  assert.deepEqual(row('Commits'), ['1', '2+1', '2+1']);
+  assert.deepEqual(row('Files changed'), ['1', 'n/a', '≥ 1']);
+  assert.deepEqual(row('Lines added'), ['5', 'n/a', '≥ 3']);
+  assert.deepEqual(fileRow('x.js'), ['+5 −0', 'n/a', 'n/a']);
+  assert.doesNotMatch(text(), /Only in/);
+  assert.equal(page.box.querySelector('[data-focus-key="changes-files:three"] b').getAttribute('title'), 'no longer in the repository');
+});
+
+test('a commit that a later one replaced does not count', async () => {
+  const { row, fileRow } = await openChanges({ one: changes([commit('a2', [file('x.js', 102)]), commit('a1', [file('x.js', 100)], { isReplaced: true })]), two: changes() });
+  assert.deepEqual([row('Commits')[0], row('Lines added')[0], fileRow('x.js')[0]], ['1', '102', '+102 −0']);
+});
+
+test('a file of another repository is a row of its own, with that one\'s name', async () => {
+  const { page, fileRow, openFile, row } = await openChanges({ one: changes([commit('a2', [file('package.json', 7)], { repository: 1 }), commit('a1', [file('package.json', 2)])]), two: changes([commit('b1', [file('package.json', 4)])]) });
+  assert.equal(row('Files changed')[0], '2');
+  assert.deepEqual(fileRow('package.json'), ['+2 −0', '+4 −0']);
+  assert.deepEqual(fileRow('lib/package.json'), ['+7 −0', '–']);
+  await openFile('lib/package.json');
+  assert.equal(page.box.querySelectorAll('.cmp-diffcol').length, 1);
+});
+
+test('Retry of a diff reads the list again: the file can be committed since', async () => {
+  const answers = { one: changes([], [file('x.js')]), two: changes([commit('b1', [file('y.js')])]) };
+  const compare = await openCompare(['one', 'two'].map(id => homeSession(id)), { [CHANGES]: answers, [DIFF]: { one: new Error('the session has no such change'), two: diff } }, { tab: 'changes' });
+  await compare.click('[data-compare-change="x.js"]');
+  assert.match(compare.page.box.textContent, /no such change/);
+  answers.one = changes();
+  await compare.click('.cmp-gitdiff [data-compare-read="one"]');
+  assert.equal(compare.page.box.querySelector('[data-compare-change="x.js"]'), null);
+  assert.doesNotMatch(compare.page.box.textContent, /no such change/);
+  assert.equal(compare.asked.filter(each => each === `${CHANGES} two`).length, 1, 'only of that session');
 });
 
 test('a session that could not be read leaves the other, and Retry reads it', async () => {
