@@ -23,7 +23,7 @@ TRANSLATIONS.pl = (() => {
       task: 'Zadanie', mcp: 'MCP', permission: 'Uprawnienie', error: 'Błąd', notification: 'Powiadomienie',
       compact: 'Kompaktowanie', context: 'Kontekst', lifecycle: 'Cykl życia', env: 'Środowisko',
     },
-    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', changes: 'Zmiany', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie', 'left-behind': 'Pozostawione' },
+    views: { home: 'Start', overview: 'Przegląd', route: 'Trasa', chat: 'Czat', changes: 'Zmiany', context: 'Kontekst', analyze: 'Analiza', compare: 'Porównanie', usage: 'Zużycie', limits: 'Limity', 'left-behind': 'Pozostawione' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Działające',
@@ -341,6 +341,22 @@ TRANSLATIONS.pl = (() => {
     groupSub: (a, idle) => `aktywne: ${a}${idle ? ` · ukryte bezczynne: ${idle}` : ''} · słupki = ostatnie 15 min · kliknij, aby filtrować`,
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
+    limits: { // features/limits
+      lead: 'Ile ze swoich limitów użycia zużył każdy agent, według jego ostatniego odczytu. Dwóch agentów może używać tego samego konta: nie sumuj ich limitów.',
+      names: { '5h': '5 godzin', '7d': 'Tydzień', month: 'Miesiąc', spend: 'Limit wydatków' },
+      used: p => `zużyto ${p}`, reached: 'Osiągnięty', resetsIn: x => `reset za ${x}`, wasReset: 'zresetowany', notCurrent: 'Nieaktualne',
+      newValueLater: 'Nowa wartość pojawi się, gdy agent znowu zacznie pracować.', na: 'b.d.', noPercent: 'Agent nie podał, ile zużyto.',
+      read: (ago, source) => `odczyt ${ago} ${source}`,
+      sources: { statusLine: 'z linii statusu', transcript: 'z transkryptu', rollout: 'z pliku sesji', headers: 'z nagłówków odpowiedzi', error: 'z błędu', command: 'na żądanie' },
+      notes: {
+        statusLine: 'Claude Code podaje limity z subskrypcją claude.ai, po pierwszej odpowiedzi w sesji. Z kluczem API ich nie ma.',
+        plan: 'Codex podaje limity z planem ChatGPT, po odpowiedzi. Z kluczem API ich nie ma.',
+        headers: 'Tylko niektórzy dostawcy wysyłają limity, na przykład konto Claude lub ChatGPT. Model lokalny ich nie ma.',
+        reachedOnly: 'OpenCode podaje limit dopiero, gdy zostanie osiągnięty.',
+      },
+      setup: 'Aby zobaczyć procenty, uruchom w terminalu:', empty: 'Żaden agent nie podał jeszcze limitu. Każda karta mówi, kiedy jej agent to robi.',
+      loading: 'Wczytywanie limitów…', cantLoad: x => `Nie udało się wczytać limitów: ${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and in Storage
       title: 'Pozostawione', scratchpad: 'Scratchpad', lastChange: x => `ostatnia zmiana ${x}`, moreThan: x => `ponad ${x}`, cantMeasure: x => `Nie udało się zmierzyć folderu: ${x}`,
       worktree: 'Worktree', detached: sha => `odłączony na ${sha}`, cantReadGit: x => `git nie mógł go odczytać: ${x}`, changedFiles: n => `${n} ${noun('zmieniony plik', 'zmienione pliki', 'zmienionych plików')(n)}`, notPushed: n => `${n} ${noun('commit', 'commity', 'commitów')(n)} bez pusha`,

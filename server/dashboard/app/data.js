@@ -116,6 +116,7 @@ function connectLiveUpdates() {
     renderVersion(version);
     state.canPictureWindows = canPictureWindows;
     scheduleRender('mid');
+    void loadLimits(); // features/limits
     void requestUpdateStatus(); // features/updates: this server's channel, and a newer dev build
   });
   onLiveMessage(stream, 'session', session => {
@@ -173,6 +174,7 @@ function connectLiveUpdates() {
   onLiveMessage(stream, 'analyses', takeAnalyzeReports); // features/analyze
   onLiveMessage(stream, 'model', takeModelState); // features/model
   onLiveMessage(stream, 'tags', takeTagSettings); // features/tags
+  onLiveMessage(stream, 'limits', takeLimits); // features/limits
   onLiveMessage(stream, 'reset', () => resetView());
 }
 

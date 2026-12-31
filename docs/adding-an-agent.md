@@ -79,6 +79,7 @@ The files have JSDoc types from `agents/kit/agent-types.d.ts`, and `node scripts
 | `command` | Command word that starts the agent. Links sessions that an agent starts from a shell. |
 | `parentEnv` | `{ session: [...], toolCall? }`: environment variables with the parent session id |
 | `reportsContextWindow` | `true` if its steps carry `model_context_window` |
+| `limitsNoteKey` | A key of `TEXT.limits.notes`: when the agent reports its usage limits |
 
 | `server.js` hook | Use |
 | --- | --- |
@@ -88,6 +89,7 @@ The files have JSDoc types from `agents/kit/agent-types.d.ts`, and `node scripts
 | `isOwnPrompt` | Tells a prompt that the agent sent itself (a background task's end) from yours, so Home shows yours. |
 | `scratchpadOf` | The agent's own folder for a session's temporary files, from an event's data (the Left behind card). |
 | `sessionFiles`, `readSessionFileRow` | Files the server reads beside the events (a transcript), and what each line adds: model steps, texts, the name the agent gave the session (`setAgentTitle` in `agents/kit/sessions.js`). |
+| `limitsSetup` | The command for a setup that its usage limits need, or `null` when it is done. |
 | `readSessionName` | After each read: the session's name, when the agent keeps it in a file apart from its session files (Codex's session index). |
 
 After this step, `node --test test/agents/agents.test.js` fails for the new agent. It has no recorded session. This failure is the to-do list.

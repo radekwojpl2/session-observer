@@ -1,0 +1,69 @@
+'use strict';
+// Session Observer dashboard — the Limits view: a card for each agent, and in it a bar for each usage limit it reported,
+// with its reset time, its age and where it is from. What is not known is n/a with the reason, never 0%.
+
+// how long until then: "2h 10m", or "3d 4h" from a day on
+/** @param {string} time */
+function timeUntil(time) {
+  const ms = Math.max(MINUTE, Date.parse(time) - Date.now());
+  if (ms >= DAY) return `${Math.floor(ms / DAY)}${UNITS.d} ${Math.floor(ms % DAY / HOUR)}${UNITS.h}`;
+  return ms >= HOUR ? formatDuration(ms) : `${Math.floor(ms / MINUTE)}${UNITS.m}`;
+}
+
+/** @param {string} time */
+const limitTime = time => new Date(time).toLocaleString(TIME_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+// "resets in 2h 10m", with the time on hover; nothing when the agent gave no time
+/** @param {UsageLimit} limit */
+const limitResetHtml = limit => (limit.resetsAt
+  ? `<span title="${escapeHtml(limitTime(limit.resetsAt))}">${escapeHtml(isLimitReset(limit) ? TEXT.limits.wasReset : TEXT.limits.resetsIn(timeUntil(limit.resetsAt)))}</span>` : '');
+
+/** @param {number} percent */
+const limitPercent = percent => `${localizeDecimal(String(Math.round(percent * 10) / 10))}%`;
+
+/** @param {UsageLimit} limit */
+function limitLevel({ usedPercent, reached }) {
+  if (reached || (usedPercent ?? 0) >= LIMIT_ALMOST_OUT) return ' out';
+  return (usedPercent ?? 0) >= LIMIT_NEARLY_FULL ? ' near' : '';
+}
+
+/** @param {UsageLimit} limit */
+function limitRowHtml(limit) {
+  const text = TEXT.limits, reset = isLimitReset(limit), used = reset ? null : limit.usedPercent, reached = limit.reached && !reset;
+  const name = limitName(limit.id), value = used === null ? text.na : text.used(limitPercent(used));
+  const why = reset ? text.newValueLater : used === null && !reached ? text.noPercent : '';
+  const bar = used === null ? '<div class="lim-bar none" aria-hidden="true"></div>'
+    : `<div class="lim-bar" role="progressbar" aria-label="${escapeHtml(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(used))}"><i style="width:${Math.min(100, used)}%"></i></div>`;
+  const state = reset ? text.notCurrent : reached ? text.reached : '';
+  return `<div class="lim${reset ? '' : limitLevel(limit)}" data-item="${escapeHtml(`${limit.provider} ${limit.id}`)}">
+      <div class="lim-top"><b>${escapeHtml(name)}</b>${state ? `<span class="lim-state">${escapeHtml(state)}</span>` : ''}<span class="lim-used">${escapeHtml(value)}</span></div>
+      ${bar}
+      <div class="lim-foot">${limitResetHtml(limit)}<span title="${escapeHtml(limitTime(limit.readAt))}">${escapeHtml(text.read(formatAgoByMinute(limit.readAt), text.sources[limit.source]))}</span></div>
+      ${why ? `<p class="lim-why">${escapeHtml(why)}</p>` : ''}</div>`;
+}
+
+// when the agent reports its limits: why there are none
+/** @param {string} agent */
+function limitsNote(agent) {
+  /** @type {Record<string, string>} */
+  const notes = TEXT.limits.notes;
+  return notes[AGENTS.get(agent)?.limitsNoteKey || ''] || '';
+}
+
+/** @param {LimitsCard} card */
+function limitsCardHtml({ agent, setup, providers }) {
+  const text = TEXT.limits;
+  const body = providers.map(({ provider, limits }) => `<h4 class="lim-provider">${escapeHtml(limitProviderName(provider))}</h4>${limits.map(limitRowHtml).join('')}`).join('')
+    || `<div class="lim-none"><b>${escapeHtml(text.na)}</b> ${escapeHtml(limitsNote(agent))}</div>`;
+  const hint = setup ? `<div class="lim-setup">${escapeHtml(text.setup)} <code class="mono">${escapeHtml(setup)}</code></div>` : '';
+  return `<section class="ucard vtile lim-card" data-item="${escapeHtml(agent)}"><div class="uh"><h3 class="ut">${escapeHtml(agentName(agent))}</h3></div>${body}${hint}</section>`;
+}
+
+function limitsBodyHtml() {
+  const text = TEXT.limits, { limits, error } = limitsView;
+  if (!limits) return noneHtml(error ? text.cantLoad(error) : text.loading);
+  return (limits.length ? '' : `<p class="lim-empty">${escapeHtml(text.empty)}</p>`) + `<div class="lim-cards">${limitsCards().map(limitsCardHtml).join('')}</div>`;
+}
+
+const limitsViewHtml = () => `<div class="usage limpage"><header class="vhead"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.limits)}</h2></div>
+      <div class="vhead-sub ulead">${escapeHtml(TEXT.limits.lead)}</div></header><div class="ubody">${limitsBodyHtml()}</div></div>`;

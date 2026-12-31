@@ -140,4 +140,12 @@ function applyChange({ file, text, next }) {
   }
 }
 
-module.exports = { LOADER, loaderSource, withFilter, withoutFilter, plannedChange, applyChange, writeLoader, removeLoader };
+// whether the filter runs, set up by the command or by hand; also when the settings cannot be read (nothing to advise)
+function isFilterSetUp() {
+  try {
+    const file = settingsFile(), command = str(record(parseSettings(file, readText(file) ?? '{}').statusLine).command);
+    return Boolean(command?.includes('claude-statusline.js'));
+  } catch { return true; }
+}
+
+module.exports = { LOADER, isFilterSetUp, loaderSource, withFilter, withoutFilter, plannedChange, applyChange, writeLoader, removeLoader };

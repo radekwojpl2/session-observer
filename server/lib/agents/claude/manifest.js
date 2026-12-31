@@ -17,4 +17,5 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   statusLineContext: true, // its status line reports the real window (scripts/claude-statusline.js)
   autocompactBuffer: true, // Claude Code keeps a buffer free for compaction, shown in the Context view
   contextNoteKey: null,
+  limitsNoteKey: 'statusLine',
 });

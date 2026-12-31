@@ -57,7 +57,7 @@ flowchart LR
 | `/api/sessions/<id>/left-behind`, `/api/storage/left-behind`, each also with `/packages`; `PUT` and `DELETE …/packages/<id>/keep` | `left-behind/` |
 | `/api/sessions/<id>/processes`, `/api/processes/left-running` | `processes/` ([how it works](platforms.md#programs-of-a-session)) |
 | `/api/usage` | `usage/` |
-| `/api/limits` | `limits/` |
+| `/api/limits`, `/api/limits/agents` | `limits/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |
 
@@ -86,7 +86,7 @@ server and the page to that list.
 | `session-deleted` | `event-log` | Removes the session. |
 | `history` | `event-log` | Loads older days again. |
 | `analyses` | `analyses` | Updates the Analyze reports. |
-| `limits` | `limits` | Nothing yet. All usage limits, when one has a new reading or was reset. |
+| `limits` | `limits` | Updates the Limits view. All usage limits, when one has a new reading or was reset. |
 | `reset` | `event-log` | Clears the view. |
 
 ## Page
@@ -143,7 +143,7 @@ flowchart TB
 | `app/main.js` calls each `init…Controls()`. | Review |
 | All scripts share one global scope. Names must be unique. | Browser error at load |
 
-A view is drawn again as one HTML string when something in it changed (`drawView` in `app/views.js`). Home and Left behind are updated in place (`building-blocks/update-html.js`): an element that is still there stays the same element, so its hover and its focus stay. In Home's HTML, give each item of a list a `data-item` (not `data-key`, which names a turn: a click on one selects it), and an element that a script fills in `data-live`.
+A view is drawn again as one HTML string when something in it changed (`drawView` in `app/views.js`). Home, Limits and Left behind are updated in place (`building-blocks/update-html.js`): an element that is still there stays the same element, so its hover and its focus stay. In Home's HTML, give each item of a list a `data-item` (not `data-key`, which names a turn: a click on one selects it), and an element that a script fills in `data-live`.
 
 ### Features
 
@@ -151,6 +151,7 @@ A view is drawn again as one HTML string when something in it changed (`drawView
 | --- | --- |
 | `home`, `mission-control` | Home view, live agent windows |
 | `usage` | Usage view |
+| `limits` | Limits view |
 | `compare` | Compare view |
 | `left-behind` | Left behind view, and its card on the Overview |
 | `overview` | Overview view |

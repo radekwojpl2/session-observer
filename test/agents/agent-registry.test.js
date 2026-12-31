@@ -59,7 +59,7 @@ test("Claude Code's and Codex's roles add up to the sets the server spelled out 
 
 test('the dashboard gets names, colours, tools, the events each sends and how the context differs, but not server-side behaviour', () => {
   const [claude, codex] = publicAgents();
-  assert.deepEqual(Object.keys(claude).sort(), ['autocompactBuffer', 'color', 'contextNoteKey', 'events', 'id', 'instructionsInSystemPrompt', 'name', 'noSystemNoteKey', 'reportsContextWindow', 'shortName', 'tools']);
+  assert.deepEqual(Object.keys(claude).sort(), ['autocompactBuffer', 'color', 'contextNoteKey', 'events', 'id', 'instructionsInSystemPrompt', 'limitsNoteKey', 'name', 'noSystemNoteKey', 'reportsContextWindow', 'shortName', 'tools']);
   assert.ok(claude.events.includes('InstructionsLoaded') && !codex.events.includes('InstructionsLoaded'), 'the contract says who sends what');
   assert.ok(codex.events.includes('ModelStep'), 'the events the server makes count for every agent');
   assert.equal(claude.name, 'Claude Code');

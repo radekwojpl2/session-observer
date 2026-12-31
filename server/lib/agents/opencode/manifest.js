@@ -19,4 +19,5 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   statusLineContext: false,
   autocompactBuffer: false,
   contextNoteKey: null,
+  limitsNoteKey: 'reachedOnly',
 });

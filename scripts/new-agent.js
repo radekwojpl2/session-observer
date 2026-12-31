@@ -31,6 +31,7 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   statusLineContext: false,
   autocompactBuffer: false,
   contextNoteKey: null, // a TEXT key for a note over its Context view
+  limitsNoteKey: 'headers', // when it reports its usage limits: a key of TEXT.limits.notes
 });
 `,
   'tools.js': `// ${name}'s tools: which part of the dashboard's map each belongs to, what role it plays, and where its input names

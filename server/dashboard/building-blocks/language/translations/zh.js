@@ -19,7 +19,7 @@ TRANSLATIONS.zh = (() => {
       task: '任务', mcp: 'MCP', permission: '权限', error: '错误', notification: '通知',
       compact: '压缩', context: '上下文', lifecycle: '生命周期', env: '环境',
     },
-    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', changes: '更改', context: '上下文', analyze: '分析', compare: '对比', usage: '用量', 'left-behind': '遗留内容' },
+    views: { home: '主页', overview: '概览', route: '路线', chat: '对话', changes: '更改', context: '上下文', analyze: '分析', compare: '对比', usage: '用量', limits: '限额', 'left-behind': '遗留内容' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '运行中',
@@ -337,6 +337,22 @@ TRANSLATIONS.zh = (() => {
     groupSub: (a, idle) => `${a} 个活跃${idle ? ` · 已隐藏 ${idle} 个空闲` : ''} · 柱 = 最近 15 分钟 · 点击筛选`,
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
+    limits: { // features/limits
+      lead: '每个智能体最近一次报告的用量限额使用情况。两个智能体可能使用同一账户：不要把限额相加。',
+      names: { '5h': '5 小时', '7d': '每周', month: '每月', spend: '支出限额' },
+      used: p => `已用 ${p}`, reached: '已达上限', resetsIn: x => `${x}后重置`, wasReset: '已重置', notCurrent: '不是最新',
+      newValueLater: '智能体再次工作时会有新值。', na: '未知', noPercent: '智能体没有报告已用多少。',
+      read: (ago, source) => `${ago}${source}读取`,
+      sources: { statusLine: '从状态栏', transcript: '从对话记录', rollout: '从会话文件', headers: '从响应头', error: '从错误', command: '按请求' },
+      notes: {
+        statusLine: '使用 claude.ai 订阅时，Claude Code 会在会话的首次回复后报告限额。使用 API 密钥时没有限额。',
+        plan: '使用 ChatGPT 套餐时，Codex 会在回复后报告限额。使用 API 密钥时没有限额。',
+        headers: '只有部分提供商会发送限额，例如 Claude 或 ChatGPT 账户。本地模型没有限额。',
+        reachedOnly: 'OpenCode 只在达到限额时报告。',
+      },
+      setup: '要查看百分比，请在终端运行：', empty: '还没有智能体报告限额。每张卡片会说明何时报告。',
+      loading: '正在加载限额…', cantLoad: x => `无法加载限额：${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and in Storage
       title: '遗留内容', scratchpad: '临时文件夹', lastChange: x => `最后更改于 ${x}`, moreThan: x => `超过 ${x}`, cantMeasure: x => `无法测量该文件夹：${x}`,
       worktree: '工作树', detached: sha => `分离于 ${sha}`, cantReadGit: x => `git 无法读取：${x}`, changedFiles: n => `${n} 个已更改文件`, notPushed: n => `${n} 个提交未推送`,

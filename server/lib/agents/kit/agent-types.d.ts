@@ -40,6 +40,7 @@ export interface AgentManifest {
   contextNoteKey: string | null;
   noSystemNoteKey?: string | null;
   instructionsInSystemPrompt?: boolean;
+  limitsNoteKey: string; // when it reports its usage limits: a text of the Limits view
 }
 
 export interface Agent extends AgentManifest {
@@ -47,7 +48,7 @@ export interface Agent extends AgentManifest {
 }
 
 // what the dashboard gets of it (publicAgents in agents/registry.js)
-export interface PublicAgent extends Pick<Agent, 'id' | 'name' | 'shortName' | 'color' | 'tools' | 'reportsContextWindow' | 'autocompactBuffer' | 'contextNoteKey'> {
+export interface PublicAgent extends Pick<Agent, 'id' | 'name' | 'shortName' | 'color' | 'tools' | 'reportsContextWindow' | 'autocompactBuffer' | 'contextNoteKey' | 'limitsNoteKey'> {
   events: string[]; // of the event contract, that its sessions can have
   noSystemNoteKey: string | null;
   instructionsInSystemPrompt: boolean;
@@ -77,6 +78,7 @@ export interface AgentServerHooks {
   ownSessionFile?(session: Session): string | null | undefined;
   scratchpadOf?(data: SessionEventData): unknown;
   isOwnPrompt?(prompt: string): boolean;
+  limitsSetup?(): string | null; // it gives its limits only after a setup: the command for it, or null when it is done
   reset?(): void;
   clearSession?(sessionId: string): void;
 }
