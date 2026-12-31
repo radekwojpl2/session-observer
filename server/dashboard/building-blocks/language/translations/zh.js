@@ -191,6 +191,7 @@ TRANSLATIONS.zh = (() => {
       leftPrograms: '仍在运行的程序', leftUntracked: '未跟踪的文件', nothingLeft: '没有遗留任何内容。', openOverview: '打开该会话的概览',
       differences: '差异', differencesHint: '与 A 相比最大的变化 · 点击可跳到所在行', noDifferences: '数字没有明显差异。',
       gitChanges: 'git 更改', gitChangesHint: '来自 git：也包括 shell 命令的更改 · 多或少不代表好或坏', commits: '提交', noCommits: '没有提交。', showAllCommits: '显示所有提交', filesChanged: '更改的文件', filesChangedHint: '点击文件查看它在每个会话中的差异', diffPair: '要显示的两个会话', openChanges: '打开该会话的更改',
+      contextGrowth: '增长过程', contextGrowthTitle: '主代理每个模型步骤时上下文中的 token 数。所有图表使用相同的 token 刻度。浅色线：一轮开始。', growthAria: (steps, first, last, peak) => `${steps}的上下文：从 ${first} 到 ${last} token，最多 ${peak}`, largestJump: size => `最大增幅 ${size}`, openStep: '在“步骤”中打开此步骤',
       notRecorded: '不适用', notRecordedTitle: '此代理不记录这一项',
       live: '进行中', liveTitle: '仍在运行：数字还会变化', liveNote: '这里有会话仍在运行。它的数字还会变化，请等它结束后再下结论。',
       anyValue: '全部', filterFolder: '文件夹', filterAgent: '代理', filterModel: '模型', sameFolder: '与 A 相同的文件夹', otherFolders: '其他文件夹', noneMatch: '没有符合这些筛选条件的会话。',

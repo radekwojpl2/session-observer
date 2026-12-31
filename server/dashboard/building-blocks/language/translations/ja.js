@@ -191,6 +191,7 @@ TRANSLATIONS.ja = (() => {
       leftPrograms: '残って動作中のプログラム', leftUntracked: '未追跡のファイル', nothingLeft: '残されたものはありません。', openOverview: 'このセッションの概要を開く',
       differences: '違い', differencesHint: 'A からの大きな変化 · クリックでその行へ移動', noDifferences: '数値に大きな違いはありません。',
       gitChanges: 'git の変更', gitChangesHint: 'git から: シェルコマンドによる変更も含む · 多い少ないは良し悪しではありません', commits: 'コミット', noCommits: 'コミットはありません。', showAllCommits: 'すべてのコミットを表示', filesChanged: '変更されたファイル', filesChangedHint: 'ファイルをクリックすると各セッションの差分を表示', diffPair: '表示する 2 つのセッション', openChanges: 'このセッションの変更を開く',
+      contextGrowth: '増え方', contextGrowthTitle: 'メインエージェントの各モデルステップでのコンテキストのトークン数。すべてのグラフは同じトークン目盛りです。薄い線: ターンの開始。', growthAria: (steps, first, last, peak) => `${steps}のコンテキスト: ${first} から ${last} トークン、最大 ${peak}`, largestJump: size => `最大の増加 ${size}`, openStep: 'このステップを「ステップ」で開く',
       notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
       live: '実行中', liveTitle: 'まだ実行中: 数値は変わります', liveNote: 'まだ実行中のセッションがあります。数値は変わるので、結論を出すのは終わってからにしましょう。',
       anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',

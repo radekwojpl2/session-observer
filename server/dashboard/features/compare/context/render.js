@@ -26,9 +26,10 @@ const contextRow = (metric, sessions, valueHtml) => compareSourceRow('context', 
 
 /**
  * @param {DashboardSession[]} sessions
+ * @param {Measures} measures
  * @returns {CompareRow[]}
  */
-function compareContextRows(sessions) {
+function compareContextRows(sessions, measures) {
   const words = TEXT.compare, sources = sessions.map(session => compareSourceOf('context', session));
   const most = Math.max(1, ...sources.map(source => source.data?.tokens ?? 0));
   const total = contextRow(CONTEXT_TOKENS_METRIC, sessions, (value, data) => `${value}${data.window ? ` <span class="muted">/ ${escapeHtml(formatTokenCount(data.window))}</span>` : ''}`);
@@ -44,6 +45,7 @@ function compareContextRows(sessions) {
   });
   return [
     { key: total.key, group: 'context', labelHtml: escapeHtml(words.contextTokens), values: total.values, isSame: total.isSame },
+    ...compareGrowthRows(sessions, measures),
     // the bars go when no part differs; how each session's reading stands never does
     { key: 'context-fill', group: 'context', labelHtml: escapeHtml(words.contextFill), title: words.contextFillTitle, values: bars, isSame: total.isSame && parts.every(part => part.isSame) && sessions.every(session => !compareSourceNoteHtml('context', session)) },
     ...parts,

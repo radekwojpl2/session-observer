@@ -502,6 +502,32 @@ function compactionsOfSession(events, folder) {
   return { list, bySeq, againSeqs };
 }
 
+// The context at each model step of the main agent, in the order of the events (their seqs have another: a model step
+// comes later to the log than the calls around it)
+/**
+ * @param {DashboardEvent[]} events
+ * @param {DashboardTurn[]} turns
+ * @param {CompactedSession['bySeq']} compactionBySeq
+ */
+function contextGrowthOf(events, turns, compactionBySeq) {
+  const turnIndexBySeq = new Map(turns.flatMap((turn, index) => turn.events.map(event => /** @type {const} */ ([event.seq, index]))));
+  /** @type {ContextGrowthPoint[]} */
+  const points = [];
+  let turnIndex = -1, /** @type {number | null} */ callSeq = null, /** @type {MeasuredCompaction | null} */ compaction = null;
+  for (const event of events) {
+    const index = turnIndexBySeq.get(event.seq) ?? turnIndex, data = event.data || {};
+    if (index !== turnIndex) callSeq = null; // a prompt came between
+    turnIndex = index;
+    if (data.agent_id != null || data.subagent) continue;
+    compaction = compactionBySeq.get(event.seq) ?? compaction;
+    if (event.event === 'PreToolUse') callSeq ??= event.seq;
+    if (event.event !== 'ModelStep' || !data.tokens?.context) continue;
+    points.push({ seq: event.seq, tokens: data.tokens.context, turnIndex, compaction, callSeq });
+    callSeq = compaction = null;
+  }
+  return points;
+}
+
 // the compactions' totals for the comparison: time spent compacting, context freed, files read again after them
 /** @param {MeasuredCompaction[]} list */
 function compactionTotals(list) {
@@ -561,7 +587,7 @@ function measureSessionEvents(events, folder) {
   const turnsMs = turnRows.reduce((total, turn) => total + turn.ms, 0), waitMs = turnRows.reduce((total, turn) => total + turn.waitMs, 0);
   return {
     ...work, compactions: compacted.list.length, ...compactionTotals(compacted.list), turns: turnRows, waitMs, activeMs: Math.max(0, turnsMs - waitMs),
-    edited, read, groups, commands, instructions, permissionModes, editsByFile,
+    contextGrowth: contextGrowthOf(events, turns, compacted.bySeq), edited, read, groups, commands, instructions, permissionModes, editsByFile,
     firstPrompt: turns[0]?.prompt || '',
   };
 }
