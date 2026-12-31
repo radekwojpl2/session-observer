@@ -86,9 +86,9 @@ function runProgram(name, args, { input = '', isDone, timeoutMs = TIMEOUT_MS } =
 }
 
 // an agent's reader, whose failures are answers: `read` gives the limits or throws
-/** @type {(reader: Pick<LimitsReader, 'kind' | 'target'> & { read: (keyVariable: string) => Promise<Limit[]> }) => LimitsReader} */
-const limitsReader = ({ kind, target, read }) => ({
-  kind, target,
+/** @type {(reader: Pick<LimitsReader, 'kind' | 'target' | 'keyVariableExample'> & { read: (keyVariable: string) => Promise<Limit[]> }) => LimitsReader} */
+const limitsReader = ({ kind, target, keyVariableExample = '', read }) => ({
+  kind, target, keyVariableExample,
   async read(keyVariable) {
     try {
       const limits = await read(keyVariable);
@@ -100,4 +100,4 @@ const limitsReader = ({ kind, target, read }) => ({
   },
 });
 
-module.exports = { LimitsReadError, limitsReader, runProgram };
+module.exports = { TIMEOUT_MS, LimitsReadError, limitsReader, runProgram };

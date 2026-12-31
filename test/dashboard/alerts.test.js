@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const DASHBOARD = path.join(__dirname, '..', '..', 'server', 'dashboard');
-const FILES = ['features/events/model/session-activity.js', 'features/alerts/model.js'].map(file => path.join(DASHBOARD, file));
+const FILES = ['features/events/model/session-activity.js', 'features/alerts/model.js', 'features/alerts/limit-alerts.js'].map(file => path.join(DASHBOARD, file));
 
 function loadContext(mode) {
   const context = vm.createContext({

@@ -74,10 +74,10 @@ test('no limits (an API key), or limits of another shape, record nothing and pas
   assert.deepEqual(await limits(), []);
 });
 
-test('a spend limit of a gateway can be over 100%, which counts as reached', async () => {
+test('a spend limit can be over 100%: the agent can go on, so that alone is not reached', async () => {
   runFilter({ spend_limit: { used_percentage: 104, resets_at: inDays, used_usd: 520, limit_usd: 500, period: 'monthly' } });
   const spend = await limit('spend');
-  assert.deepEqual([spend.usedPercent, spend.reached, spend.windowMinutes], [104, true, null]);
+  assert.deepEqual([spend.usedPercent, spend.reached, spend.windowMinutes], [104, false, null]);
 });
 
 test('the filter passes its input on when the recording fails', () => {
@@ -86,6 +86,17 @@ test('the filter passes its input on when the recording fails', () => {
   const input = JSON.stringify({ rate_limits: { five_hour: { used_percentage: 1, resets_at: inSeconds } } });
   const result = spawnSync(process.execPath, [FILTER], { input, env: { ...env(), OBSERVER_DATA_DIR: file }, encoding: 'utf8', timeout: 30000 });
   assert.deepEqual([result.status, result.stdout], [0, input]);
+});
+
+test('an idle session gives its old values again: they do not replace newer ones', async () => {
+  runFilter({ five_hour: { used_percentage: 55, resets_at: inSeconds } });
+  const known = await limit('5h');
+  runFilter({ five_hour: { used_percentage: 40, resets_at: inSeconds } });
+  assert.deepEqual(await limit('5h'), known, 'a lower value of the same window is older');
+  runFilter({ five_hour: { used_percentage: 90, resets_at: inSeconds - 18000 } });
+  assert.deepEqual(await limit('5h'), known, 'a window that is over says nothing about now');
+  runFilter({ five_hour: { used_percentage: 56, resets_at: inSeconds } });
+  assert.equal((await limit('5h')).usedPercent, 56);
 });
 
 // ---- the transcript
@@ -118,6 +129,16 @@ test('a reached limit keeps the percentage of its window, and stays reached unti
   runFilter({ five_hour: { used_percentage: 2, resets_at: inSeconds + 18000 } });
   const next = await limit('5h');
   assert.deepEqual([next.usedPercent, next.reached], [2, false]);
+});
+
+test('a limit reached a moment before the status line ran shows as reached, with its percentage; one of an older window does not', async () => {
+  const before = new Date(Date.now() - 500).toISOString();
+  runFilter({ five_hour: { used_percentage: 99, resets_at: inSeconds }, seven_day: { used_percentage: 5, resets_at: inDays } });
+  sessionWith429({ status: 'rejected', rateLimitType: 'seven_day', resetsAt: inSeconds - 7200 }, before);
+  sessionWith429({ status: 'rejected', rateLimitType: 'five_hour', resetsAt: inSeconds }, before);
+  const reached = await waitFor(async () => { const now = await limit('5h'); return now.reached && now; });
+  assert.equal(reached.usedPercent, 99);
+  assert.equal((await limit('7d')).reached, false);
 });
 
 // ---- the setup of the filter

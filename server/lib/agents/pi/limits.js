@@ -4,10 +4,11 @@
 'use strict';
 /** @import { Fields, Limit } from '../kit/agent-types' */
 const { num, record } = require('../../building-blocks/json-guards');
-const { isoOfSeconds, windowName } = require('../kit/limits');
+const { WINDOW_MINUTES, isoOfSeconds, windowName } = require('../kit/limits');
 
 const RATE_LIMITED = 429;
-const ANTHROPIC_WINDOWS = [{ id: '5h', windowMinutes: 300 }, { id: '7d', windowMinutes: 10080 }];
+/** @type {('5h' | '7d')[]} */
+const ANTHROPIC_WINDOWS = ['5h', '7d'];
 
 // a header's number, or undefined when it is absent or no number
 /** @type {(headers: Fields, name: string) => number | undefined} */
@@ -18,16 +19,16 @@ function numberIn(headers, name) {
 
 // a Claude subscription: the used part is 0 to 1
 /** @type {(headers: Fields, base: Omit<Limit, 'provider' | 'id' | 'windowMinutes' | 'usedPercent' | 'resetsAt'>) => Limit[]} */
-const anthropicLimits = (headers, base) => ANTHROPIC_WINDOWS.flatMap(({ id, windowMinutes }) => {
+const anthropicLimits = (headers, base) => ANTHROPIC_WINDOWS.flatMap(id => {
   const used = numberIn(headers, `anthropic-ratelimit-unified-${id}-utilization`);
   if (used === undefined) return [];
   const usedPercent = Math.round(used * 10000) / 100; // 0.57 * 100 is 56.99999999999999
-  return [{ ...base, provider: 'anthropic', id, windowMinutes, usedPercent, resetsAt: isoOfSeconds(numberIn(headers, `anthropic-ratelimit-unified-${id}-reset`)) }];
+  return [{ ...base, provider: 'anthropic', id, windowMinutes: WINDOW_MINUTES[id], usedPercent, resetsAt: isoOfSeconds(numberIn(headers, `anthropic-ratelimit-unified-${id}-reset`)) }];
 });
 
 // a ChatGPT account: the used part is 0 to 100, and the length of each window is given
 /** @type {typeof anthropicLimits} */
-const codexLimits = (headers, base) => ['primary', 'secondary'].flatMap(place => {
+const chatgptLimits = (headers, base) => ['primary', 'secondary'].flatMap(place => {
   const usedPercent = numberIn(headers, `x-codex-${place}-used-percent`);
   const windowMinutes = numberIn(headers, `x-codex-${place}-window-minutes`) || null;
   if (usedPercent === undefined || !windowMinutes) return []; // (a plan without that window sends 0 for both)
@@ -41,7 +42,7 @@ function responseLimits(agent, event, readAt = new Date().toISOString()) {
   const headers = Object.fromEntries(Object.entries(record(event.headers)).map(([name, value]) => [name.toLowerCase(), value]));
   /** @type {Pick<Limit, 'agent' | 'reached' | 'source' | 'readAt'>} */
   const base = { agent, reached: false, source: 'headers', readAt };
-  return [...anthropicLimits(headers, base), ...codexLimits(headers, base)]
+  return [...anthropicLimits(headers, base), ...chatgptLimits(headers, base)]
     .map(limit => ({ ...limit, reached: event.status === RATE_LIMITED && (limit.usedPercent ?? 0) >= 100 }));
 }
 

@@ -90,7 +90,7 @@ test('a limit of its own name keeps it, and an error is shown', async () => {
 });
 
 test('Read now is a button only where it is on; when it fails the card says why and keeps its values', async () => {
-  const readNow = on => ({ on, keyVariable: '', kind: 'program', target: 'codex app-server' });
+  const readNow = on => ({ on, keyVariable: '', kind: 'program', target: 'codex app-server', keyVariableExample: '' });
   const agents = [{ agent: 'claude', setup: null, readNow: null }, { agent: 'codex', setup: null, readNow: readNow(true) }];
   const page = newPage([limit('codex', '5h', 42)], agents);
   await page.loadLimits();

@@ -16,12 +16,14 @@ export interface ReadNowSetting {
 export interface ReadNow extends ReadNowSetting {
   kind: 'program' | 'address';
   target: string; // the command it starts, or the address it asks
+  keyVariableExample: string; // the usual name of that variable, or ''
 }
 
 // how an agent's limits are read on request (agents/<agent>/read-limits.js)
 export interface LimitsReader {
   kind: ReadNow['kind'];
   target: string;
+  keyVariableExample?: string;
   read(keyVariable: string): Promise<ReadNowResult>; // made with limitsReader of agents/kit/read-limits.js
 }
 export interface LimitsReadFailure {

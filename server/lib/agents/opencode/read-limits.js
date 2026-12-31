@@ -3,12 +3,12 @@
 'use strict';
 /** @import { Limit } from '../kit/agent-types' */
 const { num, record, str } = require('../../building-blocks/json-guards');
-const { LimitsReadError, limitsReader } = require('../kit/read-limits');
+const { WINDOW_MINUTES } = require('../kit/limits');
+const { TIMEOUT_MS, LimitsReadError, limitsReader } = require('../kit/read-limits');
 
 const USAGE_URL = 'https://opencode.ai/inference/go/v1/usage';
-const TIMEOUT_MS = 20000;
 /** @type {[meter: string, id: string, windowMinutes: number | null][]} */
-const METERS = [['rolling', '5h', 300], ['weekly', '7d', 10080], ['monthly', 'month', null]];
+const METERS = [['rolling', '5h', WINDOW_MINUTES['5h']], ['weekly', '7d', WINDOW_MINUTES['7d']], ['monthly', 'month', null]];
 
 /** @type {(answer: unknown, readAt: string) => Limit[]} */
 const goLimits = (answer, readAt) => METERS.flatMap(([name, id, windowMinutes]) => {
@@ -23,6 +23,7 @@ const goLimits = (answer, readAt) => METERS.flatMap(([name, id, windowMinutes]) 
 const opencodeLimitsReader = limitsReader({
   kind: 'address',
   target: USAGE_URL,
+  keyVariableExample: 'OPENCODE_API_KEY',
   async read(keyVariable) {
     const key = keyVariable ? process.env[keyVariable]?.trim() : '';
     if (!key) throw new LimitsReadError('noKey');

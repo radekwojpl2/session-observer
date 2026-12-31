@@ -5,7 +5,7 @@
 /** @import { Emit, EmitOptions, Fields, Limit, NativeEvent, ParentSession, ToolDefinition } from '../kit/agent-types' */
 const { list, num, record, str } = require('../../building-blocks/json-guards');
 const { availableSkillsOf } = require('../kit/listing-lines');
-const { reachedLimit, endedLimit } = require('./limits');
+const { reachedLimit, endedLimits } = require('./limits');
 
 const AGENT = 'opencode';
 // bus events that say nothing about a session's work, or repeat what a hook already said
@@ -99,15 +99,13 @@ function withoutHeaders(properties) {
 }
 
 // `databasePath`: where this OpenCode keeps its sessions (opencode.db), recorded so the Context view can read them;
-// `noteLimit`: keeps a usage limit
-/** @param {{ emit: Emit, onFirstSession?: () => void, noteLimit?: (limit: Limit) => void, databasePath?: string | null }} options */
-function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit = () => {}, databasePath = null }) {
+// `noteLimit`: keeps a usage limit; `knownLimits`: those kept
+/** @param {{ emit: Emit, onFirstSession?: () => void, noteLimit?: (limit: Limit) => void, knownLimits?: () => Limit[], databasePath?: string | null }} options */
+function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit = () => {}, knownLimits = () => [], databasePath = null }) {
   /** @type {Map<unknown, { window: number | null, model: unknown, effort: string | null }>} */
   const windows = new Map();       // session id → { window, model, effort }, from chat.params
   /** @type {Map<unknown, string>} */
   const providers = new Map();     // session id → the provider of its latest call, from chat.params
-  /** @type {Set<string>} */
-  const limitedProviders = new Set(); // those that refused a request for a limit and did not answer since
   /** @type {Map<unknown, string>} */
   const systemPrompts = new Map(); // session id → the system prompt last sent (experimental.chat.system.transform)
   /** @type {Map<unknown, string>} */
@@ -179,9 +177,7 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit =
   /** @type {(type: string, properties: Fields) => void} */
   function limitReached(type, properties) {
     const provider = providers.get(properties.sessionID), limit = provider && reachedLimit(type, properties, provider);
-    if (!limit) return;
-    limitedProviders.add(provider);
-    noteLimit(limit);
+    if (limit) noteLimit(limit);
   }
 
   // a finished model call: its tokens, the window it ran in, and the tool calls it asked for
@@ -190,7 +186,8 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit =
     if (seenParts.has(part.id)) return;
     seenParts.add(part.id);
     const provider = providers.get(part.sessionID);
-    if (provider && limitedProviders.delete(provider)) noteLimit(endedLimit(provider));
+    // (asked each time: another OpenCode, or this one before a restart, can have run into the limit)
+    if (provider) endedLimits(knownLimits(), provider).forEach(noteLimit);
     const tokens = record(part.tokens);
     const cache = record(tokens.cache);
     const known = windows.get(part.sessionID);

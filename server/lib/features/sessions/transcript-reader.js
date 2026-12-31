@@ -182,6 +182,7 @@ function readTranscripts(session) {
       hooks.readSessionFileRow(session, row, isSubagent, read);
     }
   }
+  hooks.afterSessionFilesRead?.();
   // the name the agent gave the session, when it keeps that in a file apart from its session files
   hooks.readSessionName?.(session);
   for (const event of fresh) broadcast('event', event);
