@@ -57,6 +57,7 @@ const ROUTES = {
 //   POST /api/storage/delete-before                     storage-endpoints.js
 //   PUT /api/model, POST /api/model/models, POST /api/model/test   model-endpoints.js
 //   PUT /api/tags, POST /api/tags/again, PUT /api/sessions/<id>/tags   tags-endpoints.js
+//   PUT|POST /api/limits/read-now                       limits-endpoints.js
 //   POST /api/sessions/<id>/explain                     explanations-endpoints.js
 //   /api/sessions/<id>/analyses[/<kind>]                analyses-endpoints.js
 //   GET /api/sessions/<id>/left-behind[/packages], GET /api/storage/left-behind[/packages],
@@ -70,6 +71,7 @@ const HANDLERS = [
   eventLog.handleLogChanges,
   storage.handleStorageChanges,
   model.handleModelChanges,
+  limits.handleReadNow,
   tags.handleTagChanges,
   explanations.handleExplanations,
   analyses.handleSessionReports,

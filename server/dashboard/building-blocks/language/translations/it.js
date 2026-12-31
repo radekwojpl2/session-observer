@@ -67,6 +67,7 @@ TRANSLATIONS.it = (() => {
         again: (days, n) => `Assegna di nuovo: ultimi ${days} giorni (${n} ${noun('sessione', 'sessioni')(n)})`, againDone: n => `${n} ${noun('sessione attende', 'sessioni attendono')(n)} i tag.`, againFailed: error => `Impossibile assegnare di nuovo: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: 'Limiti…', limitsSub: 'a quali agenti può chiedere «Leggi ora»', // Settings → Limits (features/limits)
     storageOpen: 'Spazio su disco…',
     // the Storage dialog (features/storage)
     storage: {
@@ -340,6 +341,15 @@ TRANSLATIONS.it = (() => {
     lastX: x => `ultimo: ${x}`, barsHint: l => `barre: ultimi 15 min · clicca per filtrare su ${l}`,
     gitWork: { noBranch: 'nessun branch', openTurn: 'clicca per aprire il turno di origine' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: 'Leggi ora', reading: 'Lettura…', intro: '«Leggi ora» chiede a un agente i suoi limiti attuali quando fai clic in Limiti. È disattivato finché non lo attivi qui. Non c’è alcun timer.',
+        does: { program: x => `Avvia ${x}. L’agente usa il proprio accesso.`, address: x => `Invia una richiesta con la tua chiave API a ${x}` },
+        keyVariable: 'Variabile d’ambiente con la chiave', keyNote: 'Indica il nome della variabile, non la chiave. Il server la legge dal proprio ambiente quando fai clic. La chiave non viene salvata.', none: 'Nessun agente su questo computer può essere interrogato.', failed: x => `Non ha funzionato: ${x}`,
+        failures: {
+          off: '«Leggi ora» è disattivato per questo agente. Attivalo in Impostazioni → Limiti.', notInstalled: 'Il programma di questo agente non è stato trovato nel PATH.', notLoggedIn: 'Questo agente non ha effettuato l’accesso. Accedi e riprova.',
+          timeout: 'Nessuna risposta è arrivata in tempo.', noKey: 'Nessuna chiave: la variabile d’ambiente non è indicata in Impostazioni → Limiti, oppure il server è stato avviato senza.', keyRefused: 'La chiave è stata rifiutata.', noLimits: 'L’agente non ha fornito limiti per il suo account.',
+        },
+      },
       open: 'Apri Limiti', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: limite quasi esaurito · ${limit}`, reached: (agent, limit) => `${agent}: limite raggiunto · ${limit}` },
       lead: 'Quanto ogni agente ha usato dei suoi limiti di utilizzo, secondo il suo ultimo dato. Due agenti possono usare lo stesso account: non sommare i loro limiti.',

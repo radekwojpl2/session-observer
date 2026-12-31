@@ -65,6 +65,7 @@ TRANSLATIONS.zh = (() => {
         again: (days, n) => `重新打标签：最近 ${days} 天（${n} 个会话）`, againDone: n => `${n} 个会话正在等待标签。`, againFailed: error => `无法重新打标签：${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: '限额…', limitsSub: '“立即读取”可以询问哪些智能体', // Settings → Limits (features/limits)
     storageOpen: '存储…',
     // the Storage dialog (features/storage)
     storage: {
@@ -338,6 +339,15 @@ TRANSLATIONS.zh = (() => {
     lastX: x => `最近：${x}`, barsHint: l => `柱：最近 15 分钟 · 点击筛选为${l}`,
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: '立即读取', reading: '正在读取…', intro: '在“限额”中点击“立即读取”时，会向智能体询问其当前限额。在此处开启之前保持关闭。没有定时器。',
+        does: { program: x => `启动 ${x}。智能体使用自己的登录信息。`, address: x => `携带你的 API 密钥向 ${x} 发送请求` },
+        keyVariable: '存放密钥的环境变量', keyNote: '请填写变量名，而不是密钥。点击时服务器从自身环境中读取。密钥不会被保存。', none: '这台机器上没有可以询问的智能体。', failed: x => `未成功：${x}`,
+        failures: {
+          off: '此智能体的“立即读取”已关闭。请在 设置 → 限额 中开启。', notInstalled: '在 PATH 中找不到此智能体的程序。', notLoggedIn: '此智能体尚未登录。请登录后重试。',
+          timeout: '未能及时收到回应。', noKey: '没有密钥：设置 → 限额 中未填写环境变量，或服务器启动时没有该变量。', keyRefused: '密钥被拒绝。', noLimits: '智能体没有给出其账户的限额。',
+        },
+      },
       open: '打开限额', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}：限额即将用完 · ${limit}`, reached: (agent, limit) => `${agent}：已达限额 · ${limit}` },
       lead: '每个智能体最近一次报告的用量限额使用情况。两个智能体可能使用同一账户：不要把限额相加。',

@@ -10,7 +10,7 @@ import type { FileDiff, SessionChanges } from '../changes/change-types';
 import type { DeletedDays, LogHistory } from '../event-log/event-log-types';
 import type { SentExport } from '../export/export-types';
 import type { KeptPackage, LeftOfAllSessions, LeftOfSession } from '../left-behind/left-behind-types';
-import type { Limit, LimitsAgent } from '../limits/limit-types';
+import type { Limit, LimitsAgent, ReadNowResult } from '../limits/limit-types';
 import type { ListedModels, ModelState, TestResult } from '../model/model-types';
 import type { ProgramsLeftRunning, SessionPrograms } from '../processes/session-program-types';
 import type { SessionEvent, SessionSummary } from '../sessions/session-types';
@@ -49,6 +49,8 @@ export interface ApiAnswers {
   'GET /api/usage': UsageOfDays;
   'GET /api/limits': Limit[];
   'GET /api/limits/agents': LimitsAgent[];
+  'PUT /api/limits/read-now': { agents: LimitsAgent[] };
+  'POST /api/limits/read-now': ReadNowResult;
   'GET /api/storage': StorageUse;
   'POST /api/storage/delete-before': DeletedDays;
   'GET /api/storage/left-behind': LeftOfAllSessions;

@@ -65,6 +65,7 @@ TRANSLATIONS.ko = (() => {
         again: (days, n) => `다시 태그 붙이기: 최근 ${days}일 (세션 ${n}개)`, againDone: n => `세션 ${n}개가 태그를 기다립니다.`, againFailed: error => `다시 태그를 붙이지 못했습니다: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: '한도…', limitsSub: '“지금 읽기”로 물어볼 에이전트', // Settings → Limits (features/limits)
     storageOpen: '저장 공간…',
     // the Storage dialog (features/storage)
     storage: {
@@ -338,6 +339,15 @@ TRANSLATIONS.ko = (() => {
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: '지금 읽기', reading: '읽는 중…', intro: '“지금 읽기”는 한도 화면에서 클릭할 때 에이전트에 현재 한도를 물어봅니다. 여기서 켜기 전까지는 꺼져 있습니다. 타이머는 없습니다.',
+        does: { program: x => `${x} 명령을 시작합니다. 에이전트 자체 로그인을 사용합니다.`, address: x => `API 키와 함께 요청을 보냅니다: ${x}` },
+        keyVariable: '키가 들어 있는 환경 변수', keyNote: '키가 아니라 변수 이름을 입력하세요. 클릭할 때 서버가 자체 환경에서 읽습니다. 키는 저장되지 않습니다.', none: '이 컴퓨터에는 물어볼 수 있는 에이전트가 없습니다.', failed: x => `실패했습니다: ${x}`,
+        failures: {
+          off: '이 에이전트는 “지금 읽기”가 꺼져 있습니다. 설정 → 한도에서 켜세요.', notInstalled: '이 에이전트의 프로그램을 PATH에서 찾을 수 없습니다.', notLoggedIn: '이 에이전트는 로그인되어 있지 않습니다. 로그인한 뒤 다시 시도하세요.',
+          timeout: '제시간에 응답이 오지 않았습니다.', noKey: '키가 없습니다: 설정 → 한도에 환경 변수가 지정되지 않았거나 서버가 그 변수 없이 시작되었습니다.', keyRefused: '키가 거부되었습니다.', noLimits: '에이전트가 계정의 한도를 알려주지 않았습니다.',
+        },
+      },
       open: '한도 열기', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: 한도 거의 소진 · ${limit}`, reached: (agent, limit) => `${agent}: 한도 도달 · ${limit}` },
       lead: '각 에이전트가 마지막으로 보고한 사용 한도의 사용량입니다. 두 에이전트가 같은 계정을 쓸 수 있으므로 한도를 더하지 마세요.',

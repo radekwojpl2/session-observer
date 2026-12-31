@@ -65,6 +65,7 @@ TRANSLATIONS.ja = (() => {
         again: (days, n) => `もう一度タグ付け: 過去 ${days} 日 (${n} セッション)`, againDone: n => `${n} セッションがタグを待っています。`, againFailed: error => `もう一度タグ付けできませんでした: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: '上限…', limitsSub: '「今すぐ読み取る」で問い合わせるエージェント', // Settings → Limits (features/limits)
     storageOpen: 'ストレージ…',
     // the Storage dialog (features/storage)
     storage: {
@@ -338,6 +339,15 @@ TRANSLATIONS.ja = (() => {
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: '今すぐ読み取る', reading: '読み取り中…', intro: '「今すぐ読み取る」は、上限の画面でクリックしたときにエージェントへ現在の上限を問い合わせます。ここでオンにするまではオフです。自動実行はありません。',
+        does: { program: x => `${x} を起動します。エージェント自身のログインを使います。`, address: x => `API キーを付けて ${x} にリクエストを送ります` },
+        keyVariable: 'キーが入っている環境変数', keyNote: 'キーではなく変数の名前を入力してください。クリック時にサーバーが自身の環境から読み取ります。キーは保存されません。', none: 'このマシンに問い合わせできるエージェントはありません。', failed: x => `失敗しました: ${x}`,
+        failures: {
+          off: 'このエージェントでは「今すぐ読み取る」がオフです。設定 → 上限 でオンにしてください。', notInstalled: 'このエージェントのプログラムが PATH に見つかりません。', notLoggedIn: 'このエージェントはログインしていません。ログインしてからもう一度お試しください。',
+          timeout: '時間内に応答がありませんでした。', noKey: 'キーがありません: 設定 → 上限 で環境変数が指定されていないか、サーバーがその変数なしで起動しています。', keyRefused: 'キーが拒否されました。', noLimits: 'エージェントはアカウントの上限を返しませんでした。',
+        },
+      },
       open: '上限を開く', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: 上限まであとわずか · ${limit}`, reached: (agent, limit) => `${agent}: 上限に到達 · ${limit}` },
       lead: '各エージェントが最後に報告した、使用量上限の使用率です。2 つのエージェントが同じアカウントを使うことがあるため、合計しないでください。',

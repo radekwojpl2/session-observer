@@ -77,7 +77,7 @@ all sessions left.
 
 ## Limits
 
-How much of its usage limits each agent used, as the agent last reported it. Open it in the sidebar, or press **m**. The page asks no agent and no provider.
+How much of its usage limits each agent used, as the agent last reported it. Open it in the sidebar, or press **m**. The page asks no agent and no provider, except with **Read now**.
 
 | Part | Shows |
 | --- | --- |
@@ -88,6 +88,7 @@ How much of its usage limits each agent used, as the agent last reported it. Ope
 | **Reached** | The agent said that the limit stopped it |
 | **Not current** | The window was reset. A new value comes when the agent works again |
 | **n/a** | The value is not known. The card gives the reason |
+| **Read now** | Asks Codex, omp or OpenCode Go for the limits now. It is off until you turn it on in **⚙ Settings → Limits…** |
 
 Home shows a line when a limit is at 75% or more, or reached. With **Notify** on, you get an alert at 90%, and one when a limit is reached: once for each window.
 

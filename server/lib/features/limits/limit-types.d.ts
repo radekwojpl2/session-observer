@@ -5,6 +5,32 @@ export type LimitSource = 'statusLine' | 'transcript' | 'rollout' | 'headers' | 
 export interface LimitsAgent {
   agent: string;
   setup: string | null; // the command that makes it give its limits; null: nothing to set up
+  readNow: ReadNow | null; // null: there is no way to ask it
+}
+
+// Read now, off until the user turns it on for the agent
+export interface ReadNowSetting {
+  on: boolean;
+  keyVariable: string; // the environment variable that holds the key, for an address; '' when none is named
+}
+export interface ReadNow extends ReadNowSetting {
+  kind: 'program' | 'address';
+  target: string; // the command it starts, or the address it asks
+}
+
+// how an agent's limits are read on request (agents/<agent>/read-limits.js)
+export interface LimitsReader {
+  kind: ReadNow['kind'];
+  target: string;
+  read(keyVariable: string): Promise<ReadNowResult>; // made with limitsReader of agents/kit/read-limits.js
+}
+export interface LimitsReadFailure {
+  kind: 'off' | 'notInstalled' | 'notLoggedIn' | 'timeout' | 'noKey' | 'keyRefused' | 'noLimits' | 'failed';
+  message: string;
+}
+export interface ReadNowResult {
+  limits: Limit[];
+  failure: LimitsReadFailure | null;
 }
 
 export interface Limit {

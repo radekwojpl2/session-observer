@@ -10,6 +10,7 @@ const { readCodexEffort, takeEarlyEffort, resetCodexEfforts, clearCodexSession: 
 const { codexSessionContext } = require('./context');
 const { readCodexThreadName, resetCodexThreadNames } = require('./thread-names');
 const { readCodexLimits, saveCodexLimits } = require('./limits');
+const { codexLimitsReader } = require('./read-limits');
 
 module.exports = /** @satisfies {AgentServerHooks} */ ({
   // every Codex event, before it is taken in: its tool calls wait for the model step that asked for them
@@ -48,6 +49,7 @@ module.exports = /** @satisfies {AgentServerHooks} */ ({
     readCodexThreadName(session);
   },
   sessionContext: codexSessionContext,
+  limitsReader: codexLimitsReader,
   reset() {
     resetCodexThreadNames();
     resetCodexSteps();
