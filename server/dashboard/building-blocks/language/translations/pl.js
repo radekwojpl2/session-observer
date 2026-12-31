@@ -69,6 +69,7 @@ TRANSLATIONS.pl = (() => {
         again: (days, n) => `Taguj ponownie: ostatnie ${days} dni (${n} ${noun('sesja', 'sesje', 'sesji')(n)})`, againDone: n => `Na tagi czeka: ${n} ${noun('sesja', 'sesje', 'sesji')(n)}.`, againFailed: error => `Nie udało się otagować ponownie: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: 'Limity…', limitsSub: 'których agentów może pytać „Odczytaj teraz”', // Settings → Limits (features/limits)
     storageOpen: 'Miejsce na dysku…',
     // the Storage dialog (features/storage)
     storage: {
@@ -342,6 +343,15 @@ TRANSLATIONS.pl = (() => {
     lastX: x => `ostatnio: ${x}`, barsHint: l => `słupki: ostatnie 15 min · kliknij, aby filtrować: ${l}`,
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: 'Odczytaj teraz', reading: 'Odczytywanie…', intro: '„Odczytaj teraz” pyta agenta o jego bieżące limity po kliknięciu w widoku Limity. Jest wyłączone, dopóki nie włączysz go tutaj. Nie ma żadnego zegara.',
+        does: { program: x => `Uruchamia ${x}. Agent używa własnego logowania.`, address: x => `Wysyła żądanie z Twoim kluczem API do ${x}` },
+        keyVariable: 'Zmienna środowiskowa z kluczem', keyNote: 'Podaj nazwę zmiennej, nie klucz. Serwer odczytuje ją ze swojego środowiska po kliknięciu. Klucz nie jest zapisywany.', none: 'Żadnego agenta na tym komputerze nie można zapytać.', failed: x => `Nie udało się: ${x}`,
+        failures: {
+          off: '„Odczytaj teraz” jest wyłączone dla tego agenta. Włącz je w Ustawienia → Limity.', notInstalled: 'Nie znaleziono programu tego agenta w PATH.', notLoggedIn: 'Ten agent nie jest zalogowany. Zaloguj się w nim i spróbuj ponownie.',
+          timeout: 'Odpowiedź nie nadeszła na czas.', noKey: 'Brak klucza: zmienna środowiskowa nie jest podana w Ustawienia → Limity albo serwer uruchomiono bez niej.', keyRefused: 'Klucz został odrzucony.', noLimits: 'Agent nie podał limitów swojego konta.',
+        },
+      },
       open: 'Otwórz Limity', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: limit prawie wyczerpany · ${limit}`, reached: (agent, limit) => `${agent}: limit osiągnięty · ${limit}` },
       lead: 'Ile ze swoich limitów użycia zużył każdy agent, według jego ostatniego odczytu. Dwóch agentów może używać tego samego konta: nie sumuj ich limitów.',

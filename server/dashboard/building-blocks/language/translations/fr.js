@@ -67,6 +67,7 @@ TRANSLATIONS.fr = (() => {
         again: (days, n) => `Taguer à nouveau : ${days} derniers jours (${n} ${noun('session', 'sessions')(n)})`, againDone: n => `${n} ${noun('session attend', 'sessions attendent')(n)} leurs tags.`, againFailed: error => `Impossible de taguer à nouveau : ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: 'Limites…', limitsSub: 'quels agents « Lire maintenant » peut interroger', // Settings → Limits (features/limits)
     storageOpen: 'Stockage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -340,6 +341,15 @@ TRANSLATIONS.fr = (() => {
     lastX: x => `dernier : ${x}`, barsHint: l => `barres : 15 dernières min · cliquez pour filtrer sur ${l}`,
     gitWork: { noBranch: 'aucune branche', openTurn: 'cliquez pour ouvrir le tour d\'origine' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: 'Lire maintenant', reading: 'Lecture…', intro: '« Lire maintenant » demande à un agent ses limites actuelles quand vous cliquez dessus dans Limites. C’est désactivé tant que vous ne l’activez pas ici. Il n’y a pas de minuterie.',
+        does: { program: x => `Lance ${x}. L’agent utilise sa propre connexion.`, address: x => `Envoie une requête avec votre clé API à ${x}` },
+        keyVariable: 'Variable d’environnement contenant la clé', keyNote: 'Indiquez le nom de la variable, pas la clé. Le serveur la lit dans son propre environnement au moment du clic. La clé n’est pas enregistrée.', none: 'Aucun agent de cette machine ne peut être interrogé.', failed: x => `Échec : ${x}`,
+        failures: {
+          off: '« Lire maintenant » est désactivé pour cet agent. Activez-le dans Paramètres → Limites.', notInstalled: 'Le programme de cet agent est introuvable dans le PATH.', notLoggedIn: 'Cet agent n’est pas connecté. Connectez-le, puis réessayez.',
+          timeout: 'Aucune réponse n’est arrivée à temps.', noKey: 'Pas de clé : la variable d’environnement n’est pas indiquée dans Paramètres → Limites, ou le serveur a démarré sans elle.', keyRefused: 'La clé a été refusée.', noLimits: 'L’agent n’a donné aucune limite pour son compte.',
+        },
+      },
       open: 'Ouvrir Limites', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent} : limite presque épuisée · ${limit}`, reached: (agent, limit) => `${agent} : limite atteinte · ${limit}` },
       lead: 'La part de ses limites d’utilisation que chaque agent a consommée, selon son dernier relevé. Deux agents peuvent utiliser le même compte : n’additionnez pas leurs limites.',

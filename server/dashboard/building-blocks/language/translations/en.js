@@ -69,6 +69,7 @@ const ENGLISH_TEXT = (() => {
         again: (days, n) => `Tag again: last ${days} days (${n} ${noun('session', 'sessions')(n)})`, againDone: n => `${n} ${noun('session', 'sessions')(n)} wait for their tags.`, againFailed: error => `Could not tag again: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: 'Limits…', limitsSub: 'which agents Read now may ask', // Settings → Limits (features/limits)
     storageOpen: 'Storage…',
     // the Storage dialog (features/storage)
     storage: {
@@ -348,6 +349,15 @@ const ENGLISH_TEXT = (() => {
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: 'Read now', reading: 'Reading…', intro: 'Read now asks an agent for its current limits when you click it in Limits. It is off until you turn it on here. There is no timer.',
+        does: { program: x => `Starts ${x}. The agent uses its own login.`, address: x => `Sends a request with your API key to ${x}` },
+        keyVariable: 'Environment variable with the key', keyNote: 'Give the name of the variable, not the key. The server reads it from its own environment when you click. The key is not saved.', none: 'No agent on this machine can be asked.', failed: x => `It did not work: ${x}`,
+        failures: {
+          off: 'Read now is off for this agent. Turn it on in Settings → Limits.', notInstalled: 'The program of this agent was not found on the PATH.', notLoggedIn: 'This agent is not logged in. Log in to it, then try again.',
+          timeout: 'No answer came in time.', noKey: 'No key: the environment variable is not named in Settings → Limits, or the server started without it.', keyRefused: 'The key was refused.', noLimits: 'The agent gave no limits for its account.',
+        },
+      },
       open: 'Open Limits', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: limit almost used up · ${limit}`, reached: (agent, limit) => `${agent}: limit reached · ${limit}` },
       lead: 'How much of its usage limits each agent used, as the agent last reported it. Two agents can use the same account: do not add their limits.',

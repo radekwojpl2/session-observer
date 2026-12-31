@@ -2253,30 +2253,30 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 #viewsDialog .hmenu-key { flex: none; min-width: 22px; padding: 4px 6px; border: 0; border-radius: 6px; background: var(--lg-pop-key); color: var(--muted); font: 600 11px/1 var(--mono); text-align: center; }
 #viewsDialog span.hmenu-key { background: transparent; }
 /* Storage…: an icon, and a grey line under its name */
-#settings :is(#viewsOpen, #storageOpen, #modelOpen, #keysHelpMenu) { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
-#settings :is(#viewsOpen, #storageOpen, #modelOpen, #keysHelpMenu):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-#settings :is(#viewsOpen, #storageOpen, #modelOpen, #keysHelpMenu) > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
+#settings :is(#viewsOpen, #storageOpen, #modelOpen, #limitsOpen, #keysHelpMenu) { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); text-align: left; white-space: normal; }
+#settings :is(#viewsOpen, #storageOpen, #modelOpen, #limitsOpen, #keysHelpMenu):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+#settings :is(#viewsOpen, #storageOpen, #modelOpen, #limitsOpen, #keysHelpMenu) > .ic { width: 16px; height: 16px; stroke-width: 2.1; vertical-align: 0; }
 #settings .hmenu-two { flex: 1; min-width: 0; }
 #settings .hmenu-two > * { display: block; }
 #settings .hmenu-two > b { font-weight: 600; }
 #settings .hmenu-two > span { font-size: 12px; color: var(--muted); }
 
 /* ─ the dialogs: keyboard shortcuts, Storage, Analyze's preferences — a rounded glass panel over a dimmed page ─ */
-#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
+#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog { padding: 0; border: 1px solid var(--glass-rim); border-radius: 30px; color: var(--text);
   background: var(--lg-pop); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--lg-dlg-sh); }
-:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-glass="off"] :is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #viewsDialog { width: min(420px, calc(100vw - 32px)); max-height: min(88vh, 860px); overflow: auto; }
 #viewsDialog .khead { margin-bottom: 4px; }
 #viewsDialog p { margin: 0 0 12px; }
 #shortcuts { width: min(780px, calc(100vw - 32px)); max-height: min(88vh, 860px); }
-#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop, #modelSettings::backdrop, #viewsDialog::backdrop { background: var(--lg-scrim); }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .kbody { padding: 18px 22px 22px; }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+#shortcuts::backdrop, #storage::backdrop, #analyzePrefs::backdrop, #modelSettings::backdrop, #limitsSettings::backdrop, #viewsDialog::backdrop { background: var(--lg-scrim); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .kbody { padding: 18px 22px 22px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .khead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .khead h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .kclose { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
   background: var(--lg-pop-well); color: var(--text); }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
-:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #viewsDialog) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .kclose:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+:is(#shortcuts, #storage, #analyzePrefs, #modelSettings, #limitsSettings, #viewsDialog) .kclose .ic { width: 11px; height: 11px; stroke-width: 3; vertical-align: 0; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg { display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; background: var(--lg-pop-well); }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button { height: 28px; padding: 0 14px; border: 0; font-size: 13px; }
 :is(#shortcuts, #analyzePrefs) .ktabs.vseg > button.cur { background: var(--lg-pop-lens); box-shadow: var(--lg-pop-lens-sh); color: var(--accent); font-weight: 600; }
@@ -3019,6 +3019,16 @@ a.vrow { color: inherit; }
 .hmaybe > .ic { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .lim-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); align-items: start; gap: 16px; }
 .lim-empty { margin: 0; color: var(--muted); }
+.lim-read { margin-left: auto; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--well); font-size: 12.5px; }
+.lim-read:disabled { opacity: .6; cursor: default; }
+.lim-failed { margin: 4px 0 0; color: var(--lg-red); font-size: 12.5px; overflow-wrap: anywhere; }
+#limitsSettings { width: min(560px, calc(100vw - 32px)); max-height: min(88vh, 900px); overflow: auto; }
+.lim-settings { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lim-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.lim-settings .stg-note { overflow-wrap: anywhere; }
+.lim-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; font-size: 13px; }
+.lim-key input { flex: 1 1 220px; min-width: 0; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; background: var(--lg-pop-well); color: var(--text); }
+.lim-key input:focus-visible { border-color: var(--accent); outline: none; }
 .lim-provider { margin: 10px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; }
 .lim { padding: 8px 0 4px; }
 .lim-top, .lim-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }

@@ -1,13 +1,14 @@
 'use strict';
 // Session Observer dashboard — Limits, its data: the newest reading of each usage limit (GET /api/limits, then the live
-// message "limits") and the agents on this machine (GET /api/limits/agents). The page asks an agent for nothing.
+// message "limits") and the agents on this machine (GET /api/limits/agents). The page asks an agent for
+// nothing but with Read now: a click, on an agent it is turned on for in Settings → Limits.
 const LIMIT_NEARLY_FULL = 75, LIMIT_ALMOST_OUT = 90; // percent used
 /** @type {Record<string, string>} */
 const LIMIT_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', opencode: 'OpenCode Zen', 'opencode-go': 'OpenCode Go' };
 const LIMIT_ORDER = ['5h', '7d', 'month', 'spend'];
 
 /** @type {LimitsView} */
-const limitsView = { limits: null, agents: null, error: null };
+const limitsView = { limits: null, agents: null, error: null, reading: new Set(), failures: new Map(), settingsError: null };
 
 /** @param {{ limits: UsageLimit[] }} message */
 function takeLimits({ limits }) {
@@ -25,6 +26,35 @@ async function loadLimits() {
     limitsView.error = error instanceof Error ? error.message : String(error);
     markViewDirty();
   }
+}
+
+/** @param {string} agent */
+async function readLimitsNow(agent) {
+  if (limitsView.reading.has(agent)) return;
+  limitsView.reading.add(agent);
+  limitsView.failures.delete(agent);
+  markViewDirty();
+  try {
+    const { limits, failure } = await answerOrThrow('POST /api/limits/read-now', {}, { agent });
+    if (failure) limitsView.failures.set(agent, failure);
+    takeLimits({ limits });
+  } catch (error) {
+    limitsView.failures.set(agent, { kind: 'failed', message: error instanceof Error ? error.message : String(error) });
+  }
+  limitsView.reading.delete(agent);
+  markViewDirty();
+}
+
+/** @param {{ agent: string, on?: boolean, keyVariable?: string }} change */
+async function changeReadNow(change) {
+  try {
+    const { agents } = await answerOrThrow('PUT /api/limits/read-now', {}, change);
+    Object.assign(limitsView, { agents, settingsError: null });
+    limitsView.failures.delete(change.agent);
+  } catch (error) {
+    limitsView.settingsError = error instanceof Error ? error.message : String(error);
+  }
+  markViewDirty();
 }
 
 // after its reset time a reading is not current: the server sends no percentage with it, and neither says so before the
@@ -64,7 +94,7 @@ function limitsCards() {
   return [...AGENTS.keys()].filter(agent => used.has(agent)).map(agent => {
     const own = limits.filter(limit => limit.agent === agent), providers = [...new Set(own.map(limit => limit.provider))].sort();
     return {
-      agent, setup: known.get(agent)?.setup ?? null,
+      agent, setup: known.get(agent)?.setup ?? null, readNow: known.get(agent)?.readNow ?? null,
       providers: providers.map(provider => ({
         provider, limits: own.filter(limit => limit.provider === provider).sort((a, b) => limitRank(a.id) - limitRank(b.id) || a.id.localeCompare(b.id)),
       })),

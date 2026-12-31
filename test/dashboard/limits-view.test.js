@@ -19,10 +19,10 @@ const limit = (agent, id, usedPercent, more = {}) => ({ agent, provider: agent =
 
 // a page whose server gives these limits and agents, with sessions of these agents
 function newPage(limits, agents = [], sessionsOf = []) {
-  const answers = { '/api/limits': limits, '/api/limits/agents': agents };
-  const page = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { loadLimits, takeLimits, limitsViewHtml };', ['fetch', 'markViewDirty', 'state', 'AGENTS', 'agentKey', 'agentName', 'checkLimitAlerts'])(
+  const answers = { '/api/limits': limits, '/api/limits/agents': agents, '/api/limits/read-now': { limits, failure: { kind: 'notLoggedIn', message: '' } } };
+  const page = vm.compileFunction(SCRIPTS.map(source).join('\n') + '\nreturn { loadLimits, takeLimits, limitsViewHtml, readLimitsNow };', ['fetch', 'markViewDirty', 'state', 'AGENTS', 'agentKey', 'agentName', 'checkLimitAlerts', 'location'])(
     async url => { if (answers[url] instanceof Error) throw answers[url]; return { ok: true, status: 200, json: async () => answers[url] }; }, () => {},
-    { sessions: new Map(sessionsOf.map((agent, i) => [String(i), { agent }])) }, AGENTS, agent => agent || 'claude', agent => AGENTS.get(agent)?.name || agent, () => {});
+    { sessions: new Map(sessionsOf.map((agent, i) => [String(i), { agent }])) }, AGENTS, agent => agent || 'claude', agent => AGENTS.get(agent)?.name || agent, () => {}, { hostname: '127.0.0.1' });
   return page;
 }
 const cardsOf = html => Object.fromEntries([...html.matchAll(/<section class="ucard vtile lim-card" data-item="(\w+)">([^]*?)<\/section>/g)].map(([, agent, card]) => [agent, card]));
@@ -87,4 +87,19 @@ test('a limit of its own name keeps it, and an error is shown', async () => {
   const page = newPage(new Error('no <server>'));
   await page.loadLimits();
   assert.match(page.limitsViewHtml(), /Could not load the limits: no &lt;server&gt;/);
+});
+
+test('Read now is a button only where it is on; when it fails the card says why and keeps its values', async () => {
+  const readNow = on => ({ on, keyVariable: '', kind: 'program', target: 'codex app-server' });
+  const agents = [{ agent: 'claude', setup: null, readNow: null }, { agent: 'codex', setup: null, readNow: readNow(true) }];
+  const page = newPage([limit('codex', '5h', 42)], agents);
+  await page.loadLimits();
+  const before = cardsOf(page.limitsViewHtml());
+  assert.match(before.codex, /<button[^>]*data-limits-read="codex" title="Starts codex app-server\.[^>]*>Read now</);
+  assert.doesNotMatch(before.claude, /<button/);
+  const reading = page.readLimitsNow('codex');
+  assert.match(cardsOf(page.limitsViewHtml()).codex, / disabled>Reading…</);
+  await reading;
+  assert.match(cardsOf(page.limitsViewHtml()).codex, />Read now<[^]*This agent is not logged in[^]*42% used/);
+  assert.doesNotMatch((await cards([], [{ agent: 'codex', setup: null, readNow: readNow(false) }])).codex, /<button/);
 });

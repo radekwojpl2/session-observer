@@ -67,6 +67,7 @@ TRANSLATIONS.de = (() => {
         again: (days, n) => `Neu taggen: letzte ${days} Tage (${n} ${noun('Sitzung', 'Sitzungen')(n)})`, againDone: n => `${n} ${noun('Sitzung wartet', 'Sitzungen warten')(n)} auf Tags.`, againFailed: error => `Neu taggen fehlgeschlagen: ${error}`,
       },
     }, // what kind of work a session is (features/tags)
+    limitsOpen: 'Limits…', limitsSub: 'welche Agenten „Jetzt lesen“ fragen darf', // Settings → Limits (features/limits)
     storageOpen: 'Speicher…',
     // the Storage dialog (features/storage)
     storage: {
@@ -340,6 +341,15 @@ TRANSLATIONS.de = (() => {
     lastX: x => `zuletzt: ${x}`, barsHint: l => `Balken: letzte 15 min · klicken, um auf ${l} zu filtern`,
     gitWork: { noBranch: 'kein Branch', openTurn: 'klicken, um die Runde zu öffnen, in der es entstand' },
     limits: { // features/limits
+      readNow: { // the button on a card, and Settings → Limits
+        button: 'Jetzt lesen', reading: 'Wird gelesen…', intro: '„Jetzt lesen“ fragt einen Agenten nach seinen aktuellen Limits, wenn du in Limits darauf klickst. Es ist aus, bis du es hier einschaltest. Es gibt keinen Timer.',
+        does: { program: x => `Startet ${x}. Der Agent nutzt seine eigene Anmeldung.`, address: x => `Sendet eine Anfrage mit deinem API-Schlüssel an ${x}` },
+        keyVariable: 'Umgebungsvariable mit dem Schlüssel', keyNote: 'Gib den Namen der Variable an, nicht den Schlüssel. Der Server liest sie beim Klick aus seiner eigenen Umgebung. Der Schlüssel wird nicht gespeichert.', none: 'Kein Agent auf diesem Rechner kann gefragt werden.', failed: x => `Es hat nicht geklappt: ${x}`,
+        failures: {
+          off: '„Jetzt lesen“ ist für diesen Agenten aus. Schalte es unter Einstellungen → Limits ein.', notInstalled: 'Das Programm dieses Agenten wurde im PATH nicht gefunden.', notLoggedIn: 'Dieser Agent ist nicht angemeldet. Melde dich bei ihm an und versuche es erneut.',
+          timeout: 'Es kam nicht rechtzeitig eine Antwort.', noKey: 'Kein Schlüssel: Die Umgebungsvariable ist unter Einstellungen → Limits nicht angegeben, oder der Server wurde ohne sie gestartet.', keyRefused: 'Der Schlüssel wurde abgelehnt.', noLimits: 'Der Agent hat keine Limits für sein Konto genannt.',
+        },
+      },
       open: 'Limits öffnen', // Home's line, and the desktop notifications (features/alerts)
       alerts: { almostOut: (agent, limit) => `${agent}: Limit fast verbraucht · ${limit}`, reached: (agent, limit) => `${agent}: Limit erreicht · ${limit}` },
       lead: 'Wie viel jeder Agent von seinen Nutzungslimits verbraucht hat, nach seiner letzten Meldung. Zwei Agenten können dasselbe Konto nutzen: ihre Limits nicht addieren.',

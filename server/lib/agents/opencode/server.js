@@ -4,10 +4,12 @@
 /** @import { AgentServerHooks } from '../kit/agent-types' */
 const { isReportedStep, addReportedUsage } = require('../kit/reported-steps');
 const { opencodeSessionContext, databasePathOf } = require('./context');
+const { opencodeLimitsReader } = require('./read-limits');
 
 module.exports = /** @satisfies {AgentServerHooks} */ ({
   modelStepFrom: isReportedStep, // already a ModelStep: nothing to rewrite
   addStepUsage: addReportedUsage,
   sessionContext: opencodeSessionContext,
+  limitsReader: opencodeLimitsReader,
   ownSessionFile: databasePathOf, // where OpenCode keeps the session itself: its database, not a transcript
 });

@@ -66,13 +66,52 @@ function limitsNote(agent) {
   return notes[AGENTS.get(agent)?.limitsNoteKey || ''] || '';
 }
 
+/** @param {LimitsReadFailure} failure */
+function readFailureText({ kind, message }) {
+  const text = TEXT.limits.readNow;
+  return kind === 'failed' ? text.failed(message) : text.failures[kind];
+}
+
+// the button, where Read now is on; a page on another machine cannot use it
 /** @param {LimitsCard} card */
-function limitsCardHtml({ agent, setup, providers }) {
+function readNowButtonHtml({ agent, readNow }) {
+  if (!readNow?.on || isRemoteDashboard()) return '';
+  const text = TEXT.limits.readNow, busy = limitsView.reading.has(agent);
+  return `<button type="button" class="lim-read" data-limits-read="${escapeHtml(agent)}" title="${escapeHtml(text.does[readNow.kind](readNow.target))}"${busy ? ' disabled' : ''}>${escapeHtml(busy ? text.reading : text.button)}</button>`;
+}
+
+// Settings → Limits: for each agent that can be asked, what a click does, and the switch
+/** @param {LimitsAgent} each */
+function readNowSettingHtml({ agent, readNow }) {
+  if (!readNow) return '';
+  const text = TEXT.limits.readNow, id = `readNowKey-${agent}`;
+  const key = readNow.kind === 'address' ? `<label class="lim-key" for="${id}"><span>${escapeHtml(text.keyVariable)}</span><input id="${id}" data-read-now-key="${escapeHtml(agent)}" spellcheck="false" autocomplete="off" placeholder="OPENCODE_API_KEY" value="${escapeHtml(readNow.keyVariable)}"></label>
+      <p class="muted stg-note">${escapeHtml(text.keyNote)}</p>` : '';
+  return `<section><label class="lim-switch"><b>${escapeHtml(agentName(agent))}</b><input type="checkbox" class="hswitch-box" id="readNow-${escapeHtml(agent)}" data-read-now="${escapeHtml(agent)}"${readNow.on ? ' checked' : ''}><span class="hswitch" aria-hidden="true"></span></label>
+      <p class="muted stg-note">${escapeHtml(text.does[readNow.kind](readNow.target))}</p>${key}</section>`;
+}
+
+function renderLimitsSettings() {
+  const dialog = elementById('limitsSettings');
+  if (!dialog.open) return;
+  const text = TEXT.limits.readNow, close = TEXT.modelSettings.close, remote = isRemoteDashboard();
+  const rows = (limitsView.agents || []).map(readNowSettingHtml).join('') || `<p class="muted">${escapeHtml(limitsView.agents ? text.none : TEXT.limits.loading)}</p>`;
+  const focused = document.activeElement?.id;
+  dialog.innerHTML = `<div class="kbody stg"><div class="khead"><h2>${escapeHtml(TEXT.views.limits)}</h2><button type="button" class="kclose" data-close-limits aria-label="${escapeHtml(close)}" title="${escapeHtml(close)} (Esc)">${iconSvg('close')}</button></div>
+    <p class="stg-note">${escapeHtml(text.intro)}</p>${remote ? `<p class="mdl-warn">${escapeHtml(TEXT.modelSettings.onlyHere)}</p>` : ''}
+    <fieldset class="lim-settings"${remote ? ' disabled' : ''}>${rows}</fieldset>
+    ${limitsView.settingsError ? `<p class="stg-result bad" role="status">${escapeHtml(TEXT.modelSettings.saveFailed(limitsView.settingsError))}</p>` : ''}</div>`;
+  if (focused) document.getElementById(focused)?.focus();
+}
+
+/** @param {LimitsCard} card */
+function limitsCardHtml(card) {
+  const { agent, setup, providers } = card, failure = limitsView.failures.get(agent);
   const text = TEXT.limits;
   const body = providers.map(({ provider, limits }) => `<h4 class="lim-provider">${escapeHtml(limitProviderName(provider))}</h4>${limits.map(limitRowHtml).join('')}`).join('')
     || `<div class="lim-none"><b>${escapeHtml(text.na)}</b> ${escapeHtml(limitsNote(agent))}</div>`;
   const hint = setup ? `<div class="lim-setup">${escapeHtml(text.setup)} <code class="mono">${escapeHtml(setup)}</code></div>` : '';
-  return `<section class="ucard vtile lim-card" data-item="${escapeHtml(agent)}"><div class="uh"><h3 class="ut">${escapeHtml(agentName(agent))}</h3></div>${body}${hint}</section>`;
+  return `<section class="ucard vtile lim-card" data-item="${escapeHtml(agent)}"><div class="uh"><h3 class="ut">${escapeHtml(agentName(agent))}</h3>${readNowButtonHtml(card)}</div>${failure ? `<p class="lim-failed" role="status">${escapeHtml(readFailureText(failure))}</p>` : ''}${body}${hint}</section>`;
 }
 
 function limitsBodyHtml() {

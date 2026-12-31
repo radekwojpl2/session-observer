@@ -137,6 +137,21 @@ The command shows the change to `statusLine` in your Claude Code `settings.json`
 
 The filter saves the model ID and window size in `context-windows/` under the dashboard data directory, keyed by a hash of the session ID, and the percentage and reset time of each limit in `limits/`. Session Observer keeps estimating the window for sessions without a matching report.
 
+#### Read the limits now
+
+A limit is as old as the last answer of its agent. **⚙ Settings → Limits…** turns on a **Read now** button on the card of an agent. It is off by default, and there is no timer: only your click does this.
+
+| Agent | What a click does |
+| --- | --- |
+| Codex | Starts `codex app-server` and asks it for the limits. Codex uses its own login |
+| omp | Starts `omp usage --json --redact`. omp uses its own logins. A second account of the same provider shows as "2" |
+| OpenCode Go | Sends a request to `https://opencode.ai/inference/go/v1/usage` with your API key |
+
+- The programs must be on the PATH of the server. A program that gives no answer in 20 seconds is stopped.
+- For OpenCode Go, give the name of an environment variable that holds the key, for example `OPENCODE_API_KEY`. The server must have started with that variable. The key is not saved, logged or sent to the page.
+- Session Observer does not read the login or the credential file of an agent. Claude Code and pi have no command for this.
+- Only the dashboard on this machine can use it.
+
 ### Codex
 
 Codex can load the hooks as a desktop plugin or from its CLI hook config.
@@ -216,7 +231,7 @@ To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folde
 
 ## Privacy and stored data
 
-Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. Versions before 0.10 wrote one combined `events.jsonl` instead. This version does not read or import it: to keep that history, run version 0.34.0 once first (`npx session-observer@0.34.0 install`), which moves it into these folders. A `deleted-sessions.jsonl` from an earlier version is no longer used. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does an error you click **✦ Explain** on, with its step and prompt (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network.
+Session Observer writes hook events to `~/.claude/session-observer/sessions/<day>/<session-hash>.jsonl`. Versions before 0.10 wrote one combined `events.jsonl` instead. This version does not read or import it: to keep that history, run version 0.34.0 once first (`npx session-observer@0.34.0 install`), which moves it into these folders. A `deleted-sessions.jsonl` from an earlier version is no longer used. Session logs can contain prompts, commands and tool output. The server binds to `127.0.0.1` by default and reads Claude transcripts, Codex rollouts, OpenCode's `opencode.db` (read-only) or pi / omp session files locally when needed. Treat them as sensitive. With **⚙ Settings → Model…** on (it is off by default), the first prompt and the last turns of a session, with secrets hidden, go to the model you pick when a turn ends (see [Summaries from a model](#summaries-from-a-model)), and so does an error you click **✦ Explain** on, with its step and prompt (see [Explain with a model](#explain-with-a-model)); a model that is not on this machine gets them over the network. With **Read now** on for an agent (it is off by default), a click asks that agent for its limits (see [Read the limits now](#read-the-limits-now)).
 
 To clear Observer's event history, stop the server and delete the `sessions` directory from the configured data directory, and `events.jsonl` and `deleted-sessions.jsonl` if an earlier version left them there. To drop only old history, use **⚙ Settings → Storage…** to delete the days before a date, or set `OBSERVER_KEEP_DAYS` to keep only the last days. Pinned sessions are kept in both cases. This does not delete the original Claude or Codex transcripts, OpenCode's own sessions, or pi / omp session files.
 

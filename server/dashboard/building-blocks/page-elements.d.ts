@@ -31,6 +31,7 @@ interface PageElements {
   keysHelpMenu: HTMLButtonElement;
   modelOpen: HTMLButtonElement;
   storageOpen: HTMLButtonElement;
+  limitsOpen: HTMLButtonElement;
   sessionsShow: HTMLButtonElement;
   sessionsHide: HTMLButtonElement;
   clearFilters: HTMLButtonElement;
@@ -66,6 +67,7 @@ interface PageElements {
   analyzePrefs: HTMLDialogElement;
   storage: HTMLDialogElement;
   modelSettings: HTMLDialogElement;
+  limitsSettings: HTMLDialogElement;
 }
 
 // an id the page does not have from the start may name nothing

@@ -4,6 +4,7 @@
 const { AGENT_IDS, agentInstaller, agentServer } = require('../../agents/registry');
 const { broadcast } = require('../web/live-messages');
 const { readLimits } = require('./limits-repository');
+const { readNowOf } = require('./read-now-service');
 
 const NO_RESET_TIME_MS = 24 * 60 * 60 * 1000; // how long a reading with no reset time counts
 
@@ -24,7 +25,7 @@ function isInstalled(id) {
 
 // the agents that Session Observer is installed for
 /** @type {() => LimitsAgent[]} */
-const limitsAgents = () => AGENT_IDS.filter(isInstalled).map(agent => ({ agent, setup: agentServer(agent)?.limitsSetup?.() ?? null }));
+const limitsAgents = () => AGENT_IDS.filter(isInstalled).map(agent => ({ agent, setup: agentServer(agent)?.limitsSetup?.() ?? null, readNow: readNowOf(agent) }));
 
 let lastSent = '[]';
 
