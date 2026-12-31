@@ -30,6 +30,7 @@ async function openCompare(sessions, answers, { tab = 'summary' } = {}) {
     const target = page.box.querySelector(selector);
     target.focus();
     for (const { type, listener } of page.box.listeners) if (type === 'click') listener({ target, detail: 1 });
+    page.draw(); // (what it shows is asked for as it is drawn)
     await settle();
   };
   // the cells of the row with this label, or null

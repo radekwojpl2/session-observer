@@ -162,7 +162,7 @@ TRANSLATIONS.ko = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: '요약', answers: '답변', steps: '단계' },
+      tabs: { summary: '요약', answers: '답변', steps: '단계', changes: '변경' },
       answersTitle: '답변', answersHint: '각 프롬프트에 대한 모델의 답변을 나란히 표시', noReply: '이 턴에는 답변이 없습니다.',
       stillWorking: '아직 작업 중…', cutShort: '로그에는 답변이 여기까지만 저장됩니다.', readFull: '컨텍스트에서 전체 읽기',
       clearAll: '모두 지우기', clearAllTitle: '모든 세션을 비교에서 뺍니다: A, B, C를 한 번에',
@@ -190,6 +190,7 @@ TRANSLATIONS.ko = (() => {
       contextTokens: '컨텍스트의 토큰', contextFill: '채우는 항목(추정)', contextFillTitle: '합계는 마지막 모델 단계에서 측정한 값입니다. 각 부분은 텍스트로 추정하며, 메시지는 나머지입니다.', withPrompt: '시스템 프롬프트와 도구 포함', noTranscript: '이 세션의 트랜스크립트가 이 컴퓨터에 없습니다', noModelStep: '아직 모델 단계가 없습니다', notInTranscript: '트랜스크립트에 없습니다', openContext: '이 세션의 컨텍스트 보기 열기', sourceFailed: error => `읽을 수 없음: ${error}`, refresh: '새로 고침', refreshTitle: '읽은 뒤에 세션이 계속되었습니다. 다시 읽기',
       leftPrograms: '남아서 실행 중인 프로그램', leftUntracked: '추적되지 않는 파일', nothingLeft: '남은 것이 없습니다.', openOverview: '이 세션의 개요 열기',
       differences: '차이', differencesHint: 'A와의 가장 큰 변화 · 클릭하면 해당 행으로 이동', noDifferences: '수치에 큰 차이가 없습니다.',
+      gitChanges: 'git 변경', gitChangesHint: 'git 기준: 셸 명령이 바꾼 것도 포함 · 많고 적음은 좋고 나쁨이 아닙니다', commits: '커밋', noCommits: '커밋이 없습니다.', showAllCommits: '모든 커밋 보기', filesChanged: '변경된 파일', filesChangedHint: '파일을 클릭하면 세션별 diff를 표시', diffPair: '표시할 두 세션', openChanges: '이 세션의 변경 열기',
       notRecorded: '해당 없음', notRecordedTitle: '이 에이전트는 이것을 기록하지 않습니다',
       live: '진행 중', liveTitle: '아직 실행 중: 숫자가 바뀝니다', liveNote: '아직 실행 중인 세션이 있습니다. 숫자가 바뀌므로 끝난 뒤에 결론을 내리세요.',
       anyValue: '전체', filterFolder: '폴더', filterAgent: '에이전트', filterModel: '모델', sameFolder: 'A와 같은 폴더', otherFolders: '다른 폴더', noneMatch: '이 필터에 맞는 세션이 없습니다.',

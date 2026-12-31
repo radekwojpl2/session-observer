@@ -97,12 +97,12 @@ test('the arrows change the tab, and only the one shown is reached with Tab', ()
   assert.equal(page.run('compareTab'), 'answers');
   assert.equal(page.document.activeElement.getAttribute('data-compare-tab'), 'answers');
   press('End');
-  assert.equal(page.run('compareTab'), 'steps');
+  assert.equal(page.run('compareTab'), 'changes');
   press('ArrowRight');
   assert.equal(page.run('compareTab'), 'summary');
   press('ArrowLeft');
-  assert.equal(page.run('compareTab'), 'steps');
-  assert.deepEqual(box.querySelectorAll('[data-compare-tab]').map(tab => tab.getAttribute('tabindex')), ['-1', '-1', '0']);
+  assert.equal(page.run('compareTab'), 'changes');
+  assert.deepEqual(box.querySelectorAll('[data-compare-tab]').map(tab => tab.getAttribute('tabindex')), ['-1', '-1', '-1', '0']);
 });
 
 test('a button that goes away once used leaves the focus on a control beside it', () => {

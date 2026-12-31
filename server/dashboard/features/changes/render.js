@@ -133,22 +133,45 @@ function previewSideHtml(label, side) {
 /** @param {Pick<ChangesFileDiff, 'before' | 'after'>} options */
 const binaryHtml = ({ before, after }) => `<div class="chg-preview" tabindex="0">${before ? previewSideHtml(TEXT.changes.before, before) : ''}${after ? previewSideHtml(TEXT.changes.after, after) : ''}</div>`;
 
+/** @param {string} message */
+const diffNoteHtml = message => `<p class="chg-empty muted">${escapeHtml(message)}</p>`;
+
+// the lines of a diff, coloured
+/**
+ * @param {string} filePath
+ * @param {ChangesHunk[]} [hunks]
+ */
+function diffCodeHtml(filePath, hunks = []) {
+  const extension = codeLanguageOfFile(filePath), language = extension === 'json' ? 'js' : extension;
+  return hunks.map(hunk => hunkHtml(hunk, language)).join('');
+}
+
+// a file's diff that was read, or why there are no lines. codeHtml: its lines (diffCodeHtml); focusKey: where the page
+// has more than one diff
+/**
+ * @param {ChangesFile} file
+ * @param {ChangesFileDiff} data
+ * @param {string} codeHtml
+ * @param {string} [focusKey]
+ */
+function fileDiffHtml(file, data, codeHtml, focusKey) {
+  const text = TEXT.changes;
+  if (data.note === 'secret') return diffNoteHtml(text.secretTitle);
+  if (data.note === 'binary') return binaryHtml(data);
+  if (!codeHtml) return diffNoteHtml(file.status === 'renamed' ? text.onlyRenamed : text.noLines);
+  return `<div class="chg-code" tabindex="0"${focusKey ? ` data-focus-key="${escapeHtml('code:' + focusKey)}"` : ''}><div class="chg-lines">${codeHtml}</div></div>${data.cut ? `<p class="chg-note muted">${escapeHtml(text.diffCut)}</p>` : ''}`;
+}
+
 /**
  * @param {string} sessionId
  * @param {ShownChange} shown
  */
 function changesDiffHtml(sessionId, shown) {
   const text = TEXT.changes, { file, group } = shown;
-  /** @param {string} message */
-  const note = message => `<p class="chg-empty muted">${escapeHtml(message)}</p>`;
-  if (file.secret) return note(text.secretTitle);
-  if (changesDiff.file !== changesFileKey(sessionId, group.id, file.path)) return note(text.readingDiff);
-  if (!changesDiff.data) return note(text.cantRead(changesDiff.error));
-  if (changesDiff.data.note === 'binary') return binaryHtml(changesDiff.data);
-  const { hunks = [], cut } = changesDiff.data;
-  if (!hunks.length) return note(file.status === 'renamed' ? text.onlyRenamed : text.noLines);
-  const extension = codeLanguageOfFile(file.path), language = extension === 'json' ? 'js' : extension;
-  return `<div class="chg-code" tabindex="0"><div class="chg-lines">${hunks.map(hunk => hunkHtml(hunk, language)).join('')}</div></div>${cut ? `<p class="chg-note muted">${escapeHtml(text.diffCut)}</p>` : ''}`;
+  if (file.secret) return diffNoteHtml(text.secretTitle);
+  if (changesDiff.file !== changesFileKey(sessionId, group.id, file.path)) return diffNoteHtml(text.readingDiff);
+  if (!changesDiff.data) return diffNoteHtml(text.cantRead(changesDiff.error));
+  return fileDiffHtml(file, changesDiff.data, diffCodeHtml(file.path, changesDiff.data.hunks));
 }
 
 // the turn a file comes from, as a link to Route at the call that changed the file; "likely" when the log does not say

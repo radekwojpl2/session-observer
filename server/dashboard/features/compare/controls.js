@@ -64,6 +64,7 @@ function clearComparison() {
   compareOpenFiles.clear();
   compareAllTurnsShown = false;
   compareAllFilesShown = false;
+  closeComparedChanges();
   clearCompared();
 }
 
@@ -211,6 +212,20 @@ function setCompactCards(head, isCompact) {
   head.style.marginBottom = isCompact ? measuredCards.saved + 'px' : '';
 }
 
+// the Changes tab: a file opens to its diffs, a commit's diff folds, and the two sessions shown; false for another click
+/** @param {MouseEvent} event */
+function handleComparedChangesClick(event) {
+  const file = closestTo(event, '[data-compare-change]'), diff = closestTo(event, '[data-compare-diff]'), pair = closestTo(event, '[data-compare-pair]');
+  if (file) {
+    const path = dataOf(file, 'compareChange');
+    if (!compareOpenChanges.delete(path)) compareOpenChanges.add(path);
+  } else if (diff) compareDiffsOpen.set(dataOf(diff, 'compareDiff'), diff.getAttribute('aria-expanded') !== 'true');
+  else if (pair) compareDiffPair = dataOf(pair, 'comparePair').split(' ');
+  else if (closestTo(event, '[data-compare-all-commits]')) compareAllCommitsShown = true;
+  else return false;
+  return true;
+}
+
 function initCompareControls() {
   viewBox().addEventListener('scroll', event => { if (targetOf(event, Element)?.classList.contains('cmp')) keepCompareCardsPinned(); }, true);
   loadCompareSelection();
@@ -228,6 +243,7 @@ function initCompareControls() {
       if (!compareOpenFiles.delete(dataOf(file, 'compareFile'))) compareOpenFiles.add(dataOf(file, 'compareFile'));
       return markViewDirty();
     }
+    if (handleComparedChangesClick(event)) return markViewDirty();
     if (closestTo(event, '[data-compare-clear]')) return clearComparison();
     const remove = closestTo(event, '[data-compare-remove]');
     if (remove) return uncompareSession(dataOf(remove, 'compareRemove'));

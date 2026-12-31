@@ -153,7 +153,7 @@ How it works, with diagrams: [changes.md](changes.md).
 | --- | --- | --- |
 | 1 | Sessions | Up to 3 sessions, from any agent. |
 | 2 | Baseline | Session A. The other sessions are compared with it. |
-| 3 | Tabs | Summary, answers and steps. |
+| 3 | Tabs | Summary, answers, steps and changes. |
 | 4 | Amber edge | A setting that is not the same as in A. |
 | 5 | Change from A | Green is better. Red is worse. When the first prompts differ, the changes are grey and no value is "best". |
 | 6 | Numbers | The outcome, the working time, the cost and the times it needed you come first. The other rows are in groups: time, work, problems, context, tokens, files. |
@@ -165,6 +165,8 @@ In **Steps**, each row is a turn: its prompt, its numbers, its route, and a word
 In **Numbers**, the Context group also shows what fills each session's context: the tokens at the last model step, a bar with one scale for all sessions, and a row for each category of the [Context](#context) view. The total is measured and the categories are estimates, so no value is better or worse. **n/a** is a category that the transcript does not have. Click a value to open the Context view of that session; Back returns to the same place. The data is read once. When a session continues, **Refresh** reads it again.
 
 **Left behind** shows what each session left: programs that still run, the scratchpad, worktrees and untracked files. Less is better, but only when the first prompts are the same. While the agent of a session runs, its programs show **agent open**. Click a value to open the Overview of that session, which has the paths and the programs. Compare deletes and stops nothing.
+
+In **Changes**, the numbers come from git, so they include the files that shell commands changed: commits, files, lines, and files not committed. Files are matched by their path in the repository, so two worktrees of one repository line up. Files that all sessions changed come first. Click a file to see its diff in each session, side by side, one diff for each commit. When three diffs do not fit, a switch picks two sessions. The page reads git only while this tab is open.
 
 A word marks each session's longest turn and its most expensive turn. When a turn has steps without a price, no other turn is marked as the most expensive. **Next failure** opens the next failed step of any session, with its error first.
 

@@ -164,7 +164,7 @@ TRANSLATIONS.de = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Übersicht', answers: 'Antworten', steps: 'Schritte' },
+      tabs: { summary: 'Übersicht', answers: 'Antworten', steps: 'Schritte', changes: 'Änderungen' },
       answersTitle: 'Antworten', answersHint: 'was das Modell auf jeden Prompt geantwortet hat, nebeneinander', noReply: 'Keine Antwort in dieser Runde.',
       stillWorking: 'Arbeitet noch…', cutShort: 'Das Log speichert die Antwort nur bis hier.', readFull: 'Vollständig im Kontext lesen',
       clearAll: 'Alle entfernen', clearAllTitle: 'Alle Sitzungen aus dem Vergleich nehmen: A, B und C auf einmal',
@@ -192,6 +192,7 @@ TRANSLATIONS.de = (() => {
       contextTokens: 'Tokens im Kontext', contextFill: 'Was ihn füllt (geschätzt)', contextFillTitle: 'Die Summe ist beim letzten Modellschritt gemessen. Die Teile sind aus ihrem Text geschätzt, und Nachrichten ist der Rest.', withPrompt: 'mit System-Prompt und Tools', noTranscript: 'Das Transkript dieser Sitzung ist nicht auf diesem Rechner', noModelStep: 'Noch kein Modellschritt', notInTranscript: 'Das Transkript enthält es nicht', openContext: 'Die Kontext-Ansicht dieser Sitzung öffnen', sourceFailed: error => `Konnte nicht gelesen werden: ${error}`, refresh: 'Aktualisieren', refreshTitle: 'Die Sitzung lief weiter, nachdem dies gelesen wurde. Erneut lesen',
       leftPrograms: 'Programme, die noch laufen', leftUntracked: 'Nicht versionierte Dateien', nothingLeft: 'Nichts zurückgelassen.', openOverview: 'Die Übersicht dieser Sitzung öffnen',
       differences: 'Unterschiede', differencesHint: 'die größten Änderungen gegenüber A · Klick führt zur Zeile', noDifferences: 'Kein großer Unterschied in den Zahlen.',
+      gitChanges: 'Git-Änderungen', gitChangesHint: 'aus git: auch was Shell-Befehle geändert haben · mehr oder weniger ist weder besser noch schlechter', commits: 'Commits', noCommits: 'Keine Commits.', showAllCommits: 'Alle Commits zeigen', filesChanged: 'Geänderte Dateien', filesChangedHint: 'Klick auf eine Datei zeigt ihren Diff in jeder Sitzung', diffPair: 'Die zwei gezeigten Sitzungen', openChanges: 'Die Änderungen dieser Sitzung öffnen',
       notRecorded: 'k. A.', notRecordedTitle: 'Dieser Agent zeichnet das nicht auf',
       live: 'läuft', liveTitle: 'Läuft noch: die Zahlen ändern sich noch', liveNote: 'Eine Sitzung hier läuft noch. Ihre Zahlen ändern sich noch: besser warten, bis sie fertig ist, bevor Schlüsse gezogen werden.',
       anyValue: 'alle', filterFolder: 'Ordner', filterAgent: 'Agent', filterModel: 'Modell', sameFolder: 'Gleicher Ordner wie A', otherFolders: 'Andere Ordner', noneMatch: 'Keine Sitzung passt zu diesen Filtern.',

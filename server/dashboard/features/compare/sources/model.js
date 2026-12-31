@@ -1,10 +1,11 @@
 'use strict';
 // Session Observer dashboard — Compare, what it reads beside the events: a source is one answer of the server for each
-// compared session (what fills its context, what it left behind). It is read when it is first drawn, so only while its tab shows, and not on
+// compared session (what fills its context, what it left behind, what
+// git has of it). It is read when it is first drawn, so only while its tab shows, and not on
 // each event: once the session went on, its values stay and a Refresh button reads them again. One session's failure
 // leaves the others as they are.
 /** @type {CompareSources} */
-const compareSources = { context: new Map(), left: new Map(), programs: new Map() };
+const compareSources = { context: new Map(), left: new Map(), programs: new Map(), changes: new Map() };
 
 let contextRead = Promise.resolve(); // one context at a time: the server sends the whole conversation
 /** @type {CompareSourceReads} */
@@ -16,6 +17,7 @@ const COMPARE_SOURCE_READS = {
   },
   left: session => answerOrThrow('GET /api/sessions/<id>/left-behind', { id: session.id }),
   programs: session => answerOrThrow('GET /api/sessions/<id>/processes', { id: session.id }),
+  changes: session => answerOrThrow('GET /api/changes', { session: session.id }).then(comparedChangesOf),
 };
 
 // reads it, also again (Retry, Refresh): the values it has stay until the new ones come
@@ -51,7 +53,8 @@ const isCompareSourceOld = (source, session) => !source.loading && source.data !
 // Retry and Refresh: what could not be read of the session, or was read before it went on
 /** @param {DashboardSession} session */
 function readCompareSourcesAgain(session) {
-  for (const name of /** @type {const} */ (['context', 'left', 'programs'])) {
+  dropFailedDiffs(session.id);
+  for (const name of /** @type {const} */ (['context', 'left', 'programs', 'changes'])) {
     const source = compareSources[name].get(session.id);
     if (source && (source.error !== null || isCompareSourceOld(source, session))) readCompareSource(name, session);
   }
@@ -59,6 +62,7 @@ function readCompareSourcesAgain(session) {
 
 // the server is back: what could not be read is asked for again when it is drawn
 function retryCompareSources() {
+  dropFailedDiffs();
   for (const entries of Object.values(compareSources)) {
     for (const [id, source] of entries) if (source.error !== null) entries.delete(id);
   }
@@ -66,5 +70,6 @@ function retryCompareSources() {
 
 // another server process, or a cleared log
 function forgetCompareSources() {
+  compareDiffs.clear();
   for (const entries of Object.values(compareSources)) entries.clear();
 }

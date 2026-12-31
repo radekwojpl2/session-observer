@@ -3,6 +3,7 @@ interface CompareSourceData {
   context: ComparedContext;
   left: LeftBehind; // on disk
   programs: SessionPrograms;
+  changes: ComparedChanges;
 }
 type CompareSourceName = keyof CompareSourceData;
 

@@ -164,7 +164,7 @@ TRANSLATIONS.fr = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Résumé', answers: 'Réponses', steps: 'Étapes' },
+      tabs: { summary: 'Résumé', answers: 'Réponses', steps: 'Étapes', changes: 'Modifications' },
       answersTitle: 'Réponses', answersHint: 'ce que le modèle a répondu à chaque prompt, côte à côte', noReply: 'Pas de réponse dans ce tour.',
       stillWorking: 'Toujours en cours…', cutShort: 'Le journal ne garde la réponse que jusqu’ici.', readFull: 'La lire en entier dans Contexte',
       clearAll: 'Tout retirer', clearAllTitle: 'Retirer toutes les sessions de la comparaison : A, B et C d’un coup',
@@ -192,6 +192,7 @@ TRANSLATIONS.fr = (() => {
       contextTokens: 'Jetons en contexte', contextFill: 'Ce qui le remplit (est.)', contextFillTitle: 'Le total est mesuré à la dernière étape du modèle. Les parties sont estimées d’après leur texte, et Messages est le reste.', withPrompt: 'avec le prompt système et les outils', noTranscript: 'La transcription de cette session n’est pas sur cette machine', noModelStep: 'Aucune étape du modèle pour l’instant', notInTranscript: 'La transcription ne le contient pas', openContext: 'Ouvrir la vue Contexte de cette session', sourceFailed: error => `Lecture impossible : ${error}`, refresh: 'Actualiser', refreshTitle: 'La session a continué après cette lecture. Relire',
       leftPrograms: 'Programmes encore actifs', leftUntracked: 'Fichiers non suivis', nothingLeft: 'Rien n’est resté.', openOverview: 'Ouvrir la vue d’ensemble de cette session',
       differences: 'Différences', differencesHint: 'les plus grands écarts avec A · cliquez pour aller à la ligne', noDifferences: 'Aucun grand écart dans les chiffres.',
+      gitChanges: 'Modifications git', gitChangesHint: 'depuis git : aussi ce que les commandes shell ont modifié · plus ou moins n’est ni mieux ni pire', commits: 'Commits', noCommits: 'Aucun commit.', showAllCommits: 'Afficher tous les commits', filesChanged: 'Fichiers modifiés', filesChangedHint: 'cliquez sur un fichier pour voir son diff dans chaque session', diffPair: 'Les deux sessions affichées', openChanges: 'Ouvrir les modifications de cette session',
       notRecorded: 'n/d', notRecordedTitle: "Cet agent ne l'enregistre pas",
       live: 'en cours', liveTitle: 'Toujours en cours : ses chiffres vont changer', liveNote: 'Une session ici est toujours en cours. Ses chiffres vont changer : mieux vaut attendre la fin avant de conclure.',
       anyValue: 'tous', filterFolder: 'Dossier', filterAgent: 'Agent', filterModel: 'Modèle', sameFolder: 'Même dossier que A', otherFolders: 'Autres dossiers', noneMatch: 'Aucune session ne correspond à ces filtres.',

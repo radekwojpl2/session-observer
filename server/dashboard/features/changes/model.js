@@ -135,6 +135,13 @@ const isChangesGroupOpen = (sessionId, group, shown) => changesGroupsOpen.get(`$
  */
 const setChangesGroupOpen = (sessionId, groupId, open) => changesGroupsOpen.set(`${sessionId} ${groupId}`, open);
 
+// where a diff is: in a commit, in the session's folder (no name), or in another worktree
+/**
+ * @param {ChangesGroup} group
+ * @returns {Record<string, string>}
+ */
+const changesDiffPlace = ({ id, commit, folder }) => (commit ? { commit: id } : id === NOT_COMMITTED || !folder ? {} : { worktree: folder });
+
 // reads the diff of the file shown, when it is another one, or one not committed whose list was read again
 /**
  * @param {string} sessionId
@@ -152,10 +159,7 @@ function refreshChangesDiff(sessionId, shown) {
   /** @param {Partial<ChangesDiff>} fields */
   const loaded = fields => Object.assign(changesDiff, { file, listAt, stamp, readCount: changesDiff.readCount + 1, ...fields });
   changesDiff.loading = true;
-  const { id, commit, folder } = shown.group;
-  /** @type {Record<string, string>} */
-  const from = commit ? { commit: id } : id === NOT_COMMITTED ? {} : { worktree: /** @type {string} */ (folder) };
-  answerOrThrow('GET /api/changes/diff', { session: sessionId, file: shown.file.path, ...from })
+  answerOrThrow('GET /api/changes/diff', { session: sessionId, file: shown.file.path, ...changesDiffPlace(shown.group) })
     .then(data => loaded({ data, error: null }), error => loaded({ data: null, error: String(error.message || error) }))
     .finally(() => { changesDiff.loading = false; viewNeedsDrawing = true; });
 }

@@ -166,7 +166,7 @@ TRANSLATIONS.pl = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Podsumowanie', answers: 'Odpowiedzi', steps: 'Kroki' },
+      tabs: { summary: 'Podsumowanie', answers: 'Odpowiedzi', steps: 'Kroki', changes: 'Zmiany' },
       answersTitle: 'Odpowiedzi', answersHint: 'co model odpowiedział na każdy prompt, obok siebie', noReply: 'Brak odpowiedzi w tej turze.',
       stillWorking: 'Nadal pracuje…', cutShort: 'Log przechowuje odpowiedź tylko do tego miejsca.', readFull: 'Przeczytaj całość w Kontekście',
       clearAll: 'Wyczyść wszystkie', clearAllTitle: 'Usuń wszystkie sesje z porównania: A, B i C naraz',
@@ -194,6 +194,7 @@ TRANSLATIONS.pl = (() => {
       contextTokens: 'Tokeny w kontekście', contextFill: 'Co go wypełnia (szac.)', contextFillTitle: 'Suma jest zmierzona przy ostatnim kroku modelu. Części są szacowane z ich tekstu, a Wiadomości to reszta.', withPrompt: 'z promptem systemowym i narzędziami', noTranscript: 'Transkryptu tej sesji nie ma na tym komputerze', noModelStep: 'Nie ma jeszcze kroku modelu', notInTranscript: 'Transkrypt tego nie zawiera', openContext: 'Otwórz widok Kontekst tej sesji', sourceFailed: error => `Nie udało się odczytać: ${error}`, refresh: 'Odśwież', refreshTitle: 'Sesja trwała dalej po tym odczycie. Odczytaj ponownie',
       leftPrograms: 'Programy, które nadal działają', leftUntracked: 'Nieśledzone pliki', nothingLeft: 'Nic nie zostało.', openOverview: 'Otwórz przegląd tej sesji',
       differences: 'Różnice', differencesHint: 'największe zmiany względem A · kliknij, aby przejść do wiersza', noDifferences: 'W liczbach nie ma dużych różnic.',
+      gitChanges: 'Zmiany w git', gitChangesHint: 'z git: także to, co zmieniły polecenia powłoki · więcej lub mniej nie znaczy lepiej lub gorzej', commits: 'Commity', noCommits: 'Brak commitów.', showAllCommits: 'Pokaż wszystkie commity', filesChanged: 'Zmienione pliki', filesChangedHint: 'kliknij plik, aby zobaczyć jego diff w każdej sesji', diffPair: 'Dwie pokazywane sesje', openChanges: 'Otwórz zmiany tej sesji',
       notRecorded: 'n/d', notRecordedTitle: 'Ten agent tego nie zapisuje',
       live: 'w toku', liveTitle: 'Nadal działa: jej liczby się zmienią', liveNote: 'Jedna z tych sesji nadal działa. Jej liczby się zmienią, więc lepiej poczekać na jej koniec, zanim wyciągnie się wnioski.',
       anyValue: 'dowolny', filterFolder: 'Folder', filterAgent: 'Agent', filterModel: 'Model', sameFolder: 'Ten sam folder co A', otherFolders: 'Inne foldery', noneMatch: 'Żadna sesja nie pasuje do tych filtrów.',

@@ -1,7 +1,7 @@
 'use strict';
 // Session Observer dashboard — Compare, the view: the sessions in columns (A, the baseline, then B and C), then one of
-// three tabs: Summary (their setup, their numbers against the baseline, what their tools worked with, the files they
-// edited), Answers (what the model replied to each turn) and Steps (turn by turn, every step).
+// four tabs: Summary (their setup, their numbers against the baseline, what their tools worked with, the files they
+// edited), Answers (what the model replied to each turn), Steps (turn by turn, every step) and Changes (compare/changes).
 const COMPARE_FILES_MAX = 20;
 const COMPARE_TURNS_MAX = 20;
 const COMPARE_NAME_MAX = 90;
@@ -82,13 +82,10 @@ function compareHeadingHtml(sessions, measures, below = '') {
   // every chosen session out in one go (one still loading counts too)
   const clear = compareIds.length
     ? `<button type="button" class="cmp-clear vglass" data-compare-clear data-focus-key="clear" data-focus-next="wide" title="${escapeHtml(words.clearAllTitle)}">${escapeHtml(words.clearAll)}</button>` : '';
-  // only the rows that differ (in Numbers): a switch
-  const differencesOnly = sessions.length > 1 && compareTab === 'summary'
-    ? `<button type="button" class="cmp-switch vglass" role="switch" data-compare-diff-only aria-checked="${compareDifferencesOnly}"><span class="cmp-switch-track"><i></i></span>${escapeHtml(words.differencesOnly)}</button>` : '';
   const tabs = sessions.length ? compareTabsHtml() : '';
   kind += compareMissingSessionsHtml();
   return `<header class="vhead cmp-head"><div class="vhead-main"><h2 class="vhead-title">${escapeHtml(TEXT.views.compare)}</h2></div>`
-    + `<div class="vhead-tools">${tabs}${differencesOnly}${wide}${clear}</div><div class="vhead-sub">${escapeHtml(words.lead)}</div>${kind}${below}</header>`;
+    + `<div class="vhead-tools">${tabs}${wide}${clear}</div><div class="vhead-sub">${escapeHtml(words.lead)}</div>${kind}${below}</header>`;
 }
 
 // the chosen sessions that are not loaded (an old link, an older day): which, and what to do about each
@@ -240,6 +237,11 @@ const compareRowHtml = ({ key, labelHtml, title, className = '', values, classNa
  */
 const shownCompareRows = (rows, sessions) => (compareDifferencesOnly && sessions.length > 1 ? rows.filter(row => !row.isSame) : rows);
 
+// only the rows that differ, in Numbers and in Left behind: a switch, at the title of Numbers
+/** @param {DashboardSession[]} sessions */
+const differencesOnlyHtml = sessions => (sessions.length < 2 ? ''
+  : `<button type="button" class="cmp-switch" role="switch" data-compare-diff-only data-focus-key="diff-only" aria-checked="${compareDifferencesOnly}"><span class="cmp-switch-track"><i></i></span>${escapeHtml(TEXT.compare.differencesOnly)}</button>`);
+
 // beside the title of a tile of rows: what the changes say, and how many rows are hidden
 /**
  * @param {DashboardSession[]} sessions
@@ -280,7 +282,7 @@ function compareNumbersHtml(sessions, measures) {
     const title = row.group === shown[rowIndex - 1]?.group ? undefined : titles.get(row.group);
     return (title ? `<div class="cmp-group">${escapeHtml(title)}</div>` : '') + compareRowHtml(row);
   }).join('');
-  return compareCardHtml(escapeHtml(words.numbers), compareScoreHintHtml(sessions, measures, rows.length - shown.length), compareGridHtml(sessions.length, body));
+  return compareCardHtml(escapeHtml(words.numbers), compareScoreHintHtml(sessions, measures, rows.length - shown.length) + differencesOnlyHtml(sessions), compareGridHtml(sessions.length, body));
 }
 
 // each tool's calls per session, and how many of them failed (n/a for an agent that does not report failed calls)
@@ -344,7 +346,7 @@ function compareAnswersHtml(sessions, measures) {
   return compareCardHtml(escapeHtml(words.answersTitle), escapeHtml(words.answersHint) + more, compareGridHtml(sessions.length, head + rows), 'turns');
 }
 
-// Summary, Answers or Steps: what Compare shows under the sessions. Tab goes to the one shown, the arrows change it
+// Summary, Answers, Steps or Changes: what Compare shows under the sessions. Tab goes to the one shown, the arrows change it
 function compareTabsHtml() {
   return `<div class="vseg cmp-tabs" role="tablist" aria-label="${escapeHtml(TEXT.views.compare)}">${COMPARE_TABS.map(tab => `<button type="button" role="tab" id="compare-tab-${tab}" aria-controls="compare-panel" tabindex="${tab === compareTab ? 0 : -1}" aria-selected="${tab === compareTab}" class="${tab === compareTab ? 'cur' : ''}" data-compare-tab="${tab}">${escapeHtml(/** @type {Record<string, string>} */ (TEXT.compare.tabs)[tab])}</button>`).join('')}</div>`;
 }
@@ -416,6 +418,21 @@ function compareFileRowHtml(row, measures) {
   return name + row.by.map(how => compareValueHtml(touchHtml(how), 'cmp-c')).join('') + edits;
 }
 
+// "In every session · 4", over the files of a group; '' when they are not grouped
+/** @param {ComparedFileGroup} group */
+function compareFileGroupHtml({ id, only = 0, rows }) {
+  const words = TEXT.compare;
+  if (id === 'all') return '';
+  const title = id === 'every' ? words.filesInEvery : id === 'some' ? words.filesInSome : words.filesOnlyIn(COMPARE_LETTERS[only]);
+  return `<div class="cmp-group">${id === 'only' ? compareLetterHtml(only) + ' ' : ''}${escapeHtml(title)} · ${rows.length}</div>`;
+}
+
+/**
+ * @param {number} count
+ * @param {number} shown
+ */
+const moreFilesHtml = (count, shown) => (count > shown ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files data-focus-key="all-files" data-focus-next="files">${escapeHtml(TEXT.compare.showAllFiles(count))}</button>` : '');
+
 /**
  * @param {DashboardSession[]} sessions
  * @param {Measures} measures
@@ -428,12 +445,9 @@ function compareFilesHtml(sessions, measures) {
   const shown = compareAllFilesShown ? rows : rows.slice(0, COMPARE_FILES_MAX);
   /** @type {ComparedFileGroup[]} */
   const groups = sessions.length > 1 ? comparedFileGroups(shown, sessions.length) : [{ id: 'all', rows: shown }];
-  /** @param {ComparedFileGroup} group */
-  const groupTitle = group => (group.id === 'every' ? words.filesInEvery : group.id === 'some' ? words.filesInSome : group.id === 'only' ? words.filesOnlyIn(COMPARE_LETTERS[/** @type {number} */ (group.only)]) : '');
-  const body = groups.map(group => (groupTitle(group) ? `<div class="cmp-group">${group.id === 'only' ? compareLetterHtml(/** @type {number} */ (group.only)) + ' ' : ''}${escapeHtml(groupTitle(group))} · ${group.rows.length}</div>` : '')
+  const body = groups.map(group => compareFileGroupHtml(group)
     + group.rows.map(row => compareFileRowHtml(row, measures)).join('')).join('');
-  const more = rows.length > shown.length ? `<span class="grow"></span><button type="button" class="cmp-mini" data-compare-all-files data-focus-key="all-files" data-focus-next="files">${escapeHtml(words.showAllFiles(rows.length))}</button>` : '';
-  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + more, compareGridHtml(sessions.length, head + body), 'files');
+  return compareCardHtml(escapeHtml(words.files), escapeHtml(words.filesHint(edited, rows.length - edited, inEvery)) + moreFilesHtml(rows.length, shown.length), compareGridHtml(sessions.length, head + body), 'files');
 }
 
 // a turn's route in short: a mark per model step (◇), tool call (●) and subagent start (■) in order, coloured by its
@@ -657,6 +671,7 @@ function compareViewHtml() {
   const addAnother = sessions.length === 1 ? `<p class="muted cmp-another">${escapeHtml(TEXT.compare.addAnother)}</p>` : '';
   const shown = compareTab === 'answers' ? compareAnswersHtml(sessions, measures)
     : compareTab === 'steps' ? compareTurnsHtml(sessions, measures)
+    : compareTab === 'changes' ? compareChangesHtml(sessions)
       : compareDifferencesHtml(sessions, measures) + compareSetupHtml(sessions, measures) + compareNumbersHtml(sessions, measures) + compareLeftHtml(sessions, measures) + compareToolMixHtml(sessions, measures) + compareToolsHtml(sessions, measures) + compareFilesHtml(sessions, measures);
   // the sessions' cards sit at the foot of the header, and stay at the top while the rest scrolls under them, so every
   // value can be told whose it is (compare/controls.js keeps the header's top above them)

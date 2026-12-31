@@ -162,7 +162,7 @@ TRANSLATIONS.ja = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: '概要', answers: '回答', steps: 'ステップ' },
+      tabs: { summary: '概要', answers: '回答', steps: 'ステップ', changes: '変更' },
       answersTitle: '回答', answersHint: '各プロンプトへのモデルの回答を並べて表示', noReply: 'このターンには回答がありません。',
       stillWorking: '作業中…', cutShort: 'ログにはここまでしか回答が保存されていません。', readFull: 'コンテキストで全文を読む',
       clearAll: 'すべて解除', clearAllTitle: 'すべてのセッションを比較から外します（A・B・C をまとめて）',
@@ -190,6 +190,7 @@ TRANSLATIONS.ja = (() => {
       contextTokens: 'コンテキストのトークン', contextFill: '内訳（推定）', contextFillTitle: '合計は最後のモデルステップで実測した値です。各部分はテキストからの推定で、メッセージは残りです。', withPrompt: 'システムプロンプトとツールを含む', noTranscript: 'このセッションのトランスクリプトはこのマシンにありません', noModelStep: 'モデルステップはまだありません', notInTranscript: 'トランスクリプトに記録されていません', openContext: 'このセッションのコンテキストビューを開く', sourceFailed: error => `読み取れませんでした: ${error}`, refresh: '更新', refreshTitle: '読み取り後にセッションが進みました。もう一度読み取ります',
       leftPrograms: '残って動作中のプログラム', leftUntracked: '未追跡のファイル', nothingLeft: '残されたものはありません。', openOverview: 'このセッションの概要を開く',
       differences: '違い', differencesHint: 'A からの大きな変化 · クリックでその行へ移動', noDifferences: '数値に大きな違いはありません。',
+      gitChanges: 'git の変更', gitChangesHint: 'git から: シェルコマンドによる変更も含む · 多い少ないは良し悪しではありません', commits: 'コミット', noCommits: 'コミットはありません。', showAllCommits: 'すべてのコミットを表示', filesChanged: '変更されたファイル', filesChangedHint: 'ファイルをクリックすると各セッションの差分を表示', diffPair: '表示する 2 つのセッション', openChanges: 'このセッションの変更を開く',
       notRecorded: 'n/a', notRecordedTitle: 'このエージェントは記録しません',
       live: '実行中', liveTitle: 'まだ実行中: 数値は変わります', liveNote: 'まだ実行中のセッションがあります。数値は変わるので、結論を出すのは終わってからにしましょう。',
       anyValue: 'すべて', filterFolder: 'フォルダー', filterAgent: 'エージェント', filterModel: 'モデル', sameFolder: 'A と同じフォルダー', otherFolders: 'ほかのフォルダー', noneMatch: 'この条件に合うセッションはありません。',

@@ -167,7 +167,7 @@ const ENGLISH_TEXT = (() => {
     },
     // the Compare view (features/compare)
     compare: {
-      tabs: { summary: 'Summary', answers: 'Answers', steps: 'Steps' },
+      tabs: { summary: 'Summary', answers: 'Answers', steps: 'Steps', changes: 'Changes' },
       answersTitle: 'Answers', answersHint: 'what the model replied to each prompt, side by side', noReply: 'No reply in this turn.',
       stillWorking: 'Still working…', cutShort: 'The log keeps the reply only up to here.', readFull: 'Read it in full in Context',
       clearAll: 'Clear all', clearAllTitle: 'Take every session out of the comparison: A, B and C at once',
@@ -195,6 +195,7 @@ const ENGLISH_TEXT = (() => {
       contextTokens: 'Tokens in context', contextFill: 'What fills it (est.)', contextFillTitle: 'The total is measured at the last model step. The parts are estimated from their text, and Messages is the rest.', withPrompt: 'with the system prompt and tools', noTranscript: 'The transcript of this session is not on this machine', noModelStep: 'No model step yet', notInTranscript: 'The transcript does not have it', openContext: 'Open the Context view of this session', sourceFailed: error => `Could not read it: ${error}`, refresh: 'Refresh', refreshTitle: 'The session went on after this was read. Read it again',
       leftPrograms: 'Programs left running', leftUntracked: 'Untracked files', nothingLeft: 'Nothing left behind.', openOverview: 'Open the Overview of this session',
       differences: 'Differences', differencesHint: 'the largest changes from A · click one to go to its row', noDifferences: 'No large difference in the numbers.',
+      gitChanges: 'Git changes', gitChangesHint: 'from git: also what shell commands changed · more or fewer is not better or worse', commits: 'Commits', noCommits: 'No commits.', showAllCommits: 'Show all commits', filesChanged: 'Files changed', filesChangedHint: 'click a file to see its diff in each session', diffPair: 'The two sessions to show', openChanges: 'Open the Changes of this session',
       notRecorded: 'n/a', notRecordedTitle: 'This agent does not record it',
       live: 'in progress', liveTitle: 'Still running: its numbers will change', liveNote: 'A session here is still running. Its numbers will change, so wait for it to finish before drawing conclusions.',
       anyValue: 'any', filterFolder: 'Folder', filterAgent: 'Agent', filterModel: 'Model', sameFolder: 'Same folder as A', otherFolders: 'Other folders', noneMatch: 'No session matches these filters.',
