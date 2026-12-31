@@ -11,6 +11,7 @@ const { isRecord, list, num, record, str } = require('../../building-blocks/json
 const { CONTEXT_WINDOW } = require('../../building-blocks/config');
 const { ONE_MILLION_WINDOW, contextTokensOf, hasOneMillionWindow } = require('../../building-blocks/token-usage');
 const { endWaitsFromTranscript, dropSubagentCall, noteContextThresholds, setAgentTitle } = require('../kit/sessions');
+const { noteReachedLimit } = require('./limits');
 
 const MODEL_TEXT_MAX = 2000; // characters kept of one text / thinking block
 const INTERRUPTED = '[Request interrupted by user'; // the line Claude Code writes when you interrupt or refuse a call
@@ -157,6 +158,7 @@ function readSessionFileRow(session, line, isSubagentFile, read) {
     if (!isSubagentFile) setAgentTitle(session, row.aiTitle);
     return;
   }
+  noteReachedLimit(row); // (a subagent's too, and from before the log: the limits are the account's)
   const message = record(row.message), { usage } = message;
   // (row.type: a transcript also holds copies of the requests sent, whose messages must not count again)
   if (message.role === 'user' && row.type === 'user') readUserRow(session, row, message, isSubagentFile, read);

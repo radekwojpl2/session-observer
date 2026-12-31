@@ -70,7 +70,7 @@ flowchart TB
 | Folder | Holds |
 | --- | --- |
 | `scripts/hook.js` | Writes each agent event to the log. Always exits 0. |
-| `scripts/cli.js` | `npx session-observer install`, `update`. Ships alone in the npm package. |
+| `scripts/cli.js` | `npx session-observer install`, `update`, `statusline`. Ships alone in the npm package. |
 | `server/lib/building-blocks/` | Shared code. Never uses a feature. |
 | `server/lib/features/` | Server functions, one folder each. |
 | `server/lib/agents/` | One folder for each agent. |

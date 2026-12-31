@@ -36,6 +36,15 @@ npx session-observer@latest update
 
 This updates Session Observer for every agent it is installed for, and restarts the dashboard on the newest version.
 
+## Usage limits of Claude Code
+
+```sh
+npx session-observer@latest statusline            # record the limits that Claude Code gives its status line
+npx session-observer@latest statusline --remove   # take it out again
+```
+
+This shows the change to `statusLine` in your Claude Code `settings.json` and asks first. Your own status line stays.
+
 ## Dev builds
 
 To test features before their release, use the dev channel. A dev build has `main` and the pull requests with the
