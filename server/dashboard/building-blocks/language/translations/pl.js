@@ -343,7 +343,7 @@ TRANSLATIONS.pl = (() => {
     gitWork: { noBranch: 'bez gałęzi', openTurn: 'kliknij, aby otworzyć turę, w której powstał' },
     limits: { // features/limits
       lead: 'Ile ze swoich limitów użycia zużył każdy agent, według jego ostatniego odczytu. Dwóch agentów może używać tego samego konta: nie sumuj ich limitów.',
-      names: { '5h': '5 godzin', '7d': 'Tydzień', month: 'Miesiąc', spend: 'Limit wydatków' },
+      names: { '5h': '5 godzin', '7d': 'Tydzień', month: 'Miesiąc', spend: 'Limit wydatków', usage: 'Limit użycia' },
       used: p => `zużyto ${p}`, reached: 'Osiągnięty', resetsIn: x => `reset za ${x}`, wasReset: 'zresetowany', notCurrent: 'Nieaktualne',
       newValueLater: 'Nowa wartość pojawi się, gdy agent znowu zacznie pracować.', na: 'b.d.', noPercent: 'Agent nie podał, ile zużyto.',
       read: (ago, source) => `odczyt ${ago} ${source}`,

@@ -339,7 +339,7 @@ TRANSLATIONS.ja = (() => {
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
     limits: { // features/limits
       lead: '各エージェントが最後に報告した、使用量上限の使用率です。2 つのエージェントが同じアカウントを使うことがあるため、合計しないでください。',
-      names: { '5h': '5 時間', '7d': '週', month: '月', spend: '支出上限' },
+      names: { '5h': '5 時間', '7d': '週', month: '月', spend: '支出上限', usage: '使用量上限' },
       used: p => `${p} 使用`, reached: '到達', resetsIn: x => `${x}後にリセット`, wasReset: 'リセット済み', notCurrent: '最新ではありません',
       newValueLater: 'エージェントが再び動くと新しい値が届きます。', na: '不明', noPercent: 'エージェントは使用率を報告していません。',
       read: (ago, source) => `${ago}に${source}取得`,

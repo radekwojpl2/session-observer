@@ -2,9 +2,10 @@
 // in FIDELITY.md. No I/O here: `emit(eventName, sessionId, data, { native, parents, ts })` writes each event
 // (capture/plugin.js passes the recorder), so tests feed it what OpenCode sends.
 'use strict';
-/** @import { Emit, EmitOptions, Fields, NativeEvent, ParentSession, ToolDefinition } from '../kit/agent-types' */
+/** @import { Emit, EmitOptions, Fields, Limit, NativeEvent, ParentSession, ToolDefinition } from '../kit/agent-types' */
 const { list, num, record, str } = require('../../building-blocks/json-guards');
 const { availableSkillsOf } = require('../kit/listing-lines');
+const { reachedLimit, endedLimit } = require('./limits');
 
 const AGENT = 'opencode';
 // bus events that say nothing about a session's work, or repeat what a hook already said
@@ -15,7 +16,7 @@ const DROPPED = new Set([
   'tui.prompt.append', 'tui.command.execute', 'tui.toast.show', 'pty.created', 'pty.updated', 'pty.exited', 'pty.deleted',
   'message.part.delta', // streaming text: the finished text comes in experimental.text.complete
   'message.updated', 'message.removed', 'message.part.removed', // the parts and steps carry what the dashboard shows
-  'session.status', 'session.diff', // repeats of the session and its file changes
+  'session.status', 'session.diff', // repeats of the session and its file changes (a retry gives a usage limit: limits.js)
   'session.next.agent.switched', 'session.next.model.switched',
   'permission.updated', 'permission.asked', // the permission.ask hook records the ask
 ]);
@@ -90,11 +91,23 @@ const DEFAULT_TITLE = /^(?:New session - |Child session - )\d{4}-\d{2}-\d{2}T\d{
 /** @type {(info: Fields) => string | null} */
 const ownTitleOf = info => (typeof info.title === 'string' && info.title.trim() && !DEFAULT_TITLE.test(info.title) ? info.title : null);
 
-// `databasePath`: where this OpenCode keeps its sessions (opencode.db), recorded so the Context view can read them
-/** @param {{ emit: Emit, onFirstSession?: () => void, databasePath?: string | null }} options */
-function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePath = null }) {
+// a failed request as the log keeps it: without the response's headers, which can hold ids and secrets
+/** @type {(properties: Fields) => Fields} */
+function withoutHeaders(properties) {
+  const error = record(properties.error), { responseHeaders: _headers, ...data } = record(error.data);
+  return _headers === undefined ? properties : { ...properties, error: { ...error, data } };
+}
+
+// `databasePath`: where this OpenCode keeps its sessions (opencode.db), recorded so the Context view can read them;
+// `noteLimit`: keeps a usage limit
+/** @param {{ emit: Emit, onFirstSession?: () => void, noteLimit?: (limit: Limit) => void, databasePath?: string | null }} options */
+function createOpencodeTranslator({ emit, onFirstSession = () => {}, noteLimit = () => {}, databasePath = null }) {
   /** @type {Map<unknown, { window: number | null, model: unknown, effort: string | null }>} */
   const windows = new Map();       // session id → { window, model, effort }, from chat.params
+  /** @type {Map<unknown, string>} */
+  const providers = new Map();     // session id → the provider of its latest call, from chat.params
+  /** @type {Set<string>} */
+  const limitedProviders = new Set(); // those that refused a request for a limit and did not answer since
   /** @type {Map<unknown, string>} */
   const systemPrompts = new Map(); // session id → the system prompt last sent (experimental.chat.system.transform)
   /** @type {Map<unknown, string>} */
@@ -162,11 +175,22 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
     send('PostToolUseFailure', part.sessionID, { tool_name: part.tool, tool_input: state.input || {}, tool_use_id: callId, error: state.error || 'failed' }, { native });
   }
 
+  // a provider refused a request for a usage limit
+  /** @type {(type: string, properties: Fields) => void} */
+  function limitReached(type, properties) {
+    const provider = providers.get(properties.sessionID), limit = provider && reachedLimit(type, properties, provider);
+    if (!limit) return;
+    limitedProviders.add(provider);
+    noteLimit(limit);
+  }
+
   // a finished model call: its tokens, the window it ran in, and the tool calls it asked for
   /** @type {(part: Fields, native: NativeEvent) => void} */
   function stepFinish(part, native) {
     if (seenParts.has(part.id)) return;
     seenParts.add(part.id);
+    const provider = providers.get(part.sessionID);
+    if (provider && limitedProviders.delete(provider)) noteLimit(endedLimit(provider));
     const tokens = record(part.tokens);
     const cache = record(tokens.cache);
     const known = windows.get(part.sessionID);
@@ -216,8 +240,9 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
   /** @type {(value: unknown) => unknown} */
   function busEvent(value) {
     const event = record(value), type = str(event.type), properties = record(event.properties), info = record(properties.info);
+    if (type) limitReached(type, properties);
     if (!type || DROPPED.has(type)) return;
-    const native = { event: type, data: properties };
+    const native = { event: type, data: type === 'session.error' ? withoutHeaders(properties) : properties };
     const sessionId = properties.sessionID || info.id || record(properties.part).sessionID;
     switch (type) {
       case 'session.created': return sessionCreated(info, native);
@@ -257,7 +282,8 @@ function createOpencodeTranslator({ emit, onFirstSession = () => {}, databasePat
      */
     chatParams(input, output) {
       if (!input?.sessionID || input.agent === 'title') return;
-      const limit = num(record(record(input.model).limit).context);
+      const limit = num(record(record(input.model).limit).context), provider = str(record(input.model).providerID);
+      if (provider) providers.set(input.sessionID, provider);
       const { reasoningEffort } = record(output?.options);
       const effort = variantOf(input.message) || (str(reasoningEffort) ?? null);
       windows.set(input.sessionID, { window: limit !== undefined && Number.isFinite(limit) && limit > 0 ? limit : null, model: record(input.model).id || null, effort: effort || null });

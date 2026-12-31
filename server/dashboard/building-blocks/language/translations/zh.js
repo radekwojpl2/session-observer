@@ -339,7 +339,7 @@ TRANSLATIONS.zh = (() => {
     gitWork: { noBranch: '无分支', openTurn: '点击打开产生它的那一轮' },
     limits: { // features/limits
       lead: '每个智能体最近一次报告的用量限额使用情况。两个智能体可能使用同一账户：不要把限额相加。',
-      names: { '5h': '5 小时', '7d': '每周', month: '每月', spend: '支出限额' },
+      names: { '5h': '5 小时', '7d': '每周', month: '每月', spend: '支出限额', usage: '用量限额' },
       used: p => `已用 ${p}`, reached: '已达上限', resetsIn: x => `${x}后重置`, wasReset: '已重置', notCurrent: '不是最新',
       newValueLater: '智能体再次工作时会有新值。', na: '未知', noPercent: '智能体没有报告已用多少。',
       read: (ago, source) => `${ago}${source}读取`,

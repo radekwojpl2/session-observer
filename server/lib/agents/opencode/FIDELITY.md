@@ -33,6 +33,18 @@ OpenCode shell call (`claude -p`, `codex exec`) is linked to it.
 Any bus event with a session that isn't mapped or dropped, for example `todo.updated`, `file.edited` or
 `command.executed`.
 
+## Usage limits
+
+OpenCode gives no percentages. It says only that a provider refused a request (`limits.js`):
+
+| Event | A limit when | End of the limit |
+| --- | --- | --- |
+| `session.status` of type `retry` | Its message names a limit. It has no status code | `next` (Unix ms), when the wait is over a minute: then it comes from the provider |
+| `session.error` with `APIError` | `statusCode` is 429 | The `retry-after` header |
+
+The next answer of the provider ends it too. Checked with 1.19.6 and a fake provider that answers 429. A real limit of OpenCode Go
+is not recorded yet. The other response headers of a failed request are not kept: they can hold ids and secrets.
+
 ## Dropped, and why
 
 | What | Why |

@@ -5,10 +5,13 @@ const { AGENT_IDS, agentInstaller, agentServer } = require('../../agents/registr
 const { broadcast } = require('../web/live-messages');
 const { readLimits } = require('./limits-repository');
 
+const NO_RESET_TIME_MS = 24 * 60 * 60 * 1000; // how long a reading with no reset time counts
+
 // after its reset time a reading says nothing about the new window: how much is used is not known, which is not 0
+/** @type {(limit: Limit, now: number) => boolean} */
+const isPast = ({ resetsAt, readAt }, now) => (resetsAt ? Date.parse(resetsAt) <= now : Date.parse(readAt) + NO_RESET_TIME_MS <= now);
 /** @type {(now?: number) => Limit[]} */
-const currentLimits = (now = Date.now()) => readLimits().map(limit =>
-  (limit.resetsAt && Date.parse(limit.resetsAt) <= now ? { ...limit, usedPercent: null, reached: false } : limit));
+const currentLimits = (now = Date.now()) => readLimits().map(limit => (isPast(limit, now) ? { ...limit, usedPercent: null, reached: false } : limit));
 
 // an agent with no installer (Claude Code) loads Session Observer as a plugin
 /** @type {(id: string) => boolean} */

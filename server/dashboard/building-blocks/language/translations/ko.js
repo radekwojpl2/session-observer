@@ -339,7 +339,7 @@ TRANSLATIONS.ko = (() => {
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     limits: { // features/limits
       lead: '각 에이전트가 마지막으로 보고한 사용 한도의 사용량입니다. 두 에이전트가 같은 계정을 쓸 수 있으므로 한도를 더하지 마세요.',
-      names: { '5h': '5시간', '7d': '주', month: '월', spend: '지출 한도' },
+      names: { '5h': '5시간', '7d': '주', month: '월', spend: '지출 한도', usage: '사용 한도' },
       used: p => `${p} 사용`, reached: '도달', resetsIn: x => `${x} 후 초기화`, wasReset: '초기화됨', notCurrent: '최신 아님',
       newValueLater: '에이전트가 다시 작업하면 새 값이 옵니다.', na: '알 수 없음', noPercent: '에이전트가 사용량을 보고하지 않았습니다.',
       read: (ago, source) => `${ago} ${source} 읽음`,

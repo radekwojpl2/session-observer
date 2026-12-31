@@ -341,7 +341,7 @@ TRANSLATIONS.it = (() => {
     gitWork: { noBranch: 'nessun branch', openTurn: 'clicca per aprire il turno di origine' },
     limits: { // features/limits
       lead: 'Quanto ogni agente ha usato dei suoi limiti di utilizzo, secondo il suo ultimo dato. Due agenti possono usare lo stesso account: non sommare i loro limiti.',
-      names: { '5h': '5 ore', '7d': 'Settimana', month: 'Mese', spend: 'Limite di spesa' },
+      names: { '5h': '5 ore', '7d': 'Settimana', month: 'Mese', spend: 'Limite di spesa', usage: 'Limite di utilizzo' },
       used: p => `${p} usato`, reached: 'Raggiunto', resetsIn: x => `si azzera tra ${x}`, wasReset: 'azzerato', notCurrent: 'Non attuale',
       newValueLater: 'Un nuovo valore arriva quando l’agente lavora di nuovo.', na: 'n/d', noPercent: 'L’agente non ha indicato quanto è usato.',
       read: (ago, source) => `letto ${ago} ${source}`,
