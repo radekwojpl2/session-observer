@@ -1,6 +1,6 @@
 'use strict';
 // Session Observer dashboard — Home: its header (how many agents run, wait on you, and sessions the range holds), what
-// waits on you, then the live windows of the running agents (features/mission-control), the reports agents sent back,
+// waits on you, a line when a usage limit is nearly full (features/limits), then the live windows of the running agents (features/mission-control), the reports agents sent back,
 // your pinned sessions, and when each session ran, as a timeline (home/timeline.js). A row opens its session.
 const WAIT_TEXT_MAX = 300; // the server keeps no more of a wait's text (tracking/needs-you.js)
 const WAITS_IN_FULL = 3;
@@ -260,5 +260,5 @@ function homeViewHtml(running = '') {
     title: TEXT.sessions, count: inState.length < shown.length ? TEXT.home.partOf(inState.length, shown.length) : shown.length, summary: TEXT.home.timeline.hint,
     extra: shown.length ? `<span class="hhint">· ${escapeHtml(TEXT.home.timeline.hint)}</span>${homeTimelineToolsHtml(timeline.kept)}` : '',
   }, () => homeTimelineHtml(timeline, earlier));
-  return `<div class="home${state.connectionLostAt ? ' lost' : ''}">${homeHeaderHtml(shown.length, homeSessions().filter(isInRange).length)}<div class="home-body">${connectionLostHtml()}${needsYouHtml([...state.sessions.values()])}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
+  return `<div class="home${state.connectionLostAt ? ' lost' : ''}">${homeHeaderHtml(shown.length, homeSessions().filter(isInRange).length)}<div class="home-body">${connectionLostHtml()}${needsYouHtml([...state.sessions.values()])}${limitsHomeLineHtml()}${running}${homeReportsHtml()}${pins}${sessions}</div></div>`;
 }

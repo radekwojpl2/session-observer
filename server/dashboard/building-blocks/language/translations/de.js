@@ -340,6 +340,8 @@ TRANSLATIONS.de = (() => {
     lastX: x => `zuletzt: ${x}`, barsHint: l => `Balken: letzte 15 min · klicken, um auf ${l} zu filtern`,
     gitWork: { noBranch: 'kein Branch', openTurn: 'klicken, um die Runde zu öffnen, in der es entstand' },
     limits: { // features/limits
+      open: 'Limits öffnen', // Home's line, and the desktop notifications (features/alerts)
+      alerts: { almostOut: (agent, limit) => `${agent}: Limit fast verbraucht · ${limit}`, reached: (agent, limit) => `${agent}: Limit erreicht · ${limit}` },
       lead: 'Wie viel jeder Agent von seinen Nutzungslimits verbraucht hat, nach seiner letzten Meldung. Zwei Agenten können dasselbe Konto nutzen: ihre Limits nicht addieren.',
       names: { '5h': '5 Stunden', '7d': 'Woche', month: 'Monat', spend: 'Ausgabenlimit', usage: 'Nutzungslimit' },
       used: p => `${p} verbraucht`, reached: 'Erreicht', resetsIn: x => `Reset in ${x}`, wasReset: 'wurde zurückgesetzt', notCurrent: 'Nicht aktuell',

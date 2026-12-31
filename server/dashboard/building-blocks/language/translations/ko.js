@@ -338,6 +338,8 @@ TRANSLATIONS.ko = (() => {
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
     limits: { // features/limits
+      open: '한도 열기', // Home's line, and the desktop notifications (features/alerts)
+      alerts: { almostOut: (agent, limit) => `${agent}: 한도 거의 소진 · ${limit}`, reached: (agent, limit) => `${agent}: 한도 도달 · ${limit}` },
       lead: '각 에이전트가 마지막으로 보고한 사용 한도의 사용량입니다. 두 에이전트가 같은 계정을 쓸 수 있으므로 한도를 더하지 마세요.',
       names: { '5h': '5시간', '7d': '주', month: '월', spend: '지출 한도', usage: '사용 한도' },
       used: p => `${p} 사용`, reached: '도달', resetsIn: x => `${x} 후 초기화`, wasReset: '초기화됨', notCurrent: '최신 아님',

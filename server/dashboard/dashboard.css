@@ -3016,6 +3016,7 @@ a.vrow { color: inherit; }
 .left-section.quiet + .left-section.quiet { margin-top: -12px; }
 .leftpage .stg-copy { min-height: 28px; }
 /* Limits: a card for each agent, a bar for each limit. The number and the word say what the colour says */
+.hmaybe > .ic { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .lim-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); align-items: start; gap: 16px; }
 .lim-empty { margin: 0; color: var(--muted); }
 .lim-provider { margin: 10px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; }
