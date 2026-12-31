@@ -22,7 +22,7 @@ const ENGLISH_TEXT = (() => {
       task: 'Task', mcp: 'MCP', permission: 'Permission', error: 'Error', notification: 'Notice',
       compact: 'Compact', context: 'Context', lifecycle: 'Lifecycle', env: 'Env',
     },
-    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage', 'left-behind': 'Left behind' },
+    views: { home: 'Home', overview: 'Overview', route: 'Route', chat: 'Chat', changes: 'Changes', context: 'Context', analyze: 'Analyze', compare: 'Compare', usage: 'Usage', limits: 'Limits', 'left-behind': 'Left behind' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'Running',
@@ -347,6 +347,22 @@ const ENGLISH_TEXT = (() => {
     groupSub: (a, idle) => `${a} active${idle ? ` · ${idle} idle hidden` : ''} · bars = last 15 min · click to filter`,
     lastX: x => `last: ${x}`, barsHint: l => `bars: last 15 min · click to filter to ${l}`,
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
+    limits: { // features/limits
+      lead: 'How much of its usage limits each agent used, as the agent last reported it. Two agents can use the same account: do not add their limits.',
+      names: { '5h': '5 hours', '7d': 'Week', month: 'Month', spend: 'Spend limit' },
+      used: p => `${p} used`, reached: 'Reached', resetsIn: x => `resets in ${x}`, wasReset: 'was reset', notCurrent: 'Not current',
+      newValueLater: 'A new value comes when the agent works again.', na: 'n/a', noPercent: 'The agent did not report how much is used.',
+      read: (ago, source) => `read ${ago} ${source}`,
+      sources: { statusLine: 'from the status line', transcript: 'from the transcript', rollout: 'from the session file', headers: 'from the response headers', error: 'from an error', command: 'on request' },
+      notes: {
+        statusLine: 'Claude Code reports its limits with a claude.ai subscription, after the first answer of a session. With an API key there are none.',
+        plan: 'Codex reports its limits with a ChatGPT plan, after an answer. With an API key there are none.',
+        headers: 'Only some providers send their limits, for example a Claude or ChatGPT account. A local model has none.',
+        reachedOnly: 'OpenCode reports a limit only when it is reached.',
+      },
+      setup: 'To see the percentages, run this in a terminal:', empty: 'No agent has reported a limit yet. Each card says when its agent does.',
+      loading: 'Loading the limits…', cantLoad: x => `Could not load the limits: ${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and the page
       title: 'Left behind', scratchpad: 'Scratchpad', lastChange: x => `last change ${x}`, moreThan: x => `more than ${x}`, cantMeasure: x => `Could not measure the folder: ${x}`,
       worktree: 'Worktree', detached: sha => `detached at ${sha}`, cantReadGit: x => `git could not read it: ${x}`, changedFiles: n => `${n} changed ${noun('file', 'files')(n)}`, notPushed: n => `${n} ${noun('commit', 'commits')(n)} not pushed`,

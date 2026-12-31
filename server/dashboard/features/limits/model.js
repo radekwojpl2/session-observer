@@ -1,0 +1,65 @@
+'use strict';
+// Session Observer dashboard — Limits, its data: the newest reading of each usage limit (GET /api/limits, then the live
+// message "limits") and the agents on this machine (GET /api/limits/agents). The page asks an agent for nothing.
+const LIMIT_NEARLY_FULL = 75, LIMIT_ALMOST_OUT = 90; // percent used
+/** @type {Record<string, string>} */
+const LIMIT_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', opencode: 'OpenCode Zen', 'opencode-go': 'OpenCode Go' };
+const LIMIT_ORDER = ['5h', '7d', 'month', 'spend'];
+
+/** @type {LimitsView} */
+const limitsView = { limits: null, agents: null, error: null };
+
+/** @param {{ limits: UsageLimit[] }} message */
+function takeLimits({ limits }) {
+  limitsView.limits = limits;
+  markViewDirty();
+}
+
+async function loadLimits() {
+  try {
+    const [limits, agents] = await Promise.all([answerOrThrow('GET /api/limits', {}), answerOrThrow('GET /api/limits/agents', {})]);
+    Object.assign(limitsView, { agents, error: null });
+    takeLimits({ limits });
+  } catch (error) {
+    limitsView.error = error instanceof Error ? error.message : String(error);
+    markViewDirty();
+  }
+}
+
+// after its reset time a reading is not current: the server sends no percentage with it, and neither says so before the
+// next message comes
+/** @param {UsageLimit} limit */
+const isLimitReset = limit => limit.resetsAt !== null && Date.parse(limit.resetsAt) <= Date.now();
+
+// '5h:Spark' → '5 hours · Spark'; an id with no name here is shown as the agent gives it
+/** @param {string} id */
+function limitName(id) {
+  /** @type {Record<string, string>} */
+  const names = TEXT.limits.names;
+  const [window, ...rest] = id.split(':'), name = names[window];
+  return name ? [name, ...rest].join(' · ') : id;
+}
+/** @param {string} provider */
+const limitProviderName = provider => LIMIT_PROVIDERS[provider] || provider;
+
+/** @param {string} id */
+function limitRank(id) {
+  const rank = LIMIT_ORDER.indexOf(id.split(':')[0]);
+  return rank < 0 ? LIMIT_ORDER.length : rank;
+}
+
+// a card for each agent that is on this machine, has a loaded session or reported a limit, in the agents' order
+/** @returns {LimitsCard[]} */
+function limitsCards() {
+  const limits = limitsView.limits || [], known = new Map((limitsView.agents || []).map(each => [each.agent, each]));
+  const used = new Set([...known.keys(), ...limits.map(limit => limit.agent), ...[...state.sessions.values()].map(session => agentKey(session.agent))]);
+  return [...AGENTS.keys()].filter(agent => used.has(agent)).map(agent => {
+    const own = limits.filter(limit => limit.agent === agent), providers = [...new Set(own.map(limit => limit.provider))].sort();
+    return {
+      agent, setup: known.get(agent)?.setup ?? null,
+      providers: providers.map(provider => ({
+        provider, limits: own.filter(limit => limit.provider === provider).sort((a, b) => limitRank(a.id) - limitRank(b.id) || a.id.localeCompare(b.id)),
+      })),
+    };
+  });
+}

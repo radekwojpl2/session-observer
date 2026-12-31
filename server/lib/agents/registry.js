@@ -89,8 +89,8 @@ const eventsOf = id => Object.entries(EVENTS).filter(([, { agents }]) => agents.
 // what the dashboard gets: names, colours, tools, the events it sends (so a number it can't have shows as n/a, not 0),
 // and how its context window and Context view differ
 /** @type {() => PublicAgent[]} */
-const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey, instructionsInSystemPrompt }) =>
-  ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey: noSystemNoteKey || null, instructionsInSystemPrompt: !!instructionsInSystemPrompt }));
+const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey, instructionsInSystemPrompt, limitsNoteKey }) =>
+  ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey, limitsNoteKey, noSystemNoteKey: noSystemNoteKey || null, instructionsInSystemPrompt: !!instructionsInSystemPrompt }));
 
 // how `session-observer install` and `update` (scripts/cli.js) put an agent's capture in place: its setup.js `installer`,
 // with isSetUp(env), installed(env) (the copy it loads, { root }, or null), install(env, options) and next. null for

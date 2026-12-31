@@ -19,7 +19,7 @@ TRANSLATIONS.ko = (() => {
       task: '작업', mcp: 'MCP', permission: '권한', error: '오류', notification: '알림',
       compact: '압축', context: '컨텍스트', lifecycle: '수명 주기', env: '환경',
     },
-    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', changes: '변경', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량', 'left-behind': '남긴 항목' },
+    views: { home: '홈', overview: '개요', route: '경로', chat: '채팅', changes: '변경', context: '컨텍스트', analyze: '분석', compare: '비교', usage: '사용량', limits: '한도', 'left-behind': '남긴 항목' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '실행 중',
@@ -337,6 +337,22 @@ TRANSLATIONS.ko = (() => {
     groupSub: (a, idle) => `활성 ${a}${idle ? ` · 대기 중 ${idle}개 숨김` : ''} · 막대 = 최근 15분 · 클릭해 필터`,
     lastX: x => `최근: ${x}`, barsHint: l => `막대: 최근 15분 · 클릭해 ${l}(으)로 필터`,
     gitWork: { noBranch: '브랜치 없음', openTurn: '클릭해 만든 턴 열기' },
+    limits: { // features/limits
+      lead: '각 에이전트가 마지막으로 보고한 사용 한도의 사용량입니다. 두 에이전트가 같은 계정을 쓸 수 있으므로 한도를 더하지 마세요.',
+      names: { '5h': '5시간', '7d': '주', month: '월', spend: '지출 한도' },
+      used: p => `${p} 사용`, reached: '도달', resetsIn: x => `${x} 후 초기화`, wasReset: '초기화됨', notCurrent: '최신 아님',
+      newValueLater: '에이전트가 다시 작업하면 새 값이 옵니다.', na: '알 수 없음', noPercent: '에이전트가 사용량을 보고하지 않았습니다.',
+      read: (ago, source) => `${ago} ${source} 읽음`,
+      sources: { statusLine: '상태 줄에서', transcript: '트랜스크립트에서', rollout: '세션 파일에서', headers: '응답 헤더에서', error: '오류에서', command: '요청하여' },
+      notes: {
+        statusLine: 'Claude Code는 claude.ai 구독에서 세션의 첫 응답 후 한도를 보고합니다. API 키에는 한도가 없습니다.',
+        plan: 'Codex는 ChatGPT 요금제에서 응답 후 한도를 보고합니다. API 키에는 한도가 없습니다.',
+        headers: '일부 제공자만 한도를 보냅니다(예: Claude 또는 ChatGPT 계정). 로컬 모델에는 없습니다.',
+        reachedOnly: 'OpenCode는 한도에 도달했을 때만 보고합니다.',
+      },
+      setup: '사용률을 보려면 터미널에서 다음을 실행하세요:', empty: '아직 한도를 보고한 에이전트가 없습니다. 각 카드에 보고 시점이 나와 있습니다.',
+      loading: '한도를 불러오는 중…', cantLoad: x => `한도를 불러오지 못했습니다: ${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and in Storage
       title: '남겨진 항목', scratchpad: '스크래치패드', lastChange: x => `마지막 변경 ${x}`, moreThan: x => `${x} 초과`, cantMeasure: x => `폴더를 측정할 수 없습니다: ${x}`,
       worktree: '워크트리', detached: sha => `${sha}에서 분리됨`, cantReadGit: x => `git이 읽을 수 없습니다: ${x}`, changedFiles: n => `변경된 파일 ${n}개`, notPushed: n => `푸시 안 된 커밋 ${n}개`,

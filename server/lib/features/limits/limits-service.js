@@ -1,6 +1,7 @@
 // Limits service: the usage limits as they are now, and the message to the open pages when one changes.
 'use strict';
-/** @import { Limit } from './limit-types' */
+/** @import { Limit, LimitsAgent } from './limit-types' */
+const { AGENT_IDS, agentInstaller, agentServer } = require('../../agents/registry');
 const { broadcast } = require('../web/live-messages');
 const { readLimits } = require('./limits-repository');
 
@@ -8,6 +9,19 @@ const { readLimits } = require('./limits-repository');
 /** @type {(now?: number) => Limit[]} */
 const currentLimits = (now = Date.now()) => readLimits().map(limit =>
   (limit.resetsAt && Date.parse(limit.resetsAt) <= now ? { ...limit, usedPercent: null, reached: false } : limit));
+
+// an agent with no installer (Claude Code) loads Session Observer as a plugin
+/** @type {(id: string) => boolean} */
+function isInstalled(id) {
+  try {
+    const installer = agentInstaller(id);
+    return !installer || Boolean(installer.installed());
+  } catch { return false; }
+}
+
+// the agents that Session Observer is installed for
+/** @type {() => LimitsAgent[]} */
+const limitsAgents = () => AGENT_IDS.filter(isInstalled).map(agent => ({ agent, setup: agentServer(agent)?.limitsSetup?.() ?? null }));
 
 let lastSent = '[]';
 
@@ -21,4 +35,4 @@ function sendChangedLimits() {
   broadcast('limits', { limits });
 }
 
-module.exports = { currentLimits, sendChangedLimits };
+module.exports = { currentLimits, limitsAgents, sendChangedLimits };

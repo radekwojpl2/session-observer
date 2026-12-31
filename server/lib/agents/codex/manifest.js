@@ -19,4 +19,5 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   statusLineContext: false,
   autocompactBuffer: false, // Codex compacts at its reported window, with no buffer kept free
   contextNoteKey: 'codexContextNote', // shown over its Context view: its session file's format is undocumented
+  limitsNoteKey: 'plan',
 });

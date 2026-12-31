@@ -1083,7 +1083,7 @@ body[data-compare-wide] .panels { grid-template-columns: minmax(0, 1fr); }
   :root:not([data-theme="light"]) { --u-1: #338ced; --u-2: #e76624; --u-3: #00a888; --u-4: #d28e05; --u-5: #e24d8b; --u-6: #0aac23; --u-7: #9887ef; }
 }
 :root[data-theme="dark"] { --u-1: #338ced; --u-2: #e76624; --u-3: #00a888; --u-4: #d28e05; --u-5: #e24d8b; --u-6: #0aac23; --u-7: #9887ef; }
-.filters:is([data-layout="usage"], [data-layout="left-behind"]) :is(#groupFilter, #problemsFilter) { display: none; }
+.filters:is([data-layout="usage"], [data-layout="limits"], [data-layout="left-behind"]) :is(#groupFilter, #problemsFilter) { display: none; }
 .usage { height: 100%; overflow: auto; }
 .ulists { grid-column: 1 / -1; }
 .unotice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-left: 3px solid var(--warn); }
@@ -1217,7 +1217,7 @@ body:has(.panels[data-sessions="hidden"]) .topbar .vplaces, body[data-compare-wi
 /* the hover buttons: Pin and Compare in one raised pill, Delete apart in red; centred on the row, over a fade of the
    row's own background so the title under them does not show through */
 .sess-list .card:hover { --row-bg: var(--panel-2); }
-.panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"], [data-layout="left-behind"]) #sessions .sess-list .card.sel { --row-bg: var(--panel-2); }
+.panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"], [data-layout="limits"], [data-layout="left-behind"]) #sessions .sess-list .card.sel { --row-bg: var(--panel-2); }
 .sess-list .card .sacts { top: 50%; transform: translateY(-50%); align-items: center; padding: 0 0 0 30px;
   background: linear-gradient(to right, transparent, var(--row-bg) 26px); }
 .sess-list .card .sacts > .session-pin, .sess-list .card .sacts > .session-compare, .sess-list .card .sacts > .session-delete {
@@ -2136,7 +2136,7 @@ h1.brand .shide:hover { background: color-mix(in srgb, var(--text) 7%, transpare
 #sessions > .card[data-id="all"] .meta { margin-top: 0; font-size: 12px; }
 #sessions .card.sel, #sessions .sess-list .card.sel { background: var(--lg-sel); --row-bg: var(--lg-sel); }
 /* on a place (Home, Usage, Compare) the place is where you are: the session picked for the session views keeps a quieter mark */
-.panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"], [data-layout="left-behind"]) #sessions .card.sel { background: var(--panel-2); --row-bg: var(--panel-2); }
+.panels:is([data-layout="home"], [data-layout="usage"], [data-layout="compare"], [data-layout="limits"], [data-layout="left-behind"]) #sessions .card.sel { background: var(--panel-2); --row-bg: var(--panel-2); }
 #sessions .sect { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 #sessions .sect .sect-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 #sessions .sect .sect-end span { font-weight: 400; color: var(--muted); }
@@ -3015,6 +3015,25 @@ a.vrow { color: inherit; }
 .left-section.quiet .none { padding: 0; font-size: 13px; }
 .left-section.quiet + .left-section.quiet { margin-top: -12px; }
 .leftpage .stg-copy { min-height: 28px; }
+/* Limits: a card for each agent, a bar for each limit. The number and the word say what the colour says */
+.lim-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); align-items: start; gap: 16px; }
+.lim-empty { margin: 0; color: var(--muted); }
+.lim-provider { margin: 10px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.lim { padding: 8px 0 4px; }
+.lim-top, .lim-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.lim-used { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lim-state { padding: 0 8px; border-radius: 999px; background: var(--well); font-size: 12px; }
+.lim-bar { height: 8px; margin: 6px 0; border-radius: 999px; background: var(--well); overflow: hidden; }
+.lim-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent-fill); }
+.lim-bar.none { background: none; box-shadow: inset 0 0 0 1px var(--well); }
+.lim.near .lim-bar i { background: var(--lg-amber); }
+.lim.out .lim-bar i { background: var(--lg-red); }
+.lim.out .lim-state { background: color-mix(in srgb, var(--lg-red) 12%, transparent); color: var(--lg-red); }
+.lim-foot { justify-content: space-between; color: var(--muted); font-size: 12.5px; }
+.lim-why, .lim-none { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+.lim-none b { color: var(--text); }
+.lim-setup { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--well); font-size: 12.5px; }
+.lim-setup code { display: block; margin-top: 4px; user-select: all; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .left-section.quiet { grid-template-columns: minmax(0, 1fr); } }
 
 /* Home beside the sessions list: Running and the timeline say what each agent does, so here a running one is one line */

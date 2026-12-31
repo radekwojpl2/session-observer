@@ -21,7 +21,7 @@ TRANSLATIONS.es = (() => {
       task: 'Tarea', mcp: 'MCP', permission: 'Permiso', error: 'Error', notification: 'Aviso',
       compact: 'Compactación', context: 'Contexto', lifecycle: 'Ciclo de vida', env: 'Entorno',
     },
-    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', changes: 'Cambios', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso', 'left-behind': 'Lo que quedó' },
+    views: { home: 'Inicio', overview: 'Resumen', route: 'Ruta', chat: 'Chat', changes: 'Cambios', context: 'Contexto', analyze: 'Analizar', compare: 'Comparar', usage: 'Uso', limits: 'Límites', 'left-behind': 'Lo que quedó' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: 'En marcha',
@@ -339,6 +339,22 @@ TRANSLATIONS.es = (() => {
     groupSub: (a, idle) => `${a} activos${idle ? ` · ${idle} inactivos ocultos` : ''} · barras = últimos 15 min · clic para filtrar`,
     lastX: x => `última: ${x}`, barsHint: l => `barras: últimos 15 min · clic para filtrar por ${l}`,
     gitWork: { noBranch: 'sin rama', openTurn: 'clic para abrir el turno de origen' },
+    limits: { // features/limits
+      lead: 'Cuánto ha usado cada agente de sus límites de uso, según lo último que informó. Dos agentes pueden usar la misma cuenta: no sumes sus límites.',
+      names: { '5h': '5 horas', '7d': 'Semana', month: 'Mes', spend: 'Límite de gasto' },
+      used: p => `${p} usado`, reached: 'Alcanzado', resetsIn: x => `se reinicia en ${x}`, wasReset: 'se reinició', notCurrent: 'No actual',
+      newValueLater: 'Llegará un valor nuevo cuando el agente vuelva a trabajar.', na: 'n/d', noPercent: 'El agente no informó cuánto se ha usado.',
+      read: (ago, source) => `leído ${ago} ${source}`,
+      sources: { statusLine: 'de la línea de estado', transcript: 'de la transcripción', rollout: 'del archivo de sesión', headers: 'de las cabeceras de respuesta', error: 'de un error', command: 'a petición' },
+      notes: {
+        statusLine: 'Claude Code informa sus límites con una suscripción de claude.ai, tras la primera respuesta de una sesión. Con una clave de API no hay.',
+        plan: 'Codex informa sus límites con un plan de ChatGPT, tras una respuesta. Con una clave de API no hay.',
+        headers: 'Solo algunos proveedores envían sus límites, por ejemplo una cuenta de Claude o ChatGPT. Un modelo local no tiene.',
+        reachedOnly: 'OpenCode informa un límite solo cuando se alcanza.',
+      },
+      setup: 'Para ver los porcentajes, ejecuta esto en una terminal:', empty: 'Ningún agente ha informado un límite todavía. Cada tarjeta dice cuándo lo hace su agente.',
+      loading: 'Cargando los límites…', cantLoad: x => `No se pudieron cargar los límites: ${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and in Storage
       title: 'Lo que dejó', scratchpad: 'Scratchpad', lastChange: x => `último cambio ${x}`, moreThan: x => `más de ${x}`, cantMeasure: x => `No se pudo medir la carpeta: ${x}`,
       worktree: 'Worktree', detached: sha => `HEAD separado en ${sha}`, cantReadGit: x => `git no pudo leerlo: ${x}`, changedFiles: n => `${n} ${noun('archivo modificado', 'archivos modificados')(n)}`, notPushed: n => `${n} ${noun('commit', 'commits')(n)} sin push`,

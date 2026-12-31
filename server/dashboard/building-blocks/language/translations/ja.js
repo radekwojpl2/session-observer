@@ -19,7 +19,7 @@ TRANSLATIONS.ja = (() => {
       task: 'タスク', mcp: 'MCP', permission: '権限', error: 'エラー', notification: 'お知らせ',
       compact: '圧縮', context: 'コンテキスト', lifecycle: 'ライフサイクル', env: '環境',
     },
-    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', changes: '変更', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量', 'left-behind': '残したもの' },
+    views: { home: 'ホーム', overview: '概要', route: 'ルート', chat: 'チャット', changes: '変更', context: 'コンテキスト', analyze: '分析', compare: '比較', usage: '使用量', limits: '上限', 'left-behind': '残したもの' },
     // the Running section on Home (features/mission-control)
     missionControl: {
       running: '実行中',
@@ -337,6 +337,22 @@ TRANSLATIONS.ja = (() => {
     groupSub: (a, idle) => `アクティブ ${a}${idle ? ` · 待機中 ${idle} 件は非表示` : ''} · 棒 = 直近 15 分 · クリックで絞り込み`,
     lastX: x => `直近: ${x}`, barsHint: l => `棒: 直近 15 分 · クリックで ${l} に絞り込み`,
     gitWork: { noBranch: 'ブランチなし', openTurn: 'クリックで作成元のターンを開く' },
+    limits: { // features/limits
+      lead: '各エージェントが最後に報告した、使用量上限の使用率です。2 つのエージェントが同じアカウントを使うことがあるため、合計しないでください。',
+      names: { '5h': '5 時間', '7d': '週', month: '月', spend: '支出上限' },
+      used: p => `${p} 使用`, reached: '到達', resetsIn: x => `${x}後にリセット`, wasReset: 'リセット済み', notCurrent: '最新ではありません',
+      newValueLater: 'エージェントが再び動くと新しい値が届きます。', na: '不明', noPercent: 'エージェントは使用率を報告していません。',
+      read: (ago, source) => `${ago}に${source}取得`,
+      sources: { statusLine: 'ステータスラインから', transcript: 'トランスクリプトから', rollout: 'セッションファイルから', headers: 'レスポンスヘッダーから', error: 'エラーから', command: 'リクエストで' },
+      notes: {
+        statusLine: 'Claude Code は claude.ai のサブスクリプションで、セッションの最初の応答後に上限を報告します。API キーでは上限はありません。',
+        plan: 'Codex は ChatGPT プランで、応答後に上限を報告します。API キーでは上限はありません。',
+        headers: '上限を送るのは一部のプロバイダーだけです（Claude や ChatGPT のアカウントなど）。ローカルモデルにはありません。',
+        reachedOnly: 'OpenCode は上限に達したときだけ報告します。',
+      },
+      setup: '使用率を表示するには、ターミナルで次を実行します:', empty: 'まだどのエージェントも上限を報告していません。報告の条件は各カードにあります。',
+      loading: '上限を読み込み中…', cantLoad: x => `上限を読み込めませんでした: ${x}`,
+    },
     leftBehind: { // features/left-behind: the Overview's card, and in Storage
       title: '残されたもの', scratchpad: 'スクラッチパッド', lastChange: x => `最終変更 ${x}`, moreThan: x => `${x} 超`, cantMeasure: x => `フォルダーを計測できませんでした: ${x}`,
       worktree: 'ワークツリー', detached: sha => `${sha} でデタッチ状態`, cantReadGit: x => `git で読み取れませんでした: ${x}`, changedFiles: n => `変更ファイル ${n} 件`, notPushed: n => `未プッシュのコミット ${n} 件`,

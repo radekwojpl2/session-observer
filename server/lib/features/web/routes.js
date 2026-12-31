@@ -43,6 +43,7 @@ const ROUTES = {
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
   '/api/usage': usage.getUsage,
   '/api/limits': limits.getLimits, // the usage limits the agents reported
+  '/api/limits/agents': limits.getLimitsAgents, // for the Limits view
   '/api/storage': storage.getStorage,
   '/api/update': updates.getUpdate, // a newer dev build, on the dev channel
   '/api/model': model.getModel, // Settings → Model: the model connection, without its key

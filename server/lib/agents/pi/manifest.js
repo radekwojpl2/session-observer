@@ -21,4 +21,5 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   contextNoteKey: 'harnessContextNote', // its session file's format is its own and can change
   noSystemNoteKey: 'harnessNoSystem', // when the system prompt isn't in its file or the log
   instructionsInSystemPrompt: true, // AGENTS.md and the like sit inside the system prompt: no "none loaded" note
+  limitsNoteKey: 'headers',
 });

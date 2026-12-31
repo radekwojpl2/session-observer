@@ -5,6 +5,7 @@
 //              to the front, features/mission-control), and every agent as a tree (project → session → subagents)
 //   usage    — what every session cost and used, day by day (features/usage)
 //   compare  — up to three sessions side by side: the same task run again, or by different agents
+//   limits   — how much of its usage limits each agent used, and when they reset (features/limits)
 //   left-behind — what agents left on this machine: programs, worktrees, packages, scratchpads (features/left-behind)
 // The session's — they show the session picked on the left, or All activity:
 //   overview — stat tiles, charts and lists (#mid, drawn by renderOverview)
@@ -13,18 +14,18 @@
 //   changes  — what one session changed: its commits and the files not committed, as diffs (one session only)
 //   context  — one session's whole conversation in full, read from its transcript (one session only)
 //   analyze  — prompts that give one session's JSON export to an agent to analyse (one session only)
-// The keys 1–9 follow the order of VIEWS (features/shortcuts). Left behind has a letter, as there are no digits left.
-const WORKSPACE_VIEWS = ['home', 'usage', 'compare', 'left-behind'];
+// The keys 1–9 follow the order of VIEWS (features/shortcuts). Limits and Left behind have a letter, as there are no digits left.
+const WORKSPACE_VIEWS = ['home', 'usage', 'limits', 'compare', 'left-behind'];
 const SESSION_VIEWS = ['overview', 'route', 'chat', 'changes', 'context', 'analyze'];
 const ALWAYS_SHOWN_VIEWS = new Set(['home', 'usage']);
-const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare', 'left-behind']);
+const TOGGLEABLE_VIEWS = new Set(['overview', 'route', 'chat', 'changes', 'context', 'analyze', 'compare', 'limits', 'left-behind']);
 const ONE_SESSION_VIEWS = new Set(['changes', 'context', 'analyze']); // with All activity they have nothing to show
 const DEFAULT_SESSION_VIEW = 'route';
 /** @typedef {{ id: string, label: string }} View */
 /** @type {View[]} */
-const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'left-behind'].map(id => ({ id, label: /** @type {Record<string, string>} */ (TEXT.views)[id] }));
+const VIEWS = ['home', 'usage', 'compare', ...SESSION_VIEWS, 'limits', 'left-behind'].map(id => ({ id, label: /** @type {Record<string, string>} */ (TEXT.views)[id] }));
 /** @type {Record<string, string>} */
-const VIEW_LETTERS = { 'left-behind': 'b' };
+const VIEW_LETTERS = { limits: 'm', 'left-behind': 'b' };
 /** @type {(view: View, index: number) => string} */
 const viewKey = (view, index) => VIEW_LETTERS[view.id] || String(index + 1); // index: among the views shown; those with a letter come last
 const hiddenViews = new Set(savedList(SETTING_KEYS.hiddenViews, isString).filter(id => TOGGLEABLE_VIEWS.has(id)));
@@ -37,7 +38,7 @@ function firstVisibleSessionView(sessionId = state.scope) {
 const oneSession = sessionId !== ALL_SESSIONS || state.sessions.size === 1;
 return SESSION_VIEWS.find(id => !hiddenViews.has(id) && (!ONE_SESSION_VIEWS.has(id) || oneSession)) || null;
 }
-const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 'usage', 'left-behind']); // they use the Details panel's room themselves
+const VIEWS_WITHOUT_DETAILS = new Set(['home', 'changes', 'analyze', 'compare', 'usage', 'limits', 'left-behind']); // they use the Details panel's room themselves
 const VIEW_REDRAW_MS = 250;
 let lastViewDrawAt = 0;
 let lastViewHtml = '';
@@ -88,7 +89,7 @@ let lastViewTabsHtml = '', lastPlacesHtml = '';
 function renderViewTabs() {
   const shown = visibleViews();
   /** @type {(ids: string[]) => string} */
-  const tabs = ids => shown.filter(view => ids.includes(view.id)).map(view => viewTabHtml(view, shown)).join('');
+  const tabs = ids => ids.flatMap(id => shown.filter(view => view.id === id)).map(view => viewTabHtml(view, shown)).join('');
   const scope = viewScopeLabel();
   // on Home, only those that show something without a session picked
   const sessionTabs = tabs(SESSION_VIEWS.filter(id => state.view !== 'home' || isViewAvailable(id)));
@@ -102,7 +103,7 @@ function renderViewTabs() {
     elementById('layouts').innerHTML = html;
   }
   const places = elementById('places');
-  const placesHtml = shown.filter(view => WORKSPACE_VIEWS.includes(view.id)).map(view => placeHtml(view, shown)).join('');
+  const placesHtml = WORKSPACE_VIEWS.flatMap(id => shown.filter(view => view.id === id)).map(view => placeHtml(view, shown)).join('');
   if (places && placesHtml !== lastPlacesHtml) {
     lastPlacesHtml = placesHtml;
     places.innerHTML = placesHtml;
@@ -196,6 +197,7 @@ function setView(id, historyMode = 'push') {
   renderDetails(); // Details follows the Context view's order
   if (id === 'overview') scheduleRender('mid');
   if (id === 'usage') showUsage();
+  if (id === 'limits') void loadLimits();
   if (id === 'left-behind') void loadLeftBehindPage();
   if (typeof announceLinkedPlace === 'function') announceLinkedPlace(); // the linked tabs learn the view (features/linked)
 }
@@ -208,6 +210,7 @@ function viewHtml() {
   if (state.view === 'analyze') return analyzeViewHtml();
   if (state.view === 'compare') return compareViewHtml();
   if (state.view === 'usage') return usageViewHtml();
+  if (state.view === 'limits') return limitsViewHtml();
   if (state.view === 'left-behind') return leftBehindViewHtml();
   return routeViewHtml();
 }
@@ -345,7 +348,7 @@ function drawView(now) {
   rememberContextScroll(box);
   const analyzeScroll = rememberAnalyzeScroll(box), changesScroll = rememberChangesScroll(box), comparedDiffs = rememberComparedDiffs(box);
   const focusedBefore = document.activeElement;
-  const updatedInPlace = /** @type {Record<string, string | undefined>} */ ({ home: '.home', 'left-behind': '.leftpage' })[state.view];
+  const updatedInPlace = /** @type {Record<string, string | undefined>} */ ({ home: '.home', limits: '.limpage', 'left-behind': '.leftpage' })[state.view];
   if (updatedInPlace && box.querySelector(updatedInPlace)) updateHtml(box, withAnimationPhase(html, now)); // what did not change stays as it is
   else {
     box.innerHTML = withAnimationPhase(html, now);

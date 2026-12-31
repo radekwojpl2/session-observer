@@ -1,6 +1,12 @@
 // The usage limits that agents report (features/limits), in one shape for all of them.
 export type LimitSource = 'statusLine' | 'transcript' | 'rollout' | 'headers' | 'error' | 'command';
 
+// an agent on this machine, for the Limits view
+export interface LimitsAgent {
+  agent: string;
+  setup: string | null; // the command that makes it give its limits; null: nothing to set up
+}
+
 export interface Limit {
   agent: string;
   provider: string; // 'anthropic', 'openai', 'opencode-go'…

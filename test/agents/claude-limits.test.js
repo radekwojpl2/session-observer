@@ -180,6 +180,15 @@ test('the setup asks first: without a yes, and with settings it cannot read, not
   assert.equal(fs.readFileSync(SETTINGS, 'utf8'), '{ broken');
 });
 
+test('the server gives the setup command until the filter is set up, also by hand', async () => {
+  const setup = async () => (await (await fetch(`http://127.0.0.1:${port}/api/limits/agents`)).json()).find(({ agent }) => agent === 'claude').setup;
+  assert.match(await setup(), /session-observer@latest statusline/);
+  assert.equal(node([SETUP, '--yes']).status, 0);
+  assert.equal(await setup(), null);
+  fs.writeFileSync(SETTINGS, JSON.stringify({ statusLine: { type: 'command', command: 'node /repo/scripts/claude-statusline.js | cat' } }));
+  assert.equal(await setup(), null);
+});
+
 test('the path in the settings works after an update, and passes the input on when no version is left', () => {
   const { loaderSource } = require('../../server/lib/agents/claude/status-line');
   const versions = path.join(TEMP, 'versions'), loader = path.join(TEMP, 'loader.js');

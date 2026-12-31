@@ -6,6 +6,7 @@ The numbers in each table are the numbers in its screenshot. How to use each vie
 | --- | --- | --- |
 | [Home](#home) | What needs you, running agents, reports, when each session ran | All sessions |
 | [Usage](#usage) | Cost and tokens for each day, by agent, model and project | All sessions |
+| [Limits](#limits) | How much of its usage limits each agent used, and when they reset | All agents |
 | [Compare](#compare) | Up to 3 sessions side by side | Sessions you pick |
 | [Left behind](#left-behind) | Programs, worktrees, packages and folders that agents left on this machine | All sessions |
 | [Overview](#overview) | Totals, turns, context, activity, git, files | One session or all |
@@ -73,6 +74,22 @@ The **Left behind** card shows what a session left on disk. A session that left 
 
 The server reads them when you open the Overview, and about once a minute while it is open. The [Left behind](#left-behind) page has what
 all sessions left.
+
+## Limits
+
+How much of its usage limits each agent used, as the agent last reported it. Open it in the sidebar, or press **m**. The page asks no agent and no provider.
+
+| Part | Shows |
+| --- | --- |
+| Card | One for each agent on this machine, with its limits by provider |
+| Bar | The used part of one limit: amber from 75%, red from 90%. The number is beside it |
+| Reset | How long until the limit resets. The time is on hover |
+| Age | When the agent reported the value, and where it is from |
+| **Reached** | The agent said that the limit stopped it |
+| **Not current** | The window was reset. A new value comes when the agent works again |
+| **n/a** | The value is not known. The card gives the reason |
+
+Two agents can use the same account, so do not add their limits. For the percentages of Claude Code, run `npx session-observer@latest statusline` ([guide.md](guide.md#optional-usage-limits-and-the-exact-context-window)).
 
 ## Left behind
 
@@ -210,7 +227,7 @@ Gives one session to an agent you choose. The agent reads the session as JSON ([
 | Freeze | Stops live updates. New events wait. | — |
 | Filters | Range, order, search, agent, project, tool group, problems only. | — |
 | Desktop notifications | Tells you when a session needs you. Optional: when a turn ends. | [README.md](../README.md#desktop-notifications) |
-| Keyboard shortcuts | Keys 1–9 open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
+| Keyboard shortcuts | Keys 1–9, `m` and `b` open the views. `?` shows all keys. | [README.md](../README.md#keyboard-shortcuts) |
 | Linked tabs | Two dashboard tabs in the browser's split view, with **Linked** on in both, follow each other: a turn or a session picked in one opens in the other. Microsoft Edge: turn on split screen first. | [README.md](../README.md#split-view) |
 | Views | **⚙ Settings → Views** shows or hides each view in the sidebar and toolbar, and its key. Home and Usage are always shown. | — |
 | Session names | The name that the agent gives a session (Claude Code's title) shows in the lists and on each view. | — |
