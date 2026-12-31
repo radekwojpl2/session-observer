@@ -112,6 +112,17 @@ interface CompareCell<Value = number | string> {
   differs: boolean;
 }
 
+// a row as it is drawn; isSame: every session has the same, so Only differences hides it
+interface CompareRow {
+  group: string;
+  labelHtml: string;
+  title?: string;
+  className?: string;
+  values: string[];
+  classNames?: string[];
+  isSame: boolean;
+}
+
 interface ComparedFile {
   path: string;
   by: string[];

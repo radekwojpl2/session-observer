@@ -209,7 +209,8 @@ function compareChangeHtml(cell, metric) {
   return `<span class="cmp-d ${cell.verdict}" title="${escapeHtml(share)}">${cell.diff > 0 ? '+' : '−'}${escapeHtml(metric.format(Math.abs(cell.diff)))}</span>`;
 }
 
-const compareNaHtml = () => `<span class="muted" title="${escapeHtml(TEXT.compare.notRecordedTitle)}">${escapeHtml(TEXT.compare.notRecorded)}</span>`;
+/** @param {string} [why] */
+const compareNaHtml = (why = TEXT.compare.notRecordedTitle) => `<span class="muted" title="${escapeHtml(why)}">${escapeHtml(TEXT.compare.notRecorded)}</span>`;
 
 /**
  * @param {CompareMetric} metric
@@ -227,6 +228,22 @@ function compareMetricValueHtml(metric, cell, session) {
   return `<b>${isPartial ? '≥ ' : ''}${escapeHtml(metric.format(/** @type {number} */ (cell.value)))}</b>${partial}${compareChangeHtml(cell, metric)}${best}`;
 }
 
+// a row of values: its label (HTML) and a cell per session
+/** @param {CompareRow} row */
+const compareRowHtml = ({ labelHtml, title, className = '', values, classNames = [] }) =>
+  `<div class="cmp-l ${className}"${title ? ` title="${escapeHtml(title)}"` : ''}>${labelHtml}</div>` + values.map((html, index) => compareValueHtml(html, `${className} ${classNames[index] ?? ''}`)).join('');
+
+/** @type {(metric: CompareMetric, sessions: DashboardSession[], measures: Measures, isScored: boolean) => CompareRow} */
+function compareMetricRow(metric, sessions, measures, isScored) {
+  const cells = compareCells(metric, sessions, measures, isScored);
+  return {
+    group: metric.group, className: metric.group === 'main' ? 'main' : '', isSame: isRowAllSame(cells),
+    labelHtml: escapeHtml(/** @type {Record<string, string>} */ (TEXT.compare.metrics)[metric.id]),
+    values: cells.map((cell, index) => compareMetricValueHtml(metric, cell, sessions[index])),
+    classNames: cells.map(cell => (cell.best ? 'best' : metric.text && cell.differs ? 'differs' : '')),
+  };
+}
+
 /**
  * @param {DashboardSession[]} sessions
  * @param {Measures} measures
@@ -235,17 +252,15 @@ function compareNumbersHtml(sessions, measures) {
   const words = TEXT.compare;
   // different tasks: the numbers show how they differ, not which session did better
   const { samePrompt } = compareKind(sessions, measures), isScored = samePrompt !== false && measures.every(Boolean);
-  const rows = COMPARE_METRICS.map(metric => ({ metric, cells: compareCells(metric, sessions, measures, isScored) }));
-  const shown = compareDifferencesOnly ? rows.filter(row => !isRowAllSame(row.cells)) : rows;
+  const metricRows = COMPARE_METRICS.map(metric => compareMetricRow(metric, sessions, measures, isScored));
+  const afterContext = metricRows.findLastIndex(row => row.group === 'context') + 1;
+  const rows = [...metricRows.slice(0, afterContext), ...compareContextRows(sessions), ...metricRows.slice(afterContext)];
+  const shown = compareDifferencesOnly && sessions.length > 1 ? rows.filter(row => !row.isSame) : rows;
   const titles = new Map(Object.entries(words.numberGroups));
-  const body = shown.map(({ metric, cells }, rowIndex) => {
+  const body = shown.map((row, rowIndex) => {
     // a group's title stands over its first row shown (the main rows have none)
-    const title = metric.group === shown[rowIndex - 1]?.metric.group ? undefined : titles.get(metric.group);
-    const main = metric.group === 'main' ? 'main' : '';
-    return (title ? `<div class="cmp-group">${escapeHtml(title)}</div>` : '')
-      + compareLabelHtml(/** @type {Record<string, string>} */ (words.metrics)[metric.id], undefined, main)
-      + cells.map((cell, index) => compareValueHtml(compareMetricValueHtml(metric, cell, sessions[index]),
-        `${main} ${cell.best ? 'best' : metric.text && cell.differs ? 'differs' : ''}`)).join('');
+    const title = row.group === shown[rowIndex - 1]?.group ? undefined : titles.get(row.group);
+    return (title ? `<div class="cmp-group">${escapeHtml(title)}</div>` : '') + compareRowHtml(row);
   }).join('');
   const hidden = rows.length - shown.length;
   const toggle = sessions.length > 1

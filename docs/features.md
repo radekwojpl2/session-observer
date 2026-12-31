@@ -160,6 +160,8 @@ How it works, with diagrams: [changes.md](changes.md).
 
 In **Steps**, each row is a turn: its prompt, its numbers, its route, and a word when it failed, was interrupted or did not finish. "≥ … *" is a cost that leaves out steps without a price. Click a turn to see its steps. A command shows its description. Without one, it shows the command after `cd …` and the variables. When you scroll, each session's card is one line.
 
+In **Numbers**, the Context group also shows what fills each session's context: the tokens at the last model step, a bar with one scale for all sessions, and a row for each category of the [Context](#context) view. The total is measured and the categories are estimates, so no value is better or worse. **n/a** is a category that the transcript does not have. Click a value to open the Context view of that session; Back returns to the same place. The data is read once. When a session continues, **Refresh** reads it again.
+
 A word marks each session's longest turn and its most expensive turn. When a turn has steps without a price, no other turn is marked as the most expensive. **Next failure** opens the next failed step of any session, with its error first.
 
 ## Usage
