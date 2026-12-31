@@ -2,9 +2,12 @@
 // Session Observer dashboard — Compare, the Differences tile at the top of Summary: the largest changes from A
 // (compare/differences/model.js). A line goes to its row.
 
+/** @param {CompareDifference['change']} change */
+const differenceChangeHtml = change => ('from' in change ? `<span class="muted">${COMPARE_LETTERS[0]}: ${escapeHtml(change.from)}</span>` : compareChangeHtml(change.cell, change.metric));
+
 /** @param {CompareDifference} difference */
-const differenceHtml = ({ index, row, label, value, changeHtml }) =>
-  `<li><button type="button" class="cmp-diff" data-compare-to-row="${escapeHtml(row)}" data-focus-key="difference:${index}:${escapeHtml(row)}">${compareLetterHtml(index)}<span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b><span>${changeHtml}</span></button></li>`;
+const differenceHtml = ({ index, row, label, value, change }) =>
+  `<li><button type="button" class="cmp-diff" data-compare-to-row="${escapeHtml(row)}" data-focus-key="difference:${index}:${escapeHtml(row)}">${compareLetterHtml(index)}<span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b><span>${differenceChangeHtml(change)}</span></button></li>`;
 
 /**
  * @param {DashboardSession[]} sessions

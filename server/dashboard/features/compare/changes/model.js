@@ -13,15 +13,22 @@ let compareAllCommitsShown = false;
 /** @type {Map<string, ComparedDiff>} */
 const compareDiffs = new Map(); // changesFileKey → the diff read
 
-/** @param {SessionChanges} answer */
-function comparedChangesOf(answer) {
-  const { notCommitted, worktrees, commits } = answer, isRead = notCommitted.state === 'ok';
+/**
+ * @param {SessionChanges} read
+ * @returns {ComparedChanges}
+ */
+function comparedChangesOf(read) {
+  const answer = { ...read, commits: read.commits.filter(commit => !commit.isReplaced) };
+  const { notCommitted, worktrees, commits, repositories } = answer, isRead = notCommitted.state === 'ok';
+  // the repository of its folder lines up with the one of the other sessions, also when that is another clone
+  const ownRepository = notCommitted.repository ?? commits.at(-1)?.repository;
   /** @type {ComparedChanges['files']} */
   const files = new Map();
   for (const group of changesGroups(answer)) {
+    const before = group.repository == null || group.repository === ownRepository ? '' : repositories[group.repository] + '/';
     for (const file of group.files) {
-      const change = files.get(file.path) || { status: file.status, added: 0, removed: 0, isCounted: false, entries: [] };
-      files.set(file.path, change);
+      const path = before + file.path, change = files.get(path) || { status: file.status, added: 0, removed: 0, isCounted: false, entries: [] };
+      files.set(path, change);
       change.entries.push({ group, file });
       if (file.secret || file.binary || file.added == null) continue;
       Object.assign(change, { added: change.added + file.added, removed: change.removed + (file.removed ?? 0), isCounted: true });
@@ -34,22 +41,28 @@ function comparedChangesOf(answer) {
   const folders = [notCommitted, ...worktrees];
   /** @param {'others' | 'left'} field */
   const sumOf = field => folders.reduce((sum, folder) => sum + (folder[field] ?? 0), 0);
-  const left = sumOf('left');
+  const left = sumOf('left'), areCommitsRead = commits.every(commit => commit.files);
   return {
-    answer, files, isKnown: isRead || commits.length > 0 || worktrees.length > 0,
+    answer, files, isKnown: isRead || commits.length > 0 || worktrees.length > 0, areCommitsRead, left,
     notCommitted: isRead ? folders.reduce((sum, folder) => sum + (folder.files?.length ?? 0), left) : null,
-    others: sumOf('others'), isPartial: !isRead || left > 0 || commits.some(commit => !commit.files),
+    others: sumOf('others'), isPartial: !isRead || left > 0 || !areCommitsRead,
   };
 }
 
 /** @param {DashboardSession} session */
 const comparedChanges = session => compareSourceOf('changes', session).data;
+// a file that is not in the list is one the session did not change
+/** @param {ComparedChanges | null} changes */
+const areChangedFilesKnown = changes => !!changes?.isKnown && changes.areCommitsRead;
 
 // a number over the files of a session; undefined while git has nothing to say
 /** @type {(valueOf: (changes: ComparedChanges) => number | null) => CompareNumber['value']} */
 const changesNumber = valueOf => session => { const changes = comparedChanges(session); return changes?.isKnown ? valueOf(changes) : undefined; };
+// the same over its files: null, not 0, when it has none because a part could not be read
+/** @type {(valueOf: (changes: ComparedChanges) => number) => CompareNumber['value']} */
+const changedFilesNumber = valueOf => changesNumber(changes => (!changes.files.size && changes.isPartial ? null : valueOf(changes)));
 /** @type {(field: 'added' | 'removed') => CompareNumber['value']} */
-const gitLines = field => changesNumber(changes => [...changes.files.values()].reduce((sum, change) => sum + change[field], 0));
+const gitLines = field => changedFilesNumber(changes => [...changes.files.values()].reduce((sum, change) => sum + change[field], 0));
 /** @param {DashboardSession} session */
 const areChangesPartial = session => !!comparedChanges(session)?.isPartial;
 
@@ -57,7 +70,7 @@ const areChangesPartial = session => !!comparedChanges(session)?.isPartial;
 /** @type {Record<'commits' | 'files' | 'added' | 'removed' | 'notCommitted', CompareNumber>} */
 const COMPARE_CHANGES_METRICS = {
   commits: { id: 'commits', group: 'changes', value: changesNumber(changes => changes.answer.commits.length), format: String, absolute: true },
-  files: { id: 'files', group: 'changes', value: changesNumber(changes => changes.files.size), format: String, absolute: true, partial: areChangesPartial },
+  files: { id: 'files', group: 'changes', value: changedFilesNumber(changes => changes.files.size), format: String, absolute: true, partial: areChangesPartial },
   added: { id: 'added', group: 'changes', value: gitLines('added'), format: String, absolute: true, partial: areChangesPartial },
   removed: { id: 'removed', group: 'changes', value: gitLines('removed'), format: String, absolute: true, partial: areChangesPartial },
   notCommitted: { id: 'notCommitted', group: 'changes', value: changesNumber(changes => changes.notCommitted), format: String, absolute: true },
@@ -95,18 +108,20 @@ function comparedDiffOf(session, entry, of) {
   const key = comparedDiffKey(session.id, entry), known = compareDiffs.get(key);
   if (known && (known.loading || entry.group.commit || known.of === of)) return known;
   /** @type {ComparedDiff} */
-  const diff = { data: null, error: null, loading: true, of, codeHtml: '' };
+  const diff = { sessionId: session.id, data: null, error: null, loading: true, of, codeHtml: null };
   compareDiffs.set(key, diff);
   answerOrThrow('GET /api/changes/diff', { session: session.id, file: entry.file.path, ...changesDiffPlace(entry.group) })
-    .then(data => Object.assign(diff, { data, codeHtml: 'hunks' in data ? diffCodeHtml(entry.file.path, data.hunks) : '' }), error => { diff.error = String(error.message || error); })
+    .then(data => { diff.data = data; }, error => { diff.error = String(error.message || error); })
     .finally(() => { diff.loading = false; markViewDirty(); });
   return diff;
 }
 
-// the diffs that are to be read again go: those of a session that failed (Retry), or all of them
+// the diffs that are to be read again go: those of a session that failed (Retry), or all of them → whether there were any
 /** @param {string} [sessionId] */
 function dropFailedDiffs(sessionId) {
-  for (const [key, diff] of compareDiffs) if (diff.error !== null && (!sessionId || key.startsWith(sessionId + '\n'))) compareDiffs.delete(key);
+  const failed = [...compareDiffs].filter(([, diff]) => diff.error !== null && (!sessionId || diff.sessionId === sessionId));
+  for (const [key] of failed) compareDiffs.delete(key);
+  return failed.length > 0;
 }
 
 // what was opened in the tab, for the next comparison to start fresh

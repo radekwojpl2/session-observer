@@ -2948,6 +2948,7 @@ a.vrow { color: inherit; }
 .cmp-grow .ln { stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
 .cmp-grow .area { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
 .cmp-grow .turn { stroke: color-mix(in srgb, var(--text) 16%, transparent); }
+.cmp-grow .turn.many { stroke: color-mix(in srgb, var(--text) 6%, transparent); }
 .cmp-grow-mark { position: absolute; top: -10px; color: var(--muted); font-size: 9px; line-height: 10px; transform: translateX(-50%); }
 .cmp-grow-jump { position: absolute; width: 9px; height: 9px; border: 2px solid var(--text); border-radius: 50%; background: var(--panel); transform: translate(-50%, -50%); pointer-events: none; }
 .cmp-grow-notes { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }

@@ -6,8 +6,13 @@
 const DIFFERENCES_MAX = 5;
 const LEAST_GROWTH = Math.log(1.25); // a quarter more, or as much less
 
+// Not here: how long you were away (waitTime, span), and what another number already says (commands: tool calls; problems:
+// failed calls; context: the tokens in it; compactingTime, contextFreed: compactions; cacheRead, cacheWrite: input)
 /** @type {Record<string, number>} */
-const METRIC_LEAST = { activeTime: 60000, cost: 0.1, interventions: 2, toolCalls: 10, subagents: 2, failedCalls: 3, compactions: 1, filesEdited: 3, linesAdded: 50 };
+const METRIC_LEAST = {
+  activeTime: 60000, cost: 0.1, interventions: 2, toolTime: 60000, turns: 3, modelSteps: 10, toolCalls: 10, subagents: 2, failedCalls: 3, retries: 3,
+  compactions: 1, readAgain: 3, inputTokens: 100000, outputTokens: 10000, filesEdited: 3, linesAdded: 50, linesRemoved: 50, filesRead: 10,
+};
 /** @type {Record<string, number>} */
 const LEFT_LEAST = { programs: 1, scratchpad: 10 * 1024 * 1024, worktrees: 1, untracked: 1 };
 const CONTEXT_LEAST = { total: 10000, part: 2000 };
@@ -50,7 +55,7 @@ function compareDifferences(sessions, measures) {
     return cells.flatMap((cell, index) => {
       if (cell.diff === null) return []; // A itself, n/a, or only a part of it known
       const value = Number(cell.value), size = growthOf(value, value - cell.diff, least);
-      return size ? [{ index, row: compareRowKey(metric), label, size, value: metric.format(value), changeHtml: compareChangeHtml(cell, metric) }] : [];
+      return size ? [{ index, row: compareRowKey(metric), label, size, value: metric.format(value), change: { cell, metric } }] : [];
     });
   });
   return [...outcomeDifferences(sessions, measures), ...numbers.sort((a, b) => b.size - a.size)].slice(0, DIFFERENCES_MAX);
@@ -65,7 +70,7 @@ function outcomeDifferences(sessions, measures) {
   /** @type {Record<string, string>} */
   const words = TEXT.compare.outcomes, [baseline, ...others] = sessions.map((session, index) => compareOutcome(session, measures[index]));
   return others.flatMap((outcome, at) => (!baseline || !outcome || outcome === baseline ? []
-    : [{ index: at + 1, row: 'main-outcome', label: TEXT.compare.metrics.outcome, size: Infinity, value: words[outcome], changeHtml: `<span class="muted">${COMPARE_LETTERS[0]}: ${escapeHtml(words[baseline])}</span>` }]));
+    : [{ index: at + 1, row: 'main-outcome', label: TEXT.compare.metrics.outcome, size: Infinity, value: words[outcome], change: { from: words[baseline] } }]));
 }
 
 // something it is made from is still read for the first time: the lines wait, so they come all at once

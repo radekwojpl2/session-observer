@@ -508,6 +508,24 @@ test('an amended commit: its files still come from the edits before the commit i
   assert.deepEqual(await turnIn(session, sha, 'app.js'), sure(edit));
 });
 
+test('a commit that an amend replaced says so; one of the same parent on another branch does not', async () => {
+  const session = newSession(), commits = () => sessions.get(session.id).git.commits;
+  session.write('app.js', '1\n');
+  const first = session.commit('one');
+  session.write('b.js', 'b\n');
+  const amended = session.commit('one again', 'Bash', ['--amend']);
+  session.write('app.js', '2\n');
+  const next = session.commit('two');
+  session.git('checkout', '-q', '-b', 'other', 'HEAD~2');
+  session.write('c.js', 'c\n');
+  const other = session.commit('three');
+  commits().at(-1).branch = 'other';
+  const found = await session.changes();
+  assert.deepEqual(found.commits.filter(commit => commit.isReplaced).map(commit => commit.sha), [first.sha]);
+  assert.deepEqual(found.commits.map(commit => commit.sha).sort(), [first, amended, next, other].map(({ sha }) => sha).sort());
+  assert.deepEqual(found.repositories, [path.basename(fs.realpathSync.native(session.folder))]);
+});
+
 test('an amend that only changes the message does not hide the turn of an edit made before it', async () => {
   const session = newSession(), edit = () => session.call('Edit', { file_path: path.join(session.folder, 'app.js') });
   const amend = (args = []) => {

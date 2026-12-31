@@ -6,6 +6,11 @@
 // leaves the others as they are.
 /** @type {CompareSources} */
 const compareSources = { context: new Map(), left: new Map(), programs: new Map(), changes: new Map() };
+/**
+ * @param {string} name
+ * @returns {name is CompareSourceName}
+ */
+const isCompareSourceName = name => Object.hasOwn(compareSources, name);
 
 let contextRead = Promise.resolve(); // one context at a time: the server sends the whole conversation
 /** @type {CompareSourceReads} */
@@ -53,10 +58,12 @@ const isCompareSourceOld = (source, session) => !source.loading && source.data !
 // Retry and Refresh: what could not be read of the session, or was read before it went on
 /** @param {DashboardSession} session */
 function readCompareSourcesAgain(session) {
-  dropFailedDiffs(session.id);
-  for (const name of /** @type {const} */ (['context', 'left', 'programs', 'changes'])) {
+  const hadFailedDiffs = dropFailedDiffs(session.id);
+  for (const name of Object.keys(compareSources).filter(isCompareSourceName)) {
     const source = compareSources[name].get(session.id);
-    if (source && (source.error !== null || isCompareSourceOld(source, session))) readCompareSource(name, session);
+    // (a diff can fail because its file is no longer as the list has it, such as one that was committed since)
+    const isListOld = name === 'changes' && hadFailedDiffs;
+    if (source && (source.error !== null || isListOld || isCompareSourceOld(source, session))) readCompareSource(name, session);
   }
 }
 

@@ -51,6 +51,15 @@ test('n/a, never 0, for what an agent does not report or the system cannot read'
   assert.doesNotMatch(tileText(page), /Nothing left behind/);
 });
 
+test('git could not read a repository: n/a, or at least what it did read', async () => {
+  const failed = left({ worktreesError: 'bad config', untracked: { error: 'bad config', count: 0, files: [] } }), partly = left({ untracked: { error: 'bad config', count: 3, files: [] } });
+  const { page, row, cells } = await openCompare([session('one'), session('two')], { [PROGRAMS]: { one: stopped(), two: stopped() }, [LEFT]: { one: failed, two: partly } });
+  assert.deepEqual(row('Worktrees'), ['n/a', '0']);
+  assert.deepEqual(row('Untracked files'), ['n/a', '≥ 3']);
+  assert.match(cells('Worktrees')[0].querySelector('.muted').getAttribute('title'), /bad config/);
+  assert.doesNotMatch(tileText(page), /Nothing left behind/);
+});
+
 test('when every value is known and none left anything, one line says so', async () => {
   const { page, row } = await openCompare([session('one'), session('two')], { [PROGRAMS]: { one: stopped(), two: stopped() }, [LEFT]: { one: left({ scratchpad: folder(0, 0) }), two: left() } });
   assert.match(tileText(page), /Nothing left behind\./);

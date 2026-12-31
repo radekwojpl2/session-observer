@@ -508,24 +508,28 @@ function compactionsOfSession(events, folder) {
  * @param {DashboardEvent[]} events
  * @param {DashboardTurn[]} turns
  * @param {CompactedSession['bySeq']} compactionBySeq
+ * @returns {ContextGrowth}
  */
 function contextGrowthOf(events, turns, compactionBySeq) {
   const turnIndexBySeq = new Map(turns.flatMap((turn, index) => turn.events.map(event => /** @type {const} */ ([event.seq, index]))));
   /** @type {ContextGrowthPoint[]} */
   const points = [];
-  let turnIndex = -1, /** @type {number | null} */ callSeq = null, /** @type {MeasuredCompaction | null} */ compaction = null;
+  let turnIndex = -1, /** @type {number | null} */ callSeq = null, /** @type {MeasuredCompaction[]} */ compactions = [];
   for (const event of events) {
-    const index = turnIndexBySeq.get(event.seq) ?? turnIndex, data = event.data || {};
+    const data = event.data || {};
+    if (data.agent_id != null || data.subagent) continue; // (it can be of an older turn)
+    const index = turnIndexBySeq.get(event.seq) ?? turnIndex;
     if (index !== turnIndex) callSeq = null; // a prompt came between
     turnIndex = index;
-    if (data.agent_id != null || data.subagent) continue;
-    compaction = compactionBySeq.get(event.seq) ?? compaction;
+    const compaction = compactionBySeq.get(event.seq);
+    if (compaction) compactions.push(compaction);
     if (event.event === 'PreToolUse') callSeq ??= event.seq;
     if (event.event !== 'ModelStep' || !data.tokens?.context) continue;
-    points.push({ seq: event.seq, tokens: data.tokens.context, turnIndex, compaction, callSeq });
-    callSeq = compaction = null;
+    points.push({ tokens: data.tokens.context, turnIndex, compactions, callSeq });
+    callSeq = null;
+    compactions = [];
   }
-  return points;
+  return { points, compactionsAfter: compactions };
 }
 
 // the compactions' totals for the comparison: time spent compacting, context freed, files read again after them

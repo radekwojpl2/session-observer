@@ -113,9 +113,10 @@ A proof shows the change working on real data, with annotations that point at wh
 - **Check for private data.** Crop or blur email addresses, tokens, private paths and project names you don't want
   public before you upload anything.
 
-Commit the images on your branch under `docs/pr/<topic>/`, numbered in the order the description shows them
-(`1-….jpg`), and link each from the description by its commit, so the link outlives the branch:
-`![What it shows](https://github.com/<owner>/session-observer/blob/<commit sha>/docs/pr/<topic>/1-….jpg?raw=true)`.
+Commit the images on the `pr-assets` branch (in a fork: of your fork) under `pr-<number>/`, not on the branch of the
+pull request, so they do not get into `main`. Number them in the order the description shows them (`1-….jpg`), and link
+each from the description by its commit:
+`![What it shows](https://github.com/<owner>/session-observer/blob/<commit sha>/pr-<number>/1-….jpg?raw=true)`.
 If the change alters the dashboard visibly, also update the README screenshots in `docs/`.
 
 ## Dev builds

@@ -136,16 +136,33 @@ function worktreesInScratchpad(session) {
     .filter(folder => { try { return fs.lstatSync(path.join(folder, '.git')).isFile(); } catch { return false; } });
 }
 
-// the added worktrees of every repository these sessions worked in: [{ folder, head, branch, madeAt, mainHead }]
-/** @type {(sessions: Session[]) => Promise<FoundWorktree[]>} */
-async function addedWorktreesOf(sessions) {
+// the top folders of the repositories and worktrees these sessions worked in
+/** @type {(sessions: Session[]) => string[]} */
+function topsOf(sessions) {
   const folders = new Set(sessions.flatMap(session => [...workOf(session).folders, ...workOf(session).adds.flatMap(add => add.folders), ...worktreesInScratchpad(session)]));
-  const tops = new Set([...folders].filter(git.isFolder).map(topOf).filter(top => top !== null));
-  /** @type {Map<string, Repository>} */
+  return [...new Set([...folders].filter(git.isFolder).map(topOf).filter(top => top !== null))];
+}
+
+// the added worktrees of every repository these sessions worked in: [{ folder, head, branch, madeAt, mainHead }], and the
+// top folders that git could not read, with its error
+/** @type {(sessions: Session[]) => Promise<{ found: FoundWorktree[], unread: Map<string, string> }>} */
+async function addedWorktreesOf(sessions) {
+  const tops = topsOf(sessions), looked = await mapFew(tops, git.repositoryOf);
+  /** @type {Map<string, string>} */
+  const unread = new Map();
+  /** @type {Map<string, { repo: Repository, topsOfIt: string[] }>} */
   const repositories = new Map();
-  for (const repo of await mapFew([...tops], git.repositoryOf)) if (repo.state === 'ok') repositories.set(folderKey(repo.gitDir), repo);
-  const lists = await mapFew([...repositories.values()], repo => git.addedWorktrees(repo).catch(() => ({ mainHead: null, worktrees: [] })));
-  return lists.flatMap(({ mainHead, worktrees }) => worktrees.map(worktree => ({ ...worktree, mainHead })));
+  looked.forEach((repo, index) => {
+    if (repo.state === 'failed') unread.set(tops[index], repo.error || repo.state);
+    if (repo.state !== 'ok') return;
+    const key = folderKey(repo.gitDir);
+    repositories.set(key, { repo, topsOfIt: [...repositories.get(key)?.topsOfIt ?? [], tops[index]] });
+  });
+  const lists = await mapFew([...repositories.values()], ({ repo, topsOfIt }) => git.addedWorktrees(repo).catch(error => {
+    for (const top of topsOfIt) unread.set(top, error.message);
+    return { mainHead: null, worktrees: [] };
+  }));
+  return { found: lists.flatMap(({ mainHead, worktrees }) => worktrees.map(worktree => ({ ...worktree, mainHead }))), unread };
 }
 
 // what a worktree holds that is nowhere else: { changed: files not committed, notPushed: commits }, or { error }
@@ -163,19 +180,22 @@ async function stateOf({ folder, mainHead }) {
 
 // The worktrees that these sessions left: [{ folder, branch, head, madeAt, changed, notPushed, error?, sessions: their
 // ids, as ownersOf has them }]. all: every session. Its own folders do not always lead to the repository of a session's
-// worktree (a variable named them), and another session can have made a worktree it worked in.
-/** @type {(sessions: Session[], all: Session[]) => Promise<LeftWorktree[]>} */
+// worktree (a variable named them), and another session can have made a worktree it worked in. error: git could not read a
+// repository that these sessions worked in, so there can be more.
+/** @type {(sessions: Session[], all: Session[]) => Promise<{ worktrees: LeftWorktree[], error: string | undefined }>} */
 async function leftWorktrees(sessions, all) {
-  const wanted = new Set(sessions);
-  const owned = (await addedWorktreesOf(all)).map(worktree => ({ worktree, owners: ownersOf(worktree, all) })).filter(({ owners }) => owners.some(owner => wanted.has(owner)));
-  return mapFew(owned, async ({ worktree, owners }) => {
+  const wanted = new Set(sessions), { found, unread } = await addedWorktreesOf(all);
+  const owned = found.map(worktree => ({ worktree, owners: ownersOf(worktree, all) })).filter(({ owners }) => owners.some(owner => wanted.has(owner)));
+  const worktrees = await mapFew(owned, async ({ worktree, owners }) => {
     const { folder, branch, head, madeAt } = worktree;
     return { folder, branch, head, madeAt, ...await stateOf(worktree), sessions: owners.map(owner => owner.id) };
   });
+  return { worktrees, error: unread.size ? topsOf(sessions).map(top => unread.get(top)).find(Boolean) : undefined };
 }
 
 // The files the session wrote with its file tools that git does not track, but for those in its scratchpad and in the
-// worktrees given: { count, files: [{ folder: the repository's, path, bytes }] }, with at most MAX_FILES_SENT files
+// worktrees given: { count, files: [{ folder: the repository's, path, bytes }], error? }, with at most MAX_FILES_SENT files.
+// error: git could not read one of the repositories
 /** @type {(session: Session, worktrees: { folder: string }[]) => Promise<UntrackedFiles>} */
 async function untrackedFilesOf(session, worktrees) {
   const skipped = [...worktrees.map(worktree => worktree.folder), ...(session.scratchpad ? [session.scratchpad] : [])].map(folderKey);
@@ -197,14 +217,16 @@ async function untrackedFilesOf(session, worktrees) {
     const keys = written.get(place.top) || new Set();
     written.set(place.top, keys.add(keyOf(path.join(place.folder, path.basename(file)))));
   }
+  /** @type {string[]} */
+  const errors = [];
   const found = await mapFew([...written].slice(0, MAX_REPOSITORIES), async ([top, keys]) => {
-    const names = await git.untrackedFiles({ folder: top, top }).catch(() => []);
+    const names = await git.untrackedFiles({ folder: top, top }).catch(error => { errors.push(error.message); return []; });
     return names.filter(name => keys.has(keyOf(path.join(top, name)))).map(name => ({ folder: top, path: name }));
   });
   const files = found.flat(), sent = files.slice(0, MAX_FILES_SENT);
   /** @type {(file: { folder: string, path: string }) => Promise<number | null>} */
   const bytesOf = file => fs.promises.lstat(path.join(file.folder, file.path)).then(stat => stat.size, () => null);
-  return { count: files.length, files: await Promise.all(sent.map(async file => ({ ...file, bytes: await bytesOf(file) }))) };
+  return { ...(errors.length && { error: errors[0] }), count: files.length, files: await Promise.all(sent.map(async file => ({ ...file, bytes: await bytesOf(file) }))) };
 }
 
 module.exports = { leftWorktrees, untrackedFilesOf, mapFew };
