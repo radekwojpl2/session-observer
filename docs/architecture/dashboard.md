@@ -57,6 +57,7 @@ flowchart LR
 | `/api/sessions/<id>/left-behind`, `/api/storage/left-behind`, each also with `/packages`; `PUT` and `DELETE …/packages/<id>/keep` | `left-behind/` |
 | `/api/sessions/<id>/processes`, `/api/processes/left-running` | `processes/` ([how it works](platforms.md#programs-of-a-session)) |
 | `/api/usage` | `usage/` |
+| `/api/limits` | `limits/` |
 | `/api/storage`, `POST /api/storage/delete-before` | `storage/` |
 | `/api/update` | `updates/` |
 
@@ -70,6 +71,7 @@ server and the page to that list.
 | --- | --- |
 | 400 ms | Read new lines of the session logs (`event-log`). |
 | 2 s | Read transcripts of busy sessions. |
+| 2 s | Look for new readings of the usage limits (`limits`). |
 | 10 s | Check that agent processes still run (Focus button). Once after an agent stops, read what it left running (badge), and again every 10 minutes while the badge shows. |
 | 15 s | Ping the SSE clients. |
 | 24 h | Delete old days (`OBSERVER_KEEP_DAYS`). |
@@ -84,6 +86,7 @@ server and the page to that list.
 | `session-deleted` | `event-log` | Removes the session. |
 | `history` | `event-log` | Loads older days again. |
 | `analyses` | `analyses` | Updates the Analyze reports. |
+| `limits` | `limits` | Nothing yet. All usage limits, when one has a new reading or was reset. |
 | `reset` | `event-log` | Clears the view. |
 
 ## Page
