@@ -2,6 +2,7 @@
 // The session-observer command (the "bin" in package.json). Runs from a terminal with no clone:
 //   npx session-observer@latest install [agent…]
 //   npx session-observer@latest update
+//   npx session-observer@latest statusline [--remove]
 //   npx github:radekwojpl2/session-observer update
 // and from the update skill.
 //
@@ -59,6 +60,8 @@ const USAGE = `Usage: session-observer <command> [--dev | --stable]
 Commands:
   install [agent…]  Install Session Observer for these agents, or for every agent set up on this machine
   update            Update Session Observer for every agent it is installed for, and restart its dashboard
+  statusline        Record the usage limits from Claude Code's status line. Shows the change to your settings and asks
+                    first (--yes: does not ask). --remove takes it out again
 
 Channels:
   --stable          The releases. The default.
@@ -648,6 +651,22 @@ async function update(args) {
   if (failed) process.exitCode = 1;
 }
 
+// Sets up the status line filter of Claude Code with the installed version's own script (scripts/setup-statusline.js),
+// or takes it out. The script asks before it changes the settings.
+/** @type {(args: string[]) => void} */
+function statusline(args) {
+  const unknown = args.filter((arg) => arg !== '--remove' && arg !== '--yes');
+  if (unknown.length) throw new CliError(`Unknown option: ${unknown.join(', ')}\n\n${USAGE}`);
+  const bin = findOnPath('claude');
+  const plugin = bin ? installedPlugin(bin) : null;
+  const roots = [...(plugin?.installPath ? [plugin.installPath] : []), ...copies().map((version) => path.join(APP_DIR, version))];
+  if (!roots.length) throw new CliError(`Session Observer is not installed. Install it with:\n  ${INSTALL_HINT}`);
+  const script = roots.map((root) => path.join(root, 'scripts', 'setup-statusline.js')).find((file) => fs.existsSync(file));
+  if (!script) throw new CliError('The installed version has no status line setup. Update it first:\n  npx session-observer@latest update');
+  const { status } = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit' });
+  if (status !== 0) process.exitCode = 1;
+}
+
 /** @type {(args: string[]) => Promise<void>} */
 async function main(args) {
   const [command, ...rest] = args;
@@ -657,6 +676,7 @@ async function main(args) {
   }
   if (command === 'install') return install(rest);
   if (command === 'update') return update(rest);
+  if (command === 'statusline') return statusline(rest);
   console.error(`Unknown command: ${args.join(' ')}\n\n${USAGE}`);
   process.exitCode = 1;
 }

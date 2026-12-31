@@ -665,3 +665,21 @@ test('with no channel kept, install puts another agent on the dev build an agent
     assert.equal(t.loads('opencode'), t.loaded('0.24.0-dev.12'));
   } finally { t.cleanup(); }
 });
+
+// ---- statusline
+
+test('statusline runs the setup of the installed version, or says how to get one that has it', async () => {
+  const t = await setup();
+  try {
+    const old = await t.cli(['statusline']);
+    assert.equal(old.code, 1);
+    assert.match(old.out, /has no status line setup.*\n.*latest update/);
+    fs.writeFileSync(path.join(t.plugin('0.22.0'), 'scripts', 'setup-statusline.js'), 'console.log("setup", ...process.argv.slice(2));');
+    const { code, out } = await t.cli(['statusline', '--remove', '--yes']);
+    assert.equal(code, 0, out);
+    assert.match(out, /setup --remove --yes/);
+    const unknown = await t.cli(['statusline', '--all']);
+    assert.equal(unknown.code, 1);
+    assert.match(unknown.out, /Unknown option: --all/);
+  } finally { t.cleanup(); }
+});

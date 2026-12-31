@@ -120,20 +120,22 @@ Or install from the marketplace:
 
 Restart Claude Code after installing so the hooks load. To update later, run `/session-observer:update` in Claude Code, or `npx session-observer@latest update` in a terminal.
 
-#### Optional: report the exact Claude Code context window
+#### Optional: usage limits and the exact context window
 
-Claude Code sends the active model's actual context window to its [status line command](https://code.claude.com/docs/en/statusline#context-window-fields). To share that size with Session Observer, pipe the status line input through the filter from a local checkout. In your Claude Code `settings.json`, prepend the filter to your existing `statusLine.command`. For example:
+Claude Code sends your 5-hour and weekly limits, and the active model's actual context window, to its [status line command](https://code.claude.com/docs/en/statusline). To share them with Session Observer, run:
 
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "node \"/absolute/path/to/session-observer/scripts/claude-statusline.js\" | sh \"$HOME/.claude/statusline.sh\""
-  }
-}
+```sh
+npx session-observer@latest statusline
 ```
 
-The filter passes the original input through to your existing command. It saves only the model ID and window size in `context-windows/` under the dashboard data directory, keyed by a hash of the session ID. Session Observer keeps estimating the window for sessions without a matching report.
+The command shows the change to `statusLine` in your Claude Code `settings.json` and asks before it makes the change. Your own status line stays and shows the same text. The setup continues to work after an update of Session Observer. After a change of the channel (`--dev`, `--stable`), run `statusline --remove` and then `statusline` again. To take the filter out, run `npx session-observer@latest statusline --remove`: this puts your own command back. If you added the filter by hand before, remove it from the command first.
+
+- A `statusLine` in the settings of a project replaces the one in your user settings. The filter does not run there.
+- On Windows, the filter needs Git for Windows if you have your own status line.
+- The limits come only with a claude.ai subscription, or behind a gateway with a spend limit, and only after the first answer in a session. With an API key, Bedrock or Vertex there are none.
+- Without the filter, Session Observer still reads from the transcript that a limit was reached and when it resets, but not the percentage.
+
+The filter saves the model ID and window size in `context-windows/` under the dashboard data directory, keyed by a hash of the session ID, and the percentage and reset time of each limit in `limits/`. Session Observer keeps estimating the window for sessions without a matching report.
 
 ### Codex
 
