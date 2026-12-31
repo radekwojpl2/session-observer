@@ -27,7 +27,7 @@ async function failureOfResponse(response) {
 // The routes that answer a list; all others answer an object. The type check holds this to the list of answers.
 /** @type {ListAnswers} */
 const LIST_ANSWERS = {
-  'GET /api/agents': true, 'GET /api/sessions': true, 'GET /api/events': true, 'GET /api/analyses': true, 'GET /api/sessions/<id>/analyses': true,
+  'GET /api/agents': true, 'GET /api/sessions': true, 'GET /api/events': true, 'GET /api/analyses': true, 'GET /api/limits': true, 'GET /api/sessions/<id>/analyses': true,
   'GET /api/sessions/<id>/left-behind/packages': true, 'GET /api/storage/left-behind/packages': true,
 };
 // Whether an answer is a list or an object, as its route says. A light check: the type check already holds the server to

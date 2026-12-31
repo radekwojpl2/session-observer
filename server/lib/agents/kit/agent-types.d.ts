@@ -2,10 +2,11 @@
 // (docs/adding-an-agent.md).
 import type { AgentProcess } from '../../building-blocks/process-types';
 import type { ParentSession } from '../../building-blocks/event-types';
+import type { Limit } from '../../features/limits/limit-types';
 import type { ContextUse, Session, SessionEvent, SessionEventData } from '../../features/sessions/session-types';
 
-// what an agent may use of the sessions: agents take these types from here, never from a feature
-export type { ContextUse, ParentSession, Session, SessionEvent, SessionEventData };
+// what an agent may use of the features: agents take these types from here, never from a feature
+export type { ContextUse, Limit, ParentSession, Session, SessionEvent, SessionEventData };
 
 // an object from outside (a transcript line, a plugin's event): what its fields hold is not known until a guard of
 // building-blocks/json-guards.js says so, and any of them can be missing

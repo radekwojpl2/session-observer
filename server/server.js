@@ -13,11 +13,13 @@ const { handleRequest } = require('./lib/features/web/routes');
 const eventLog = require('./lib/features/event-log/event-log-service');
 const { checkAgentProcesses } = require('./lib/features/sessions/sessions-service');
 const { checkLeftRunning } = require('./lib/features/processes/processes-service');
+const { sendChangedLimits } = require('./lib/features/limits/limits-service');
 const summaries = require('./lib/features/summaries/summaries-service');
 
 const LOG_POLL_MS = 400;
 const PING_MS = 15000;
 const BUSY_TRANSCRIPT_POLL_MS = 2000;
+const LIMITS_POLL_MS = 2000;
 const AGENT_PROCESS_CHECK_MS = 10000; // how soon a closed terminal's session loses its Focus button
 const RETENTION_MS = 24 * 60 * 60 * 1000; // OBSERVER_KEEP_DAYS: old days are removed once a day
 
@@ -46,6 +48,7 @@ server.listen(PORT, HOST, () => {
   setInterval(eventLog.readNewLogEvents, LOG_POLL_MS);
   setInterval(pingClients, PING_MS);
   setInterval(eventLog.pollBusyTranscripts, BUSY_TRANSCRIPT_POLL_MS);
+  setInterval(sendChangedLimits, LIMITS_POLL_MS);
   setInterval(() => { checkAgentProcesses(); void checkLeftRunning(); }, AGENT_PROCESS_CHECK_MS);
   setInterval(summaries.refreshBusySessions, summaries.REFRESH_CHECK_MS); // the summary of a long turn, as it runs
   console.log(`Session Observer → http://localhost:${PORT}`);

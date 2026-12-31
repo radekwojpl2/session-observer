@@ -48,6 +48,7 @@ flowchart LR
 | `reported-steps.js` | Model steps that the agent reports itself |
 | `listing-lines.js` | Skill listings |
 | `sessions.js` | What the agent can read or change of the server's sessions |
+| `limits.js` | `noteLimit`: keep a usage limit that the agent reported. Convert it to the shape of `Limit` first |
 | `own-file.js` | Write or remove a loader file in the agent's folder, only if Session Observer wrote it |
 
 ## 1. Make the folder

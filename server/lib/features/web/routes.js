@@ -15,6 +15,7 @@ const changes = require('../changes/changes-endpoints');
 const exportEndpoints = require('../export/export-endpoints');
 const analyses = require('../analyses/analyses-endpoints');
 const usage = require('../usage/usage-endpoints');
+const limits = require('../limits/limits-endpoints');
 const storage = require('../storage/storage-endpoints');
 const updates = require('../updates/updates-endpoints');
 const model = require('../model/model-endpoints');
@@ -41,6 +42,7 @@ const ROUTES = {
   '/api/export': exportEndpoints.getExport,
   '/api/analyses': analyses.getAllReports, // every session's reports, for Home
   '/api/usage': usage.getUsage,
+  '/api/limits': limits.getLimits, // the usage limits the agents reported
   '/api/storage': storage.getStorage,
   '/api/update': updates.getUpdate, // a newer dev build, on the dev channel
   '/api/model': model.getModel, // Settings → Model: the model connection, without its key
