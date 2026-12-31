@@ -349,7 +349,7 @@ const ENGLISH_TEXT = (() => {
     gitWork: { noBranch: 'no branch', openTurn: 'click to open the turn that made it' },
     limits: { // features/limits
       lead: 'How much of its usage limits each agent used, as the agent last reported it. Two agents can use the same account: do not add their limits.',
-      names: { '5h': '5 hours', '7d': 'Week', month: 'Month', spend: 'Spend limit' },
+      names: { '5h': '5 hours', '7d': 'Week', month: 'Month', spend: 'Spend limit', usage: 'Usage limit' },
       used: p => `${p} used`, reached: 'Reached', resetsIn: x => `resets in ${x}`, wasReset: 'was reset', notCurrent: 'Not current',
       newValueLater: 'A new value comes when the agent works again.', na: 'n/a', noPercent: 'The agent did not report how much is used.',
       read: (ago, source) => `read ${ago} ${source}`,

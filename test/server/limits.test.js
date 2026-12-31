@@ -82,6 +82,13 @@ test('after the reset time the used value is not known, and the limit no longer 
   assert.equal(reset.reached, false);
 });
 
+test('with no reset time, a reading counts for a day', () => {
+  const now = Date.now();
+  noteLimit(reading(null, new Date(now).toISOString(), { reached: true, resetsAt: null }));
+  assert.equal(currentLimits(now + 23 * HOUR)[0].reached, true);
+  assert.equal(currentLimits(now + 24 * HOUR)[0].reached, false);
+});
+
 test('the readings are still there after the server starts again', async () => {
   const weekly = reading(70, at(-HOUR), { id: '7d', windowMinutes: 10080 });
   noteLimit(weekly);

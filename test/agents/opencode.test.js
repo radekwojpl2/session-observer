@@ -395,3 +395,50 @@ test("a subagent's own recorded prompt and tools show under it", NEEDS_SQLITE, (
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---- usage limits. The retry and the error are as OpenCode 1.19.6 sent them for a provider that answers 429
+const retry = (message, next = Date.now() + 5000) => ({ type: 'session.status', properties: { sessionID: 's1', status: { type: 'retry', attempt: 1, message, next } } });
+const apiError = (statusCode, responseHeaders = {}) => ({ type: 'session.error', properties: { sessionID: 's1', error: { name: 'APIError', data: { message: 'boom', statusCode, isRetryable: false, responseHeaders } } } });
+function limitsPage() {
+  const limits = [], events = [];
+  const translate = createOpencodeTranslator({ emit: (event, id, data, options) => events.push({ event, data, ...options }), noteLimit: limit => limits.push(limit) });
+  translate.chatParams({ sessionID: 's1', agent: 'build', model: { id: 'glm-5', providerID: 'opencode-go' } }, {});
+  return { limits, events, translate };
+}
+
+test('a 429 error shows the limit of its provider as reached; another error does not', () => {
+  const { limits, events, translate } = limitsPage();
+  for (const status of [500, 400, undefined]) translate.event(apiError(status));
+  assert.deepEqual(limits, []);
+  translate.event(apiError(429, { 'retry-after': '7200', 'x-request-id': 'req-secret' }));
+  const [{ readAt, resetsAt, ...limit }] = limits;
+  assert.deepEqual(limit, { agent: 'opencode', provider: 'opencode-go', id: 'usage', windowMinutes: null, usedPercent: null, reached: true, source: 'error' });
+  assert.equal(Date.parse(resetsAt) - Date.parse(readAt), 7200000);
+  assert.deepEqual(events.map(event => event.event), Array(4).fill('StopFailure'));
+  assert.doesNotMatch(JSON.stringify(events), /req-secret|responseHeaders/, 'the headers do not go to the log');
+  assert.equal(events[3].native.data.error.data.statusCode, 429);
+});
+
+test('a retry that waits for a limit shows it as reached; a retry for another cause does not', () => {
+  const { limits, events, translate } = limitsPage();
+  for (const message of ['Provider is overloaded', 'Internal server error', 'The socket connection was closed']) translate.event(retry(message));
+  assert.deepEqual(limits, []);
+  translate.event(retry('Usage limit reached for this 5-hour window'));
+  assert.deepEqual([limits[0].reached, limits[0].resetsAt], [true, null], 'the next try is not the end of the limit');
+  const next = Date.now() + 3 * 3600000;
+  translate.event(retry('Too Many Requests', next));
+  assert.equal(limits[1].resetsAt, new Date(next).toISOString(), 'a long wait is what the provider asked for');
+  assert.deepEqual(events, [], 'the log stays as it was');
+});
+
+test('the next answer of the provider ends its limit, once; with no limit reached nothing is noted', () => {
+  const { limits, translate } = limitsPage();
+  const answer = id => translate.event({ type: 'message.part.updated', properties: { part: { type: 'step-finish', id, sessionID: 's1', messageID: id, tokens: {} } } });
+  answer('one');
+  assert.deepEqual(limits, []);
+  translate.event(retry('Rate limited'));
+  answer('two');
+  answer('three');
+  assert.equal(limits.length, 2);
+  assert.deepEqual([limits[1].reached, limits[1].resetsAt], [false, limits[1].readAt]);
+});
