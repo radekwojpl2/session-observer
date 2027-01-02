@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { list, record, str } = require('../../building-blocks/json-guards');
 const { writeOwnFile, removeOwnFile } = require('../kit/own-file');
-const { copilotHome } = require('./translate');
+const { copilotHome } = require('./session-files');
 
 const ROOT = path.join(__dirname, '..', '..', '..', '..'); // this copy of Session Observer
 const HOOK_SCRIPT = path.join(ROOT, 'scripts', 'hook.js');

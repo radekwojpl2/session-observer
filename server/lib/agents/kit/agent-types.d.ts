@@ -119,6 +119,7 @@ export interface DeferredTools {
 export interface Prelude {
   system: string | null;
   tools: ToolDefinition[] | null;
+  toolTokens?: number | undefined; // the size of all tool definitions, when the agent counts it and gives only their names
   instructions: InstructionFile[];
   skills: Listed[] | null;
   agents: Listed[] | null;

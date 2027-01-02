@@ -53,7 +53,7 @@ interface ContextSubagent extends Omit<SubagentContext, 'items'> {
 }
 
 // what stands above a conversation: the session's own, or a subagent's
-type ContextPrelude = Partial<Pick<SessionContext, 'system' | 'tools' | 'instructions' | 'skills' | 'agents' | 'mcp' | 'deferred' | 'agent' | 'measured'>>;
+type ContextPrelude = Partial<Pick<SessionContext, 'system' | 'tools' | 'toolTokens' | 'instructions' | 'skills' | 'agents' | 'mcp' | 'deferred' | 'agent' | 'measured'>>;
 
 // ---- messages and turns (render/messages.js)
 interface ContextMessage {

@@ -45,7 +45,7 @@ and an event or field the contract doesn't know is never an error.
 | [`PostToolUseFailure`](#posttoolusefailure) | error | `claude`, `opencode`, `pi`, `omp`, `copilot` | A tool call fails. |
 | [`PostToolBatch`](#posttoolbatch) | from the tool | `claude` | A batch of parallel tool calls finishes (repeats the tool rows; hidden in Details). |
 | [`PermissionRequest`](#permissionrequest) | permission | `claude`, `codex`, `opencode` | The agent asks you to allow a tool call. |
-| [`PermissionDenied`](#permissiondenied) | permission | `claude` | A tool call is denied. |
+| [`PermissionDenied`](#permissiondenied) | permission | `claude`, `copilot` | A tool call is denied. (Copilot CLI's comes from its session file.) |
 | [`Notification`](#notification) | notification | `claude`, `copilot` | The agent notifies you (waiting for input, finished, …). |
 | [`MessageDisplay`](#messagedisplay) | notification | `claude` | The agent's reply as it is shown (repeats ModelText; hidden in Details). |
 | [`Elicitation`](#elicitation) | question | `claude` | An MCP server asks you for input. |
@@ -56,13 +56,13 @@ and an event or field the contract doesn't know is never an error.
 | [`TaskCreated`](#taskcreated) | task | `claude` | A background task starts. |
 | [`TaskCompleted`](#taskcompleted) | task | `claude` | A background task finishes. |
 | [`PreCompact`](#precompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The context is about to be compacted. |
-| [`PostCompact`](#postcompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp` | The context was compacted. |
+| [`PostCompact`](#postcompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The context was compacted. (Copilot CLI's comes from its session file.) |
 | [`InstructionsLoaded`](#instructionsloaded) | context | `claude`, `opencode`, `pi`, `omp` | An instruction file (CLAUDE.md, AGENTS.md, rules, memory) is loaded, or the system prompt changes. |
 | [`Stop`](#stop) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The agent finishes its turn. |
-| [`StopFailure`](#stopfailure) | error | `claude`, `opencode` | The turn ends with an error. |
+| [`StopFailure`](#stopfailure) | error | `claude`, `opencode`, `copilot` | The turn ends with an error, or a subagent does (`agent_id`). |
 | [`Interrupt`](#interrupt) | lifecycle | `claude`, `codex`, the server | You stop the agent mid-turn. |
 | [`SessionEnd`](#sessionend) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The session ends. |
-| [`SessionTitle`](#sessiontitle) | lifecycle | `opencode` | The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.) |
+| [`SessionTitle`](#sessiontitle) | lifecycle | `opencode` | The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi, omp and Copilot CLI keep their names in their own files, which the server reads.) |
 | [`PreModelRequest`](#premodelrequest) | env | `codex` | Codex sends a request to the model. |
 | [`PostModelRequest`](#postmodelrequest) | env | `codex` | Codex gets the model's answer. The server turns it into a ModelStep. |
 | [`AgentEvent`](#agentevent) | env | agents with a translation | An agent's own event with no match here, kept as it came (in `native`). |
@@ -176,13 +176,14 @@ Category: permission. Sent by `claude`, `codex`, `opencode`.
 
 ### PermissionDenied
 
-A tool call is denied.
+A tool call is denied. (Copilot CLI's comes from its session file.)
 
-Category: permission. Sent by `claude`.
+Category: permission. Sent by `claude`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
 | `tool_name` | string |  | The tool. |
+| `reason` | string |  | Why. |
 
 ### Notification
 
@@ -292,9 +293,9 @@ Category: compact. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`
 
 ### PostCompact
 
-The context was compacted.
+The context was compacted. (Copilot CLI's comes from its session file.)
 
-Category: compact. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: compact. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -324,9 +325,9 @@ Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilo
 
 ### StopFailure
 
-The turn ends with an error.
+The turn ends with an error, or a subagent does (`agent_id`).
 
-Category: error. Sent by `claude`, `opencode`.
+Category: error. Sent by `claude`, `opencode`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -350,7 +351,7 @@ Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilo
 
 ### SessionTitle
 
-The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.)
+The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi, omp and Copilot CLI keep their names in their own files, which the server reads.)
 
 Category: lifecycle. Sent by `opencode`.
 

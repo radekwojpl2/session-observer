@@ -18,6 +18,6 @@ module.exports = /** @satisfies {AgentManifest} */ ({
   reportsContextWindow: true, // its usage rows carry the most tokens a prompt can have
   statusLineContext: false,
   autocompactBuffer: false,
-  contextNoteKey: null,
-  limitsNoteKey: 'notReported',
+  contextNoteKey: 'harnessContextNote', // its session file's format is its own and can change
+  limitsNoteKey: 'onRequest',
 });

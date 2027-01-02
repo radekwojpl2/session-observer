@@ -112,7 +112,7 @@ const EVENTS = {
     category: 'permission', agents: ALL, about: 'The agent asks you to allow a tool call.',
     fields: { tool_name: field('string', 'The tool.'), tool_input: field('any', "The call's arguments."), permission_suggestions: field('array', 'The rules it offers.') },
   },
-  PermissionDenied: { category: 'permission', agents: CLAUDE, about: 'A tool call is denied.', fields: { tool_name: field('string', 'The tool.') } },
+  PermissionDenied: { category: 'permission', agents: [...CLAUDE, ...COPILOT], about: "A tool call is denied. (Copilot CLI's comes from its session file.)", fields: { tool_name: field('string', 'The tool.'), reason: field('string', 'Why.') } },
   Notification: {
     category: 'notification', agents: [...CLAUDE, ...COPILOT], about: 'The agent notifies you (waiting for input, finished, …).',
     fields: { message: field('string', 'The text.'), notification_type: field('string', 'What kind.') },
@@ -132,7 +132,7 @@ const EVENTS = {
   TaskCreated: { category: 'task', agents: CLAUDE, about: 'A background task starts.', fields: { subject: field('string', 'What it does.') } },
   TaskCompleted: { category: 'task', agents: CLAUDE, about: 'A background task finishes.', fields: { subject: field('string', 'What it did.') } },
   PreCompact: { category: 'compact', agents: [...ALL, ...PI, ...COPILOT], about: 'The context is about to be compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
-  PostCompact: { category: 'compact', agents: [...ALL, ...PI], about: 'The context was compacted.', fields: { trigger: field('string', '`manual` or `auto`.') } },
+  PostCompact: { category: 'compact', agents: [...ALL, ...PI, ...COPILOT], about: "The context was compacted. (Copilot CLI's comes from its session file.)", fields: { trigger: field('string', '`manual` or `auto`.') } },
   InstructionsLoaded: {
     category: 'context', agents: ['claude', 'opencode', ...PI], about: 'An instruction file (CLAUDE.md, AGENTS.md, rules, memory) is loaded, or the system prompt changes.',
     fields: { file_path: field('string', 'The file.') },
@@ -141,11 +141,11 @@ const EVENTS = {
     category: 'lifecycle', agents: [...ALL, ...PI, ...COPILOT], about: 'The agent finishes its turn.',
     fields: { last_assistant_message: field('string', 'Its last reply.'), stop_hook_active: field('boolean', 'A Stop hook made it continue.'), effort: COMMON.effort },
   },
-  StopFailure: { category: 'error', agents: ['claude', 'opencode'], about: 'The turn ends with an error.', fields: { error: field('any', 'Why.') } },
+  StopFailure: { category: 'error', agents: ['claude', 'opencode', ...COPILOT], about: 'The turn ends with an error, or a subagent does (`agent_id`).', fields: { error: field('any', 'Why.') } },
   Interrupt: { category: 'lifecycle', agents: [...BOTH, 'server'], about: 'You stop the agent mid-turn.', fields: {} },
   SessionEnd: { category: 'lifecycle', agents: [...ALL, ...PI, ...COPILOT], about: 'The session ends.', fields: { reason: field('string', 'Why: `exit`, `clear`, `logout`, …') } },
   SessionTitle: {
-    category: 'lifecycle', agents: ['opencode'], about: "The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.)",
+    category: 'lifecycle', agents: ['opencode'], about: "The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi, omp and Copilot CLI keep their names in their own files, which the server reads.)",
     fields: { title: field('string', 'The name.', true) },
   },
   PreModelRequest: {

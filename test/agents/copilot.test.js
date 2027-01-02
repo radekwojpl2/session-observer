@@ -1,6 +1,6 @@
 // Copilot CLI support: its hook events become contract events (translate.js), scripts/hook.js records them and leaves out
 // the hooks Copilot runs from a repository's .claude/settings.json, the installer touches only its own file, and the
-// server reads model steps, texts and cost from Copilot's session file. Payloads and rows are as Copilot 1.0.129 sends them.
+// server reads model steps, texts, cost, the Context view and the limits from Copilot itself. Payloads and rows are as Copilot 1.0.129 sends them.
 // Zero dependencies — run with `node --test test/agents/copilot.test.js`.
 'use strict';
 const { test, before, after } = require('node:test');
@@ -22,6 +22,7 @@ const AT = Date.parse('2027-01-02T17:51:02.571Z');
 const tempDir = name => fs.mkdtempSync(path.join(os.tmpdir(), `so-copilot-${name}-`));
 const translate = (event, fields) => translateHook(event, { sessionId: SESSION, timestamp: AT, cwd: '/work/app', ...fields }, { COPILOT_HOME: '/copilot' });
 const row = (type, seconds, data, agentId) => JSON.stringify({ type, data, id: `${type}-${seconds}`, timestamp: new Date(AT + seconds * 1000).toISOString(), ...(agentId ? { agentId } : {}) });
+const usage = (usageId, fields) => ({ usage: { accounting: { usageId }, model: 'mai-code-2-flash', inputTokens: 14557, outputTokens: 64, cacheReadTokens: 3584, cacheWriteTokens: 0, reasoningEffort: 'medium', finishReason: 'tool_calls', maxPromptTokens: 922000, copilotUsage: { totalNanoAiu: 116514000 }, ...fields } });
 const ofSubagent = { sessionId: SUBAGENT, agentId: SUBAGENT, agentType: 'explore', parentAgentId: SESSION };
 
 // ---- translate.js
@@ -82,6 +83,53 @@ test('a payload with missing or odd fields is never an error', () => {
   assert.equal(translate('agentStop', { timestamp: 'soon' }).ts, null);
   assert.equal(translate('agentStop', { timestamp: 1e300 }).ts, null);
   assert.equal(translate('subagentStop', {}).event, 'AgentEvent');
+});
+
+test('a skill, a subagent call and a tool of an MCP server get the names the dashboard knows', () => {
+  const home = tempDir('mcp'), file = path.join(home, 'session-state', SESSION, 'events.jsonl');
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, row('assistant.message', 1, { toolRequests: [{ toolCallId: 'call_9', name: 'my-notes-read_note', mcpServerName: 'my-notes', mcpToolName: 'read_note' }] }) + '\n');
+    const nameOf = (toolName, toolCallId) => translateHook('preToolUse', { sessionId: SESSION, toolName, toolCallId, toolArgs: {} }, { COPILOT_HOME: home }).data.tool_name;
+    assert.equal(nameOf('my-notes-read_note', 'call_9'), 'mcp__my-notes__read_note');
+    assert.equal(nameOf('my-notes-read_note', 'call_10'), 'my-notes-read_note', 'not in the file: as Copilot names it');
+    assert.equal(nameOf('skill', 'call_11'), 'Skill');
+    const { data } = translate('preToolUse', { toolName: 'task', toolArgs: { agent_type: 'explore', mode: 'background', prompt: 'x' } });
+    assert.deepEqual([data.tool_input.subagent_type, data.tool_input.run_in_background, data.tool_input.prompt], ['explore', true, 'x']);
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test("a subagent's subagent belongs to the session whose file has the subagent that started it", () => {
+  const home = tempDir('nested'), folder = id => path.join(home, 'session-state', id);
+  try {
+    for (const [id, text] of [['other', '{}'], [SESSION, row('subagent.started', 1, { toolCallId: 'call_1' }, SUBAGENT)]]) {
+      fs.mkdirSync(folder(id), { recursive: true });
+      fs.writeFileSync(path.join(folder(id), 'events.jsonl'), text + '\n');
+    }
+    const session = fields => translateHook('subagentStart', { agentId: 'inner', ...fields }, { COPILOT_HOME: home }).data.session_id;
+    assert.equal(session({ sessionId: 'nobody', parentAgentId: SUBAGENT }), SESSION);
+    assert.equal(session({ sessionId: 'nobody', parentAgentId: SESSION }), SESSION);
+    assert.equal(session({ sessionId: 'nobody', parentAgentId: 'unknown' }), 'unknown');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// ---- the session's name, and its limits
+
+test('the name is read from workspace.yaml, however YAML writes it', () => {
+  const { nameIn } = require('../../server/lib/agents/copilot/session-files');
+  for (const [yaml, name] of [['id: 1\nname: Fix the cart\r\nbranch: x', 'Fix the cart'], ["name: 'It''s: done'", "It's: done"], ['name: "a \\"b\\""', 'a "b"'],
+    ['name: |-\n  First line\n  second\nbranch: x', 'First line'], ['branch: x', ''], ['name:\nbranch: x', '']]) assert.equal(nameIn(yaml), name, yaml);
+});
+
+test('the limits are the amounts the CLI uses, and a plan without one has no such limit', () => {
+  const { copilotLimits } = require('../../server/lib/agents/copilot/read-limits');
+  const quota = { hasQuota: true, isUnlimitedEntitlement: false, usageAllowedWithExhaustedQuota: false, overageAllowedWithExhaustedQuota: false, resetDate: '2027-02-01T00:00:00.000Z' };
+  const shown = snapshots => copilotLimits(snapshots, 'now').map(({ id, usedPercent, reached, resetsAt }) => [id, usedPercent, reached, resetsAt]);
+  assert.deepEqual(shown({ chat: { ...quota, remainingPercentage: 98.9 }, completions: { ...quota, remainingPercentage: 50 }, premium_interactions: { ...quota, hasQuota: false, remainingPercentage: 0 } }),
+    [['month', 1.1, false, '2027-02-01T00:00:00.000Z']]);
+  assert.deepEqual(shown({ premium_interactions: { ...quota, remainingPercentage: 0 } }), [['month:premium', 100, true, '2027-02-01T00:00:00.000Z']]);
+  assert.deepEqual(shown({ premium_interactions: { ...quota, remainingPercentage: 0, overageAllowedWithExhaustedQuota: true, resetDate: 'soon' } }), [['month:premium', 100, false, null]]);
+  assert.deepEqual(shown({ chat: { ...quota, isUnlimitedEntitlement: true, remainingPercentage: 100 }, premium_interactions: null }), []);
 });
 
 // ---- setup.js
@@ -158,7 +206,8 @@ function afterAnswer(id, rows) {
     return session;
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 }
-const answer = kind => row('permission.completed', 3, { toolCallId: 'call_1', result: { kind } });
+const answer = (kind, more) => row('permission.completed', 3, { toolCallId: 'call_1', result: { kind, ...more } });
+const eventsOf = (session, name) => session.events.filter(event => event.event === name).map(event => event.data);
 
 test('a call you refuse ends the wait and the turn: no hook says so', () => {
   const session = afterAnswer('refused', [row('abort', 2.9, { reason: 'user_initiated' }), answer('cancelled')]);
@@ -169,6 +218,74 @@ test('a call you refuse ends the wait and the turn: no hook says so', () => {
 test('a call you allow ends the wait at once, and the turn goes on', () => {
   const session = afterAnswer('allowed', [answer('approved')]);
   assert.deepEqual([session.needsYou, session.busy], [[], true]);
+});
+
+test('a refused call is denied once, with what you said, and the turn goes on', () => {
+  const ended = row('tool.execution_complete', 3.1, { toolCallId: 'call_1', success: false, error: { code: 'denied', message: 'The user rejected this tool call.' } });
+  const session = afterAnswer('feedback', [answer('denied-interactively-by-user', { feedback: 'Use npm' }), ended]);
+  assert.deepEqual([session.needsYou, session.busy], [[], true]);
+  assert.deepEqual(eventsOf(session, 'PermissionDenied').map(({ tool_name: tool, tool_input: input, reason }) => [tool, input, reason]), [['powershell', { command: 'node a.js' }, 'Use npm']]);
+  assert.equal(eventsOf(afterAnswer('rule', [ended]), 'PermissionDenied').length, 1, 'a rule refused it: only its end says so');
+  assert.equal(eventsOf(afterAnswer('allowed-2', [answer('approved-for-session')]), 'PermissionDenied').length, 0);
+});
+
+test('the end of a compaction, an error and another model come from the session file', () => {
+  const session = afterAnswer('rows', [
+    row('session.compaction_complete', 4, { success: false, error: 'no' }),
+    row('session.compaction_complete', 5, { success: true, trigger: 'auto', preCompactionTokens: 900, postCompactionTokens: 100, summaryContent: 'So far' }),
+    row('session.model_change', 6, { newModel: 'auto', source: 'startup' }),
+    row('session.model_change', 7, { previousModel: 'gpt-6', newModel: 'claude-opus', source: 'user' }),
+    row('subagent.failed', 8, { toolCallId: 'call_2', agentName: 'explore', error: 'no such model' }, SUBAGENT),
+  ]);
+  assert.deepEqual(eventsOf(session, 'PostCompact'), [{ trigger: 'auto', tokens_before: 900, tokens_after: 100, compact_summary: 'So far' }]);
+  assert.deepEqual(eventsOf(session, 'PostModelSwitch'), [{ from_model: 'gpt-6', to_model: 'claude-opus', source: 'user' }]);
+  assert.deepEqual(eventsOf(session, 'StopFailure'), [{ error: 'no such model', agent_id: SUBAGENT, agent_type: 'explore' }]);
+  assert.equal(session.busy, true, "a subagent's failure does not end the turn");
+  const failed = afterAnswer('failed', [row('session.error', 4, { message: 'Out of credits' })]);
+  assert.deepEqual([failed.busy, eventsOf(failed, 'StopFailure')[0].error], [false, 'Out of credits']);
+});
+
+// ---- the Context view
+
+test('the Context view shows the prompt in its parts, the conversation, and each subagent', () => {
+  const { copilotSessionContext } = require('../../server/lib/agents/copilot/context');
+  const home = tempDir('context'), file = path.join(home, 'events.jsonl');
+  const system = 'You are Copilot.\n<custom_instruction>\nBe short.\n<imported_custom_instruction source="/work/AGENTS.md">\nUse Node.\n</imported_custom_instruction>\n</custom_instruction>\nRules.';
+  const context = rows => { fs.writeFileSync(file, rows.join('\n') + '\n'); return copilotSessionContext({ id: 'c', agent: 'copilot', transcript_path: file, model: 'm', context: null }); };
+  const rows = [
+    row('user.message', 1, { content: 'Fix it', transformedContent: '<now>\n\nFix it', attachments: [{ type: 'file', displayName: 'a.js', path: '/work/a.js' }] }),
+    row('system.message', 1.1, { content: system }),
+    row('instruction.update', 1.2, { name: 'skills', content: 'Use <available_skills> here:\n<available_skills>\n<skill>\n  <name>cart</name>\n  <description>Cart rules</description>\n</skill>\n</available_skills>' }),
+    row('instruction.update', 1.3, { name: 'agents', content: '- **explore**: Reads code. (Fast)\n\n- **research**: Searches.' }),
+    row('instruction.update', 1.4, { name: 'deferred-tools', content: 'mcp_server_id: "notes"\ntool_name_prefix: "notes-"\ntool_ids:\n- "read"\n\nother_tool_ids:\n- "web_search"' }),
+    row('session.tool_baseline', 1.5, { tools: [{ name: 'view', deferred: false }, { name: 'github-mcp-server-get_file', deferred: false }, { name: 'later', deferred: true }] }),
+    row('tool_search.activated', 1.6, { toolNames: ['notes-read'] }),
+    row('session.usage_record', 2, usage('s1', { inputTokens: 1040, toolTokenCount: 1000 })),
+    row('assistant.message', 2.1, { apiCallId: 's1', content: 'On it', reasoningText: 'Hm', toolRequests: [{ toolCallId: 'call_1', name: 'task', arguments: { agent_type: 'explore' } }] }),
+    row('subagent.started', 3, { toolCallId: 'call_1', agentName: 'explore', agentDescription: 'Look' }, SUBAGENT),
+    row('user.message', 3.1, { content: 'Look at a.js' }, SUBAGENT),
+    row('tool.execution_complete', 4, { toolCallId: 'call_1', success: false, error: { message: 'no' } }),
+    row('session.compaction_complete', 5, { success: true, trigger: 'manual', preCompactionTokens: 9, postCompactionTokens: 4, summaryContent: 'So far' }),
+    row('user.message', 6, { content: 'Undo me' }),
+  ];
+  try {
+    const shown = context(rows);
+    assert.equal(shown.system, 'You are Copilot.\nRules.');
+    assert.deepEqual(shown.instructions.map(({ path: name, content }) => [name, content]), [['/work/AGENTS.md', 'Use Node.'], ['custom instructions', 'Be short.']]);
+    assert.deepEqual(shown.skills, [{ name: 'cart', description: 'Cart rules' }]);
+    assert.deepEqual(shown.agents.map(agent => agent.name), ['explore', 'research']);
+    assert.deepEqual([shown.tools.map(tool => tool.name), shown.toolTokens], [['view', 'mcp__github-mcp-server__get_file'], 1000]);
+    assert.deepEqual(shown.deferred.tools, [{ name: 'mcp__notes__read', loaded: true }, { name: 'web_search', loaded: false }]);
+    assert.deepEqual(shown.items.map(item => item.kind), ['user', 'attachment', 'attachment', 'step', 'thinking', 'text', 'call', 'result', 'compact', 'summary', 'user']);
+    const result = shown.items.find(item => item.kind === 'result');
+    assert.deepEqual([result.error, result.text, result.agentId], [true, 'no', SUBAGENT]);
+    const { type, description, toolUseId, items } = shown.subagents[SUBAGENT];
+    assert.deepEqual([type, description, toolUseId, items.map(item => item.text)], ['explore', 'Look', 'call_1', ['Look at a.js']]);
+    assert.ok(shown.measured.cpt > 1.5, 'measured without the tools');
+    const rewound = context([...rows, row('session.snapshot_rewind', 7, { upToEventId: 'user.message-6', eventsRemoved: 1 })]);
+    assert.equal(rewound.items.at(-1).kind, 'summary', 'what was rewound is gone');
+    assert.equal(copilotSessionContext({ id: 'c', transcript_path: path.join(home, 'none') }).missing, true);
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
 // ---- hook.js and the server
@@ -184,7 +301,6 @@ const runHook = (args, payload, env = {}) => spawnSync(process.execPath, [HOOK, 
 const copilotHook = (event, seconds, fields = {}) =>
   runHook([event, '--agent', 'copilot'], { sessionId: SESSION, timestamp: AT + seconds * 1000, cwd: '/work/app', ...fields }, { COPILOT_HOOK_DEPTH: '1' });
 const getJson = async apiPath => (await fetch(`http://127.0.0.1:${port}${apiPath}`)).json();
-const usage = (usageId, fields) => ({ usage: { accounting: { usageId }, model: 'mai-code-2-flash', inputTokens: 14557, outputTokens: 64, cacheReadTokens: 3584, cacheWriteTokens: 0, reasoningEffort: 'medium', finishReason: 'tool_calls', maxPromptTokens: 922000, copilotUsage: { totalNanoAiu: 116514000 }, ...fields } });
 
 before(async () => {
   port = await freePort();

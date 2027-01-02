@@ -11,12 +11,16 @@ Checked against GitHub Copilot CLI 1.0.129 on Windows: `copilot -p … --allow-a
 | --- | --- |
 | `SessionStart` | `sessionStart`; source `new` becomes `startup`. `transcript_path` is where Copilot keeps the session: `$COPILOT_HOME/session-state/<id>/events.jsonl` |
 | `UserPromptSubmit` | `userPromptSubmitted` of the main agent |
-| `PreToolUse` | `preToolUse`; `toolCallId` is the call id |
+| `PreToolUse` | `preToolUse`; `toolCallId` is the call id. The tool `skill` becomes `Skill`, and a tool of an MCP server `mcp__<server>__<tool>`: the session file names the server. A `task` call gets `subagent_type` and `run_in_background` |
 | `PostToolUse` | `postToolUse`; the response is `toolResult.textResultForLlm`. A command that exits with an error is a result too: its text has the exit code |
 | `PostToolUseFailure` | `postToolUseFailure` |
 | `SubagentStart`, `SubagentStop` | `subagentStart`, `subagentStop` |
 | `PreCompact` | `preCompact` |
 | `Stop` | `agentStop` of the main agent |
+| `PostCompact` | The session file, a `session.compaction_complete` row: the summary, and the tokens before and after. No hook comes |
+| `PermissionDenied` | The session file, a `permission.completed` row that is not an approval, or a `tool.execution_complete` row with the code `denied`. No hook comes |
+| `StopFailure` | The session file, a `session.error` row, or `subagent.failed` for a subagent |
+| `PostModelSwitch` | The session file, a `session.model_change` row that names the model before |
 | `Notification` | `notification`; type `permission_prompt` shows that the session needs you |
 | `SessionEnd` | `sessionEnd` |
 | `ModelStep` | The session file, a `session.usage_record` row: tokens, model, thinking level, window (`maxPromptTokens`), and the cost from Copilot's AI credits ($0.01 each) |
@@ -26,7 +30,8 @@ Checked against GitHub Copilot CLI 1.0.129 on Windows: `copilot -p … --allow-a
 A `permission.completed` row of the session file ends the wait for your answer, also when you refuse.
 
 A hook inside a subagent has the subagent's id as `sessionId` and the session's as `parentAgentId`: its events go to
-that session, with `agent_id`.
+that session, with `agent_id`. A subagent that another subagent started names only that one: the hook finds the session
+whose file has its id.
 
 ## Passed through as `AgentEvent`
 
@@ -43,14 +48,19 @@ that session, with `agent_id`.
 | --- | --- |
 | The hooks Copilot runs from a repository's `.claude/settings.json` | They repeat its own. `COPILOT_HOOK_DEPTH`, which only its hooks have, tells them from Claude Code's (`hookEnv` in `manifest.js`) |
 
-## Not yet
+## Read from Copilot's files and programs
 
-- **The Context view.** The session file has the prompt and the messages; they are not read yet. Context use and its chart work.
-- **Usage limits.** Copilot sends none.
-- **The session's name.** Copilot keeps it in `workspace.yaml`, beside the session file.
-- **A subagent of a subagent.** Its events name only the subagent that started it, so they make a session of their own.
-- **Not recorded yet:** a permission question of a subagent.
+| What | Where |
+| --- | --- |
+| The Context view | The session file: the system prompt, instruction files, skills, subagent types, deferred tools, the conversation and its compactions. Copilot names its tools there, with the size of all their definitions, but not the definitions |
+| The session's name | `name` in `workspace.yaml`, beside the session file |
+| Usage limits | `account.getQuota` of `copilot --headless --stdio`, only when you click **Read now**. `completions` is left out: it is for editors |
+
+## Not supported
+
+- **A reply you took back with `/rewind`.** Copilot removes it from its file. The prompt stays in the log, but after a restart of the server its reply is gone.
 - **Copilot in VS Code.** It has other field and tool names.
+- **Not recorded yet:** a permission question of a subagent, a turn that fails after it started, and a change of the model. The last two follow the types of GitHub's Copilot SDK.
 
 ## The hooks run while Copilot waits
 

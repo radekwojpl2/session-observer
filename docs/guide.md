@@ -145,6 +145,7 @@ A limit is as old as the last answer of its agent. **⚙ Settings → Limits…*
 | --- | --- |
 | Codex | Starts `codex app-server` and asks it for the limits. Codex uses its own login |
 | omp | Starts `omp usage --json --redact`. omp uses its own logins. A second account of the same provider shows as "2" |
+| GitHub Copilot CLI | Starts `copilot --headless --stdio` and asks it for the quota. Copilot uses its own login |
 | OpenCode Go | Sends a request to `https://opencode.ai/inference/go/v1/usage` with your API key |
 
 - The programs must be on the PATH of the server. A program that gives no answer in 20 seconds is stopped.
@@ -222,7 +223,7 @@ This writes a file of its own, `session-observer.json`, in `~/.copilot/hooks/` (
 node scripts/setup-copilot.js --remove
 ~~~
 
-Copilot CLI also runs the hooks of a repository's `.claude/settings.json`. Session Observer leaves those out, so a session shows once, as a Copilot session. Model steps, tokens and cost come from Copilot's session file (`~/.copilot/session-state/`); the Context view does not read it yet. What it records, passes through or leaves out: [server/lib/agents/copilot/FIDELITY.md](../server/lib/agents/copilot/FIDELITY.md).
+Copilot CLI also runs the hooks of a repository's `.claude/settings.json`. Session Observer leaves those out, so a session shows once, as a Copilot session. Model steps, tokens, cost, refused calls and the Context view come from Copilot's session file (`~/.copilot/session-state/`). That file has the names of the tools and the size of their definitions, but not the definitions. What it records, passes through or leaves out: [server/lib/agents/copilot/FIDELITY.md](../server/lib/agents/copilot/FIDELITY.md).
 
 ## Claude Code, Codex, OpenCode, pi and omp: what differs
 
@@ -326,7 +327,7 @@ Put up to three sessions side by side: the same task run again, or done by anoth
 
 ### Usage limits
 
-**Limits** in the sidebar shows how much of its usage limits each agent used, and when they reset. The values are the last ones that each agent reported, with their age: Claude Code through its status line and its transcript, Codex in its session file, pi and omp in the response headers of a Claude or ChatGPT account. OpenCode says only that a limit was reached. Home shows a line when a limit is at 75% or more, and the **Notify** menu also alerts at 90% and when a limit is reached. The page sends no request and starts no program, except when you click [Read now](#read-the-limits-now). A value that is not known is **n/a**, with the reason. API: `GET /api/limits`, `GET /api/limits/agents`.
+**Limits** in the sidebar shows how much of its usage limits each agent used, and when they reset. The values are the last ones that each agent reported, with their age: Claude Code through its status line and its transcript, Codex in its session file, pi and omp in the response headers of a Claude or ChatGPT account. OpenCode says only that a limit was reached. GitHub Copilot CLI gives its limits only when you click **Read now**. Home shows a line when a limit is at 75% or more, and the **Notify** menu also alerts at 90% and when a limit is reached. The page sends no request and starts no program, except when you click [Read now](#read-the-limits-now). A value that is not known is **n/a**, with the reason. API: `GET /api/limits`, `GET /api/limits/agents`.
 
 ### What agents left behind
 

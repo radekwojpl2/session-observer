@@ -4,7 +4,7 @@
 // nothing but with Read now: a click, on an agent it is turned on for in Settings → Limits.
 const LIMIT_NEARLY_FULL = 75, LIMIT_ALMOST_OUT = 90; // percent used
 /** @type {Record<string, string>} */
-const LIMIT_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', opencode: 'OpenCode Zen', 'opencode-go': 'OpenCode Go' };
+const LIMIT_PROVIDERS = { anthropic: 'Anthropic', openai: 'OpenAI', github: 'GitHub', opencode: 'OpenCode Zen', 'opencode-go': 'OpenCode Go' };
 const LIMIT_ORDER = ['5h', '7d', 'month', 'spend'];
 
 /** @type {LimitsView} */

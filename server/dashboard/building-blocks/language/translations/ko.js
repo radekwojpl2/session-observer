@@ -361,7 +361,7 @@ TRANSLATIONS.ko = (() => {
         plan: 'Codex는 ChatGPT 요금제에서 응답 후 한도를 보고합니다. API 키에는 한도가 없습니다.',
         headers: '일부 제공자만 한도를 보냅니다(예: Claude 또는 ChatGPT 계정). 로컬 모델에는 없습니다.',
         reachedOnly: 'OpenCode는 한도에 도달했을 때만 보고합니다.',
-        notReported: 'GitHub Copilot은 Session Observer에 한도를 보고하지 않습니다.',
+        onRequest: 'GitHub Copilot은 요청할 때만 한도를 알려 줍니다. 설정 → 한도에서 ‘지금 읽기’을(를) 켜세요.',
       },
       setup: '사용률을 보려면 터미널에서 다음을 실행하세요:', empty: '아직 한도를 보고한 에이전트가 없습니다. 각 카드에 보고 시점이 나와 있습니다.',
       loading: '한도를 불러오는 중…', cantLoad: x => `한도를 불러오지 못했습니다: ${x}`,

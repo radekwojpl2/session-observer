@@ -363,7 +363,7 @@ TRANSLATIONS.it = (() => {
         plan: 'Codex indica i suoi limiti con un piano ChatGPT, dopo una risposta. Con una chiave API non ce ne sono.',
         headers: 'Solo alcuni provider inviano i loro limiti, per esempio un account Claude o ChatGPT. Un modello locale non ne ha.',
         reachedOnly: 'OpenCode indica un limite solo quando è raggiunto.',
-        notReported: 'GitHub Copilot non comunica i suoi limiti a Session Observer.',
+        onRequest: 'GitHub Copilot fornisce i suoi limiti solo su richiesta: attiva «Leggi ora» in Impostazioni → Limiti.',
       },
       setup: 'Per vedere le percentuali, esegui questo in un terminale:', empty: 'Nessun agente ha ancora indicato un limite. Ogni scheda dice quando lo fa il suo agente.',
       loading: 'Caricamento dei limiti…', cantLoad: x => `Impossibile caricare i limiti: ${x}`,

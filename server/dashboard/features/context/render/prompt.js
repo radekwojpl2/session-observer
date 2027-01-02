@@ -19,6 +19,11 @@ function systemPromptCardHtml(prompt, idPrefix) {
   return contextCardHtml(idPrefix + 'sys', 'sys', cardHeader({ icon: `${iconSvg('core')} `, title: escapeHtml(TEXT.systemPrompt), size }), preText(system));
 }
 
+// (an agent that gives only the names of its tools can say how large their definitions are)
+/** @type {(prompt: ContextPrelude, definitions: ContextToolDefinition[]) => string} */
+const toolsSizeLabel = (prompt, definitions) => (prompt.toolTokens === undefined
+  ? approxTokensLabel(sumLengths(definitions, toolDefinitionLength)) : escapeHtml(`${formatTokenCount(prompt.toolTokens)} ${TEXT.tokens}`));
+
 // built-in tools first, then each MCP server's, largest first
 /**
  * @param {ContextPrelude} prompt
@@ -39,7 +44,7 @@ function toolDefinitionsCardHtml(prompt, idPrefix) {
     approxTokensLabel(sumLengths(tools, toolDefinitionLength)),
     tools.map(toolCard).join(''))).join('');
   return contextCardHtml(idPrefix + 'tools', 'sys',
-    cardHeader({ icon: `${iconSvg('other')} `, title: escapeHtml(TEXT.toolDefs), note, size: approxTokensLabel(sumLengths(definitions, toolDefinitionLength)) }), body);
+    cardHeader({ icon: `${iconSvg('other')} `, title: escapeHtml(TEXT.toolDefs), note, size: toolsSizeLabel(prompt, definitions) }), body);
 }
 
 /**
