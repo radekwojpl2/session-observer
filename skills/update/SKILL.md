@@ -12,7 +12,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/cli.js" update
 
 It refreshes the marketplace and updates the plugin. If the version did not change, it uninstalls and installs
 the plugin again to get the newest commit. It moves each other agent installed with `session-observer install`
-(Codex, OpenCode, pi, omp) onto the latest release. Then it stops the old dashboard server and starts the newest
+(Codex, OpenCode, pi, omp, Copilot CLI) onto the latest release. Then it stops the old dashboard server and starts the newest
 version on `OBSERVER_PORT` (4777 by default).
 
 It keeps the channel the user chose with `install --dev` or `install --stable`. On the dev channel it installs the

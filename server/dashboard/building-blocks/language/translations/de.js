@@ -363,6 +363,7 @@ TRANSLATIONS.de = (() => {
         plan: 'Codex meldet seine Limits mit einem ChatGPT-Abo, nach einer Antwort. Mit einem API-Schlüssel gibt es keine.',
         headers: 'Nur manche Anbieter senden ihre Limits, zum Beispiel ein Claude- oder ChatGPT-Konto. Ein lokales Modell hat keine.',
         reachedOnly: 'OpenCode meldet ein Limit erst, wenn es erreicht ist.',
+        onRequest: 'GitHub Copilot nennt seine Limits nur auf Anfrage: Schalte „Jetzt lesen“ unter Einstellungen → Limits ein.',
       },
       setup: 'Für die Prozentwerte diesen Befehl im Terminal ausführen:', empty: 'Noch hat kein Agent ein Limit gemeldet. Jede Karte sagt, wann ihr Agent das tut.',
       loading: 'Limits werden geladen…', cantLoad: x => `Die Limits konnten nicht geladen werden: ${x}`,

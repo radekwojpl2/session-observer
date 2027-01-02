@@ -365,6 +365,7 @@ TRANSLATIONS.pl = (() => {
         plan: 'Codex podaje limity z planem ChatGPT, po odpowiedzi. Z kluczem API ich nie ma.',
         headers: 'Tylko niektórzy dostawcy wysyłają limity, na przykład konto Claude lub ChatGPT. Model lokalny ich nie ma.',
         reachedOnly: 'OpenCode podaje limit dopiero, gdy zostanie osiągnięty.',
+        onRequest: 'GitHub Copilot podaje limity tylko na żądanie: włącz „Odczytaj teraz” w Ustawienia → Limity.',
       },
       setup: 'Aby zobaczyć procenty, uruchom w terminalu:', empty: 'Żaden agent nie podał jeszcze limitu. Każda karta mówi, kiedy jej agent to robi.',
       loading: 'Wczytywanie limitów…', cantLoad: x => `Nie udało się wczytać limitów: ${x}`,

@@ -1,7 +1,7 @@
 # session-observer
 
-**One local dashboard for Claude Code, Codex, OpenCode, pi and omp.** Follow prompts, tool calls, model steps,
-subagents, context use and failures as they happen. This package is the command that installs and updates it.
+**One local dashboard for Claude Code, Codex, OpenCode, pi, omp and GitHub Copilot CLI.** Follow prompts, tool calls,
+model steps, subagents, context use and failures as they happen. This package is the command that installs and updates it.
 
 [![npm](https://img.shields.io/npm/v/session-observer?label=npm&logo=npm)](https://www.npmjs.com/package/session-observer)
 [![Release](https://img.shields.io/github/v/release/radekwojpl2/session-observer?label=release)](https://github.com/radekwojpl2/session-observer/releases)
@@ -13,7 +13,7 @@ subagents, context use and failures as they happen. This package is the command 
 ## Install
 
 Needs Node.js 18 or newer. Install for every agent set up on this machine, or name the agents
-(`claude`, `codex`, `opencode`, `pi`, `omp`):
+(`claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`):
 
 ```sh
 npx session-observer@latest install
@@ -24,7 +24,7 @@ Then do the "Next:" steps the command prints:
 
 - **Claude Code:** restart it, so it loads the hooks.
 - **Codex:** start it, open `/hooks` and trust the Session Observer hooks.
-- **OpenCode, pi and omp:** restart them.
+- **OpenCode, pi, omp and GitHub Copilot CLI:** restart them.
 
 Open the dashboard at <http://127.0.0.1:4777>, or run `/session-observer:dashboard` in Claude Code.
 
@@ -63,8 +63,9 @@ npx session-observer@latest install --stable   # back to the releases
 | Codex | Hooks in `~/.codex/hooks.json`. Your other hooks stay. |
 | OpenCode | A plugin file in OpenCode's plugin folder |
 | pi, omp | An extension file in `~/.pi/agent/extensions` or `~/.omp/agent/extensions` |
+| GitHub Copilot CLI | A hooks file, `~/.copilot/hooks/session-observer.json`. Your other hooks stay. |
 
-Codex, OpenCode, pi and omp load a copy of the latest
+Codex, OpenCode, pi, omp and GitHub Copilot CLI load a copy of the latest
 [GitHub release](https://github.com/radekwojpl2/session-observer/releases), which the command downloads into
 `~/.claude/session-observer/app/<version>` and checks against the release's checksum. Your own hooks, plugins and
 extensions stay as they are.

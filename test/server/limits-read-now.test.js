@@ -30,6 +30,16 @@ require('readline').createInterface({ input: process.stdin }).on('line', line =>
   if (method === 'account/rateLimits/read') console.log(JSON.stringify({ id, ...${JSON.stringify(answer)} }));
 });
 setInterval(() => {}, 1000);`);
+// the headless Copilot: messages after their length, in pieces
+const copilotThatAnswers = answer => program('copilot', `
+process.stdin.once('data', text => {
+  const { id, method } = JSON.parse(String(text).split('\\r\\n\\r\\n')[1]);
+  if (method !== 'account.getQuota') return;
+  const body = JSON.stringify({ jsonrpc: '2.0', id, ...${JSON.stringify(answer)} });
+  process.stdout.write('Content-Length: ' + body.length + '\\r\\n\\r\\n' + body.slice(0, 20));
+  setTimeout(() => process.stdout.write(body.slice(20)), 50);
+});
+setInterval(() => {}, 1000);`);
 const started = () => (fs.existsSync(STARTED) ? fs.readFileSync(STARTED, 'utf8').trim().split('\n') : []);
 const isRunning = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
@@ -158,4 +168,18 @@ test('OpenCode Go: the key goes only to the documented address, and is in no ans
   }
   assert.deepEqual(failures.map(failure => failure.kind), ['keyRefused', 'failed', 'noLimits', 'failed', 'timeout']);
   assert.doesNotMatch(JSON.stringify([limits, failures]), /go-key-1/);
+});
+
+test('Copilot CLI answers over its headless interface, and is stopped after it', async () => {
+  const quota = { hasQuota: true, remainingPercentage: 75, resetDate: RESETS_AT };
+  copilotThatAnswers({ result: { quotaSnapshots: { chat: quota } } });
+  await turnOn('copilot');
+  const { limits, failure } = await readNow('copilot');
+  assert.equal(failure, null);
+  assert.deepEqual(shown(limits.filter(limit => limit.agent === 'copilot')), [['copilot', 'github', 'month', 25, RESETS_AT, false, 'command']]);
+  const [pid, ...args] = started().at(-1).split(' ');
+  assert.deepEqual(args, ['--headless', '--no-auto-update', '--stdio']);
+  await waitFor(() => !isRunning(Number(pid)), 5000);
+  copilotThatAnswers({ error: { code: -32603, message: 'Not authenticated. Please authenticate first.' } });
+  assert.equal((await readNow('copilot')).failure.kind, 'notLoggedIn');
 });

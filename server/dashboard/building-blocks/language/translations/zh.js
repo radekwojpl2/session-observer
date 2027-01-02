@@ -361,6 +361,7 @@ TRANSLATIONS.zh = (() => {
         plan: '使用 ChatGPT 套餐时，Codex 会在回复后报告限额。使用 API 密钥时没有限额。',
         headers: '只有部分提供商会发送限额，例如 Claude 或 ChatGPT 账户。本地模型没有限额。',
         reachedOnly: 'OpenCode 只在达到限额时报告。',
+        onRequest: 'GitHub Copilot 仅在被询问时提供其限额：请在 设置 → 限额 中开启“立即读取”。',
       },
       setup: '要查看百分比，请在终端运行：', empty: '还没有智能体报告限额。每张卡片会说明何时报告。',
       loading: '正在加载限额…', cantLoad: x => `无法加载限额：${x}`,

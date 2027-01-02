@@ -2,12 +2,12 @@
 // its recorded sessions. Other features look an agent up here instead of naming one; the dashboard gets the same
 // through /api/agents. Adding an agent: its folder, and one line in AGENT_IDS.
 'use strict';
-/** @import { Agent, AgentInstaller, AgentServerHooks, PublicAgent, ToolRole } from './kit/agent-types' */
+/** @import { Agent, AgentInstaller, AgentServerHooks, PublicAgent, ToolRole, TranslateHook } from './kit/agent-types' */
 const { EVENTS } = require('../building-blocks/event-contract');
 const { isRecord, record } = require('../building-blocks/json-guards');
 const { patchedFiles, isHashlinePatch } = require('./kit/patch-files');
 
-const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp']; // in the order the dashboard lists them
+const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp', 'copilot']; // in the order the dashboard lists them
 const DEFAULT_AGENT = 'claude'; // events logged before the hook named its agent came from Claude Code
 
 /** @type {Agent[]} */
@@ -19,6 +19,10 @@ const agentById = id => AGENT_BY_ID.get(id) || null;
 /** @type {(id: string) => boolean} */
 const isKnownAgent = id => AGENT_BY_ID.has(id);
 
+// whether loading this module failed because the agent has none (not because a module it needs is missing)
+/** @type {(error: unknown, module: string) => boolean} */
+const isMissing = (error, module) => error instanceof Error && 'code' in error && error.code === 'MODULE_NOT_FOUND' && error.message.includes(module);
+
 // an agent's server hooks (<agent>/server.js): how its model steps, session file and Context view differ from the
 // default, Claude Code's. Loaded when first asked for: agents/kit/ uses the features, which use this registry. null: none.
 /** @type {Map<string, AgentServerHooks | null>} */
@@ -29,7 +33,7 @@ function agentServer(id) {
     /** @type {AgentServerHooks | null} */
     let hooks = null;
     if (isKnownAgent(id)) {
-      try { hooks = require(`./${id}/server`); } catch (error) { if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'MODULE_NOT_FOUND' || !String(/** @type {NodeJS.ErrnoException} */ (error).message).includes(`${id}/server`)) throw error; }
+      try { hooks = require(`./${id}/server`); } catch (error) { if (!isMissing(error, `${id}/server`)) throw error; }
     }
     serverHooks.set(id, hooks);
   }
@@ -92,6 +96,21 @@ const eventsOf = id => Object.entries(EVENTS).filter(([, { agents }]) => agents.
 const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, reportsContextWindow, autocompactBuffer, contextNoteKey, noSystemNoteKey, instructionsInSystemPrompt, limitsNoteKey }) =>
   ({ id, name, shortName, color, tools, events: eventsOf(id), reportsContextWindow, autocompactBuffer, contextNoteKey, limitsNoteKey, noSystemNoteKey: noSystemNoteKey || null, instructionsInSystemPrompt: !!instructionsInSystemPrompt }));
 
+// how the events of an agent's hook commands become contract events: its translate.js `translateHook`. null for an agent
+// whose hooks send contract events as they are (Claude Code, Codex), and for one with a plugin.
+/** @type {(id: string) => TranslateHook | null} */
+function hookTranslator(id) {
+  if (!isKnownAgent(id)) return null;
+  try { return require(`./${id}/translate`).translateHook || null; } catch (error) {
+    if (isMissing(error, `${id}/translate`)) return null;
+    throw error;
+  }
+}
+
+// the agent that runs this hook command, when its environment says so (its manifest's hookEnv), or null
+/** @type {(env: NodeJS.ProcessEnv) => string | null} */
+const hookRunner = env => AGENTS.find(agent => agent.hookEnv && env[agent.hookEnv])?.id ?? null;
+
 // how `session-observer install` and `update` (scripts/cli.js) put an agent's capture in place: its setup.js `installer`,
 // with isSetUp(env), installed(env) (the copy it loads, { root }, or null), install(env, options) and next. null for
 // Claude Code, which installs as a plugin, and for an agent with no setup.js.
@@ -99,9 +118,9 @@ const publicAgents = () => AGENTS.map(({ id, name, shortName, color, tools, repo
 function agentInstaller(id) {
   if (!isKnownAgent(id)) return null;
   try { return require(`./${id}/setup`).installer || null; } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'MODULE_NOT_FOUND' && String(/** @type {NodeJS.ErrnoException} */ (error).message).includes(`${id}/setup`)) return null;
+    if (isMissing(error, `${id}/setup`)) return null;
     throw error;
   }
 }
 
-module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, editedFilesOf, sessionVariables, publicAgents, agentServer, allAgentServers, agentInstaller };
+module.exports = { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, shellCommandOf, shellOutputOf, editedFilesOf, sessionVariables, publicAgents, agentServer, allAgentServers, hookTranslator, hookRunner, agentInstaller };

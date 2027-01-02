@@ -363,6 +363,7 @@ TRANSLATIONS.fr = (() => {
         plan: 'Codex indique ses limites avec un forfait ChatGPT, après une réponse. Avec une clé d’API, il n’y en a pas.',
         headers: 'Seuls certains fournisseurs envoient leurs limites, par exemple un compte Claude ou ChatGPT. Un modèle local n’en a pas.',
         reachedOnly: 'OpenCode n’indique une limite que lorsqu’elle est atteinte.',
+        onRequest: 'GitHub Copilot ne donne ses limites que sur demande : activez « Lire maintenant » dans Réglages → Limites.',
       },
       setup: 'Pour voir les pourcentages, exécutez ceci dans un terminal :', empty: 'Aucun agent n’a encore indiqué de limite. Chaque carte dit quand son agent le fait.',
       loading: 'Chargement des limites…', cantLoad: x => `Impossible de charger les limites : ${x}`,

@@ -214,7 +214,7 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.2
 
   function env(extra = {}) {
     const result = {};
-    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_(?:releases|dev_release))$/i;
+    const theirs = /^(?:path|observer_port|observer_data_dir|home|userprofile|xdg_config_home|codex_home|copilot_home|pi_coding_agent_dir|omp_agent_dir|omp_profile|pi_profile|session_observer_(?:releases|dev_release))$/i;
     for (const [key, value] of Object.entries(process.env)) if (!theirs.test(key)) result[key] = value;
     return { ...result, PATH: bin, HOME: home, USERPROFILE: home, FAKE_CLAUDE_STATE: stateFile, ...extra };
   }
@@ -246,6 +246,7 @@ async function setup({ installed = '0.22.0', latest = '0.23.0', latestDev = '0.2
 // where the agents keep their files under a test's home, for the installers run in this process
 const agentEnv = (home) => ({
   CODEX_HOME: path.join(home, '.codex'),
+  COPILOT_HOME: path.join(home, '.copilot'),
   XDG_CONFIG_HOME: path.join(home, '.config'),
   PI_CODING_AGENT_DIR: path.join(home, '.pi', 'agent'),
   OMP_AGENT_DIR: path.join(home, '.omp', 'agent'),
@@ -399,7 +400,7 @@ test('install refuses an agent it does not know, before downloading anything', a
   try {
     const { code, out } = await t.cli(['install', 'codex', 'nope']);
     assert.notEqual(code, 0);
-    assert.match(out, /Unknown agent: nope\. Agents: claude, codex, opencode, pi, omp\./);
+    assert.match(out, /Unknown agent: nope\. Agents: claude, codex, opencode, pi, omp, copilot\./);
     assert.deepEqual(t.releases.requests, []);
   } finally { t.cleanup(); }
 });
@@ -409,7 +410,7 @@ test('install refuses an agent it does not know, before downloading anything', a
 test('update moves every agent on a release copy to the latest release, keeps its log folder and restarts once', async () => {
   const t = await setup({ installed: null, withClaude: false, latest: '0.22.0' });
   try {
-    assert.equal((await t.cli(['install', 'codex', 'opencode', 'omp'])).code, 0);
+    assert.equal((await t.cli(['install', 'codex', 'opencode', 'omp', 'copilot'])).code, 0);
     // pi set up by hand from the 0.22.0 copy, logging elsewhere
     const logs = path.join(t.home, 'logs');
     require(path.join(t.copy('0.22.0'), 'server', 'lib', 'agents', 'pi', 'setup.js')).installer.install(agentEnv(t.home), { dataDir: logs });
@@ -417,7 +418,7 @@ test('update moves every agent on a release copy to the latest release, keeps it
 
     const { code, out } = await t.cli(['update'], { OBSERVER_PORT: '4791' });
     assert.equal(code, 0, out);
-    for (const id of ['codex', 'opencode', 'pi', 'omp']) assert.equal(t.loads(id), t.loaded('0.23.0'), `${id} is on 0.23.0`);
+    for (const id of ['codex', 'opencode', 'pi', 'omp', 'copilot']) assert.equal(t.loads(id), t.loaded('0.23.0'), `${id} is on 0.23.0`);
     assert.match(fs.readFileSync(path.join(t.home, '.pi', 'agent', 'extensions', 'session-observer.js'), 'utf8'), new RegExp(`OBSERVER_DATA_DIR \\|\\|= ${JSON.stringify(logs).replace(/\\/g, '\\\\')}`));
     assert.match(out, /OpenCode: Session Observer 0\.22\.0 → 0\.23\.0/);
     assert.match(out, /Next: Restart OpenCode/);

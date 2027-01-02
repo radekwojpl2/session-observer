@@ -191,11 +191,12 @@ function readTranscripts(session) {
   scheduleReread(session);
 }
 
-// a call refused at its prompt sends no hook: the file is read again while the session waits on you, until it has
-// gone quiet (a session closed while it waits sends nothing more, and must not be read forever)
+// a call refused at its prompt sends no hook, nor does the end of a compaction of Copilot CLI: the file is read again
+// while the session waits on you or compacts, until it has gone quiet (a session closed while it waits sends nothing
+// more, and must not be read forever)
 /** @type {(session: Session) => void} */
 function scheduleReread(session) {
-  if (session.ended || !session.needsYou.length) return;
+  if (session.ended || !(session.needsYou.length || session.events.at(-1)?.event === 'PreCompact')) return;
   const lastSign = Math.max(Date.parse(session.last || '') || 0, fileWrittenAt.get(session.id) || 0);
   if (Date.now() - lastSign <= WAITING_READ_IDLE_MAX_MS) scheduleTranscriptRead(session, WAITING_READ_MS);
 }

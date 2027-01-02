@@ -1,0 +1,124 @@
+{
+  "agentVersion": "GitHub Copilot CLI 1.0.129",
+  "fixtures": [
+    {
+      "file": "session.jsonl",
+      "recorded": "2027-01-02",
+      "what": "copilot -p on Windows: a view call, a powershell call and a reply",
+      "expect": {
+        "turns": 1,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 2,
+        "failures": 0,
+        "tools": {
+          "view": 1,
+          "powershell": 1
+        }
+      }
+    },
+    {
+      "file": "failure.jsonl",
+      "recorded": "2027-01-02",
+      "what": "copilot -p on Windows: a command that exits with 3 (a result, for Copilot), and a view call that fails: no such file",
+      "expect": {
+        "turns": 1,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 2,
+        "failures": 1,
+        "tools": {
+          "powershell": 1,
+          "view": 1
+        }
+      }
+    },
+    {
+      "file": "subagent.jsonl",
+      "recorded": "2027-01-02",
+      "what": "copilot -p on Windows: a task call starts an explore subagent, whose model request is refused; then a view call and a reply",
+      "expect": {
+        "turns": 1,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 2,
+        "failures": 1,
+        "subagents": 1,
+        "tools": {
+          "task": 1,
+          "view": 1
+        }
+      }
+    },
+    {
+      "file": "interactive.jsonl",
+      "recorded": "2027-01-02",
+      "what": "an interactive session on Windows: permission questions allowed and refused, an edit with apply_patch, /compact, and a general-purpose subagent that finishes",
+      "expect": {
+        "turns": 5,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 12,
+        "failures": 1,
+        "subagents": 1,
+        "needsYou": [],
+        "tools": {
+          "powershell": 5,
+          "view": 4,
+          "apply_patch": 1,
+          "task": 1,
+          "glob": 1
+        }
+      }
+    },
+    {
+      "file": "nested.jsonl",
+      "recorded": "2027-01-02",
+      "what": "copilot -p on Windows: a subagent that starts a subagent of its own; all of it is one session",
+      "expect": {
+        "turns": 1,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 7,
+        "failures": 0,
+        "subagents": 2,
+        "tools": {
+          "Skill": 2,
+          "task": 2,
+          "rg": 1,
+          "glob": 1,
+          "view": 1
+        }
+      }
+    },
+    {
+      "file": "skill-and-mcp.jsonl",
+      "recorded": "2027-01-02",
+      "what": "copilot -p on Windows: a skill, a tool of an MCP server, and a command that a rule refuses",
+      "expect": {
+        "turns": 1,
+        "modelSteps": 0,
+        "ended": true,
+        "busy": false,
+        "parent": null,
+        "toolCalls": 3,
+        "failures": 0,
+        "tools": {
+          "Skill": 1,
+          "mcp__demo-notes__read_note": 1,
+          "powershell": 1
+        }
+      }
+    }
+  ]
+}

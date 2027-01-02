@@ -35,8 +35,8 @@ function usageCategories(data, usedTokens, cpt = charsPerToken()) {
   const hasSystemPrompt = data.system != null, tools = data.tools || [], labels = TEXT.usageCategories;
   const categories = /** @type {UsageCategory[]} */ (/** @type {(UsageCategory | false)[]} */ ([
     hasSystemPrompt && ['sys', labels.sys, tokensOf(/** @type {string} */ (data.system).length)],
-    hasSystemPrompt && ['tools', labels.tools, tokensOf(sumLengths(tools.filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
-    hasSystemPrompt && ['mcpt', labels.mcpt, tokensOf(sumLengths(tools.filter(isMcpTool), toolDefinitionLength))],
+    hasSystemPrompt && ['tools', labels.tools, data.toolTokens ?? tokensOf(sumLengths(tools.filter(tool => !isMcpTool(tool)), toolDefinitionLength))],
+    hasSystemPrompt && data.toolTokens === undefined && ['mcpt', labels.mcpt, tokensOf(sumLengths(tools.filter(isMcpTool), toolDefinitionLength))],
     ['mcpi', labels.mcpi, tokensOf(sumLengths(data.mcp || [], server => textLength(server.description)))],
     ['mem', labels.mem, tokensOf(sumLengths(data.instructions || [], file => textLength(file.content)))],
     ['skills', labels.skills, tokensOf(listingLength(data.skills))],

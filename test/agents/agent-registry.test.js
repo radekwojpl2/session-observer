@@ -9,8 +9,8 @@ const { AGENT_IDS, DEFAULT_AGENT, agentById, isKnownAgent, toolsWithRole, public
 const ROLES = ['command', 'subagentCall', 'subagent', 'question', 'asyncQuestion', 'task', 'patch', 'read', 'edit'];
 const sorted = set => [...set].sort();
 
-test('Claude Code, Codex, OpenCode, pi and omp are registered, Claude Code first and the default', () => {
-  assert.deepEqual(AGENT_IDS, ['claude', 'codex', 'opencode', 'pi', 'omp']);
+test('Claude Code, Codex, OpenCode, pi, omp and Copilot CLI are registered, Claude Code first and the default', () => {
+  assert.deepEqual(AGENT_IDS, ['claude', 'codex', 'opencode', 'pi', 'omp', 'copilot']);
   assert.equal(DEFAULT_AGENT, 'claude');
   assert.ok(isKnownAgent('codex'));
   assert.equal(isKnownAgent('nobody'), false);

@@ -371,6 +371,7 @@ const ENGLISH_TEXT = (() => {
         plan: 'Codex reports its limits with a ChatGPT plan, after an answer. With an API key there are none.',
         headers: 'Only some providers send their limits, for example a Claude or ChatGPT account. A local model has none.',
         reachedOnly: 'OpenCode reports a limit only when it is reached.',
+        onRequest: 'GitHub Copilot gives its limits only when asked: turn on Read now in Settings → Limits.',
       },
       setup: 'To see the percentages, run this in a terminal:', empty: 'No agent has reported a limit yet. Each card says when its agent does.',
       loading: 'Loading the limits…', cantLoad: x => `Could not load the limits: ${x}`,
