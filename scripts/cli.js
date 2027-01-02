@@ -41,7 +41,7 @@ const PLUGIN = `session-observer@${MARKETPLACE}`;
 const DEV_PLUGIN = `session-observer-dev@${MARKETPLACE}`; // the dev-release ref (.claude-plugin/marketplace.json)
 /** @type {Record<Channel, string>} */
 const PLUGINS = { stable: PLUGIN, dev: DEV_PLUGIN };
-const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp']; // test/check.js: the same as agents/registry.js
+const AGENT_IDS = ['claude', 'codex', 'opencode', 'pi', 'omp', 'copilot']; // test/check.js: the same as agents/registry.js
 const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const SCOPES = ['user', 'project', 'local'];
 // the GitHub releases page; tests point it at a local server

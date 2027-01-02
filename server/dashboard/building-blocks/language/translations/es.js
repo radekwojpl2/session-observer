@@ -363,6 +363,7 @@ TRANSLATIONS.es = (() => {
         plan: 'Codex informa sus límites con un plan de ChatGPT, tras una respuesta. Con una clave de API no hay.',
         headers: 'Solo algunos proveedores envían sus límites, por ejemplo una cuenta de Claude o ChatGPT. Un modelo local no tiene.',
         reachedOnly: 'OpenCode informa un límite solo cuando se alcanza.',
+        notReported: 'GitHub Copilot no comunica sus límites a Session Observer.',
       },
       setup: 'Para ver los porcentajes, ejecuta esto en una terminal:', empty: 'Ningún agente ha informado un límite todavía. Cada tarjeta dice cuándo lo hace su agente.',
       loading: 'Cargando los límites…', cantLoad: x => `No se pudieron cargar los límites: ${x}`,

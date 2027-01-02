@@ -361,6 +361,7 @@ TRANSLATIONS.ja = (() => {
         plan: 'Codex は ChatGPT プランで、応答後に上限を報告します。API キーでは上限はありません。',
         headers: '上限を送るのは一部のプロバイダーだけです（Claude や ChatGPT のアカウントなど）。ローカルモデルにはありません。',
         reachedOnly: 'OpenCode は上限に達したときだけ報告します。',
+        notReported: 'GitHub Copilot は Session Observer に制限を報告しません。',
       },
       setup: '使用率を表示するには、ターミナルで次を実行します:', empty: 'まだどのエージェントも上限を報告していません。報告の条件は各カードにあります。',
       loading: '上限を読み込み中…', cantLoad: x => `上限を読み込めませんでした: ${x}`,

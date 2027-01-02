@@ -28,7 +28,7 @@ test('a new agent gets a complete folder and its id in the registry', () => {
     for (const file of ['manifest.js', 'tools.js', 'translate.js', 'server.js', 'FIDELITY.md', 'fixtures/fixtures.json']) {
       assert.ok(fs.existsSync(path.join(dir, 'my-agent', file)), file);
     }
-    assert.match(fs.readFileSync(path.join(dir, 'registry.js'), 'utf8'), /const AGENT_IDS = \['claude', 'codex', 'opencode', 'pi', 'omp', 'my-agent'\];/);
+    assert.match(fs.readFileSync(path.join(dir, 'registry.js'), 'utf8'), /const AGENT_IDS = \['claude', 'codex', 'opencode', 'pi', 'omp', 'copilot', 'my-agent'\];/);
     const manifest = require(path.join(dir, 'my-agent', 'manifest.js'));
     assert.equal(manifest.id, 'my-agent');
     assert.equal(manifest.name, 'My Agent');
@@ -49,7 +49,7 @@ test('a bad or taken id is refused, and nothing is written', () => {
     assert.throws(() => createAgent('My Agent', 'My Agent', dir), /lower-case/);
     fs.mkdirSync(path.join(dir, 'taken'));
     assert.throws(() => createAgent('taken', 'Taken', dir), /already exists/);
-    assert.match(fs.readFileSync(path.join(dir, 'registry.js'), 'utf8'), /const AGENT_IDS = \['claude', 'codex', 'opencode', 'pi', 'omp'\];/);
+    assert.match(fs.readFileSync(path.join(dir, 'registry.js'), 'utf8'), /const AGENT_IDS = \['claude', 'codex', 'opencode', 'pi', 'omp', 'copilot'\];/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -208,6 +208,22 @@ node scripts/setup-pi.js --remove
 
 To log somewhere other than `~/.claude/session-observer`, add `--data-dir <folder>` (for example when a sandbox hides `~/.claude`, or for scheduled runs that don't get your shell's variables), and start the dashboard server with the same folder in `OBSERVER_DATA_DIR`. pi's folder follows `PI_CODING_AGENT_DIR`. For an omp profile, the script uses `OMP_PROFILE`; set `OMP_AGENT_DIR` to choose another folder. The dashboard server runs on Node, so omp (which runs on Bun) needs `node` on your PATH to start it. What it records, passes through or leaves out: [server/lib/agents/pi/FIDELITY.md](../server/lib/agents/pi/FIDELITY.md).
 
+### GitHub Copilot CLI
+
+[Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli) runs hook commands: `npx session-observer@latest install copilot` adds them. Or, from this repository:
+
+~~~sh
+node scripts/setup-copilot.js
+~~~
+
+This writes a file of its own, `session-observer.json`, in `~/.copilot/hooks/` (or `$COPILOT_HOME/hooks/`). Your other hook files and `settings.json` do not change. Restart Copilot CLI afterwards. Run it again if you move this repository. To remove it:
+
+~~~sh
+node scripts/setup-copilot.js --remove
+~~~
+
+Copilot CLI also runs the hooks of a repository's `.claude/settings.json`. Session Observer leaves those out, so a session shows once, as a Copilot session. Model steps, tokens and cost come from Copilot's session file (`~/.copilot/session-state/`); the Context view does not read it yet. What it records, passes through or leaves out: [server/lib/agents/copilot/FIDELITY.md](../server/lib/agents/copilot/FIDELITY.md).
+
 ## Claude Code, Codex, OpenCode, pi and omp: what differs
 
 | | Claude Code | Codex | OpenCode | pi and omp |

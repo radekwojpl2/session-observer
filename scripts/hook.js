@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// session-observer hook: receives any Claude Code or Codex hook event on stdin and
+// session-observer hook: receives any Claude Code, Codex or Copilot CLI hook event on stdin and
 // appends it as one JSON line to the local event log. Never blocks the agent:
 // it runs as an async hook, always exits 0, and swallows every error.
-// Usage: hook.js <EventName> [--agent codex]   (no --agent: Claude Code)
+// Usage: hook.js <EventName> [--agent <id>]   (no --agent: Claude Code)
 'use strict';
 /**
  * @import { HookScript } from '../server/lib/agents/kit/agent-types'
@@ -19,7 +19,7 @@ const DATA_DIR = process.env.OBSERVER_DATA_DIR || path.join(os.homedir(), '.clau
 const SESSION_LOG_DIR = path.join(DATA_DIR, 'sessions');
 const PORT = Number(process.env.OBSERVER_PORT || 4777);
 const DEFAULT_AGENT = 'claude';
-// which agent sent the event: Codex's hook commands pass --agent codex, Claude Code's pass nothing. Only an agent the
+// which agent sent the event: each agent's hook commands pass --agent <id>, Claude Code's pass nothing. Only an agent the
 // registry knows counts (loaded here, not at the top: a missing or broken module must not make the hook fail).
 /** @type {(args: string[]) => string} */
 function agentFromArguments(args) {
@@ -111,15 +111,24 @@ async function main() {
 
   const { record, str } = require('../server/lib/building-blocks/json-guards');
   const fields = record(payload);
-  const eventName = str(fields.hook_event_name) || process.argv[2] || 'Unknown';
+  const { hookTranslator, hookRunner } = require('../server/lib/agents/registry');
+  const agentId = agentFromArguments(process.argv.slice(2));
+  // an agent can also run the hooks of another one's settings (Copilot CLI reads .claude/settings.json): its own hooks
+  // record the session, so these would show it a second time
+  const runner = hookRunner(process.env);
+  if (runner && runner !== agentId) return;
+  const translate = hookTranslator(agentId);
+  const translated = translate ? translate(process.argv[2] || 'Unknown', fields, process.env) : null;
+  if (translate && !translated) return;
+  const eventName = translated?.event || str(fields.hook_event_name) || process.argv[2] || 'Unknown';
   // once a session: the agent's process, for the dashboard's Focus button (under a second on Windows; the hook runs
   // async). Meanwhile the agent goes on, and the hooks of its next events may write first: the event keeps the time it
   // came, and the server puts it in its place. The server starts first, so the lookup does not hold it up.
   const isStart = eventName === 'SessionStart';
-  const ts = isStart ? new Date().toISOString() : null;
+  const ts = translated?.ts || (isStart ? new Date().toISOString() : null);
   if (isStart) await ensureServer();
   const agent = isStart ? agentProcess() : null;
-  recordEvent(fields, eventName, agentFromArguments(process.argv.slice(2)), [], null, ts, agent);
+  recordEvent(translated?.data || fields, eventName, agentId, [], translated?.native || null, ts, agent);
 }
 
 if (require.main === module) main().catch(() => {}).finally(() => process.exit(0));

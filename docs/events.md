@@ -36,51 +36,51 @@ and an event or field the contract doesn't know is never an error.
 
 | Event | Category | Sent by | What happens |
 | --- | --- | --- | --- |
-| [`SessionStart`](#sessionstart) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp` | A session starts or resumes. |
+| [`SessionStart`](#sessionstart) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | A session starts or resumes. |
 | [`Setup`](#setup) | lifecycle | `claude` | The agent sets itself up before a session. |
-| [`UserPromptSubmit`](#userpromptsubmit) | prompt | `claude`, `codex`, `opencode`, `pi`, `omp` | You send a prompt. |
+| [`UserPromptSubmit`](#userpromptsubmit) | prompt | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | You send a prompt. |
 | [`UserPromptExpansion`](#userpromptexpansion) | prompt | `claude` | A slash command or reference expands your prompt. |
-| [`PreToolUse`](#pretooluse) | from the tool | `claude`, `codex`, `opencode`, `pi`, `omp` | A tool call starts. |
-| [`PostToolUse`](#posttooluse) | from the tool | `claude`, `codex`, `opencode`, `pi`, `omp` | A tool call finishes. |
-| [`PostToolUseFailure`](#posttoolusefailure) | error | `claude`, `opencode`, `pi`, `omp` | A tool call fails. |
+| [`PreToolUse`](#pretooluse) | from the tool | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | A tool call starts. |
+| [`PostToolUse`](#posttooluse) | from the tool | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | A tool call finishes. |
+| [`PostToolUseFailure`](#posttoolusefailure) | error | `claude`, `opencode`, `pi`, `omp`, `copilot` | A tool call fails. |
 | [`PostToolBatch`](#posttoolbatch) | from the tool | `claude` | A batch of parallel tool calls finishes (repeats the tool rows; hidden in Details). |
 | [`PermissionRequest`](#permissionrequest) | permission | `claude`, `codex`, `opencode` | The agent asks you to allow a tool call. |
 | [`PermissionDenied`](#permissiondenied) | permission | `claude` | A tool call is denied. |
-| [`Notification`](#notification) | notification | `claude` | The agent notifies you (waiting for input, finished, …). |
+| [`Notification`](#notification) | notification | `claude`, `copilot` | The agent notifies you (waiting for input, finished, …). |
 | [`MessageDisplay`](#messagedisplay) | notification | `claude` | The agent's reply as it is shown (repeats ModelText; hidden in Details). |
 | [`Elicitation`](#elicitation) | question | `claude` | An MCP server asks you for input. |
 | [`ElicitationResult`](#elicitationresult) | question | `claude` | You answer an MCP server. |
-| [`SubagentStart`](#subagentstart) | subagent | `claude`, `codex` | A subagent starts, inside this session. |
-| [`SubagentStop`](#subagentstop) | subagent | `claude`, `codex` | A subagent finishes. |
+| [`SubagentStart`](#subagentstart) | subagent | `claude`, `codex`, `copilot` | A subagent starts, inside this session. |
+| [`SubagentStop`](#subagentstop) | subagent | `claude`, `codex`, `copilot` | A subagent finishes. |
 | [`TeammateIdle`](#teammateidle) | subagent | `claude` | A teammate waits for work. |
 | [`TaskCreated`](#taskcreated) | task | `claude` | A background task starts. |
 | [`TaskCompleted`](#taskcompleted) | task | `claude` | A background task finishes. |
-| [`PreCompact`](#precompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp` | The context is about to be compacted. |
+| [`PreCompact`](#precompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The context is about to be compacted. |
 | [`PostCompact`](#postcompact) | compact | `claude`, `codex`, `opencode`, `pi`, `omp` | The context was compacted. |
 | [`InstructionsLoaded`](#instructionsloaded) | context | `claude`, `opencode`, `pi`, `omp` | An instruction file (CLAUDE.md, AGENTS.md, rules, memory) is loaded, or the system prompt changes. |
-| [`Stop`](#stop) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp` | The agent finishes its turn. |
+| [`Stop`](#stop) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The agent finishes its turn. |
 | [`StopFailure`](#stopfailure) | error | `claude`, `opencode` | The turn ends with an error. |
 | [`Interrupt`](#interrupt) | lifecycle | `claude`, `codex`, the server | You stop the agent mid-turn. |
-| [`SessionEnd`](#sessionend) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp` | The session ends. |
+| [`SessionEnd`](#sessionend) | lifecycle | `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot` | The session ends. |
 | [`SessionTitle`](#sessiontitle) | lifecycle | `opencode` | The agent names the session, or gives it a new name. The dashboard shows this name before the first prompt. (Claude Code, Codex, pi and omp keep their names in their own files, which the server reads.) |
 | [`PreModelRequest`](#premodelrequest) | env | `codex` | Codex sends a request to the model. |
 | [`PostModelRequest`](#postmodelrequest) | env | `codex` | Codex gets the model's answer. The server turns it into a ModelStep. |
 | [`AgentEvent`](#agentevent) | env | agents with a translation | An agent's own event with no match here, kept as it came (in `native`). |
-| [`ModelStep`](#modelstep) | model | the server, `opencode`, `pi`, `omp` | One model response: from Claude Code's transcript, a Codex PostModelRequest, OpenCode's plugin or pi's extension. |
+| [`ModelStep`](#modelstep) | model | the server, `opencode`, `pi`, `omp` | One model response: from Claude Code's transcript, Copilot CLI's session file, a Codex PostModelRequest, OpenCode's plugin or pi's extension. |
 | [`ModelText`](#modeltext) | model | the server, `opencode`, `pi`, `omp` | A block of text or thinking the model wrote. |
 
 ### SessionStart
 
 A session starts or resumes.
 
-Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
 | `source` | string |  | Why: `startup`, `resume`, `clear`, `compact`. |
 | `model` | any |  | The model: a name, or `{ id, display_name }`. |
 | `cwd` | string |  | The working directory. |
-| `transcript_path` | string |  | The agent's own session file (Claude Code's transcript, Codex's rollout, pi's session file). |
+| `transcript_path` | string |  | The agent's own session file (Claude Code's transcript, Codex's rollout, pi's and Copilot CLI's session file). |
 
 ### Setup
 
@@ -92,7 +92,7 @@ Category: lifecycle. Sent by `claude`.
 
 You send a prompt.
 
-Category: prompt. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: prompt. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Category: prompt. Sent by `claude`.
 
 A tool call starts.
 
-Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `
 
 A tool call finishes.
 
-Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Category: from the tool it calls. Sent by `claude`, `codex`, `opencode`, `pi`, `
 
 A tool call fails.
 
-Category: error. Sent by `claude`, `opencode`, `pi`, `omp`.
+Category: error. Sent by `claude`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ Category: permission. Sent by `claude`.
 
 The agent notifies you (waiting for input, finished, …).
 
-Category: notification. Sent by `claude`.
+Category: notification. Sent by `claude`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -229,7 +229,7 @@ Category: question. Sent by `claude`.
 
 A subagent starts, inside this session.
 
-Category: subagent. Sent by `claude`, `codex`.
+Category: subagent. Sent by `claude`, `codex`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -240,7 +240,7 @@ Category: subagent. Sent by `claude`, `codex`.
 
 A subagent finishes.
 
-Category: subagent. Sent by `claude`, `codex`.
+Category: subagent. Sent by `claude`, `codex`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -284,7 +284,7 @@ Category: task. Sent by `claude`.
 
 The context is about to be compacted.
 
-Category: compact. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: compact. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -314,7 +314,7 @@ Category: context. Sent by `claude`, `opencode`, `pi`, `omp`.
 
 The agent finishes its turn.
 
-Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -342,7 +342,7 @@ Category: lifecycle. Sent by `claude`, `codex`, the server.
 
 The session ends.
 
-Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`.
+Category: lifecycle. Sent by `claude`, `codex`, `opencode`, `pi`, `omp`, `copilot`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
@@ -394,14 +394,14 @@ Category: env. Sent by agents with a translation.
 
 ### ModelStep
 
-One model response: from Claude Code's transcript, a Codex PostModelRequest, OpenCode's plugin or pi's extension.
+One model response: from Claude Code's transcript, Copilot CLI's session file, a Codex PostModelRequest, OpenCode's plugin or pi's extension.
 
 Category: model. Sent by the server, `opencode`, `pi`, `omp`.
 
 | Field | Type | Always | What it holds |
 | --- | --- | --- | --- |
 | `tokens` | object | yes | `{ input, output, cache_read, cache_write, context }`, and `cache_write_1h` when the agent says how much of cache_write was cached for an hour. |
-| `cost` | number |  | What it cost in USD, when the agent says (OpenCode, pi). Otherwise the server estimates it from the tokens. |
+| `cost` | number |  | What it cost in USD, when the agent says (OpenCode, pi, Copilot CLI). Otherwise the server estimates it from the tokens. |
 | `model` | string |  | The model. |
 | `effort` | string |  | The thinking level it ran at, when the agent says (OpenCode, pi, omp; for Codex the server adds it from the session file). `null`: the model's default (OpenCode). |
 | `stop_reason` | string |  | Why the response ended. |

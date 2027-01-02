@@ -6,9 +6,9 @@ Terms that the dashboard and these docs use. arc42 section 12.
 
 | Term | Meaning |
 | --- | --- |
-| Agent | A coding agent that Session Observer records: Claude Code, Codex, OpenCode, pi or omp. |
+| Agent | A coding agent that Session Observer records: Claude Code, Codex, OpenCode, pi, omp or GitHub Copilot CLI. |
 | Session | One run of an agent, from start to end. It has one session id. |
-| Subagent | An agent that a session starts for a part of the work. Claude Code and Codex record it in the same session. OpenCode and omp give it a session of its own, linked to its parent. |
+| Subagent | An agent that a session starts for a part of the work. Claude Code, Codex and Copilot CLI record it in the same session. OpenCode and omp give it a session of its own, linked to its parent. |
 | Parent session | The session that started another session. Example: Claude Code runs `codex exec`. The new session shows under its parent. |
 | Prompt | A message that you send to the agent. |
 | Turn | A prompt and all that happens until the next prompt. |
@@ -37,7 +37,7 @@ Terms that the dashboard and these docs use. arc42 section 12.
 
 | Term | Meaning |
 | --- | --- |
-| Hook | A command that an agent runs on an event. Claude Code and Codex run `scripts/hook.js`. |
+| Hook | A command that an agent runs on an event. Claude Code, Codex and Copilot CLI run `scripts/hook.js`. |
 | Plugin, extension | Code that runs inside the agent's own process and records its events: OpenCode's plugin, the pi and omp extension. |
 | Event | One line in a session log: what happened, when, in which session. |
 | Event contract | The events and fields that the server and the dashboard read. Source: `event-contract.js`. Doc: [events.md](events.md). |

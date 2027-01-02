@@ -2,7 +2,7 @@
 
 # Session Observer
 
-**One local dashboard for Claude Code, Codex, OpenCode, pi and omp.** Follow prompts, tool calls, model steps, subagents, context use and failures as they happen.
+**One local dashboard for Claude Code, Codex, OpenCode, pi, omp and GitHub Copilot CLI.** Follow prompts, tool calls, model steps, subagents, context use and failures as they happen.
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/radekwojpl2/session-observer/ci.yml?branch=main&label=Tests&logo=github)](https://github.com/radekwojpl2/session-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/radekwojpl2/session-observer?label=release)](https://github.com/radekwojpl2/session-observer/releases)
@@ -32,7 +32,7 @@
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 18 or newer
-- One or more of: [Claude Code](https://code.claude.com), [Codex](https://developers.openai.com/codex), [OpenCode](https://opencode.ai), [pi](https://github.com/earendil-works/pi), [omp](https://github.com/can1357/oh-my-pi)
+- One or more of: [Claude Code](https://code.claude.com), [Codex](https://developers.openai.com/codex), [OpenCode](https://opencode.ai), [pi](https://github.com/earendil-works/pi), [omp](https://github.com/can1357/oh-my-pi), [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli)
 - Windows, macOS or Linux (live windows and Focus: Windows and macOS)
 
 ## Install
@@ -54,6 +54,16 @@ Then:
 1. Restart your agents.
 2. Codex only: run `/hooks` and trust Session Observer.
 3. Open [http://localhost:4777](http://localhost:4777).
+
+### GitHub Copilot CLI
+
+~~~sh
+npx session-observer@latest install copilot
+~~~
+
+This writes `~/.copilot/hooks/session-observer.json` (or in `$COPILOT_HOME/hooks`). Your other hooks stay. Restart Copilot CLI afterwards. Copilot in VS Code is not supported. More: [docs/guide.md](docs/guide.md#github-copilot-cli).
+
+### Update
 
 Update (stays on the channel you installed):
 
@@ -124,6 +134,7 @@ Real sessions, with numbered labels. What each number is: [docs/features.md](doc
 | Codex CLI | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-codex.js --remove` |
 | OpenCode | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-opencode.js --remove` |
 | pi and omp | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-pi.js --remove` |
+| GitHub Copilot CLI | `node $HOME/.claude/session-observer/app/<version>/scripts/setup-copilot.js --remove` |
 
 `<version>` is the folder in `~/.claude/session-observer/app/`.
 

@@ -32,6 +32,7 @@ export interface AgentManifest {
   command: string;
   capture: string;
   parentEnv: { session: string[]; toolCall?: string } | null;
+  hookEnv?: string; // an environment variable that only the hooks it runs have, when it also runs another agent's hooks
   runtime: string;
   reportsContextWindow: boolean;
   contextWindow?: number;
@@ -206,6 +207,16 @@ export interface EmitOptions {
   parents?: ParentSession[];
   ts?: string | null;
 }
+
+// one event of an agent's hook command, translated (scripts/hook.js writes it); `data` has its session_id
+export interface HookEvent {
+  event: string;
+  data: Fields;
+  native: NativeEvent;
+  ts: string | null; // when it happened; null: now
+}
+// null: an event to leave out
+export type TranslateHook = (nativeEvent: string, payload: Fields, env: NodeJS.ProcessEnv) => HookEvent | null;
 
 // writes one contract event
 export type Emit = (eventName: string, sessionId: string, data: Fields, options?: EmitOptions) => unknown;

@@ -96,7 +96,7 @@ flowchart TB
   subgraph agents[agents/]
     reg[registry.js]
     kit[kit/]
-    ids[claude, codex, opencode,<br/>pi, omp]
+    ids[claude, codex, opencode,<br/>pi, omp, copilot]
   end
   bb[building-blocks/<br/>config, event-contract,<br/>session-logs, file-tail,<br/>live-updates, agent-window]
 

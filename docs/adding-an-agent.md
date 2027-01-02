@@ -79,6 +79,7 @@ The files have JSDoc types from `agents/kit/agent-types.d.ts`, and `node scripts
 | `runtime` | `'node'` or `'bun'` (with `'bun'`, the server starts with the `node` on `PATH`) |
 | `command` | Command word that starts the agent. Links sessions that an agent starts from a shell. |
 | `parentEnv` | `{ session: [...], toolCall? }`: environment variables with the parent session id |
+| `hookEnv` | For an agent that also runs another agent's hooks: a variable that only its hook commands have. `scripts/hook.js` then leaves those hooks out |
 | `reportsContextWindow` | `true` if its steps carry `model_context_window` |
 | `limitsNoteKey` | A key of `TEXT.limits.notes`: when the agent reports its usage limits |
 
@@ -102,15 +103,18 @@ After this step, `node --test test/agents/agents.test.js` fails for the new agen
 ~~~mermaid
 flowchart TD
   q{Does the agent<br/>run hook commands?}
-  q -->|yes: Claude Code, Codex| h["Point each hook at<br/>node scripts/hook.js &lt;Event&gt; --agent &lt;id&gt;"]
+  q -->|yes: Claude Code, Codex, Copilot CLI| h["Point each hook at<br/>node scripts/hook.js &lt;Event&gt; --agent &lt;id&gt;"]
   q -->|no: OpenCode, pi, omp| p["Put a plugin in &lt;id&gt;/capture/<br/>require scripts/hook.js<br/>call recordEvent(...)"]
   h --> c{Payload follows<br/>the contract?}
   c -->|yes| e[translate.js can stay empty]
-  c -->|no| t[Map events in translate.js]
+  c -->|no| t[Map events in translate.js<br/>hooks: translateHook]
   p --> t
 ~~~
 
 `recordEvent(payload, eventName, '<id>', parents, native, ts)`
+
+An agent with hook commands and its own payload exports `translateHook(nativeEvent, payload, env)` from `translate.js`.
+`scripts/hook.js` calls it and writes what it returns. Example: `server/lib/agents/copilot/`.
 
 - Swallow every error in the plugin. The plugin must never break the agent.
 - Keep the agent's own event as `native`.

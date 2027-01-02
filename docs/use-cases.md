@@ -176,6 +176,6 @@ flowchart LR
 | Bring it to the front | Click the window, or the Focus button (Windows and macOS) |
 | Go to the next one | `u`: next session that needs you. `Shift+J` / `Shift+K`: next and previous session. |
 | Too many sessions | Agent and Project filters, Search, Pin (`*`) |
-| Different agents | One list for Claude Code, Codex, OpenCode, pi and omp |
+| Different agents | One list for Claude Code, Codex, OpenCode, pi, omp and Copilot CLI |
 
 ![Home](home.jpg)

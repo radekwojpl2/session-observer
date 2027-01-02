@@ -31,7 +31,7 @@ const good = (overrides = {}) => ({
 });
 
 test('every agent has a recorded session', () => {
-  assert.deepEqual(fixtureSets().map(set => set.agent).sort(), ['claude', 'codex', 'omp', 'opencode', 'pi']);
+  assert.deepEqual(fixtureSets().map(set => set.agent).sort(), ['claude', 'codex', 'copilot', 'omp', 'opencode', 'pi']);
 });
 
 for (const set of fixtureSets()) {

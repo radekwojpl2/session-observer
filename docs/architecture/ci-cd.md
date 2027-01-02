@@ -102,7 +102,7 @@ release-please writes the version in `.claude-plugin/plugin.json`, `.codex-plugi
 
 | Output | Holds | Users get it with |
 | --- | --- | --- |
-| Tag `vX.Y.Z` and GitHub release | Zip of the repository, without `test/` and `.github/`, and its sha256 | `install` and `update` for Codex, OpenCode, pi, omp: the zip goes to `~/.claude/session-observer/app/<version>` |
+| Tag `vX.Y.Z` and GitHub release | Zip of the repository, without `test/` and `.github/`, and its sha256 | `install` and `update` for Codex, OpenCode, pi, omp, Copilot CLI: the zip goes to `~/.claude/session-observer/app/<version>` |
 | npm package `session-observer` | `scripts/cli.js` only, with `docs/npm-readme.md` as its README | `npx session-observer@latest …` |
 | Claude Code plugin `session-observer` | The marketplace in this repository (`.claude-plugin/marketplace.json`) | `install`, `update` through `claude plugin` |
 
